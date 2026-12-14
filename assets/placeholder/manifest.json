@@ -1124,6 +1124,32 @@
         5
       ]
     },
+    "ui/button_disabled.png": {
+      "nine_slice_margins": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "purpose": "disabled button, 9-slice: panel frame with a muted TAN border",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "ui/button_hover.png": {
+      "nine_slice_margins": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "purpose": "hovered button, 9-slice: panel frame with a brighter CREAM border and a 1 px WOOD_LO highlight inside the top/left",
+      "size": [
+        16,
+        16
+      ]
+    },
     "ui/cooldown_overlay.png": {
       "purpose": "skill cooldown overlay (INK at 70% alpha) for the 16x16 slot interior; use as a radial TextureProgressBar fill for the sweep",
       "size": [
@@ -1138,25 +1164,39 @@
         8
       ]
     },
+    "ui/focus_ring.png": {
+      "nine_slice_margins": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "purpose": "keyboard focus overlay, 9-slice: 1 px GOLD ring over the panel frame's border (transparent elsewhere)",
+      "size": [
+        16,
+        16
+      ]
+    },
     "ui/font_5x7.fnt": {
       "ascent": 7,
       "font_size": 8,
       "glyphs": "ASCII 32-126, proportional 1-5 px wide (digits 5 px), caps 7 px, descenders 2 px",
       "letter_spacing": 1,
       "line_height": 9,
-      "note": "use font size 8 (the font's fixed size) for 1:1 pixels",
+      "note": "use font size 8 (the font's fixed size) for 1:1 pixels; outline_size >= 1 draws the baked 1 px outline in font_outline_color",
+      "outline": 1,
       "purpose": "BMFont text descriptor for the 5x7 pixel font; Godot imports it as a FontFile"
     },
     "ui/font_5x7.png": {
       "cell": [
-        6,
-        10
+        8,
+        12
       ],
       "columns": 16,
-      "purpose": "5x7 pixel font glyph page (ASCII 32-126, white on transparent); used by font_5x7.fnt",
+      "purpose": "5x7 pixel font glyph page (ASCII 32-126): alpha = white glyph, red = 1 px outline mask (8-neighbour); used by font_5x7.fnt",
       "size": [
-        96,
-        60
+        128,
+        72
       ]
     },
     "ui/icon_heart.png": {
@@ -1216,6 +1256,19 @@
         4
       ],
       "purpose": "panel frame, 9-slice: dark INK edge, 1 px PARCHMENT border with rounded corners, UMBER fill",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "ui/panel_inset.png": {
+      "nine_slice_margins": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "purpose": "sunken panel, 9-slice: panel frame with a 1 px INK shadow inside the top/left; pressed button, text field, list well",
       "size": [
         16,
         16

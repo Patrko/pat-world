@@ -42,6 +42,10 @@ window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 window/stretch/scale_mode="integer"
 
+[gui]
+
+theme/custom="res://src/game/ui/theme.tres"
+
 [input]
 
 move_up={

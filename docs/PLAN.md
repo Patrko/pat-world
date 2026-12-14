@@ -60,9 +60,9 @@ and `filemap.md` is updated for added or moved files.
   Verify: script runs headless, prints a checklist of every file; contact sheet PNG
   `assets/placeholder/_contact_sheet.png` for review.
 
-- [ ] **4. UI theme** · game-design · after: 3
+- [x] **4. UI theme** · game-design · after: 3
   A Godot `Theme` (`src/game/ui/theme.tres`) using the 9-slice frame, bitmap font and
-  SPEC 8 palette: Panel, Label (8 px and 7 px variants), Button states, ProgressBar styles
+  SPEC 8 palette: Panel, Label variations (default/muted/highlight/outlined, one font size), Button states, ProgressBar styles
   for health/hunger/stamina, tooltip. A `ui_gallery.tscn` scene showing every style.
   Verify: gallery scene screenshot.
 

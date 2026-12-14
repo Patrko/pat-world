@@ -1,0 +1,296 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://bvgne5ocgpyaj" path="res://src/game/ui/ui_gallery.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://src/game/ui/item_slot.tscn" id="2_slot"]
+[ext_resource type="Texture2D" uid="uid://75idwo3ojlck" path="res://assets/placeholder/ui/icon_heart.png" id="3_heart"]
+[ext_resource type="Texture2D" uid="uid://bj38s38n2i736" path="res://assets/placeholder/ui/icon_hunger.png" id="4_hunger"]
+[ext_resource type="Texture2D" uid="uid://cycf0os5mc27u" path="res://assets/placeholder/ui/icon_stamina.png" id="5_stamina"]
+
+[node name="UiGallery" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 480.0
+offset_bottom = 270.0
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 270.0
+mouse_filter = 2
+color = Color(0.3529412, 0.6039216, 0.25882354, 1)
+
+[node name="LabelsPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 8.0
+offset_bottom = 8.0
+
+[node name="VBox" type="VBoxContainer" parent="LabelsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="LabelsPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Labels"
+
+[node name="Default" type="Label" parent="LabelsPanel/VBox"]
+layout_mode = 2
+text = "Default label"
+
+[node name="Muted" type="Label" parent="LabelsPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelMuted"
+text = "Muted label"
+
+[node name="Highlight" type="Label" parent="LabelsPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelHighlight"
+text = "Highlight label"
+
+[node name="TitleSample" type="Label" parent="LabelsPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Title label"
+
+[node name="ButtonsPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 95.0
+offset_top = 8.0
+offset_right = 95.0
+offset_bottom = 8.0
+
+[node name="VBox" type="VBoxContainer" parent="ButtonsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="ButtonsPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Buttons"
+
+[node name="Grid" type="GridContainer" parent="ButtonsPanel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="NormalButton" type="Button" parent="ButtonsPanel/VBox/Grid"]
+layout_mode = 2
+tooltip_text = "Tooltip text"
+text = "Normal"
+
+[node name="HoverButton" type="Button" parent="ButtonsPanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Hover"
+
+[node name="PressedButton" type="Button" parent="ButtonsPanel/VBox/Grid"]
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Pressed"
+
+[node name="DisabledButton" type="Button" parent="ButtonsPanel/VBox/Grid"]
+layout_mode = 2
+disabled = true
+text = "Disabled"
+
+[node name="FocusButton" type="Button" parent="ButtonsPanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Focus"
+
+[node name="BarsPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 217.0
+offset_top = 8.0
+offset_right = 217.0
+offset_bottom = 8.0
+
+[node name="VBox" type="VBoxContainer" parent="BarsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="BarsPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Bars"
+
+[node name="HealthRow" type="HBoxContainer" parent="BarsPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="BarsPanel/VBox/HealthRow"]
+layout_mode = 2
+size_flags_vertical = 0
+texture = ExtResource("3_heart")
+
+[node name="Bar" type="ProgressBar" parent="BarsPanel/VBox/HealthRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"HealthBar"
+value = 85.0
+show_percentage = false
+
+[node name="HungerRow" type="HBoxContainer" parent="BarsPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="BarsPanel/VBox/HungerRow"]
+layout_mode = 2
+size_flags_vertical = 0
+texture = ExtResource("4_hunger")
+
+[node name="Bar" type="ProgressBar" parent="BarsPanel/VBox/HungerRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"HungerBar"
+value = 50.0
+show_percentage = false
+
+[node name="StaminaRow" type="HBoxContainer" parent="BarsPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="BarsPanel/VBox/StaminaRow"]
+layout_mode = 2
+size_flags_vertical = 0
+texture = ExtResource("5_stamina")
+
+[node name="Bar" type="ProgressBar" parent="BarsPanel/VBox/StaminaRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"StaminaBar"
+value = 20.0
+show_percentage = false
+
+[node name="Tooltip" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 309.0
+offset_top = 8.0
+offset_right = 309.0
+offset_bottom = 8.0
+theme_type_variation = &"TooltipPanel"
+
+[node name="TooltipLabel" type="Label" parent="Tooltip"]
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "Tooltip text\nSecond line"
+
+[node name="FieldsPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 89.0
+offset_right = 8.0
+offset_bottom = 89.0
+
+[node name="VBox" type="VBoxContainer" parent="FieldsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="FieldsPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Text fields"
+
+[node name="Filled" type="LineEdit" parent="FieldsPanel/VBox"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+text = "Text field"
+
+[node name="Empty" type="LineEdit" parent="FieldsPanel/VBox"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+placeholder_text = "Placeholder"
+
+[node name="ListPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 122.0
+offset_top = 89.0
+offset_right = 122.0
+offset_bottom = 89.0
+
+[node name="VBox" type="VBoxContainer" parent="ListPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="ListPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "List"
+
+[node name="Frame" type="PanelContainer" parent="ListPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="List" type="ItemList" parent="ListPanel/VBox/Frame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 44)
+layout_mode = 2
+item_count = 6
+item_0/text = "List item 1"
+item_1/text = "List item 2"
+item_2/text = "List item 3"
+item_3/text = "List item 4"
+item_4/text = "List item 5"
+item_5/text = "List item 6"
+
+[node name="DamageNumber" type="Label" parent="."]
+layout_mode = 0
+theme_type_variation = &"LabelOutlined"
+text = "12"
+offset_left = 241.0
+offset_top = 93.0
+offset_right = 241.0
+offset_bottom = 93.0
+
+[node name="OutlinedLabel" type="Label" parent="."]
+layout_mode = 0
+theme_type_variation = &"LabelOutlined"
+text = "Outlined label"
+offset_left = 241.0
+offset_top = 107.0
+offset_right = 241.0
+offset_bottom = 107.0
+
+[node name="HotbarPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 156.0
+offset_top = 234.0
+offset_right = 156.0
+offset_bottom = 234.0
+
+[node name="Slots" type="HBoxContainer" parent="HotbarPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Slot1" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot2" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot3" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot4" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot5" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot6" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot7" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot8" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
