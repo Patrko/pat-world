@@ -1,0 +1,155 @@
+class_name Collision
+extends RefCounted
+## Tile-grid collision for bodies on the map. Static and pure: reads GameState, never
+## changes it. The server (MoveCommand validation) and the client view (movement
+## prediction) run these exact functions, so both agree on where a body may stand.
+##
+## A body is an axis-aligned box at its feet: `box` = size in pixels, centred
+## horizontally on `position.x`, bottom edge at `position.y`. The box covers the
+## half-open rectangle [x - w/2, x + w/2) x [y - h, y), so a box whose edge lies exactly
+## on a tile border does not touch the tile beyond it.
+##
+## A tile is blocked when it is outside the map, not walkable on the generated map
+## (water, blocking node, dwelling or lair footprint), or holds a structure whose data
+## has "blocks": true. WorldState.tile_overrides are not read yet (no override ids are
+## defined); add them to is_tile_blocked() when they are.
+
+## Player body: 10 x 6 px at the feet.
+const PLAYER_BOX: Vector2 = Vector2(10.0, 6.0)
+
+const _TILE: float = float(WorldMap.TILE_SIZE)
+
+
+## True when a body cannot stand on `tile`.
+static func is_tile_blocked(state: GameState, tile: Vector2i) -> bool:
+	var map: WorldMap = state.world.map
+	if map == null or not map.in_bounds(tile):
+		return true
+	if not map.is_walkable(tile):
+		return true
+	if state.world.structures.has(tile):
+		var structure: Dictionary = state.world.structures[tile]
+		if SerialUtil.to_bool(structure.get("blocks"), false):
+			return true
+	return false
+
+
+## The box of a body at `pos`, as a Rect2 in pixels.
+static func body_rect(pos: Vector2, box: Vector2) -> Rect2:
+	return Rect2(pos.x - box.x * 0.5, pos.y - box.y, box.x, box.y)
+
+
+## Tiles the box of a body at `pos` overlaps, row by row.
+static func tiles_under(pos: Vector2, box: Vector2) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var r: Rect2 = body_rect(pos, box)
+	for ty: int in range(_first_cell(r.position.y), _last_cell(r.end.y) + 1):
+		for tx: int in range(_first_cell(r.position.x), _last_cell(r.end.x) + 1):
+			out.append(Vector2i(tx, ty))
+	return out
+
+
+## Blocked tiles the box of a body at `pos` overlaps (empty when it stands free).
+static func blocked_tiles(state: GameState, pos: Vector2, box: Vector2) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for tile: Vector2i in tiles_under(pos, box):
+		if is_tile_blocked(state, tile):
+			out.append(tile)
+	return out
+
+
+## True when the box of a body at `pos` overlaps any blocked tile.
+static func is_box_blocked(state: GameState, pos: Vector2, box: Vector2) -> bool:
+	for tile: Vector2i in tiles_under(pos, box):
+		if is_tile_blocked(state, tile):
+			return true
+	return false
+
+
+## Moves a body from `pos` by `motion`: first along x, then along y, each axis stopping
+## flush against the first blocked tile in its way, so motion into a wall slides along
+## it. Returns the new position. A body that starts free never ends overlapping a
+## blocked tile. Tiles the box already overlaps at the start are not re-checked, so a
+## body caught in a blocked tile (e.g. a structure placed on it) can walk out of it.
+## Non-finite input returns `pos` unchanged.
+static func move_and_slide(state: GameState, pos: Vector2, motion: Vector2, box: Vector2) -> Vector2:
+	if not (pos.is_finite() and motion.is_finite() and box.is_finite()):
+		return pos
+	var out: Vector2 = pos
+	out.x = _sweep_x(state, out, motion.x, box)
+	out.y = _sweep_y(state, out, motion.y, box)
+	return out
+
+
+## New x after moving the box at `pos` by `dx` along x.
+static func _sweep_x(state: GameState, pos: Vector2, dx: float, box: Vector2) -> float:
+	if dx == 0.0:
+		return pos.x
+	var half: float = box.x * 0.5
+	var r: Rect2 = body_rect(pos, box)
+	var row_first: int = _first_cell(r.position.y)
+	var row_last: int = _last_cell(r.end.y)
+	if dx > 0.0:
+		var right: float = r.end.x
+		var col_from: int = _last_cell(right) + 1
+		var col_to: int = _last_cell(right + dx)
+		for col: int in range(col_from, col_to + 1):
+			if _column_blocked(state, col, row_first, row_last):
+				return col * _TILE - half
+		return pos.x + dx
+	var left: float = r.position.x
+	var col_start: int = _first_cell(left) - 1
+	var col_end: int = _first_cell(left + dx)
+	for col: int in range(col_start, col_end - 1, -1):
+		if _column_blocked(state, col, row_first, row_last):
+			return (col + 1) * _TILE + half
+	return pos.x + dx
+
+
+## New y after moving the box at `pos` by `dy` along y.
+static func _sweep_y(state: GameState, pos: Vector2, dy: float, box: Vector2) -> float:
+	if dy == 0.0:
+		return pos.y
+	var r: Rect2 = body_rect(pos, box)
+	var col_first: int = _first_cell(r.position.x)
+	var col_last: int = _last_cell(r.end.x)
+	if dy > 0.0:
+		var bottom: float = r.end.y
+		var row_from: int = _last_cell(bottom) + 1
+		var row_to: int = _last_cell(bottom + dy)
+		for row: int in range(row_from, row_to + 1):
+			if _row_blocked(state, row, col_first, col_last):
+				return row * _TILE
+		return pos.y + dy
+	var top: float = r.position.y
+	var row_start: int = _first_cell(top) - 1
+	var row_end: int = _first_cell(top + dy)
+	for row: int in range(row_start, row_end - 1, -1):
+		if _row_blocked(state, row, col_first, col_last):
+			return (row + 1) * _TILE + box.y
+	return pos.y + dy
+
+
+static func _column_blocked(state: GameState, col: int, row_first: int, row_last: int) -> bool:
+	for row: int in range(row_first, row_last + 1):
+		if is_tile_blocked(state, Vector2i(col, row)):
+			return true
+	return false
+
+
+static func _row_blocked(state: GameState, row: int, col_first: int, col_last: int) -> bool:
+	for col: int in range(col_first, col_last + 1):
+		if is_tile_blocked(state, Vector2i(col, row)):
+			return true
+	return false
+
+
+## Tile index containing the low edge `v` of a half-open interval.
+static func _first_cell(v: float) -> int:
+	return floori(v / _TILE)
+
+
+## Tile index containing the high edge `v` of a half-open interval (the edge itself is
+## excluded, so an edge exactly on a border belongs to the tile before it).
+static func _last_cell(v: float) -> int:
+	return ceili(v / _TILE) - 1

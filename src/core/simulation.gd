@@ -5,8 +5,9 @@ extends RefCounted
 ## the game, tests drive it directly.
 ##
 ## A step: apply the queued commands in submission order (a rejected command produces
-## a `command_rejected` event {command, reason} instead), then run the systems in their
-## fixed order, then increment state.tick.
+## a `command_rejected` event {command, reason} instead, followed by the command's
+## on_rejected() events), then run the systems in their fixed order, then increment
+## state.tick.
 
 var state: GameState
 var _systems: Array[System] = []
@@ -18,6 +19,7 @@ func _init(p_state: GameState = null) -> void:
 	# Fixed order. Add new systems here.
 	_systems = [
 		ClockSystem.new(),
+		SurvivalSystem.new(),
 	]
 
 
@@ -57,6 +59,7 @@ func step() -> Array[GameEvent]:
 		else:
 			events.append(GameEvent.new(&"command_rejected",
 					{"command": cmd.type_name(), "reason": reason}, cmd.player_id))
+			events.append_array(cmd.on_rejected(state))
 	for system: System in _systems:
 		events.append_array(system.tick(state))
 	state.tick += 1

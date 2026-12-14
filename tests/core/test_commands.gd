@@ -41,7 +41,11 @@ func test_select_hotbar_rejects_out_of_range() -> void:
 		var before: Dictionary = _sim.state.players[1].to_dict()
 		_sim.submit(_select(bad))
 		var events: Array[GameEvent] = _sim.step()
-		assert_eq(_sim.state.players[1].to_dict(), before, "player unchanged after index %d" % bad)
+		var after: Dictionary = _sim.state.players[1].to_dict()
+		# Hunger drains every tick (SurvivalSystem); everything else must be unchanged.
+		before.erase("hunger")
+		after.erase("hunger")
+		assert_eq(after, before, "player unchanged after index %d" % bad)
 		assert_eq(_events_of(events, &"hotbar_changed").size(), 0)
 		var rejected: Array[GameEvent] = _events_of(events, &"command_rejected")
 		if assert_eq(rejected.size(), 1, "one rejection for %d" % bad):

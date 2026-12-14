@@ -28,6 +28,13 @@ func validate(_state: GameState) -> String:
 @abstract func apply(state: GameState) -> Array[GameEvent]
 
 
+## Extra events to emit after this command was rejected (Simulation adds them right
+## after its `command_rejected` event), e.g. so a client can undo a prediction.
+## Called instead of apply(); must not change state.
+func on_rejected(_state: GameState) -> Array[GameEvent]:
+	return []
+
+
 func to_dict() -> Dictionary:
 	return {
 		"type": String(type_name()),

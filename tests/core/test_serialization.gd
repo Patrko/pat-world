@@ -38,6 +38,14 @@ func _make_player() -> PlayerState:
 	p.equipment[&"weapon"] = &"stone_sword"
 	p.equipment[&"armor"] = &"leather_armor"
 	p.spawn_point = Vector2(100.0, 200.0)
+	p.is_sprinting = true
+	p.last_move_tick = 98765
+	p.fainted = true
+	p.faint_ticks_left = 37
+	p.stamina_regen_delay_ticks = 12
+	p.starving = true
+	p.starvation_ticks = 21
+	p.hp_regen_ticks = 55
 	return p
 
 
@@ -98,6 +106,16 @@ func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
 	assert_eq(a.hotbar_index, b.hotbar_index, "hotbar_index")
 	assert_eq(a.equipment, b.equipment, "equipment")
 	assert_eq(a.spawn_point, b.spawn_point, "spawn_point")
+	assert_eq(a.is_sprinting, b.is_sprinting, "is_sprinting")
+	assert_eq(a.last_move_tick, b.last_move_tick, "last_move_tick")
+	assert_eq(a.fainted, b.fainted, "fainted")
+	assert_eq(a.faint_ticks_left, b.faint_ticks_left, "faint_ticks_left")
+	assert_eq(a.stamina_regen_delay_ticks, b.stamina_regen_delay_ticks, "stamina_regen_delay_ticks")
+	assert_eq(a.starving, b.starving, "starving")
+	assert_eq(a.starvation_ticks, b.starvation_ticks, "starvation_ticks")
+	assert_eq(a.hp_regen_ticks, b.hp_regen_ticks, "hp_regen_ticks")
+	for key: String in ["last_move_tick", "faint_ticks_left", "stamina_regen_delay_ticks", "starvation_ticks", "hp_regen_ticks"]:
+		assert_eq(typeof(a.get(key)), TYPE_INT, "%s is int" % key)
 
 
 func _assert_entity_eq(a: EntityState, b: EntityState) -> void:
@@ -262,6 +280,12 @@ func test_from_empty_dict_gives_defaults() -> void:
 	var player: PlayerState = PlayerState.from_dict({})
 	assert_eq(player.hp, 100)
 	assert_eq(player.inventory.slots.size(), Inventory.SIZE)
+	assert_false(player.is_sprinting)
+	assert_eq(player.last_move_tick, -1)
+	assert_false(player.fainted)
+	assert_eq(player.faint_ticks_left, 0)
+	assert_eq(player.stamina_regen_delay_ticks, 0)
+	assert_false(player.starving)
 
 
 func test_malformed_values_fall_back() -> void:

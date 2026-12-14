@@ -27,6 +27,24 @@ var hotbar_index: int = 0
 var equipment: Dictionary[StringName, StringName] = {}
 var spawn_point: Vector2 = Vector2.ZERO
 
+# Movement and survival bookkeeping (MoveCommand, SurvivalSystem).
+## Sprint flag of the last accepted MoveCommand. The player only sprints (spends stamina,
+## drains hunger faster) on ticks it actually moved; cleared when stamina runs out.
+var is_sprinting: bool = false
+## state.tick of the last MoveCommand that changed the position; -1 = never.
+var last_move_tick: int = -1
+## Fainted: ignores moves, survival paused, respawns when faint_ticks_left reaches 0.
+var fainted: bool = false
+var faint_ticks_left: int = 0
+## Ticks until stamina regenerates again; set by SurvivalSystem.spend_stamina().
+var stamina_regen_delay_ticks: int = 0
+## True while hunger is 0 (starving_started was emitted for this stretch).
+var starving: bool = false
+## Ticks counted towards the next starvation HP loss.
+var starvation_ticks: int = 0
+## Ticks counted towards the next HP regeneration point.
+var hp_regen_ticks: int = 0
+
 
 func _init(p_id: int = 0) -> void:
 	id = p_id
@@ -55,6 +73,14 @@ func to_dict() -> Dictionary:
 		"hotbar_index": hotbar_index,
 		"equipment": equipment_out,
 		"spawn_point": SerialUtil.vec2_to(spawn_point),
+		"is_sprinting": is_sprinting,
+		"last_move_tick": last_move_tick,
+		"fainted": fainted,
+		"faint_ticks_left": faint_ticks_left,
+		"stamina_regen_delay_ticks": stamina_regen_delay_ticks,
+		"starving": starving,
+		"starvation_ticks": starvation_ticks,
+		"hp_regen_ticks": hp_regen_ticks,
 	}
 
 
@@ -86,4 +112,12 @@ static func from_dict(d: Dictionary) -> PlayerState:
 		if not slot.is_empty() and not item_id.is_empty():
 			p.equipment[slot] = item_id
 	p.spawn_point = SerialUtil.vec2_from(d.get("spawn_point"), p.spawn_point)
+	p.is_sprinting = SerialUtil.to_bool(d.get("is_sprinting"), p.is_sprinting)
+	p.last_move_tick = SerialUtil.to_int(d.get("last_move_tick"), p.last_move_tick)
+	p.fainted = SerialUtil.to_bool(d.get("fainted"), p.fainted)
+	p.faint_ticks_left = maxi(SerialUtil.to_int(d.get("faint_ticks_left"), p.faint_ticks_left), 0)
+	p.stamina_regen_delay_ticks = maxi(SerialUtil.to_int(d.get("stamina_regen_delay_ticks"), 0), 0)
+	p.starving = SerialUtil.to_bool(d.get("starving"), p.starving)
+	p.starvation_ticks = maxi(SerialUtil.to_int(d.get("starvation_ticks"), 0), 0)
+	p.hp_regen_ticks = maxi(SerialUtil.to_int(d.get("hp_regen_ticks"), 0), 0)
 	return p

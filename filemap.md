@@ -30,18 +30,22 @@
 - `src/core/state/item_stack.gd` — `ItemStack`: item_id + count
 - `src/core/state/entity_state.gd` — `EntityState`: enemies, NPCs, ground items, projectiles
 - `src/core/state/clock_state.gd` — `ClockState`: tick_in_day (0 = 05:00) + day; hour/minute/phase/daylight
-- `src/core/commands/command.gd` — `Command` base: validate (→ reason string) / apply / type_name / to_dict
+- `src/core/commands/command.gd` — `Command` base: validate (→ reason string) / apply / optional on_rejected (extra events) / type_name / to_dict
 - `src/core/commands/command_registry.gd` — `CommandRegistry`: type name → script; register new commands here
 - `src/core/commands/game_event.gd` — `GameEvent`: type, data, player_id (0 = global)
 - `src/core/commands/select_hotbar_command.gd` — `SelectHotbarCommand`: select hotbar slot 0..7
+- `src/core/commands/move_command.gd` — `MoveCommand`: client's per-tick feet position + facing + sprint; validates speed (`max_step`), cardinal facing, stamina, collision; on rejection emits `position_corrected`
 - `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
+- `src/core/systems/survival_system.gd` — `SurvivalSystem`: hunger/starvation/HP regen/stamina, `spend_stamina()`, faint → drop ~half the stacks as ground items → respawn after 60 ticks; tuning constants at top
+- `src/core/systems/collision.gd` — `Collision`: pure tile-grid collision, `PLAYER_BOX` 10×6 feet box, `move_and_slide` (x then y); shared by server and client prediction
+- `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: node/structure/dwelling/none, id}` in front of the feet
 - `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: resource node ids + {blocks_movement, biomes} (placeholder until task 9)
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings, lair, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
 - `src/game/main.gd` — script on the main scene root (placeholder)
-- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals; auto-starts seed 1 until the main menu exists
+- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving); auto-starts seed 1 until the main menu exists
 - `src/game/ui/` — UI scenes, theme and panel scripts (empty)
 - `data/` — `.tres` content definitions (empty)
 - `assets/placeholder/` — generated pixel art (do not hand-edit; regenerate) (empty)
@@ -53,7 +57,8 @@
   failure, load/compile error or error logged during a test
 - `tests/test_case.gd` — `TestCase` base class: assert helpers, `before_each`/`after_each`
 - `tests/test_sanity.gd` — sample tests for the runner and asserts
-- `tests/core/` — tests for state serialization, RNG, clock, commands, simulation determinism
+- `tests/core/` — tests for state serialization, RNG, clock, commands, simulation determinism, collision, MoveCommand, survival/fainting, interaction target
+- `tests/core/map_fixture.gd` — `MapFixture`: small hand-made maps for movement/survival/interaction tests
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch

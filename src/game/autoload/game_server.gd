@@ -17,6 +17,14 @@ signal phase_changed(phase: StringName)
 signal day_started(day: int)
 ## A submitted command was rejected; `command` is its type name.
 signal command_rejected(player_id: int, command: StringName, reason: String)
+## A MoveCommand was rejected: the player's authoritative position, to snap back to.
+signal position_corrected(player_id: int, position: Vector2)
+## A player's HP reached 0; it ignores moves until it respawns.
+signal player_fainted(player_id: int)
+## A fainted player respawned at `position` (its spawn point).
+signal player_respawned(player_id: int, position: Vector2)
+## A player's hunger reached 0; it now loses HP over time.
+signal starving_started(player_id: int)
 
 const STEP_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME: int = 5
@@ -79,3 +87,17 @@ func _dispatch(events: Array[GameEvent]) -> void:
 			&"command_rejected":
 				command_rejected.emit(e.player_id, SerialUtil.to_string_name(e.data.get("command")),
 						str(e.data.get("reason", "")))
+			&"position_corrected":
+				position_corrected.emit(e.player_id, _vec2(e.data.get("position")))
+			&"player_fainted":
+				player_fainted.emit(e.player_id)
+			&"player_respawned":
+				player_respawned.emit(e.player_id, _vec2(e.data.get("position")))
+			&"starving_started":
+				starving_started.emit(e.player_id)
+
+
+static func _vec2(value: Variant) -> Vector2:
+	if value is Vector2:
+		return value
+	return Vector2.ZERO

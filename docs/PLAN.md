@@ -80,18 +80,23 @@ and `filemap.md` is updated for added or moved files.
   tile variants, water shimmer, resource node sprites with y-sorting.
   Verify: screenshots of two seeds at 1× in-game.
 
-- [ ] **6. Entity simulation, player movement, camera, survival** · game-core · after: 5a, 5b
-  Tile-grid collision in core, `MoveCommand` validation, player view sending moves,
-  camera with map limits, facing + interaction target, survival system (SPEC 4.4) with
-  faint/respawn. Exposes the state and events the HUD and animation need.
-  Verify: collision and validation tests, survival drain/threshold tests; manual walk.
+- [x] **6a. Movement, collision, survival (core)** · game-core · after: 5a
+  Tile-grid collision, `MoveCommand` validation, survival system (SPEC 4.4), faint/respawn
+  with item drops, interaction target.
 
-- [ ] **7. HUD and day/night look** · game-design · after: 4, 6
+- [ ] **6b. Player view, camera, main game scene** · game-core · after: 5b, 6a
+  Main game scene (world view from 5b + player), player controller: input → local
+  prediction with `Collision.move_and_slide` at the 20 Hz tick, exactly one `MoveCommand`
+  per tick, snap back on `position_corrected`, no sprint flag at 0 stamina; camera
+  following with map limits; interaction target outline hook for the HUD.
+  Verify: manual walk with sprint, collisions, no rubber-banding at 60 FPS.
+
+- [ ] **7. HUD and day/night look** · game-design · after: 4, 6b
   HUD per SPEC 4.13 and section 8 (stats, clock, quest tracker placeholder, hotbar,
   interaction prompt, target outline), night tint and light sources' look.
   Verify: screenshots at noon, dusk and night.
 
-- [ ] **8. Character animation and interpolation** · game-animation · after: 3, 6
+- [ ] **8. Character animation and interpolation** · game-animation · after: 3, 6b
   Reusable `AnimatedCharacter` view: builds `SpriteFrames` from sheet + sidecar JSON,
   plays idle/walk/attack/hurt per direction from state, interpolates entity positions
   between 20 Hz ticks; smooth dusk/dawn transitions.
@@ -172,5 +177,6 @@ and `filemap.md` is updated for added or moved files.
 
 ## Later (not MVP)
 
-- Online co-op: host runs `GameServer`, clients send commands.
+- Online co-op: host runs `GameServer`, clients send commands. Limit MoveCommands to one
+  per player per tick and scale the step limit by ticks since the last accepted move.
 - Real art and audio, more biomes, caves, enemies that break walls.

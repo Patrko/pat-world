@@ -19,6 +19,12 @@ func before_each() -> void:
 	_server.connect("day_started", func(day: int) -> void: _signals.append(["day_started", day]))
 	_server.connect("command_rejected", func(player_id: int, command: StringName, reason: String) -> void:
 		_signals.append(["command_rejected", player_id, command, reason.is_empty()]))
+	_server.connect("position_corrected", func(player_id: int, position: Vector2) -> void:
+		_signals.append(["position_corrected", player_id, position]))
+	_server.connect("player_fainted", func(player_id: int) -> void: _signals.append(["player_fainted", player_id]))
+	_server.connect("player_respawned", func(player_id: int, position: Vector2) -> void:
+		_signals.append(["player_respawned", player_id, position]))
+	_server.connect("starving_started", func(player_id: int) -> void: _signals.append(["starving_started", player_id]))
 
 
 func after_each() -> void:
@@ -63,6 +69,32 @@ func test_clock_signals() -> void:
 		["event", &"day_started"], ["day_started", 2],
 		["event", &"phase_changed"], ["phase_changed", ClockState.PHASE_DAWN],
 	])
+
+
+func test_move_rejection_signals() -> void:
+	var player: PlayerState = _state().players[1]
+	var start: Vector2 = player.position
+	_server.call("submit", MoveCommand.new(start + Vector2(50, 0), Vector2i.RIGHT, false))
+	_server.call("_process", 0.05)
+	assert_eq(_signals, [
+		["event", &"command_rejected"], ["command_rejected", 1, &"move", false],
+		["event", &"position_corrected"], ["position_corrected", 1, start],
+	])
+
+
+func test_survival_signals() -> void:
+	var player: PlayerState = _state().players[1]
+	player.hunger = 0.0
+	_server.call("_process", 0.05)
+	assert_eq(_signals, [["event", &"starving_started"], ["starving_started", 1]])
+	_signals.clear()
+	player.hp = 0
+	_server.call("_process", 0.05)
+	assert_eq(_signals, [["event", &"player_fainted"], ["player_fainted", 1]])
+	_signals.clear()
+	player.faint_ticks_left = 1
+	_server.call("_process", 0.05)
+	assert_eq(_signals, [["event", &"player_respawned"], ["player_respawned", 1, player.spawn_point]])
 
 
 func test_new_game_replaces_state() -> void:

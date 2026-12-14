@@ -1,0 +1,104 @@
+class_name MoveCommand
+extends Command
+## The client's movement for one tick: the player's new feet position, facing and
+## whether it is sprinting. The client predicts the position with
+## Collision.move_and_slide() and sends the result; the server checks it.
+##
+## Rejected when: the player is unknown or fainted; facing is not cardinal; the
+## position is not finite; sprinting with no stamina; the step from the authoritative
+## position is longer than max_step(); or the target box overlaps a blocked tile it
+## did not already overlap (see Collision). A rejection for a known player also emits
+## `position_corrected` {position} with the authoritative position, so the client can
+## snap back. No event on success (views read the state).
+
+const TYPE: StringName = &"move"
+
+## Walking speed in pixels per second.
+const WALK_SPEED: float = 64.0
+## Sprinting speed = WALK_SPEED * SPRINT_MULTIPLIER.
+const SPRINT_MULTIPLIER: float = 1.6
+## Allowed step = one tick of movement * STEP_TOLERANCE + STEP_SLACK_PX.
+const STEP_TOLERANCE: float = 1.25
+const STEP_SLACK_PX: float = 0.5
+
+## New feet position in pixels.
+var target_position: Vector2 = Vector2.ZERO
+## Vector2i.UP / DOWN / LEFT / RIGHT.
+var facing: Vector2i = Vector2i.DOWN
+var sprinting: bool = false
+
+
+func _init(p_target_position: Vector2 = Vector2.ZERO, p_facing: Vector2i = Vector2i.DOWN,
+		p_sprinting: bool = false) -> void:
+	target_position = p_target_position
+	facing = p_facing
+	sprinting = p_sprinting
+
+
+## Movement speed in pixels per second.
+static func speed(p_sprinting: bool) -> float:
+	return WALK_SPEED * (SPRINT_MULTIPLIER if p_sprinting else 1.0)
+
+
+## Longest step one MoveCommand may make, in pixels.
+static func max_step(p_sprinting: bool) -> float:
+	return speed(p_sprinting) / float(ClockState.TICKS_PER_SECOND) * STEP_TOLERANCE + STEP_SLACK_PX
+
+
+func type_name() -> StringName:
+	return TYPE
+
+
+func validate(state: GameState) -> String:
+	if not state.players.has(player_id):
+		return "unknown player"
+	var player: PlayerState = state.players[player_id]
+	if player.fainted:
+		return "player fainted"
+	if absi(facing.x) + absi(facing.y) != 1:
+		return "facing is not cardinal"
+	if not target_position.is_finite():
+		return "position is not finite"
+	if sprinting and player.stamina <= 0.0:
+		return "no stamina to sprint"
+	if player.position.distance_to(target_position) > max_step(sprinting):
+		return "step too long"
+	var blocked: Array[Vector2i] = Collision.blocked_tiles(state, target_position, Collision.PLAYER_BOX)
+	if not blocked.is_empty():
+		# A body already caught in a blocked tile may move, but not into new ones.
+		var current: Array[Vector2i] = Collision.blocked_tiles(state, player.position, Collision.PLAYER_BOX)
+		for tile: Vector2i in blocked:
+			if not current.has(tile):
+				return "position blocked"
+	return ""
+
+
+func apply(state: GameState) -> Array[GameEvent]:
+	var player: PlayerState = state.players[player_id]
+	if player.position != target_position:
+		player.last_move_tick = state.tick
+	player.position = target_position
+	player.facing = facing
+	player.is_sprinting = sprinting
+	return []
+
+
+func on_rejected(state: GameState) -> Array[GameEvent]:
+	if not state.players.has(player_id):
+		return []
+	var player: PlayerState = state.players[player_id]
+	return [GameEvent.new(&"position_corrected", {"position": player.position}, player_id)]
+
+
+func _args_to_dict() -> Dictionary:
+	return {
+		"target_position": SerialUtil.vec2_to(target_position),
+		"facing": SerialUtil.vec2i_to(facing),
+		"sprinting": sprinting,
+	}
+
+
+func _args_from_dict(args: Dictionary) -> void:
+	target_position = SerialUtil.vec2_from(args.get("target_position"), Vector2(NAN, NAN))
+	facing = SerialUtil.vec2i_from(args.get("facing"), Vector2i.ZERO)
+	sprinting = SerialUtil.to_bool(args.get("sprinting"), false)

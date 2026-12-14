@@ -39,11 +39,31 @@ func test_step_advances_tick() -> void:
 	assert_eq(sim.state.clock.tick_in_day, ClockState.ticks_at(7) + 10)
 
 
+const _DIRECTIONS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
+
+
+## The client side of movement for tick `i`: a walk or sprint step predicted with
+## Collision.move_and_slide, turning every 40 ticks; every 97th step is too long and
+## gets rejected.
+func _move_for_tick(sim: Simulation, i: int) -> MoveCommand:
+	var player: PlayerState = sim.state.players[1]
+	@warning_ignore("integer_division")
+	var facing: Vector2i = _DIRECTIONS[(i / 40) % _DIRECTIONS.size()]
+	@warning_ignore("integer_division")
+	var sprinting: bool = (i / 100) % 2 == 1 and player.stamina > 0.0
+	var step: float = MoveCommand.speed(sprinting) / ClockState.TICKS_PER_SECOND
+	if i % 97 == 0:
+		step *= 4.0
+	var target: Vector2 = Collision.move_and_slide(sim.state, player.position, Vector2(facing) * step, Collision.PLAYER_BOX)
+	return MoveCommand.new(target, facing, sprinting)
+
+
 ## The same seed and the same command script give the same state.
 func _run_script(world_seed: int) -> Array:
 	var sim: Simulation = Simulation.new_game(world_seed)
 	var events_log: Array = []
 	for i: int in 1000:
+		sim.submit(_move_for_tick(sim, i))
 		if i % 37 == 0:
 			sim.submit(SelectHotbarCommand.new(i % 10)) # 8 and 9 are rejected
 		if i % 53 == 0:
@@ -61,5 +81,14 @@ func test_determinism() -> void:
 	assert_eq(a[1], b[1], "identical event log")
 	var state: Dictionary = a[0]
 	assert_eq(state["tick"], 1000)
+	var log_a: Array = a[1]
+	var corrected: int = 0
+	for entry: Array in log_a:
+		if entry[1] == "position_corrected":
+			corrected += 1
+	assert_true(corrected > 0, "the script includes rejected moves")
+	var players: Dictionary = state["players"]
+	var player: Dictionary = players["1"]
+	assert_ne(player["position"], players["1"]["spawn_point"], "the player moved")
 	var other: Array = _run_script(2025)
 	assert_ne(other[0], a[0], "a different seed gives a different state")
