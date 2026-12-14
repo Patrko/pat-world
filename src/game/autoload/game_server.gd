@@ -7,6 +7,9 @@ extends Node
 ## is dropped). Every event is emitted on `event`; events with a typed signal are also
 ## emitted on it, after `event`.
 
+## Emitted right before each simulation step: clients submit their per-tick commands
+## (one MoveCommand) here, so they are applied in that step.
+signal pre_step
 ## Every event, in the order the simulation produced it.
 signal event(e: GameEvent)
 ## A player's selected hotbar slot changed.
@@ -40,6 +43,22 @@ signal gather_failed(player_id: int, tile: Vector2i, reason: String)
 signal item_used(player_id: int, item_id: StringName)
 ## Something in a player's inventory changed (command or system).
 signal inventory_changed(player_id: int)
+## A player crafted recipe `recipe_id` `times` times.
+signal item_crafted(player_id: int, recipe_id: StringName, times: int)
+## A player tilled `tile` (now Terrain.TILLED_DRY in WorldState.tile_overrides).
+signal tile_tilled(player_id: int, tile: Vector2i)
+## A player planted `crop_id` on `tile`.
+signal crop_planted(player_id: int, tile: Vector2i, crop_id: StringName)
+## A player watered `tile` (`crop_id` &"" for soil without a crop); the can has
+## `uses_left` waterings left.
+signal crop_watered(player_id: int, tile: Vector2i, crop_id: StringName, uses_left: int)
+## The crop on `tile` grew to `stage` (at a day start).
+signal crop_grew(tile: Vector2i, crop_id: StringName, stage: int)
+## A player harvested the crop on `tile`; `removed` = the crop is gone (else it went
+## back to an earlier stage).
+signal crop_harvested(player_id: int, tile: Vector2i, crop_id: StringName, removed: bool)
+## A player refilled the held watering can at water.
+signal can_refilled(player_id: int, tile: Vector2i)
 
 const STEP_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME: int = 5
@@ -76,6 +95,12 @@ func submit(cmd: Command) -> void:
 	_sim.submit(cmd)
 
 
+## How far the time since the last step is towards the next one (0..1), for
+## interpolating views between ticks.
+func tick_fraction() -> float:
+	return clampf(_accumulator / STEP_SECONDS, 0.0, 1.0)
+
+
 func _process(delta: float) -> void:
 	if _sim == null:
 		return
@@ -84,6 +109,7 @@ func _process(delta: float) -> void:
 	while _accumulator >= STEP_SECONDS and steps < MAX_STEPS_PER_FRAME:
 		_accumulator -= STEP_SECONDS
 		steps += 1
+		pre_step.emit()
 		_dispatch(_sim.step())
 	if _accumulator >= STEP_SECONDS:
 		_accumulator = 0.0
@@ -126,6 +152,24 @@ func _dispatch(events: Array[GameEvent]) -> void:
 				item_used.emit(e.player_id, SerialUtil.to_string_name(e.data.get("item_id")))
 			&"inventory_changed":
 				inventory_changed.emit(e.player_id)
+			&"item_crafted":
+				item_crafted.emit(e.player_id, SerialUtil.to_string_name(e.data.get("recipe_id")),
+						SerialUtil.to_int(e.data.get("times"), 0))
+			&"tile_tilled":
+				tile_tilled.emit(e.player_id, _vec2i(e.data.get("tile")))
+			&"crop_planted":
+				crop_planted.emit(e.player_id, _vec2i(e.data.get("tile")), SerialUtil.to_string_name(e.data.get("crop_id")))
+			&"crop_watered":
+				crop_watered.emit(e.player_id, _vec2i(e.data.get("tile")), SerialUtil.to_string_name(e.data.get("crop_id")),
+						SerialUtil.to_int(e.data.get("uses_left"), 0))
+			&"crop_grew":
+				crop_grew.emit(_vec2i(e.data.get("tile")), SerialUtil.to_string_name(e.data.get("crop_id")),
+						SerialUtil.to_int(e.data.get("stage"), 0))
+			&"crop_harvested":
+				crop_harvested.emit(e.player_id, _vec2i(e.data.get("tile")), SerialUtil.to_string_name(e.data.get("crop_id")),
+						SerialUtil.to_bool(e.data.get("removed"), false))
+			&"can_refilled":
+				can_refilled.emit(e.player_id, _vec2i(e.data.get("tile")))
 
 
 static func _vec2i(value: Variant) -> Vector2i:

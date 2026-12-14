@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/recipe_def.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"health_potion"
+inputs = Dictionary[StringName, int]({
+&"berries": 3,
+&"slime_gel": 1
+})
+output = &"health_potion"
+station = &"campfire"

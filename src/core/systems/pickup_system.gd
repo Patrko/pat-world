@@ -6,7 +6,8 @@ extends System
 ## removed. Otherwise every living player (not fainted, HP > 0), in ascending id, whose
 ## feet centre is within GroundItems.PICKUP_RADIUS_PX of the item and who is not held
 ## back by the dropper delay takes as much as fits in its inventory; the rest stays on
-## the ground (the item's count shrinks), and an emptied item is removed. An item
+## the ground (the item's count shrinks), and an emptied item is removed. Items with
+## ItemStack data keep it (Inventory.add_stack()). An item
 ## without a despawn_tick (an old save) gets one now.
 ## Per player that took something: `items_gained` {items: {item_id: count},
 ## source: "pickup"} and `inventory_changed`, players in ascending id.
@@ -43,7 +44,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 				continue
 			if not GroundItems.can_pick_up(e, player.id, state.tick):
 				continue
-			var leftover: int = player.inventory.add(e.def_id, count)
+			var leftover: int = player.inventory.add_stack(ItemStack.new(e.def_id, count, GroundItems.item_data_of(e)))
 			if leftover == count:
 				continue
 			if not gained.has(player.id):

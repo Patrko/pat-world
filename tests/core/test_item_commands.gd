@@ -188,3 +188,27 @@ func test_commands_round_trip_and_malformed_args() -> void:
 		assert_ne(bad.validate(_state), "", "%s malformed args rejected" % cmd.type_name())
 	for type: StringName in [&"gather", &"use_item", &"move_item", &"split_stack", &"drop_item"]:
 		assert_true(CommandRegistry.type_names().has(type), "%s registered" % type)
+
+
+func test_drop_and_pickup_keep_item_data() -> void:
+	_player.inventory.set_slot(0, ItemStack.new(&"watering_can_full", 1, {"uses": 3.0}))
+	_run(DropItemCommand.new(0, 1))
+	assert_null(_player.inventory.get_slot(0))
+	var pile: EntityState = null
+	for id: int in _state.entities:
+		pile = _state.entities[id]
+	if not assert_not_null(pile):
+		return
+	assert_eq(GroundItems.item_data_of(pile), {"uses": 3.0}, "the ground item keeps the data")
+	# Walk onto it after the dropper delay.
+	_player.position = pile.position + Vector2(0, Collision.PLAYER_BOX.y * 0.5)
+	for i: int in GroundItems.DROPPER_PICKUP_DELAY_TICKS + 1:
+		_sim.step()
+	assert_true(_state.entities.is_empty(), "picked up")
+	var slot: int = -1
+	for i: int in Inventory.SIZE:
+		if _player.inventory.get_slot(i) != null:
+			slot = i
+	if assert_true(slot >= 0):
+		assert_eq(_player.inventory.get_slot(slot).item_id, &"watering_can_full")
+		assert_eq(_player.inventory.get_slot(slot).data, {"uses": 3.0}, "the data is back")

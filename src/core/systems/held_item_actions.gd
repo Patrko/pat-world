@@ -1,0 +1,52 @@
+class_name HeldItemActions
+extends RefCounted
+## Which command the "use" action sends for the item in the selected hotbar slot and
+## the target tile (usually Interaction.target()["tile"]). Static and pure: builds a
+## command, never changes state. The command is not validated here; the server
+## validates it and a rejection reason tells the player why nothing happened.
+##
+## Rules, first that applies:
+## 1. a mature crop on the tile -> HarvestCommand (whatever is held);
+## 2. a usable held item (food, bandage, potion: ItemDef.is_usable()) -> UseItemCommand
+##    for the selected slot (eating works whatever the player faces);
+## 3. a resource node that is not depleted on the tile -> GatherCommand;
+## 4. by held item: hoe -> TillCommand, seed of a known crop -> PlantCommand, watering
+##    can -> WaterCommand;
+## 5. otherwise null (nothing to do).
+## Extension points: placing structures (task 12) and attacking (task 15) belong in
+## _for_held_item() (step 4), next to the farming tools.
+
+
+## The command for player `player_id` using its held item on `tile`, or null.
+static func command_for(state: GameState, player_id: int, tile: Vector2i) -> Command:
+	if not state.players.has(player_id):
+		return null
+	var player: PlayerState = state.players[player_id]
+	var stack: ItemStack = player.inventory.get_slot(player.hotbar_index)
+	var def: ItemDef = null if stack == null else ContentDB.item(stack.item_id)
+	var cmd: Command = null
+	if Farming.is_mature(state, tile):
+		cmd = HarvestCommand.new(tile)
+	elif def != null and def.is_usable():
+		cmd = UseItemCommand.new(player.hotbar_index)
+	elif not state.world.live_node_at(tile).is_empty():
+		cmd = GatherCommand.new(tile)
+	elif def != null:
+		cmd = _for_held_item(stack, def, tile)
+	if cmd != null:
+		cmd.player_id = player_id
+	return cmd
+
+
+## Step 4: the command for a tool-like held item on a tile with no mature crop and no
+## live node, or null.
+static func _for_held_item(stack: ItemStack, def: ItemDef, tile: Vector2i) -> Command:
+	if def.tool_kind == &"hoe":
+		return TillCommand.new(tile)
+	if Farming.is_can(stack):
+		return WaterCommand.new(tile)
+	if ContentDB.crop_for_seed(stack.item_id) != null:
+		return PlantCommand.new(tile)
+	# Task 12: placeable items (def.placeable) -> PlaceStructureCommand.
+	# Task 15: weapons (def.equip_slot == &"weapon") -> AttackCommand.
+	return null

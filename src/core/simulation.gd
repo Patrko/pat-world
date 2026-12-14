@@ -22,6 +22,7 @@ func _init(p_state: GameState = null) -> void:
 		SurvivalSystem.new(),
 		CooldownSystem.new(),
 		RegrowSystem.new(),
+		FarmingSystem.new(),
 		PickupSystem.new(),
 	]
 

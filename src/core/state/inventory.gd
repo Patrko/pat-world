@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## The operations below are pure (no events, no RNG) and keep stacks within their
 ## item's max_stack (ItemDef via ContentDB). Unknown item ids have no max_stack, so
-## add() refuses them.
+## add() refuses them. Stacks with non-empty ItemStack.data never merge: add() does not
+## top them up and move() swaps instead of merging.
 
 const SIZE: int = 24
 const HOTBAR_SIZE: int = 8
@@ -38,9 +39,10 @@ static func max_stack_of(item_id: StringName) -> int:
 	return def.max_stack if def != null else 0
 
 
-## Adds `count` of `item_id`: tops up existing stacks of it first, then fills empty
-## slots, both in slot order. Returns the leftover that did not fit (0 when all fit;
-## `count` for an unknown item). Non-positive counts add nothing and return 0.
+## Adds `count` of `item_id` (without data): tops up existing stacks of it first
+## (not those with data), then fills empty slots, both in slot order. Returns the
+## leftover that did not fit (0 when all fit; `count` for an unknown item).
+## Non-positive counts add nothing and return 0.
 func add(item_id: StringName, count: int) -> int:
 	if count <= 0:
 		return 0
@@ -49,7 +51,7 @@ func add(item_id: StringName, count: int) -> int:
 		return count
 	var left: int = count
 	for stack: ItemStack in slots:
-		if stack != null and stack.item_id == item_id and stack.count < limit:
+		if stack != null and stack.item_id == item_id and stack.can_merge() and stack.count < limit:
 			var put: int = mini(limit - stack.count, left)
 			stack.count += put
 			left -= put
@@ -63,6 +65,32 @@ func add(item_id: StringName, count: int) -> int:
 			if left == 0:
 				return 0
 	return left
+
+
+## Adds a copy of `stack`, keeping its data: a stack without data goes through add();
+## one with data goes, unmerged, into the first empty slot (at most max_stack of it).
+## Returns the leftover count that did not fit.
+func add_stack(stack: ItemStack) -> int:
+	if stack == null or stack.count <= 0:
+		return 0
+	if stack.can_merge():
+		return add(stack.item_id, stack.count)
+	var limit: int = max_stack_of(stack.item_id)
+	var target: int = first_empty_slot()
+	if limit <= 0 or target < 0:
+		return stack.count
+	var put: int = mini(limit, stack.count)
+	slots[target] = ItemStack.new(stack.item_id, put, stack.data)
+	return stack.count - put
+
+
+## A deep copy (stacks and their data copied).
+func copy() -> Inventory:
+	var out: Inventory = Inventory.new()
+	for i: int in SIZE:
+		if slots[i] != null:
+			out.slots[i] = slots[i].copy()
+	return out
 
 
 ## Removes `count` of `item_id`, all or nothing: returns false and changes nothing when
@@ -109,7 +137,7 @@ func first_empty_slot() -> int:
 
 ## Moves the stack in slot `from` onto slot `to`: into an empty slot it moves; onto a
 ## stack of the same item it merges up to max_stack (the rest stays in `from`); onto a
-## full stack of the same item or another item the two swap. Returns false (no change)
+## full stack of the same item, a stack with data, or another item the two swap. Returns false (no change)
 ## for an out-of-range or equal slot pair or an empty `from`.
 func move(from: int, to: int) -> bool:
 	if not _in_range(from) or not _in_range(to) or from == to:
@@ -122,7 +150,7 @@ func move(from: int, to: int) -> bool:
 		slots[to] = a
 		slots[from] = null
 		return true
-	if b.item_id == a.item_id:
+	if b.item_id == a.item_id and a.can_merge() and b.can_merge():
 		var limit: int = max_stack_of(a.item_id)
 		if b.count < limit:
 			var put: int = mini(limit - b.count, a.count)
@@ -136,8 +164,8 @@ func move(from: int, to: int) -> bool:
 	return true
 
 
-## Moves `count` items from the stack in `slot` into a new stack in the first empty
-## slot. `count` must be at least 1 and less than the stack's count. Returns the new
+## Moves `count` items from the stack in `slot` into a new stack (with a copy of its
+## data) in the first empty slot. `count` must be at least 1 and less than the stack's count. Returns the new
 ## slot's index, or -1 (no change) when that is not possible or the inventory is full.
 func split(slot: int, count: int) -> int:
 	var stack: ItemStack = get_slot(slot)
@@ -147,12 +175,12 @@ func split(slot: int, count: int) -> int:
 	if target < 0:
 		return -1
 	stack.count -= count
-	slots[target] = ItemStack.new(stack.item_id, count)
+	slots[target] = ItemStack.new(stack.item_id, count, stack.data)
 	return target
 
 
-## Removes up to `count` items from `slot` and returns them as a new stack (null when
-## the slot is empty or `count` < 1). Empties the slot when everything is taken.
+## Removes up to `count` items from `slot` and returns them as a new stack with a copy
+## of its data (null when the slot is empty or `count` < 1). Empties the slot when everything is taken.
 func take(slot: int, count: int) -> ItemStack:
 	var stack: ItemStack = get_slot(slot)
 	if stack == null or count < 1:
@@ -161,7 +189,7 @@ func take(slot: int, count: int) -> ItemStack:
 	stack.count -= taken
 	if stack.count <= 0:
 		slots[slot] = null
-	return ItemStack.new(stack.item_id, taken)
+	return ItemStack.new(stack.item_id, taken, stack.data)
 
 
 func _in_range(index: int) -> bool:

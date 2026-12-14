@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/recipe_def.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"bad_inputs"
+inputs = Dictionary[StringName, int]({
+&"no_such_item": 1,
+&"wood": 0
+})
+output = &"torch"
+station = &"anvil"
+colour = 3

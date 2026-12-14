@@ -5,13 +5,15 @@ extends RefCounted
 ##
 ## The feet centre is the centre of the player's collision box (Collision.PLAYER_BOX);
 ## the target tile is the tile next to the one under the feet centre, in the facing
-## direction. Contents are checked in this order: a structure, a resource node that is
-## not depleted, an NPC dwelling footprint, else nothing. A depleted node (stump,
-## picked bush, gathered rock) counts as nothing until it regrows. The troll lair
-## footprint counts as nothing for now.
+## direction. Contents are checked in this order: a structure, a crop, a resource node
+## that is not depleted, an NPC dwelling footprint, else nothing. A depleted node
+## (stump, picked bush, gathered rock) counts as nothing until it regrows. Tilled soil
+## without a crop is plain ground (nothing). The troll lair footprint counts as nothing
+## for now.
 
 const KIND_NODE: StringName = &"node"
 const KIND_STRUCTURE: StringName = &"structure"
+const KIND_CROP: StringName = &"crop"
 const KIND_DWELLING: StringName = &"dwelling"
 const KIND_NONE: StringName = &"none"
 
@@ -22,8 +24,9 @@ static func feet_center(pos: Vector2) -> Vector2:
 
 
 ## {tile: Vector2i, kind: KIND_*, id: StringName} for the player's target tile.
-## `id` is the node id, the structure's "id" value, or the dwelling's NPC id; &"" for
-## KIND_NONE. An unknown player gives {tile: Vector2i.ZERO, kind: KIND_NONE, id: &""}.
+## `id` is the node id, the structure's "id" value, the crop id, or the dwelling's NPC
+## id; &"" for KIND_NONE. KIND_CROP results also have "stage": int (growth stage).
+## An unknown player gives {tile: Vector2i.ZERO, kind: KIND_NONE, id: &""}.
 static func target(state: GameState, player_id: int) -> Dictionary:
 	if not state.players.has(player_id):
 		return _result(Vector2i.ZERO, KIND_NONE, &"")
@@ -37,6 +40,11 @@ static func contents(state: GameState, tile: Vector2i) -> Dictionary:
 	if state.world.structures.has(tile):
 		var structure: Dictionary = state.world.structures[tile]
 		return _result(tile, KIND_STRUCTURE, SerialUtil.to_string_name(structure.get("id")))
+	if state.world.crops.has(tile):
+		var crop: Dictionary = state.world.crops[tile]
+		var result: Dictionary = _result(tile, KIND_CROP, SerialUtil.to_string_name(crop.get("crop_id")))
+		result["stage"] = SerialUtil.to_int(crop.get("stage"), 0)
+		return result
 	var map: WorldMap = state.world.map
 	if map != null:
 		var node_id: StringName = state.world.live_node_at(tile)

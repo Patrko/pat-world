@@ -119,7 +119,7 @@ and `filemap.md` is updated for added or moved files.
   Inventory + equipment panel, hotbar selection, crafting panel (SPEC 4.6), drag and drop.
   Verify: screenshots; manual move/split/craft.
 
-- [ ] **11. Crafting and stations** · game-core · after: 9
+- [x] **11. Crafting and stations** · game-core · after: 9
   `RecipeDef` data (~25 recipes), crafting system with station range (SPEC 4.6).
   Verify: crafting tests.
 
@@ -128,7 +128,7 @@ and `filemap.md` is updated for added or moved files.
   campfire/torch lights.
   Verify: placement validation tests, sleep only at night; manual closed room.
 
-- [ ] **13. Farming** · game-core · after: 9
+- [x] **13. Farming** · game-core · after: 9
   SPEC 4.8 with `CropDef` data. Verify: crop growth tests over simulated days.
 
 - [ ] **14. World feedback animation** · game-animation · after: 8, 9, 12, 13

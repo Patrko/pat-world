@@ -193,7 +193,8 @@ func _drop_items(state: GameState, player: PlayerState) -> Array[int]:
 		var slot: int = chosen[n]
 		var stack: ItemStack = player.inventory.get_slot(slot)
 		var tile: Vector2i = tiles[n % tiles.size()] if not tiles.is_empty() else spot
-		var entity: EntityState = GroundItems.spawn(state, stack.item_id, stack.count, WorldMap.tile_to_world(tile))
+		var entity: EntityState = GroundItems.spawn(state, stack.item_id, stack.count, WorldMap.tile_to_world(tile), 0,
+				stack.data)
 		player.inventory.set_slot(slot, null)
 		created.append(entity.id)
 	return created

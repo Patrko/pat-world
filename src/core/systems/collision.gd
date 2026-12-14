@@ -12,8 +12,9 @@ extends RefCounted
 ## A tile is blocked when it is outside the map, not land, inside a dwelling or the lair
 ## footprint, holds a resource node that blocks in its current state
 ## (WorldState.node_blocks(): a live tree/rock/bush, a picked bush; not a stump or a
-## gathered rock), or holds a structure whose data has "blocks": true. WorldState.tile_overrides are not read yet (no override ids are
-## defined); add them to is_tile_blocked() when they are.
+## gathered rock), or holds a structure whose data has "blocks": true. Crops and tilled
+## soil (WorldState.crops, tile_overrides) never block: soil is only tilled on walkable
+## land, so the generated terrain already decides.
 
 ## Player body: 10 x 6 px at the feet.
 const PLAYER_BOX: Vector2 = Vector2(10.0, 6.0)

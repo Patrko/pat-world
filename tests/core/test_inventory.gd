@@ -132,3 +132,58 @@ func test_take() -> void:
 	assert_null(_inv.take(4, 1), "empty slot")
 	_inv.set_slot(5, ItemStack.new(&"fiber", 1))
 	assert_null(_inv.take(5, 0))
+
+
+# --- Stacks with data (ItemStack.data) -----------------------------------------------
+
+
+func test_stacks_with_data_never_merge() -> void:
+	_inv.set_slot(0, ItemStack.new(&"wood", 5, {"mark": "a"}))
+	assert_eq(_inv.add(&"wood", 3), 0)
+	assert_eq(_slot(0), ["wood", 5], "add() does not top up a stack with data")
+	assert_eq(_slot(1), ["wood", 3])
+	assert_eq(_inv.count_of(&"wood"), 8, "count_of counts every stack")
+	assert_true(_inv.move(1, 0), "moving onto a stack with data swaps")
+	assert_eq([_slot(0), _slot(1)], [["wood", 3], ["wood", 5]])
+	assert_eq(_inv.get_slot(1).data, {"mark": "a"})
+	assert_true(_inv.move(1, 0), "moving a stack with data onto a plain one swaps")
+	assert_eq(_inv.get_slot(0).data, {"mark": "a"})
+	_inv.set_slot(2, ItemStack.new(&"wood", 4, {"mark": "a"}))
+	assert_true(_inv.move(2, 0), "equal data does not merge either")
+	assert_eq([_slot(0), _slot(2)], [["wood", 4], ["wood", 5]])
+	_inv.set_slot(3, ItemStack.new(&"wood", 2))
+	assert_true(_inv.move(3, 1))
+	assert_eq([_slot(1), _slot(3)], [["wood", 5], []], "plain stacks still merge")
+
+
+func test_add_stack_keeps_data() -> void:
+	_inv.set_slot(0, ItemStack.new(&"wood", 5))
+	var with_data: ItemStack = ItemStack.new(&"wood", 2, {"mark": "b"})
+	assert_eq(_inv.add_stack(with_data), 0)
+	assert_eq(_slot(0), ["wood", 5], "not merged")
+	assert_eq(_slot(1), ["wood", 2])
+	assert_eq(_inv.get_slot(1).data, {"mark": "b"})
+	with_data.data["mark"] = "changed"
+	assert_eq(_inv.get_slot(1).data, {"mark": "b"}, "a copy was stored")
+	assert_eq(_inv.add_stack(ItemStack.new(&"wood", 3)), 0)
+	assert_eq(_slot(0), ["wood", 8], "a plain stack merges")
+	assert_eq(_inv.add_stack(null), 0)
+	assert_eq(_inv.add_stack(ItemStack.new(&"no_such_item", 1, {"x": 1.0})), 1, "unknown item")
+	_fill_all(&"stone", 99)
+	assert_eq(_inv.add_stack(ItemStack.new(&"watering_can_full", 1, {"uses": 2.0})), 1, "no empty slot")
+
+
+func test_take_split_and_copy_keep_data() -> void:
+	_inv.set_slot(0, ItemStack.new(&"wood", 6, {"mark": "c", "list": [1.0]}))
+	var taken: ItemStack = _inv.take(0, 2)
+	assert_eq(taken.data, {"mark": "c", "list": [1.0]})
+	taken.data["list"].append(2.0)
+	assert_eq(_inv.get_slot(0).data["list"], [1.0], "deep copy")
+	var target: int = _inv.split(0, 1)
+	assert_eq(_inv.get_slot(target).data, {"mark": "c", "list": [1.0]})
+	var copy: Inventory = _inv.copy()
+	assert_eq(copy.to_dict(), _inv.to_dict())
+	copy.get_slot(0).count = 1
+	copy.get_slot(0).data["mark"] = "z"
+	assert_eq(_slot(0), ["wood", 3], "the copy is independent")
+	assert_eq(_inv.get_slot(0).data["mark"], "c")

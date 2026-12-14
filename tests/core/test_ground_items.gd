@@ -149,3 +149,28 @@ func test_unknown_or_empty_items() -> void:
 	_sim.step()
 	assert_true(_state.entities.has(unknown.id), "an unknown item cannot be picked up")
 	assert_false(_state.entities.has(empty.id), "an empty pile is removed")
+
+
+func test_item_data() -> void:
+	var plain: EntityState = GroundItems.spawn(_state, &"wood", 1, Vector2.ZERO)
+	assert_false(plain.data.has(GroundItems.KEY_ITEM_DATA), "no data, no key")
+	assert_true(GroundItems.item_data_of(plain).is_empty())
+	var data: Dictionary = {"uses": 2.0}
+	var can: EntityState = GroundItems.spawn(_state, &"watering_can_full", 1, FEET)
+	can.data[GroundItems.KEY_ITEM_DATA] = data
+	_player.inventory.set_slot(0, ItemStack.new(&"watering_can_full", 1, {"uses": 5.0}))
+	_sim.step()
+	assert_false(_state.entities.has(can.id), "picked up")
+	assert_eq(_player.inventory.get_slot(1).data, {"uses": 2.0}, "into its own slot, with its data")
+	assert_eq(_player.inventory.get_slot(0).data, {"uses": 5.0})
+
+
+func test_faint_drops_keep_item_data() -> void:
+	_player.inventory.set_slot(0, ItemStack.new(&"watering_can_full", 1, {"uses": 4.0}))
+	_player.spawn_point = Vector2(40, 40)
+	_player.hp = 0
+	for i: int in SurvivalSystem.FAINT_TICKS + 1:
+		_sim.step()
+	assert_eq(_state.entities.size(), 1)
+	for id: int in _state.entities:
+		assert_eq(GroundItems.item_data_of(_state.entities[id]), {"uses": 4.0})

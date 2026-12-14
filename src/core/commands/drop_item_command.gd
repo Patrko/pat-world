@@ -55,7 +55,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var player: PlayerState = state.players[player_id]
 	var dropped: ItemStack = player.inventory.take(slot, count)
 	GroundItems.spawn(state, dropped.item_id, dropped.count,
-			drop_position(state, player.position, player.facing), player_id)
+			drop_position(state, player.position, player.facing), player_id, dropped.data)
 	return [GameEvent.new(&"inventory_changed", {}, player_id)]
 
 

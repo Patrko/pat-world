@@ -1,6 +1,6 @@
 extends TestCase
-## ContentDB: loads every item and node definition from data/, validates them, and
-## rejects broken content (fixtures in tests/fixtures/content/).
+## ContentDB: loads every item, node, recipe and crop definition from data/, validates
+## them, and rejects broken content (fixtures in tests/fixtures/content/).
 
 const ITEM_IDS: Array[StringName] = [
 	&"wood", &"stone", &"fiber", &"berries", &"clay", &"coal", &"copper_ore", &"iron_ore", &"copper_bar",
@@ -15,6 +15,7 @@ const ITEM_IDS: Array[StringName] = [
 const NODE_IDS: Array[StringName] = [
 	&"berry_bush", &"clay", &"copper_rock", &"fiber_grass", &"iron_rock", &"oak_tree", &"pine_tree", &"rock",
 ]
+const CROP_IDS: Array[StringName] = [&"berry_bush", &"carrot", &"wheat"]
 const FIXTURES: String = "res://tests/fixtures/content"
 
 
@@ -26,10 +27,112 @@ func _has_error(db: ContentDB, needle: String) -> bool:
 
 
 func test_data_folder_loads_without_errors() -> void:
-	var db: ContentDB = ContentDB.load_from(ContentDB.ITEMS_DIR, ContentDB.NODES_DIR)
+	var db: ContentDB = ContentDB.load_from(ContentDB.ITEMS_DIR, ContentDB.NODES_DIR, ContentDB.RECIPES_DIR,
+			ContentDB.CROPS_DIR)
 	assert_eq(db.errors.size(), 0, "errors: %s" % "; ".join(db.errors))
 	assert_eq(db.items.size(), ITEM_IDS.size(), "item count")
 	assert_eq(db.nodes.size(), NODE_IDS.size(), "node count")
+	assert_eq(db.recipes.size(), 40, "recipe count")
+	assert_eq(db.crops.size(), CROP_IDS.size(), "crop count")
+
+
+func test_recipes() -> void:
+	var stations: Dictionary = {}
+	for id: StringName in ContentDB.recipe_ids():
+		var recipe: RecipeDef = ContentDB.recipe(id)
+		assert_true(recipe.unlocked, "%s unlocked" % id)
+		assert_not_null(ContentDB.item(recipe.output), "%s output exists" % id)
+		for input: StringName in recipe.inputs:
+			assert_not_null(ContentDB.item(input), "%s input %s exists" % [id, input])
+		stations[recipe.station] = SerialUtil.to_int(stations.get(recipe.station), 0) + 1
+	assert_eq(stations, {&"hand": 4, &"workbench": 30, &"campfire": 4, &"furnace": 2}, "recipes per station")
+	var workbench: RecipeDef = ContentDB.recipe(&"workbench")
+	assert_eq([workbench.station, workbench.inputs, workbench.output, workbench.output_count],
+			[&"hand", {&"wood": 8}, &"workbench", 1])
+	var torch: RecipeDef = ContentDB.recipe(&"torch")
+	assert_eq([torch.station, torch.output_count], [&"hand", 2])
+	assert_eq(ContentDB.recipe(&"arrow").output_count, 5)
+	assert_eq(ContentDB.recipe(&"furnace").inputs, {&"stone": 15, &"clay": 6})
+	assert_eq(ContentDB.recipe(&"leather").inputs, {&"wolf_pelt": 1})
+	assert_eq(ContentDB.recipe(&"watering_can").inputs, {&"copper_bar": 2})
+	assert_eq(ContentDB.recipe(&"copper_bar").station, &"furnace")
+	assert_eq(ContentDB.recipe(&"bread").inputs, {&"wheat": 3})
+	assert_eq(ContentDB.recipe(&"health_potion").inputs, {&"berries": 3, &"slime_gel": 1})
+	assert_null(ContentDB.recipe(&"no_such_recipe"))
+
+
+func test_crops() -> void:
+	assert_eq(ContentDB.crop_ids(), CROP_IDS)
+	for id: StringName in CROP_IDS:
+		var crop: CropDef = ContentDB.crop(id)
+		assert_eq(crop.stages, 4, "%s stages" % id)
+		assert_eq(ContentDB.crop_for_seed(crop.seed_item), crop, "%s found by its seed" % id)
+		assert_eq(ContentDB.item(crop.seed_item).category, &"seed")
+	assert_eq(ContentDB.crop(&"wheat").seed_item, &"wheat_seeds")
+	assert_eq(ContentDB.crop(&"carrot").seed_item, &"carrot_seeds")
+	var bush: CropDef = ContentDB.crop(&"berry_bush")
+	assert_eq([bush.seed_item, bush.reharvest_to_stage], [&"berry_seeds", 2])
+	assert_eq(ContentDB.crop(&"wheat").reharvest_to_stage, -1)
+	assert_null(ContentDB.crop_for_seed(&"wood"))
+	assert_null(ContentDB.crop(&"no_such_crop"))
+
+
+func test_rejects_broken_recipes() -> void:
+	var db: ContentDB = ContentDB.load_from(ContentDB.ITEMS_DIR, ContentDB.NODES_DIR,
+			FIXTURES.path_join("bad_recipes"), "")
+	var all: String = "; ".join(db.errors)
+	assert_true(_has_error(db, "input: unknown item \"no_such_item\""), "unknown input: " + all)
+	assert_true(_has_error(db, "input \"wood\" count 0 < 1"), "zero count: " + all)
+	assert_true(_has_error(db, "unknown station \"anvil\""), "unknown station: " + all)
+	assert_true(_has_error(db, "bad_inputs.tres: unknown field \"colour\""), "unknown field: " + all)
+	assert_true(_has_error(db, "output: unknown item \"no_such_output\""), "unknown output: " + all)
+	assert_true(_has_error(db, "output_count 0 < 1"), "zero output: " + all)
+	assert_false(_has_error(db, "good_torch"), "a valid recipe is fine: " + all)
+	assert_eq(db.errors.size(), 6, all)
+	assert_eq(db.recipes.size(), 3, "broken recipes are still registered")
+	assert_true(db.crops.is_empty(), "no crops folder given")
+
+
+func test_rejects_broken_crops() -> void:
+	var db: ContentDB = ContentDB.load_from(ContentDB.ITEMS_DIR, ContentDB.NODES_DIR, "",
+			FIXTURES.path_join("bad_crops"))
+	var all: String = "; ".join(db.errors)
+	assert_true(_has_error(db, "seed_item \"wood\" is not a seed"), "not a seed: " + all)
+	assert_true(_has_error(db, "harvest 0: unknown item \"no_such_item\""), "unknown harvest item: " + all)
+	assert_true(_has_error(db, "reharvest_to_stage 3 outside -1..2"), "bad reharvest stage: " + all)
+	assert_true(_has_error(db, "seed_return_chance 1.5 outside 0..1"), "bad seed chance: " + all)
+	assert_true(_has_error(db, "seed_item: unknown item \"no_such_seed\""), "unknown seed: " + all)
+	assert_true(_has_error(db, "dup_seed_b.tres: seed_item \"wheat_seeds\" already grows \"dup_seed_a\""),
+			"duplicate seed: " + all)
+	assert_eq(db.errors.size(), 6, all)
+	assert_false(db.crops.has(&"dup_seed_b"), "the duplicate seed's crop is not registered")
+	assert_eq(db.crop_def_for_seed(&"wheat_seeds").id, &"dup_seed_a")
+	assert_true(db.recipes.is_empty(), "no recipes folder given")
+
+
+func test_recipe_and_crop_value_validation() -> void:
+	var recipe: RecipeDef = RecipeDef.new()
+	recipe.id = &"r"
+	recipe.inputs = {&"wood": 1}
+	recipe.output = &"torch"
+	assert_eq(recipe.validate().size(), 0, "a minimal recipe is valid")
+	recipe.inputs = {}
+	recipe.output = &""
+	recipe.station = &""
+	# no inputs, empty output, unknown station
+	assert_eq(recipe.validate().size(), 3, "; ".join(recipe.validate()))
+	var crop: CropDef = CropDef.new()
+	crop.id = &"c"
+	crop.seed_item = &"wheat_seeds"
+	crop.harvest = [{"item_id": &"wheat", "min": 1, "max": 2}]
+	assert_eq(crop.validate().size(), 0, "a minimal crop is valid")
+	assert_eq(crop.final_stage(), 3)
+	crop.stages = 1
+	crop.days_per_stage = 0
+	crop.harvest = []
+	crop.reharvest_to_stage = -2
+	# stages < 2, days_per_stage < 1, no harvest, reharvest out of range
+	assert_eq(crop.validate().size(), 4, "; ".join(crop.validate()))
 
 
 func test_every_brief_item_and_node_exists() -> void:
@@ -148,6 +251,8 @@ func test_value_validation() -> void:
 	node.id = &"n"
 	node.biomes = [&"grass"]
 	assert_eq(node.validate().size(), 0, "a minimal node is valid")
+	node.biomes = [&"tilled_dry"]
+	assert_eq(node.validate().size(), 1, "override-only terrain is no biome")
 	node.biomes = [&"lava"]
 	node.min_tier = 1
 	node.depleted_blocks = true

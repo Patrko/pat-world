@@ -148,3 +148,50 @@ func test_drop_command_emits_inventory_changed() -> void:
 	_server.call("_process", 0.05)
 	assert_eq(_signals, [["event", &"inventory_changed"]])
 	assert_eq(player.inventory.get_slot(0).count, 1)
+
+
+func test_crafting_and_farming_signals() -> void:
+	var got: Array = []
+	_server.connect("item_crafted", func(player_id: int, recipe_id: StringName, times: int) -> void:
+		got.append(["item_crafted", player_id, recipe_id, times]))
+	_server.connect("tile_tilled", func(player_id: int, tile: Vector2i) -> void:
+		got.append(["tile_tilled", player_id, tile]))
+	_server.connect("crop_planted", func(player_id: int, tile: Vector2i, crop_id: StringName) -> void:
+		got.append(["crop_planted", player_id, tile, crop_id]))
+	_server.connect("crop_watered", func(player_id: int, tile: Vector2i, crop_id: StringName, uses_left: int) -> void:
+		got.append(["crop_watered", player_id, tile, crop_id, uses_left]))
+	_server.connect("crop_grew", func(tile: Vector2i, crop_id: StringName, stage: int) -> void:
+		got.append(["crop_grew", tile, crop_id, stage]))
+	_server.connect("crop_harvested", func(player_id: int, tile: Vector2i, crop_id: StringName, removed: bool) -> void:
+		got.append(["crop_harvested", player_id, tile, crop_id, removed]))
+	_server.connect("can_refilled", func(player_id: int, tile: Vector2i) -> void:
+		got.append(["can_refilled", player_id, tile]))
+	var t: Vector2i = Vector2i(3, 4)
+	var events: Array[GameEvent] = [
+		GameEvent.new(&"item_crafted", {"recipe_id": &"torch", "times": 2}, 1),
+		GameEvent.new(&"tile_tilled", {"tile": t}, 1),
+		GameEvent.new(&"crop_planted", {"tile": t, "crop_id": &"wheat"}, 1),
+		GameEvent.new(&"crop_watered", {"tile": t, "crop_id": &"wheat", "uses_left": 4}, 1),
+		GameEvent.new(&"crop_grew", {"tile": t, "crop_id": &"wheat", "stage": 1}),
+		GameEvent.new(&"crop_harvested", {"tile": t, "crop_id": &"wheat", "removed": true}, 1),
+		GameEvent.new(&"can_refilled", {"tile": t, "uses": 5}, 1),
+	]
+	_server.call("_dispatch", events)
+	assert_eq(got, [
+		["item_crafted", 1, &"torch", 2],
+		["tile_tilled", 1, t],
+		["crop_planted", 1, t, &"wheat"],
+		["crop_watered", 1, t, &"wheat", 4],
+		["crop_grew", t, &"wheat", 1],
+		["crop_harvested", 1, t, &"wheat", true],
+		["can_refilled", 1, t],
+	])
+
+
+func test_craft_command_through_the_server() -> void:
+	var player: PlayerState = _state().players[1]
+	player.inventory.set_slot(0, ItemStack.new(&"fiber", 3))
+	_server.call("submit", CraftCommand.new(&"bandage"))
+	_server.call("_process", 0.05)
+	assert_eq(_signals, [["event", &"item_crafted"], ["event", &"inventory_changed"]])
+	assert_eq(player.inventory.count_of(&"bandage"), 1)

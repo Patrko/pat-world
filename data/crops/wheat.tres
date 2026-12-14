@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CropDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/crop_def.gd" id="1_crop"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"wheat"
+seed_item = &"wheat_seeds"
+harvest = Array[Dictionary]([{
+"item_id": &"wheat",
+"max": 3,
+"min": 2
+}])
+seed_return_chance = 0.75

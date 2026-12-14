@@ -17,6 +17,7 @@ func _make_inventory() -> Inventory:
 	inventory.set_slot(7, ItemStack.new(&"stone_axe", 1))
 	inventory.set_slot(8, ItemStack.new(&"berry", 12))
 	inventory.set_slot(23, ItemStack.new(&"fiber", 99))
+	inventory.set_slot(3, ItemStack.new(&"watering_can_full", 1, {"uses": 3.0, "note": "x"}))
 	return inventory
 
 
@@ -68,9 +69,14 @@ func _make_world() -> WorldState:
 	w.tile_overrides[Vector2i(3, 4)] = 7
 	w.tile_overrides[Vector2i(-2, 0)] = 1
 	w.tile_overrides[Vector2i(255, 255)] = 0
+	w.tile_overrides[Vector2i(5, 6)] = Terrain.TILLED_WET
+	w.tile_overrides[Vector2i(6, 6)] = Terrain.TILLED_DRY
 	w.structures[Vector2i(10, 11)] = {"id": "wood_wall", "hp": 40.0}
 	w.structures[Vector2i(-1, -1)] = {"id": "chest", "items": ["wood"]}
-	w.crops[Vector2i(5, 6)] = {"crop": "wheat", "stage": 2.0, "watered": false}
+	w.crops[Vector2i(5, 6)] = WorldState.make_crop_entry(&"wheat", 2, 1, true)
+	w.crops[Vector2i(7, 6)] = WorldState.make_crop_entry(&"berry_bush", 0, 0, false)
+	w.tilled_idle_days[Vector2i(6, 6)] = 2
+	w.farm_day = 17
 	w.node_state[Vector2i(12, 40)] = WorldState.make_node_entry(3, false, 0)
 	w.node_state[Vector2i(-4, 2)] = WorldState.make_node_entry(8, true, 123456789)
 	return w
@@ -89,6 +95,7 @@ func _assert_inventory_eq(actual: Inventory, expected: Inventory, label: String)
 			assert_eq(a.item_id, b.item_id, "%s slot %d item_id" % [label, i])
 			assert_eq(typeof(a.count), TYPE_INT)
 			assert_eq(a.count, b.count, "%s slot %d count" % [label, i])
+			assert_eq(a.data, b.data, "%s slot %d data" % [label, i])
 
 
 func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
@@ -147,6 +154,14 @@ func _assert_world_eq(a: WorldState, b: WorldState) -> void:
 			assert_eq(a.tile_overrides[tile], b.tile_overrides[tile], "tile %s" % tile)
 	assert_eq(a.structures, b.structures, "structures")
 	assert_eq(a.crops, b.crops, "crops")
+	for tile: Vector2i in a.crops:
+		var crop: Dictionary = a.crops[tile]
+		assert_eq(typeof(crop["crop_id"]), TYPE_STRING_NAME, "crop_id is StringName")
+		assert_eq(typeof(crop["stage"]), TYPE_INT, "stage is int")
+		assert_eq(typeof(crop["progress_days"]), TYPE_INT, "progress_days is int")
+		assert_eq(typeof(crop["watered"]), TYPE_BOOL, "watered is bool")
+	assert_eq(a.tilled_idle_days, b.tilled_idle_days, "tilled_idle_days")
+	assert_eq(a.farm_day, b.farm_day, "farm_day")
 	assert_eq(a.node_state, b.node_state, "node_state")
 	for tile: Vector2i in a.node_state:
 		var entry: Dictionary = a.node_state[tile]
@@ -161,6 +176,14 @@ func test_item_stack_round_trip() -> void:
 	assert_eq(restored.item_id, &"wood")
 	assert_eq(typeof(restored.item_id), TYPE_STRING_NAME)
 	assert_eq(restored.count, 37)
+	assert_true(restored.data.is_empty(), "no data")
+	assert_false(stack.to_dict().has("data"), "empty data is not written")
+	var can: ItemStack = ItemStack.new(&"watering_can_full", 1, {"uses": 4.0})
+	var restored_can: ItemStack = ItemStack.from_dict(_json_round_trip(can.to_dict()))
+	assert_eq(restored_can.data, {"uses": 4.0}, "data survives")
+	assert_eq(restored_can.to_dict(), can.to_dict(), "second save identical")
+	var bad: ItemStack = ItemStack.from_dict({"item_id": "wood", "count": 2, "data": "junk"})
+	assert_true(bad.data.is_empty(), "malformed data falls back to empty")
 
 
 func test_inventory_round_trip() -> void:
@@ -321,9 +344,17 @@ func test_malformed_values_fall_back() -> void:
 	assert_null(player.inventory.get_slot(1))
 	assert_null(player.inventory.get_slot(2))
 	assert_true(player.equipment.is_empty())
-	var world: WorldState = WorldState.from_dict({"tile_overrides": {"1,2": 3, "bad": 4, "1,2,3": 5}})
+	var world: WorldState = WorldState.from_dict({"tile_overrides": {"1,2": 3, "bad": 4, "1,2,3": 5},
+			"crops": {"1,1": {"crop_id": "wheat", "stage": "x", "watered": 1}, "2,2": {"stage": 1}, "bad": {},
+				"3,3": "junk"},
+			"tilled_idle_days": {"1,1": 2.0, "nope": 1}, "farm_day": "soon"})
 	assert_eq(world.tile_overrides.size(), 1)
 	assert_eq(world.tile_overrides.get(Vector2i(1, 2), -1), 3)
+	assert_eq(world.crops.size(), 1, "crops without an id or a valid key are skipped")
+	assert_eq(world.crops.get(Vector2i(1, 1), {}), WorldState.make_crop_entry(&"wheat", 0, 0, false))
+	assert_eq(world.tilled_idle_days.size(), 1)
+	assert_eq(world.tilled_idle_days.get(Vector2i(1, 1), -1), 2)
+	assert_eq(world.farm_day, -1, "malformed farm_day: not processed yet")
 
 
 func test_int64_hex_round_trip() -> void:

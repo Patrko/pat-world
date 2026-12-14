@@ -1,0 +1,107 @@
+class_name Crafting
+extends RefCounted
+## Rules for crafting (SPEC 4.6), shared by CraftCommand and the crafting panel. Static
+## and pure: never changes state.
+##
+## A recipe can be crafted `times` times when it is unlocked, its station is in range
+## (hand needs none; any other station needs a WorldState.structures entry with that
+## id whose tile centre is within STATION_RANGE_PX of the player's feet centre), the
+## inventory holds every input x times, and the outputs (output_count x times) fit
+## into the inventory once the inputs are removed.
+
+## Station structures count within this distance (feet centre to tile centre).
+const STATION_RANGE_PX: float = 48.0
+## Largest `times` one CraftCommand accepts.
+const MAX_TIMES: int = 999
+
+
+## True when the player at `player_position` can use station `station`.
+static func station_in_range(state: GameState, player_position: Vector2, station: StringName) -> bool:
+	if station == RecipeDef.STATION_HAND:
+		return true
+	var feet: Vector2 = Interaction.feet_center(player_position)
+	return not state.world.structures_near(feet, STATION_RANGE_PX, station).is_empty()
+
+
+## Item id -> count still missing to craft `recipe` `times` times from `inventory`
+## (empty when every input is there).
+static func missing_inputs(inventory: Inventory, recipe: RecipeDef, times: int = 1) -> Dictionary[StringName, int]:
+	var out: Dictionary[StringName, int] = {}
+	for item_id: StringName in recipe.inputs:
+		var need: int = recipe.inputs[item_id] * times
+		var have: int = inventory.count_of(item_id)
+		if have < need:
+			out[item_id] = need - have
+	return out
+
+
+## True when the outputs of `times` crafts fit into `inventory` after the inputs are
+## removed (checked on a copy; `inventory` is not changed). Call only when the inputs
+## are there.
+static func outputs_fit(inventory: Inventory, recipe: RecipeDef, times: int = 1) -> bool:
+	var trial: Inventory = inventory.copy()
+	if not remove_inputs(trial, recipe, times):
+		return false
+	return trial.add(recipe.output, recipe.output_count * times) == 0
+
+
+## Removes the inputs of `times` crafts from `inventory`, all or nothing: returns false
+## (no change) when any input is short.
+static func remove_inputs(inventory: Inventory, recipe: RecipeDef, times: int = 1) -> bool:
+	if not missing_inputs(inventory, recipe, times).is_empty():
+		return false
+	for item_id: StringName in recipe.inputs:
+		inventory.remove(item_id, recipe.inputs[item_id] * times)
+	return true
+
+
+## "" when `player_id` can craft recipe `recipe_id` `times` times now, else the reason.
+static func check(state: GameState, player_id: int, recipe_id: StringName, times: int = 1) -> String:
+	if not state.players.has(player_id):
+		return "unknown player"
+	var player: PlayerState = state.players[player_id]
+	if player.fainted or player.hp <= 0:
+		return "player fainted"
+	var recipe: RecipeDef = ContentDB.recipe(recipe_id)
+	if recipe == null:
+		return "unknown recipe"
+	if not recipe.unlocked:
+		return "recipe locked"
+	if times < 1 or times > MAX_TIMES:
+		return "bad times"
+	if not station_in_range(state, player.position, recipe.station):
+		return "needs %s" % recipe.station
+	if not missing_inputs(player.inventory, recipe, times).is_empty():
+		return "missing ingredients"
+	if not outputs_fit(player.inventory, recipe, times):
+		return "inventory full"
+	return ""
+
+
+## Every unlocked recipe for the crafting panel, ordered by station
+## (RecipeDef.STATIONS order) then recipe id:
+## {recipe_id: StringName, craftable: bool (CraftCommand for 1 craft would be
+## accepted), missing: {item_id: count} (inputs short for 1 craft), station_ok: bool}.
+## An unknown player gets an empty list.
+static func available(state: GameState, player_id: int) -> Array:
+	var out: Array = []
+	if not state.players.has(player_id):
+		return out
+	var player: PlayerState = state.players[player_id]
+	var ids: Array[StringName] = ContentDB.recipe_ids()
+	var by_station: Array[StringName] = []
+	for station: StringName in RecipeDef.STATIONS:
+		for recipe_id: StringName in ids:
+			if ContentDB.recipe(recipe_id).station == station:
+				by_station.append(recipe_id)
+	for recipe_id: StringName in by_station:
+		var recipe: RecipeDef = ContentDB.recipe(recipe_id)
+		if not recipe.unlocked:
+			continue
+		out.append({
+			"recipe_id": recipe_id,
+			"craftable": check(state, player_id, recipe_id, 1).is_empty(),
+			"missing": missing_inputs(player.inventory, recipe, 1),
+			"station_ok": station_in_range(state, player.position, recipe.station),
+		})
+	return out

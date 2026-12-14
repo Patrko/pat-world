@@ -24,10 +24,10 @@
 - `src/core/rng_service.gd` — `RngService`: named seeded RNG streams (FNV-1a 64), serializable
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex)
 - `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`
-- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures, crops; cached `map` (not saved) + `regenerate_map()`
+- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`structure_at`, `structures_near`), typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
 - `src/core/state/player_state.gd` — `PlayerState`: position, stats, inventory, hotbar, equipment
 - `src/core/state/inventory.gd` — `Inventory`: 24 slots (first 8 = hotbar), null = empty; add/remove/count_of/has/move/split/take
-- `src/core/state/item_stack.gd` — `ItemStack`: item_id + count
+- `src/core/state/item_stack.gd` — `ItemStack`: item_id + count + optional `data` (stacks with data never merge)
 - `src/core/state/entity_state.gd` — `EntityState`: enemies, NPCs, ground items, projectiles
 - `src/core/state/clock_state.gd` — `ClockState`: tick_in_day (0 = 05:00) + day; hour/minute/phase/daylight
 - `src/core/commands/command.gd` — `Command` base: validate (→ reason string) / apply / optional on_rejected (extra events) / type_name / to_dict
@@ -39,6 +39,8 @@
 - `src/core/commands/move_item_command.gd` — `MoveItemCommand(from, to)`: move/merge/swap
 - `src/core/commands/split_stack_command.gd` — `SplitStackCommand(slot, count)`: split into the first empty slot
 - `src/core/commands/drop_item_command.gd` — `DropItemCommand(slot, count)`: ground item in front, 1 s pickup delay for the dropper
+- `src/core/commands/craft_command.gd` — `CraftCommand(recipe_id, times)`: atomic craft; `item_crafted`
+- `src/core/commands/{till,plant,water,harvest}_command.gd` — farming: hoe → tilled soil, seed → crop, watering can water/refill, harvest mature crop
 - `src/core/commands/move_command.gd` — `MoveCommand`: client's per-tick feet position + facing + sprint; validates speed (`max_step`), cardinal facing, stamina, collision; on rejection emits `position_corrected`
 - `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
@@ -50,10 +52,16 @@
 - `src/core/systems/pickup_system.gd` — `PickupSystem`: ground item pickup (12 px, partial) and despawn (6000 ticks)
 - `src/core/data/item_def.gd` — `ItemDef` Resource: item fields (category, tool kind/tier, weapon stats, food/heal, placeable, equip slot), `validate()`
 - `src/core/data/node_def.gd` — `NodeDef` Resource: node rules (blocking, biomes, tool/min tier, base hits, drops with optional chance, depleted_to, regrow_days)
-- `src/core/data/content_db.gd` — `ContentDB`: loads + validates data/items and data/nodes once; `item(id)`, `node(id)`; `load_from()` for fixtures
+- `src/core/data/content_db.gd` — `ContentDB`: loads + validates data/items, nodes, recipes, crops once; `item()`, `node()`, `recipe()`, `crop()`, `crop_for_seed()`; `load_from()` for fixtures
+- `src/core/data/recipe_def.gd` — `RecipeDef`: inputs {item_id: count}, output + count, station (hand/workbench/campfire/furnace), unlocked
+- `src/core/data/crop_def.gd` — `CropDef`: seed item, stages, days_per_stage, harvest drops, reharvest_to_stage, seed_return_chance
+- `src/core/systems/crafting.gd` — `Crafting`: station range (48 px), missing inputs, outputs-fit, `check()`, `available()` for the crafting panel
+- `src/core/systems/farming.gd` — `Farming`: farming action checks, watering-can uses, water detection, `roll_harvest` (stream `farm`)
+- `src/core/systems/farming_system.gd` — `FarmingSystem`: once per day (via `WorldState.farm_day`): watered crops grow, soil dries, idle tilled soil reverts after 3 days
+- `src/core/systems/held_item_actions.gd` — `HeldItemActions.command_for(state, player_id, tile)`: command for held item + target; extension points for placing and attacking
 - `src/core/systems/collision.gd` — `Collision`: pure tile-grid collision, `PLAYER_BOX` 10×6 feet box, `move_and_slide` (x then y); shared by server and client prediction
-- `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: node/structure/dwelling/none, id}` in front of the feet
-- `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers
+- `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: structure/crop (+stage)/node/dwelling/none, id}` in front of the feet
+- `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers; override-only `TILLED_DRY`/`TILLED_WET` (`COUNT` = generated ids, `ALL_COUNT` = all)
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings, lair, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
@@ -62,13 +70,15 @@
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water animation, keyed transparency, variants by stable hash)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...`
-- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed); auto-starts seed 1 until the main menu exists
+- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events); `pre_step` signal + `tick_fraction()` for client prediction/interpolation; auto-starts seed 1 until the main menu exists
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it)
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style (screenshot target)
 - `data/items/` — `ItemDef` .tres, one per item (id = file name)
 - `data/nodes/` — `NodeDef` .tres, one per resource node
+- `data/recipes/` — `RecipeDef` .tres (id = output item id)
+- `data/crops/` — `CropDef` .tres (wheat, carrot, berry_bush)
 - `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
 - `assets/placeholder/terrain/` — `terrain.png` atlas + `terrain.json`; row 0 base tiles, rows 1–4 dual-grid transition sets (mask TL=1 TR=2 BL=4 BR=8)
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (trees 16×32), crop growth strips (4 stages)
@@ -88,6 +98,7 @@
 - `tests/core/` — tests for state serialization, RNG, clock, commands, simulation determinism, collision, MoveCommand, survival/fainting, interaction target
 - `tests/core/data/test_content_db.gd` — ContentDB loading/validation with broken fixtures
 - `tests/core/test_{inventory,gathering,regrowth,ground_items,item_commands}.gd` — task 9 rules
+- `tests/core/test_{crafting,farming,held_item_actions}.gd` — tasks 11 and 13 rules
 - `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash as before the data migration
 - `tests/fixtures/content/` — broken ContentDB fixtures
 - `tests/core/map_fixture.gd` — `MapFixture`: small hand-made maps for movement/survival/interaction tests

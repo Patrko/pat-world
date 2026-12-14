@@ -53,7 +53,9 @@ func validate() -> PackedStringArray:
 	if biomes.is_empty():
 		out.append("no biomes")
 	for biome: StringName in biomes:
-		if Terrain.id_of(biome) < 0:
+		var terrain: int = Terrain.id_of(biome)
+		# Override-only terrain (tilled soil) is never generated, so it is no biome.
+		if terrain < 0 or terrain >= Terrain.COUNT:
 			out.append("unknown biome \"%s\"" % biome)
 	if not ItemDef.TOOL_KINDS.has(tool_kind):
 		out.append("unknown tool_kind \"%s\"" % tool_kind)

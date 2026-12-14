@@ -1,8 +1,9 @@
 class_name Terrain
 extends RefCounted
-## Terrain ids of the generated base layer (one byte per tile in WorldMap.terrain).
-## Visual variants are chosen by the renderer and not stored. Water (deep and shallow)
-## is not walkable in the MVP.
+## Terrain ids of the generated base layer (one byte per tile in WorldMap.terrain),
+## plus override-only ids that appear in WorldState.tile_overrides but never in the
+## generated layer (tilled soil). Visual variants are chosen by the renderer and not
+## stored. Water (deep and shallow) is not walkable in the MVP.
 
 const WATER_DEEP: int = 0
 const WATER_SHALLOW: int = 1
@@ -16,11 +17,22 @@ const DIRT: int = 5
 ## Rocky hills.
 const ROCKY: int = 6
 
-## Number of terrain ids; valid ids are 0 .. COUNT - 1.
+## Number of generated terrain ids: worldgen only produces ids 0 .. COUNT - 1.
 const COUNT: int = 7
+
+# Override-only ids (WorldState.tile_overrides), never in WorldMap.terrain.
+## Tilled soil, not watered today.
+const TILLED_DRY: int = 7
+## Tilled soil watered today.
+const TILLED_WET: int = 8
+
+## Number of terrain ids including the override-only ones; valid ids are
+## 0 .. ALL_COUNT - 1.
+const ALL_COUNT: int = 9
 
 const _NAMES: Array[StringName] = [
 	&"water_deep", &"water_shallow", &"sand", &"grass", &"forest", &"dirt", &"rocky",
+	&"tilled_dry", &"tilled_wet",
 ]
 
 
@@ -28,9 +40,14 @@ static func is_water(terrain: int) -> bool:
 	return terrain == WATER_DEEP or terrain == WATER_SHALLOW
 
 
-## Land is every valid terrain that is not water.
+## Land is every valid terrain that is not water (tilled soil included).
 static func is_land(terrain: int) -> bool:
-	return terrain >= SAND and terrain < COUNT
+	return terrain >= SAND and terrain < ALL_COUNT
+
+
+## Tilled soil, dry or wet.
+static func is_tilled(terrain: int) -> bool:
+	return terrain == TILLED_DRY or terrain == TILLED_WET
 
 
 ## Grassland biome: grass and the dirt patches in it.
@@ -40,7 +57,7 @@ static func is_grassland(terrain: int) -> bool:
 
 ## Name for logs and tools, e.g. &"water_deep"; &"" for an unknown id.
 static func name_of(terrain: int) -> StringName:
-	if terrain < 0 or terrain >= COUNT:
+	if terrain < 0 or terrain >= ALL_COUNT:
 		return &""
 	return _NAMES[terrain]
 
