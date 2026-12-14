@@ -15,7 +15,10 @@ func test_new_game_setup() -> void:
 		return
 	var p: PlayerState = state.players[1]
 	assert_eq(p.id, 1)
-	assert_eq(p.position, Vector2(128 * 16 + 8, 128 * 16 + 8), "spawns at the world centre")
+	if not assert_not_null(state.world.map, "world map generated"):
+		return
+	var spawn: Vector2i = state.world.map.spawn_tile
+	assert_eq(p.position, Vector2(spawn.x * 16 + 8, spawn.y * 16 + 8), "spawns at the centre of the spawn tile")
 	assert_eq(p.spawn_point, p.position)
 	assert_eq(p.hp, 100)
 	assert_eq(p.max_hp, 100)

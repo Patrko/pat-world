@@ -1,7 +1,7 @@
 class_name WorldState
 extends RefCounted
 ## The world: its seed and size, plus what changed from the generated terrain.
-## The generated base layer is not stored; worldgen rebuilds it from `seed`.
+## The generated base layer (`map`) is not stored; worldgen rebuilds it from `seed`.
 
 const TILE_SIZE: int = 16
 const DEFAULT_WIDTH: int = 256
@@ -19,10 +19,21 @@ var tile_overrides: Dictionary[Vector2i, int] = {}
 var structures: Dictionary[Vector2i, Dictionary] = {}
 ## Tile coordinate -> crop data (placeholder until farming). Same rules as structures.
 var crops: Dictionary[Vector2i, Dictionary] = {}
+## Generated base layer for `seed`, `width` and `height`. Cached, not serialized: null
+## until regenerate_map() runs. GameState.create() and GameState.from_dict() call it,
+## so every game state has its map; WorldState.from_dict() alone does not.
+var map: WorldMap = null
 
 
 func _init(p_seed: int = 0) -> void:
 	seed = p_seed
+
+
+## Rebuilds `map` from `seed`, `width` and `height` (deterministic: the same values
+## always give the same map). Call after creating or restoring a world, and after
+## changing its seed or size.
+func regenerate_map() -> void:
+	map = WorldGen.generate(seed, width, height)
 
 
 ## Pixel position of the centre of tile `tile`.

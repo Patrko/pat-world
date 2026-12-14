@@ -21,12 +21,12 @@ func _init(p_state: GameState = null) -> void:
 	]
 
 
-## A new game for `world_seed`: player 1 at the placeholder spawn (world centre) with
-## new-character stats, clock at day 1 07:00.
+## A new game for `world_seed`: world map generated, player 1 at the centre of the map's
+## spawn tile with new-character stats, clock at day 1 07:00.
 static func new_game(world_seed: int) -> Simulation:
 	var s: GameState = GameState.create(world_seed)
 	var player: PlayerState = PlayerState.new(1)
-	player.spawn_point = s.world.center_position()
+	player.spawn_point = WorldMap.tile_to_world(s.world.map.spawn_tile)
 	player.position = player.spawn_point
 	s.players[player.id] = player
 	return Simulation.new(s)

@@ -212,7 +212,7 @@ Input / UI ──commands──▶ GameServer (authority) ──applies──▶
   `ClockState`. Fully serializable to and from a Dictionary.
 - **Commands** (`src/core/commands/`): small classes like `MoveCommand`, `GatherCommand`,
   `CraftCommand`, `PlaceStructureCommand`, `AttackCommand`, `DodgeCommand`, `UseSkillCommand`. Each has
-  `validate(state) -> bool` and `apply(state) -> Array[GameEvent]`. Commands carry a
+  `validate(state) -> String` (empty = OK, else the rejection reason) and `apply(state) -> Array[GameEvent]`. Commands carry a
   `player_id` from day one (always `1` in single-player).
 - **GameServer** (autoload): the only thing that applies commands. In single-player it
   runs locally; later it runs on the host and clients send commands over the network.

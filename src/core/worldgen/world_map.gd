@@ -1,0 +1,131 @@
+class_name WorldMap
+extends RefCounted
+## The generated base layer of a world: terrain, resource nodes, NPC dwellings, the troll
+## lair, the spawn tile and difficulty rings. Produced by WorldGen.generate().
+##
+## Not serialized: it is rebuilt from the world seed (WorldState.regenerate_map()).
+## Treat it as read-only; changes made during play (removed nodes, tilled soil,
+## structures) live in WorldState, not here. Tiles are Vector2i in tile units;
+## tile (0, 0) is the top-left corner of the map.
+
+const TILE_SIZE: int = 16
+
+## Size in tiles.
+var width: int = 0
+var height: int = 0
+## Terrain id (Terrain.*) per tile, row-major: index = y * width + x.
+var terrain: PackedByteArray = PackedByteArray()
+## Tile -> resource node id (NodeTypes.*). Tiles without a node are absent.
+var nodes: Dictionary[Vector2i, StringName] = {}
+## NPC id (&"hermit", &"smith", &"farmer") -> footprint in tiles. The door is on the
+## south side; see entrance_tile().
+var dwellings: Dictionary[StringName, Rect2i] = {}
+## Troll lair footprint in tiles (size zero when it could not be placed).
+var lair: Rect2i = Rect2i()
+## Tile the player spawns on.
+var spawn_tile: Vector2i = Vector2i.ZERO
+## Difficulty ring 0..3 per tile (distance from spawn), row-major like `terrain`.
+var ring: PackedByteArray = PackedByteArray()
+
+## Seed the map was generated from.
+var world_seed: int = 0
+## Generation attempts used (1 = the first try met every constraint).
+var attempts: int = 0
+## Constraints the map does not meet; empty for a valid map. Only non-empty when every
+## attempt failed (WorldGen then logs an error and returns the best attempt).
+var problems: PackedStringArray = PackedStringArray()
+
+
+func _init(p_width: int = 0, p_height: int = 0) -> void:
+	width = maxi(p_width, 0)
+	height = maxi(p_height, 0)
+	terrain.resize(width * height) # zero-filled: Terrain.WATER_DEEP
+	ring.resize(width * height)
+
+
+func in_bounds(t: Vector2i) -> bool:
+	return t.x >= 0 and t.y >= 0 and t.x < width and t.y < height
+
+
+## Row-major index of an in-bounds tile.
+func index_of(t: Vector2i) -> int:
+	return t.y * width + t.x
+
+
+## Terrain id at `t`; Terrain.WATER_DEEP outside the map.
+func terrain_at(t: Vector2i) -> int:
+	if not in_bounds(t):
+		return Terrain.WATER_DEEP
+	return terrain[t.y * width + t.x]
+
+
+## Resource node id at `t`, or &"" when there is none.
+func node_at(t: Vector2i) -> StringName:
+	if nodes.has(t):
+		return nodes[t]
+	return &""
+
+
+## Difficulty ring 0..3 at `t`; -1 outside the map.
+func ring_at(t: Vector2i) -> int:
+	if not in_bounds(t):
+		return -1
+	return ring[t.y * width + t.x]
+
+
+## True when `t` is inside a dwelling or the lair footprint.
+func is_footprint(t: Vector2i) -> bool:
+	if lair.has_point(t):
+		return true
+	for npc: StringName in dwellings:
+		if dwellings[npc].has_point(t):
+			return true
+	return false
+
+
+## Land, no movement-blocking node, and not inside a dwelling or the lair.
+## Base layer only: ignores WorldState tile overrides and structures.
+func is_walkable(t: Vector2i) -> bool:
+	if not Terrain.is_land(terrain_at(t)):
+		return false
+	if nodes.has(t) and NodeTypes.blocks_movement(nodes[t]):
+		return false
+	return not is_footprint(t)
+
+
+## is_walkable() for every tile as a row-major byte array (1 = walkable), for flood
+## fills and other whole-map passes.
+func walkable_mask() -> PackedByteArray:
+	var mask: PackedByteArray = PackedByteArray()
+	mask.resize(width * height)
+	for i: int in terrain.size():
+		if Terrain.is_land(terrain[i]):
+			mask[i] = 1
+	for t: Vector2i in nodes:
+		if NodeTypes.blocks_movement(nodes[t]) and in_bounds(t):
+			mask[t.y * width + t.x] = 0
+	var rects: Array[Rect2i] = []
+	rects.assign(dwellings.values())
+	rects.append(lair)
+	for rect: Rect2i in rects:
+		for y: int in range(maxi(rect.position.y, 0), mini(rect.end.y, height)):
+			for x: int in range(maxi(rect.position.x, 0), mini(rect.end.x, width)):
+				mask[y * width + x] = 0
+	return mask
+
+
+## The tile just south of the middle of a footprint's bottom edge: where the player
+## stands to enter a dwelling or the lair.
+static func entrance_tile(footprint: Rect2i) -> Vector2i:
+	@warning_ignore("integer_division")
+	return Vector2i(footprint.position.x + footprint.size.x / 2, footprint.end.y)
+
+
+## Pixel position of the centre of tile `t`.
+static func tile_to_world(t: Vector2i) -> Vector2:
+	return Vector2(t * TILE_SIZE) + Vector2(TILE_SIZE, TILE_SIZE) * 0.5
+
+
+## Tile containing pixel position `p`.
+static func world_to_tile(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / TILE_SIZE), floori(p.y / TILE_SIZE))

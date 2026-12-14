@@ -24,7 +24,7 @@
 - `src/core/rng_service.gd` — `RngService`: named seeded RNG streams (FNV-1a 64), serializable
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex)
 - `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`
-- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, structures, crops
+- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, structures, crops; cached `map` (not saved) + `regenerate_map()`
 - `src/core/state/player_state.gd` — `PlayerState`: position, stats, inventory, hotbar, equipment
 - `src/core/state/inventory.gd` — `Inventory`: 24 slots (first 8 = hotbar), null = empty
 - `src/core/state/item_stack.gd` — `ItemStack`: item_id + count
@@ -36,7 +36,10 @@
 - `src/core/commands/select_hotbar_command.gd` — `SelectHotbarCommand`: select hotbar slot 0..7
 - `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
-- `src/core/worldgen/` — seed → WorldState (empty)
+- `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers
+- `src/core/worldgen/node_types.gd` — `NodeTypes`: resource node ids + {blocks_movement, biomes} (placeholder until task 9)
+- `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings, lair, spawn, rings), walkability, tile↔world; not serialized
+- `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
 - `src/game/main.gd` — script on the main scene root (placeholder)
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals; auto-starts seed 1 until the main menu exists
 - `src/game/ui/` — UI scenes, theme and panel scripts (empty)
@@ -51,5 +54,7 @@
 - `tests/test_case.gd` — `TestCase` base class: assert helpers, `before_each`/`after_each`
 - `tests/test_sanity.gd` — sample tests for the runner and asserts
 - `tests/core/` — tests for state serialization, RNG, clock, commands, simulation determinism
+- `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
+- `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
 - `tools/` — editor/headless tool scripts (art generator comes in task 3)

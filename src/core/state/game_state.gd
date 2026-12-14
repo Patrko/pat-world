@@ -18,11 +18,12 @@ var next_entity_id: int = 1
 var tick: int = 0
 
 
-## Fresh state for a world seed: world and RNG seeded, clock at the new-game time,
-## no players or entities.
+## Fresh state for a world seed: world and RNG seeded, world map generated, clock at the
+## new-game time, no players or entities.
 static func create(world_seed: int) -> GameState:
 	var s: GameState = GameState.new()
 	s.world = WorldState.new(world_seed)
+	s.world.regenerate_map()
 	s.rng = RngService.new(world_seed)
 	return s
 
@@ -46,7 +47,8 @@ func to_dict() -> Dictionary:
 	}
 
 
-## Returns null when `d` comes from a newer, unsupported format version.
+## Returns null when `d` comes from a newer, unsupported format version. The world map
+## is not in the save: it is regenerated from the saved seed and size.
 static func from_dict(d: Dictionary) -> GameState:
 	var version: int = SerialUtil.to_int(d.get("version"), VERSION)
 	if version > VERSION:
@@ -71,4 +73,5 @@ static func from_dict(d: Dictionary) -> GameState:
 		entity.id = SerialUtil.to_int(key, entity.id)
 		s.entities[entity.id] = entity
 		s.next_entity_id = maxi(s.next_entity_id, entity.id + 1)
+	s.world.regenerate_map()
 	return s

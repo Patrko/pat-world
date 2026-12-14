@@ -68,13 +68,19 @@ and `filemap.md` is updated for added or moved files.
 
 ## Phase 2: world and player
 
-- [ ] **5. World generation and tile rendering** · game-core · after: 2, 3
-  SPEC 4.2 in `src/core/worldgen/` (biomes, resource nodes, three rare NPC dwellings,
-  troll lair, spawn with safe radius, difficulty rings), rendered with `TileMapLayer`.
-  Verify: same seed → identical `WorldState`; spawn rules; dwellings ≥60 tiles apart and
-  reachable (flood fill); 256×256 in under 3 s; screenshots of two seeds.
+- [x] **5a. World generation (data)** · game-core · after: 2
+  SPEC 4.2 in `src/core/worldgen/` (terrain, single landmass, resource nodes, three rare
+  NPC dwellings, troll lair, spawn with safe radius, difficulty rings, walkability), plus
+  a PNG preview tool.
+  Verify: same seed → identical map; spawn rules; dwellings ≥60 tiles apart and
+  reachable (flood fill); 256×256 in under 3 s; previews of two seeds.
 
-- [ ] **6. Entity simulation, player movement, camera, survival** · game-core · after: 5
+- [ ] **5b. World rendering** · game-design · after: 3, 5a
+  `TileMapLayer` rendering of the generated map with the dual-grid terrain transitions,
+  tile variants, water shimmer, resource node sprites with y-sorting.
+  Verify: screenshots of two seeds at 1× in-game.
+
+- [ ] **6. Entity simulation, player movement, camera, survival** · game-core · after: 5a, 5b
   Tile-grid collision in core, `MoveCommand` validation, player view sending moves,
   camera with map limits, facing + interaction target, survival system (SPEC 4.4) with
   faint/respawn. Exposes the state and events the HUD and animation need.
