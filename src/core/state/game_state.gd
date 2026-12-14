@@ -1,0 +1,74 @@
+class_name GameState
+extends RefCounted
+## Root of all simulation state. Pure data: no Node references. Changed only by
+## Commands and Systems run by Simulation.
+
+## Save format version written by to_dict(). Bump when the format changes and add a
+## migration in from_dict().
+const VERSION: int = 1
+
+var world: WorldState = WorldState.new()
+var players: Dictionary[int, PlayerState] = {}
+var entities: Dictionary[int, EntityState] = {}
+var clock: ClockState = ClockState.new()
+var rng: RngService = RngService.new()
+## Id for the next entity created; ids are never reused.
+var next_entity_id: int = 1
+## Simulation ticks run so far.
+var tick: int = 0
+
+
+## Fresh state for a world seed: world and RNG seeded, clock at the new-game time,
+## no players or entities.
+static func create(world_seed: int) -> GameState:
+	var s: GameState = GameState.new()
+	s.world = WorldState.new(world_seed)
+	s.rng = RngService.new(world_seed)
+	return s
+
+
+func to_dict() -> Dictionary:
+	var players_out: Dictionary = {}
+	for player_id: int in players:
+		players_out[str(player_id)] = players[player_id].to_dict()
+	var entities_out: Dictionary = {}
+	for entity_id: int in entities:
+		entities_out[str(entity_id)] = entities[entity_id].to_dict()
+	return {
+		"version": VERSION,
+		"tick": tick,
+		"next_entity_id": next_entity_id,
+		"world": world.to_dict(),
+		"clock": clock.to_dict(),
+		"rng": rng.to_dict(),
+		"players": players_out,
+		"entities": entities_out,
+	}
+
+
+## Returns null when `d` comes from a newer, unsupported format version.
+static func from_dict(d: Dictionary) -> GameState:
+	var version: int = SerialUtil.to_int(d.get("version"), VERSION)
+	if version > VERSION:
+		return null
+	var s: GameState = GameState.new()
+	s.tick = SerialUtil.to_int(d.get("tick"), 0)
+	s.next_entity_id = SerialUtil.to_int(d.get("next_entity_id"), 1)
+	s.world = WorldState.from_dict(SerialUtil.to_dict(d.get("world")))
+	s.clock = ClockState.from_dict(SerialUtil.to_dict(d.get("clock")))
+	if d.has("rng"):
+		s.rng = RngService.from_dict(SerialUtil.to_dict(d.get("rng")))
+	else:
+		s.rng = RngService.new(s.world.seed)
+	var saved_players: Dictionary = SerialUtil.to_dict(d.get("players"))
+	for key: Variant in saved_players:
+		var player: PlayerState = PlayerState.from_dict(SerialUtil.to_dict(saved_players[key]))
+		player.id = SerialUtil.to_int(key, player.id)
+		s.players[player.id] = player
+	var saved_entities: Dictionary = SerialUtil.to_dict(d.get("entities"))
+	for key: Variant in saved_entities:
+		var entity: EntityState = EntityState.from_dict(SerialUtil.to_dict(saved_entities[key]))
+		entity.id = SerialUtil.to_int(key, entity.id)
+		s.entities[entity.id] = entity
+		s.next_entity_id = maxi(s.next_entity_id, entity.id + 1)
+	return s

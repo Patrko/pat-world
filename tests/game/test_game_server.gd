@@ -1,0 +1,72 @@
+extends TestCase
+## GameServer autoload: fixed 20 Hz stepping, catch-up cap and signal dispatch.
+## Uses a fresh instance (not the running autoload) driven by calling _process directly.
+
+const GameServerScript: GDScript = preload("res://src/game/autoload/game_server.gd")
+
+var _server: Node
+var _signals: Array = []
+
+
+func before_each() -> void:
+	_server = GameServerScript.new()
+	_server.call("new_game", 1)
+	_signals = []
+	_server.connect("event", func(e: GameEvent) -> void: _signals.append(["event", e.type]))
+	_server.connect("hotbar_changed", func(player_id: int, index: int) -> void:
+		_signals.append(["hotbar_changed", player_id, index]))
+	_server.connect("phase_changed", func(phase: StringName) -> void: _signals.append(["phase_changed", phase]))
+	_server.connect("day_started", func(day: int) -> void: _signals.append(["day_started", day]))
+	_server.connect("command_rejected", func(player_id: int, command: StringName, reason: String) -> void:
+		_signals.append(["command_rejected", player_id, command, reason.is_empty()]))
+
+
+func after_each() -> void:
+	_server.free()
+
+
+func _state() -> GameState:
+	return _server.get("state")
+
+
+func test_steps_at_fixed_rate() -> void:
+	_server.call("_process", 0.049)
+	assert_eq(_state().tick, 0, "less than one step of time: no tick")
+	_server.call("_process", 0.002)
+	assert_eq(_state().tick, 1, "accumulated time gives one tick")
+	_server.call("_process", 0.1)
+	assert_eq(_state().tick, 3)
+
+
+func test_catch_up_is_capped() -> void:
+	_server.call("_process", 10.0)
+	assert_eq(_state().tick, 5, "at most 5 steps per frame")
+	_server.call("_process", 0.0)
+	assert_eq(_state().tick, 5, "the rest of the backlog is dropped")
+
+
+func test_command_signals() -> void:
+	_server.call("submit", SelectHotbarCommand.new(4))
+	_server.call("submit", SelectHotbarCommand.new(9))
+	_server.call("_process", 0.05)
+	assert_eq(_state().players[1].hotbar_index, 4)
+	assert_eq(_signals, [
+		["event", &"hotbar_changed"], ["hotbar_changed", 1, 4],
+		["event", &"command_rejected"], ["command_rejected", 1, &"select_hotbar", false],
+	])
+
+
+func test_clock_signals() -> void:
+	_state().clock.tick_in_day = ClockState.TICKS_PER_DAY - 1 # 04:59:59.95
+	_server.call("_process", 0.05)
+	assert_eq(_signals, [
+		["event", &"day_started"], ["day_started", 2],
+		["event", &"phase_changed"], ["phase_changed", ClockState.PHASE_DAWN],
+	])
+
+
+func test_new_game_replaces_state() -> void:
+	_server.call("_process", 0.05)
+	_server.call("new_game", 77)
+	assert_eq(_state().tick, 0)
+	assert_eq(_state().world.seed, 77)

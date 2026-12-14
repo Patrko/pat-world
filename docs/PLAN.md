@@ -10,7 +10,7 @@ Mark tasks `[x]` when accepted in review.
 | `game-core` | Foundation and core mechanics: project setup, state, commands, systems, worldgen, entity simulation, combat rules, save/load, tests |
 | `game-design` | Everything the player sees that isn't motion: placeholder pixel art, tilesets, UI theme, HUD, panels, menus, map look |
 | `game-animation` | Everything that moves: sprite animation setup, entity interpolation, attack/hit/death effects, tweens, particles, screen shake, day/night transitions |
-| `savvy-light` … `savvy-fable` | Extra tiers when needed: Light for mechanical chores, Heavy for hard investigations, Fable for very hard bugs |
+| `savvy-light` … `savvy-heavy` | Extra tiers when needed: Light for mechanical chores, Heavy for hard investigations. (Fable is not available on this account: it needs usage credits.) |
 
 Ownership rule: `game-core` never writes view polish; `game-design` and `game-animation`
 never change `src/core/`. If a view needs new state or a new event, the task says so and
@@ -42,7 +42,7 @@ and `filemap.md` is updated for added or moved files.
   assert helper and one sample test.
   Verify: runner exits 0; a deliberately failing test makes it exit 1 (then remove it).
 
-- [ ] **2. Core state, commands, GameServer, tick, clock, RNG** · game-core · after: 1
+- [x] **2. Core state, commands, GameServer, tick, clock, RNG** · game-core · after: 1
   SPEC 5 and 6 backbone: state classes (`WorldState`, `PlayerState` with inventory,
   `ClockState`, `EntityState` for enemies/NPCs/ground items/projectiles) with
   `to_dict()`/`from_dict()`; `Command` base with `validate`/`apply` returning `GameEvent`s;

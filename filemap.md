@@ -20,11 +20,25 @@
 
 ## Source
 
-- `src/core/state/` — pure data state classes, serializable (empty)
-- `src/core/commands/` — Command classes; the only way to change state (empty)
-- `src/core/systems/` — pure game logic (survival, clock, crafting, combat, quests...) (empty)
+- `src/core/simulation.gd` — `Simulation`: owns GameState, queues commands, `step()` = commands → systems → tick++; register systems here
+- `src/core/rng_service.gd` — `RngService`: named seeded RNG streams (FNV-1a 64), serializable
+- `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex)
+- `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`
+- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, structures, crops
+- `src/core/state/player_state.gd` — `PlayerState`: position, stats, inventory, hotbar, equipment
+- `src/core/state/inventory.gd` — `Inventory`: 24 slots (first 8 = hotbar), null = empty
+- `src/core/state/item_stack.gd` — `ItemStack`: item_id + count
+- `src/core/state/entity_state.gd` — `EntityState`: enemies, NPCs, ground items, projectiles
+- `src/core/state/clock_state.gd` — `ClockState`: tick_in_day (0 = 05:00) + day; hour/minute/phase/daylight
+- `src/core/commands/command.gd` — `Command` base: validate (→ reason string) / apply / type_name / to_dict
+- `src/core/commands/command_registry.gd` — `CommandRegistry`: type name → script; register new commands here
+- `src/core/commands/game_event.gd` — `GameEvent`: type, data, player_id (0 = global)
+- `src/core/commands/select_hotbar_command.gd` — `SelectHotbarCommand`: select hotbar slot 0..7
+- `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
+- `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
 - `src/core/worldgen/` — seed → WorldState (empty)
 - `src/game/main.gd` — script on the main scene root (placeholder)
+- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals; auto-starts seed 1 until the main menu exists
 - `src/game/ui/` — UI scenes, theme and panel scripts (empty)
 - `data/` — `.tres` content definitions (empty)
 - `assets/placeholder/` — generated pixel art (do not hand-edit; regenerate) (empty)
@@ -36,4 +50,6 @@
   failure, load/compile error or error logged during a test
 - `tests/test_case.gd` — `TestCase` base class: assert helpers, `before_each`/`after_each`
 - `tests/test_sanity.gd` — sample tests for the runner and asserts
+- `tests/core/` — tests for state serialization, RNG, clock, commands, simulation determinism
+- `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
 - `tools/` — editor/headless tool scripts (art generator comes in task 3)

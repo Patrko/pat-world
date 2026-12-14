@@ -14,6 +14,10 @@ config/name="Survival RPG (working title)"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+GameServer="*res://src/game/autoload/game_server.gd"
+
 [debug]
 
 gdscript/warnings/untyped_declaration=2

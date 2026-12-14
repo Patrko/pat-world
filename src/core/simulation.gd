@@ -1,0 +1,63 @@
+class_name Simulation
+extends RefCounted
+## Runs the game: owns the GameState, queues submitted commands and advances the state
+## one fixed tick (1/20 s) per step(). Pure logic, no Nodes; GameServer drives it in
+## the game, tests drive it directly.
+##
+## A step: apply the queued commands in submission order (a rejected command produces
+## a `command_rejected` event {command, reason} instead), then run the systems in their
+## fixed order, then increment state.tick.
+
+var state: GameState
+var _systems: Array[System] = []
+var _queue: Array[Command] = []
+
+
+func _init(p_state: GameState = null) -> void:
+	state = p_state if p_state != null else GameState.new()
+	# Fixed order. Add new systems here.
+	_systems = [
+		ClockSystem.new(),
+	]
+
+
+## A new game for `world_seed`: player 1 at the placeholder spawn (world centre) with
+## new-character stats, clock at day 1 07:00.
+static func new_game(world_seed: int) -> Simulation:
+	var s: GameState = GameState.create(world_seed)
+	var player: PlayerState = PlayerState.new(1)
+	player.spawn_point = s.world.center_position()
+	player.position = player.spawn_point
+	s.players[player.id] = player
+	return Simulation.new(s)
+
+
+## Queues `cmd` to be applied at the start of the next step. Commands submitted while
+## a step runs wait for the following step.
+func submit(cmd: Command) -> void:
+	if cmd == null:
+		return
+	_queue.append(cmd)
+
+
+## Number of commands waiting for the next step.
+func pending_count() -> int:
+	return _queue.size()
+
+
+## Advances the simulation by one tick and returns the events it produced, in order.
+func step() -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	var commands: Array[Command] = _queue
+	_queue = []
+	for cmd: Command in commands:
+		var reason: String = cmd.validate(state)
+		if reason.is_empty():
+			events.append_array(cmd.apply(state))
+		else:
+			events.append(GameEvent.new(&"command_rejected",
+					{"command": cmd.type_name(), "reason": reason}, cmd.player_id))
+	for system: System in _systems:
+		events.append_array(system.tick(state))
+	state.tick += 1
+	return events

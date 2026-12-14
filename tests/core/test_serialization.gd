@@ -1,0 +1,298 @@
+extends TestCase
+## Every state class survives to_dict -> JSON text -> from_dict unchanged.
+
+
+## What a save does: full-precision JSON text and back.
+func _json_round_trip(d: Dictionary) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(JSON.stringify(d, "", true, true))
+	if not parsed is Dictionary:
+		fail("JSON round trip did not give a Dictionary")
+		return {}
+	return parsed
+
+
+func _make_inventory() -> Inventory:
+	var inventory: Inventory = Inventory.new()
+	inventory.set_slot(0, ItemStack.new(&"wood", 37))
+	inventory.set_slot(7, ItemStack.new(&"stone_axe", 1))
+	inventory.set_slot(8, ItemStack.new(&"berry", 12))
+	inventory.set_slot(23, ItemStack.new(&"fiber", 99))
+	return inventory
+
+
+func _make_player() -> PlayerState:
+	var p: PlayerState = PlayerState.new(1)
+	p.position = Vector2(2056.5, -77.25)
+	p.facing = Vector2i.LEFT
+	p.hp = 63
+	p.max_hp = 115
+	p.hunger = 73.123456789012345
+	p.stamina = 41.7
+	p.max_stamina = 120.0
+	p.level = 4
+	p.xp = 1234
+	p.stats[&"str"] = 8
+	p.stats[&"agi"] = 11
+	p.inventory = _make_inventory()
+	p.hotbar_index = 6
+	p.equipment[&"weapon"] = &"stone_sword"
+	p.equipment[&"armor"] = &"leather_armor"
+	p.spawn_point = Vector2(100.0, 200.0)
+	return p
+
+
+func _make_entity(id: int) -> EntityState:
+	var e: EntityState = EntityState.new(id, EntityState.KIND_ENEMY, &"slime")
+	e.position = Vector2(-16.5, 3000.25)
+	e.velocity = Vector2(0.75, -1.5)
+	e.facing = Vector2i.UP
+	e.hp = 17
+	e.ai_state = &"chase"
+	e.data = {"target": "player_1", "aggro": true, "timer": 2.5, "path": [1.0, 2.0]}
+	return e
+
+
+func _make_world() -> WorldState:
+	var w: WorldState = WorldState.new(-9007199254740993) # not exactly representable as a double
+	w.width = 300
+	w.height = 200
+	w.tile_overrides[Vector2i(3, 4)] = 7
+	w.tile_overrides[Vector2i(-2, 0)] = 1
+	w.tile_overrides[Vector2i(255, 255)] = 0
+	w.structures[Vector2i(10, 11)] = {"id": "wood_wall", "hp": 40.0}
+	w.structures[Vector2i(-1, -1)] = {"id": "chest", "items": ["wood"]}
+	w.crops[Vector2i(5, 6)] = {"crop": "wheat", "stage": 2.0, "watered": false}
+	return w
+
+
+func _assert_inventory_eq(actual: Inventory, expected: Inventory, label: String) -> void:
+	if not assert_eq(actual.slots.size(), Inventory.SIZE, label + " slot count"):
+		return
+	for i: int in Inventory.SIZE:
+		var a: ItemStack = actual.get_slot(i)
+		var b: ItemStack = expected.get_slot(i)
+		if b == null:
+			assert_null(a, "%s slot %d empty" % [label, i])
+		elif assert_not_null(a, "%s slot %d filled" % [label, i]):
+			assert_eq(typeof(a.item_id), TYPE_STRING_NAME, "%s slot %d item_id type" % [label, i])
+			assert_eq(a.item_id, b.item_id, "%s slot %d item_id" % [label, i])
+			assert_eq(typeof(a.count), TYPE_INT)
+			assert_eq(a.count, b.count, "%s slot %d count" % [label, i])
+
+
+func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
+	assert_eq(a.id, b.id, "id")
+	assert_eq(a.position, b.position, "position")
+	assert_eq(a.facing, b.facing, "facing")
+	assert_eq(a.hp, b.hp, "hp")
+	assert_eq(a.max_hp, b.max_hp, "max_hp")
+	assert_eq(a.hunger, b.hunger, "hunger (exact)")
+	assert_eq(a.stamina, b.stamina, "stamina")
+	assert_eq(a.max_stamina, b.max_stamina, "max_stamina")
+	assert_eq(a.level, b.level, "level")
+	assert_eq(a.xp, b.xp, "xp")
+	assert_eq(a.stats, b.stats, "stats")
+	for key: StringName in a.stats:
+		assert_eq(typeof(a.stats[key]), TYPE_INT, "stat %s is int" % key)
+	_assert_inventory_eq(a.inventory, b.inventory, "inventory")
+	assert_eq(a.hotbar_index, b.hotbar_index, "hotbar_index")
+	assert_eq(a.equipment, b.equipment, "equipment")
+	assert_eq(a.spawn_point, b.spawn_point, "spawn_point")
+
+
+func _assert_entity_eq(a: EntityState, b: EntityState) -> void:
+	assert_eq(a.id, b.id, "entity id")
+	assert_eq(typeof(a.kind), TYPE_STRING_NAME, "kind type")
+	assert_eq(a.kind, b.kind, "kind")
+	assert_eq(a.def_id, b.def_id, "def_id")
+	assert_eq(a.position, b.position, "entity position")
+	assert_eq(a.velocity, b.velocity, "velocity")
+	assert_eq(a.facing, b.facing, "entity facing")
+	assert_eq(a.hp, b.hp, "entity hp")
+	assert_eq(a.ai_state, b.ai_state, "ai_state")
+	assert_eq(a.data, b.data, "entity data")
+
+
+func _assert_world_eq(a: WorldState, b: WorldState) -> void:
+	assert_eq(a.seed, b.seed, "seed")
+	assert_eq(a.width, b.width, "width")
+	assert_eq(a.height, b.height, "height")
+	assert_eq(a.tile_overrides.size(), b.tile_overrides.size(), "tile_overrides size")
+	for tile: Vector2i in b.tile_overrides:
+		if assert_true(a.tile_overrides.has(tile), "tile_overrides has %s" % tile):
+			assert_eq(typeof(a.tile_overrides[tile]), TYPE_INT)
+			assert_eq(a.tile_overrides[tile], b.tile_overrides[tile], "tile %s" % tile)
+	assert_eq(a.structures, b.structures, "structures")
+	assert_eq(a.crops, b.crops, "crops")
+
+
+func test_item_stack_round_trip() -> void:
+	var stack: ItemStack = ItemStack.new(&"wood", 37)
+	var restored: ItemStack = ItemStack.from_dict(_json_round_trip(stack.to_dict()))
+	assert_eq(restored.item_id, &"wood")
+	assert_eq(typeof(restored.item_id), TYPE_STRING_NAME)
+	assert_eq(restored.count, 37)
+
+
+func test_inventory_round_trip() -> void:
+	var inventory: Inventory = _make_inventory()
+	var restored: Inventory = Inventory.from_dict(_json_round_trip(inventory.to_dict()))
+	_assert_inventory_eq(restored, inventory, "inventory")
+
+
+func test_new_inventory_is_empty() -> void:
+	var inventory: Inventory = Inventory.new()
+	assert_eq(inventory.slots.size(), 24)
+	assert_eq(Inventory.HOTBAR_SIZE, 8)
+	for stack: ItemStack in inventory.slots:
+		assert_null(stack)
+	var restored: Inventory = Inventory.from_dict(_json_round_trip(inventory.to_dict()))
+	_assert_inventory_eq(restored, inventory, "empty inventory")
+
+
+func test_inventory_out_of_range_slots_are_ignored() -> void:
+	var inventory: Inventory = Inventory.new()
+	inventory.set_slot(-1, ItemStack.new(&"wood", 1))
+	inventory.set_slot(24, ItemStack.new(&"wood", 1))
+	assert_null(inventory.get_slot(-1))
+	assert_null(inventory.get_slot(24))
+	assert_eq(inventory.slots.size(), Inventory.SIZE)
+
+
+func test_player_round_trip() -> void:
+	var player: PlayerState = _make_player()
+	var restored: PlayerState = PlayerState.from_dict(_json_round_trip(player.to_dict()))
+	_assert_player_eq(restored, player)
+
+
+func test_entity_round_trip() -> void:
+	var entity: EntityState = _make_entity(42)
+	var restored: EntityState = EntityState.from_dict(_json_round_trip(entity.to_dict()))
+	_assert_entity_eq(restored, entity)
+
+
+func test_world_round_trip() -> void:
+	var world: WorldState = _make_world()
+	var restored: WorldState = WorldState.from_dict(_json_round_trip(world.to_dict()))
+	_assert_world_eq(restored, world)
+
+
+func test_clock_round_trip() -> void:
+	var clock: ClockState = ClockState.new()
+	clock.day = 17
+	clock.tick_in_day = 12345
+	var restored: ClockState = ClockState.from_dict(_json_round_trip(clock.to_dict()))
+	assert_eq(restored.day, 17)
+	assert_eq(restored.tick_in_day, 12345)
+	assert_eq(typeof(restored.tick_in_day), TYPE_INT)
+
+
+func test_rng_service_round_trip_mid_sequence() -> void:
+	var rng: RngService = RngService.new(-9007199254740993)
+	for i: int in 7:
+		rng.stream(&"loot").randi()
+	rng.stream(&"spawning").randf()
+	var restored: RngService = RngService.from_dict(_json_round_trip(rng.to_dict()))
+	assert_eq(restored.world_seed, rng.world_seed, "world seed")
+	assert_eq(restored.stream_names(), rng.stream_names(), "stream names")
+	for i: int in 20:
+		assert_eq(restored.stream(&"loot").randi(), rng.stream(&"loot").randi(), "loot draw %d" % i)
+		assert_eq(restored.stream(&"spawning").randi(), rng.stream(&"spawning").randi(), "spawning draw %d" % i)
+
+
+func test_game_state_round_trip() -> void:
+	var state: GameState = GameState.create(-9007199254740993)
+	state.world = _make_world()
+	state.players[1] = _make_player()
+	var second: PlayerState = PlayerState.new(2)
+	second.position = Vector2(1.5, 2.5)
+	state.players[2] = second
+	state.entities[42] = _make_entity(42)
+	state.entities[7] = _make_entity(7)
+	state.next_entity_id = 43
+	state.tick = 987654
+	state.clock.day = 3
+	state.clock.tick_in_day = 9601
+	for i: int in 5:
+		state.rng.stream(&"worldgen").randi()
+
+	var saved: Dictionary = _json_round_trip(state.to_dict())
+	assert_eq(saved.get("version"), GameState.VERSION, "version is saved")
+	var restored: GameState = GameState.from_dict(saved)
+	if not assert_not_null(restored):
+		return
+
+	assert_eq(restored.tick, 987654, "tick")
+	assert_eq(restored.next_entity_id, 43, "next_entity_id")
+	assert_eq(restored.clock.day, 3, "clock day")
+	assert_eq(restored.clock.tick_in_day, 9601, "clock tick")
+	_assert_world_eq(restored.world, state.world)
+	assert_eq(restored.players.size(), 2, "player count")
+	for key: Variant in restored.players:
+		assert_eq(typeof(key), TYPE_INT, "player id key is int")
+	for key: Variant in restored.entities:
+		assert_eq(typeof(key), TYPE_INT, "entity id key is int")
+	_assert_player_eq(restored.players[1], state.players[1])
+	_assert_player_eq(restored.players[2], state.players[2])
+	assert_eq(restored.entities.size(), 2, "entity count")
+	for entity_id: int in state.entities:
+		if assert_true(restored.entities.has(entity_id), "entity %d restored" % entity_id):
+			_assert_entity_eq(restored.entities[entity_id], state.entities[entity_id])
+	assert_eq(restored.rng.stream(&"worldgen").randi(), state.rng.stream(&"worldgen").randi(), "rng continues")
+	# Whole-state check: a second save is identical to the first.
+	assert_eq(restored.to_dict(), state.to_dict(), "to_dict identical after round trip")
+
+
+func test_game_state_rejects_newer_version() -> void:
+	var saved: Dictionary = GameState.create(1).to_dict()
+	saved["version"] = GameState.VERSION + 1
+	assert_null(GameState.from_dict(saved))
+
+
+func test_from_empty_dict_gives_defaults() -> void:
+	var state: GameState = GameState.from_dict({})
+	if not assert_not_null(state):
+		return
+	assert_eq(state.tick, 0)
+	assert_eq(state.next_entity_id, 1)
+	assert_eq(state.clock.day, 1)
+	assert_eq(state.clock.hour(), 7)
+	assert_eq(state.world.width, WorldState.DEFAULT_WIDTH)
+	assert_true(state.players.is_empty())
+	var player: PlayerState = PlayerState.from_dict({})
+	assert_eq(player.hp, 100)
+	assert_eq(player.inventory.slots.size(), Inventory.SIZE)
+
+
+func test_malformed_values_fall_back() -> void:
+	var player: PlayerState = PlayerState.from_dict({
+		"id": "abc", "position": "nowhere", "facing": [1, 1], "hotbar_index": 99,
+		"inventory": {"slots": [{"item_id": "wood", "count": 2}, "junk", 5]},
+		"stats": [], "equipment": {"weapon": 3},
+	})
+	assert_eq(player.id, 0)
+	assert_eq(player.position, Vector2.ZERO)
+	assert_eq(player.facing, Vector2i.DOWN, "non-cardinal facing is rejected")
+	assert_eq(player.hotbar_index, Inventory.HOTBAR_SIZE - 1, "hotbar index clamped")
+	assert_eq(player.inventory.get_slot(0).count, 2)
+	assert_null(player.inventory.get_slot(1))
+	assert_null(player.inventory.get_slot(2))
+	assert_true(player.equipment.is_empty())
+	var world: WorldState = WorldState.from_dict({"tile_overrides": {"1,2": 3, "bad": 4, "1,2,3": 5}})
+	assert_eq(world.tile_overrides.size(), 1)
+	assert_eq(world.tile_overrides.get(Vector2i(1, 2), -1), 3)
+
+
+func test_int64_hex_round_trip() -> void:
+	var int64_min: int = -9223372036854775807 - 1
+	for v: int in [0, 1, -1, 42, 9223372036854775807, int64_min, -9007199254740993, 0x123456789abcdef]:
+		var hex: String = SerialUtil.int64_to_hex(v)
+		assert_eq(hex.length(), 16, "hex length for %d" % v)
+		assert_eq(SerialUtil.int64_from_hex(hex), v, "round trip of %d" % v)
+	assert_eq(SerialUtil.int64_to_hex(-1), "ffffffffffffffff")
+	assert_eq(SerialUtil.int64_from_hex("not hex at all!!", 5), 5, "malformed gives fallback")
+
+
+func test_vector_key_round_trip() -> void:
+	for v: Vector2i in [Vector2i(0, 0), Vector2i(-5, 12), Vector2i(255, -1)]:
+		assert_eq(SerialUtil.vec2i_from_key(SerialUtil.vec2i_key(v)), v)
