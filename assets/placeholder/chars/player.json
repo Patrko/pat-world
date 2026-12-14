@@ -1,0 +1,37 @@
+{
+  "actions": {
+    "attack": [
+      6,
+      3
+    ],
+    "hurt": [
+      9,
+      1
+    ],
+    "idle": [
+      0,
+      2
+    ],
+    "walk": [
+      2,
+      4
+    ]
+  },
+  "anchor": [
+    8,
+    23
+  ],
+  "cell": [
+    16,
+    24
+  ],
+  "columns": 10,
+  "image": "chars/player.png",
+  "rows": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "windup_frame": "attack frame 0 is the wind-up pose (hold it as the telegraph)"
+}

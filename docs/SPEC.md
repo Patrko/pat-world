@@ -267,7 +267,8 @@ Approved 2026-12-14 (mockups shown in chat). The overworld HUD mockup is the ref
 - Palette for UI: panel fill `#3b2a1e`, 1 px border `#e8d5b0`, text `#f3e6c8`, muted text
   `#c9b894`, highlight/selection `#f5c542`, bar track `#1e140d`. Bars: health `#d9473f`,
   hunger `#e0a030`, stamina `#5fb84a`.
-- Font: one pixel font, 8 px for labels, 7 px for secondary text (at 480×270).
+- Font: one 5×7 pixel font (`assets/placeholder/ui/font_5x7.fnt`, size 8, line height 9) for
+  all text. Secondary text uses the muted color, never a smaller size.
 - Overworld HUD: stats panel top left (three labelled bars), clock panel top right
   (sun/moon icon + "Day N HH:MM"), quest tracker below the clock (quest name in
   highlight color, objectives with counts), 8-slot hotbar bottom center (selected slot

@@ -51,7 +51,7 @@ and `filemap.md` is updated for added or moved files.
   Verify: tests for serialization round-trip of every state class, command reject
   paths, clock phases over a full day, RNG stream independence and determinism.
 
-- [ ] **3. Placeholder art generator** · game-design · after: 1 (parallel with 2)
+- [x] **3. Placeholder art generator** · game-design · after: 1 (parallel with 2)
   `tools/gen_placeholder_art.gd` (run headless) draws all MVP art per the asset
   conventions above: terrain per biome with variants and transitions, resource nodes,
   structures, item icons, player and enemy sheets with all action frames, 3 NPCs + trader,
@@ -104,7 +104,7 @@ and `filemap.md` is updated for added or moved files.
 
 ## Phase 3: survival systems
 
-- [ ] **9. Items, inventory, gathering** · game-core · after: 6
+- [ ] **9. Items, inventory, gathering** · game-core · after: 6a
   `ItemDef` data for all MVP items, inventory ops, `GatherCommand` with tools and
   regrowth (SPEC 4.5), ground items and pickup.
   Verify: inventory and gather tests; manual gather of every node type.
@@ -132,7 +132,7 @@ and `filemap.md` is updated for added or moved files.
 
 ## Phase 4: combat and progression
 
-- [ ] **15. Combat rules and enemies** · game-core · after: 6, 9
+- [ ] **15. Combat rules and enemies** · game-core · after: 6a, 9
   SPEC 4.9 in core: weapon swings with arcs, cooldowns and stamina, dodge with
   invulnerability, block, two skill slots, bow and arrow projectiles, damage and crits,
   knockback, enemy AI (wander, notice, chase, wind-up, attack, flee at low HP for some),

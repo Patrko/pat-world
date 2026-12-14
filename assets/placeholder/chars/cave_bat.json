@@ -1,0 +1,30 @@
+{
+  "actions": {
+    "attack": [
+      4,
+      3
+    ],
+    "fly": [
+      0,
+      4
+    ],
+    "hurt": [
+      7,
+      1
+    ]
+  },
+  "anchor": [
+    8,
+    15
+  ],
+  "cell": [
+    16,
+    16
+  ],
+  "columns": 8,
+  "image": "chars/cave_bat.png",
+  "rows": [
+    "any"
+  ],
+  "windup_frame": "frame 0 of every attack action is the wind-up pose (hold it as the telegraph)"
+}

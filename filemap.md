@@ -48,7 +48,14 @@
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving); auto-starts seed 1 until the main menu exists
 - `src/game/ui/` — UI scenes, theme and panel scripts (empty)
 - `data/` — `.tres` content definitions (empty)
-- `assets/placeholder/` — generated pixel art (do not hand-edit; regenerate) (empty)
+- `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
+- `assets/placeholder/terrain/` — `terrain.png` atlas + `terrain.json`; row 0 base tiles, rows 1–4 dual-grid transition sets (mask TL=1 TR=2 BL=4 BR=8)
+- `assets/placeholder/nodes/`, `crops/` — resource nodes (trees 16×32), crop growth strips (4 stages)
+- `assets/placeholder/structures/` — walls/fences as 16-mask strips (N=1 E=2 S=4 W=8), placeables, troll lair, NPC dwellings (48×48, footprint in manifest)
+- `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)
+- `assets/placeholder/chars/` — character/enemy sheets + `<id>.json` sidecars (cell, rows, actions, anchor)
+- `assets/placeholder/fx/` — projectiles (8 dirs: E, SE, S, SW, W, NW, N, NE), effect strips, 2×2 particle chips
+- `assets/placeholder/ui/` — panel 9-slice, slots, bars, 8×8 icons, cooldown overlay, `font_5x7.fnt` pixel FontFile
 
 ## Tests and tools
 
@@ -62,4 +69,8 @@
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
-- `tools/` — editor/headless tool scripts (art generator comes in task 3)
+- `tools/gen_placeholder_art.gd` — placeholder art generator (palette constant at top); deterministic; exit 1 on any save/script error
+- `tools/art/canvas.gd` — `Canvas`: pixel drawing helpers (shapes, lit ball, bevel, outline, rotate/flip, hash noise, Bayer dither)
+- `tools/art/art_module.gd`, `art_file.gd` — generator base class (palette, ramps, packing) and one output file
+- `tools/art/font_5x7.gd` — glyph table and metrics of the 5×7 pixel font
+- `tools/art/{terrain,nodes,structures,items,characters,creatures,fx,ui}.gd` — one generator module per asset group

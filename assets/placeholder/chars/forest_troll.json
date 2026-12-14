@@ -1,0 +1,41 @@
+{
+  "actions": {
+    "attack_a": [
+      6,
+      4
+    ],
+    "attack_b": [
+      10,
+      4
+    ],
+    "hurt": [
+      14,
+      1
+    ],
+    "idle": [
+      0,
+      2
+    ],
+    "walk": [
+      2,
+      4
+    ]
+  },
+  "anchor": [
+    16,
+    31
+  ],
+  "cell": [
+    32,
+    32
+  ],
+  "columns": 15,
+  "image": "chars/forest_troll.png",
+  "rows": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "windup_frame": "frame 0 of every attack action is the wind-up pose (hold it as the telegraph)"
+}

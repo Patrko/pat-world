@@ -1,0 +1,1300 @@
+{
+  "conventions": {
+    "anchor": "sprites stand on the bottom edge of their cell; 'anchor' is the ground point in px from the cell top-left",
+    "char_rows": [
+      "down",
+      "left",
+      "right",
+      "up"
+    ],
+    "light": "from the top-left; 3-tone shading per material",
+    "outline": "1 px INK outline on characters, items, nodes, structures and projectiles; none on terrain, floors and FX",
+    "sheets": "frames left to right, rows top to bottom; 'cell' is the frame size in px",
+    "tile_size": 16
+  },
+  "files": {
+    "_contact_sheet.png": {
+      "purpose": "review sheet: every image at 2x with labels (not used in game)"
+    },
+    "chars/cave_bat.json": {
+      "purpose": "frame layout for chars/cave_bat.png"
+    },
+    "chars/cave_bat.png": {
+      "actions": {
+        "attack": [
+          4,
+          3
+        ],
+        "fly": [
+          0,
+          4
+        ],
+        "hurt": [
+          7,
+          1
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 8,
+      "purpose": "cave bat enemy (rocky hills, erratic flight); no facing, one row",
+      "rows": 1,
+      "sidecar": "chars/cave_bat.json",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "chars/farmer.json": {
+      "purpose": "frame layout for chars/farmer.png"
+    },
+    "chars/farmer.png": {
+      "actions": {
+        "idle": [
+          0,
+          2
+        ],
+        "talk": [
+          6,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 8,
+      "purpose": "Farmer NPC (homestead on the far grassland)",
+      "rows": 4,
+      "sidecar": "chars/farmer.json",
+      "size": [
+        128,
+        96
+      ]
+    },
+    "chars/forest_troll.json": {
+      "purpose": "frame layout for chars/forest_troll.png"
+    },
+    "chars/forest_troll.png": {
+      "actions": {
+        "attack_a": [
+          6,
+          4
+        ],
+        "attack_b": [
+          10,
+          4
+        ],
+        "hurt": [
+          14,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        32,
+        32
+      ],
+      "columns": 15,
+      "purpose": "forest troll mini-boss: attack_a = overhead club smash, attack_b = stomp",
+      "rows": 4,
+      "sidecar": "chars/forest_troll.json",
+      "size": [
+        480,
+        128
+      ]
+    },
+    "chars/goblin.json": {
+      "purpose": "frame layout for chars/goblin.png"
+    },
+    "chars/goblin.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 10,
+      "purpose": "goblin enemy (throws spears)",
+      "rows": 4,
+      "sidecar": "chars/goblin.json",
+      "size": [
+        160,
+        96
+      ]
+    },
+    "chars/hermit.json": {
+      "purpose": "frame layout for chars/hermit.png"
+    },
+    "chars/hermit.png": {
+      "actions": {
+        "idle": [
+          0,
+          2
+        ],
+        "talk": [
+          6,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 8,
+      "purpose": "Hermit NPC (forest cabin, main quest giver)",
+      "rows": 4,
+      "sidecar": "chars/hermit.json",
+      "size": [
+        128,
+        96
+      ]
+    },
+    "chars/player.json": {
+      "purpose": "frame layout for chars/player.png"
+    },
+    "chars/player.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 10,
+      "purpose": "player character",
+      "rows": 4,
+      "sidecar": "chars/player.json",
+      "size": [
+        160,
+        96
+      ]
+    },
+    "chars/skeleton.json": {
+      "purpose": "frame layout for chars/skeleton.png"
+    },
+    "chars/skeleton.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 10,
+      "purpose": "skeleton enemy (appears at night)",
+      "rows": 4,
+      "sidecar": "chars/skeleton.json",
+      "size": [
+        160,
+        96
+      ]
+    },
+    "chars/slime.json": {
+      "purpose": "frame layout for chars/slime.png"
+    },
+    "chars/slime.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "move": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 10,
+      "purpose": "slime enemy (hops); no facing, one row",
+      "rows": 1,
+      "sidecar": "chars/slime.json",
+      "size": [
+        160,
+        16
+      ]
+    },
+    "chars/smith.json": {
+      "purpose": "frame layout for chars/smith.png"
+    },
+    "chars/smith.png": {
+      "actions": {
+        "idle": [
+          0,
+          2
+        ],
+        "talk": [
+          6,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 8,
+      "purpose": "Smith NPC (camp in the rocky hills)",
+      "rows": 4,
+      "sidecar": "chars/smith.json",
+      "size": [
+        128,
+        96
+      ]
+    },
+    "chars/trader.json": {
+      "purpose": "frame layout for chars/trader.png"
+    },
+    "chars/trader.png": {
+      "actions": {
+        "idle": [
+          0,
+          2
+        ],
+        "talk": [
+          6,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 8,
+      "purpose": "Wandering Trader NPC (appears near the bed about 1 day in 5)",
+      "rows": 4,
+      "sidecar": "chars/trader.json",
+      "size": [
+        128,
+        96
+      ]
+    },
+    "chars/wolf.json": {
+      "purpose": "frame layout for chars/wolf.png"
+    },
+    "chars/wolf.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 10,
+      "purpose": "wolf enemy (fast, packs of 2-3)",
+      "rows": 4,
+      "sidecar": "chars/wolf.json",
+      "size": [
+        160,
+        64
+      ]
+    },
+    "crops/berry_bush.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 4,
+      "purpose": "berry_bush crop growth stages 0-3 (3 = ripe), drawn over tilled soil",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "crops/carrot.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 4,
+      "purpose": "carrot crop growth stages 0-3 (3 = ripe), drawn over tilled soil",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "crops/wheat.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 4,
+      "purpose": "wheat crop growth stages 0-3 (3 = ripe), drawn over tilled soil",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "fx/arrow.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i points i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frames": 8,
+      "purpose": "arrow projectile (bow); 8 directions",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/chip_hit.png": {
+      "cell": [
+        2,
+        2
+      ],
+      "purpose": "2x2 particle chip: hit (gathering / hit particles)",
+      "size": [
+        2,
+        2
+      ]
+    },
+    "fx/chip_leaf.png": {
+      "cell": [
+        2,
+        2
+      ],
+      "purpose": "2x2 particle chip: leaf (gathering / hit particles)",
+      "size": [
+        2,
+        2
+      ]
+    },
+    "fx/chip_stone.png": {
+      "cell": [
+        2,
+        2
+      ],
+      "purpose": "2x2 particle chip: stone (gathering / hit particles)",
+      "size": [
+        2,
+        2
+      ]
+    },
+    "fx/chip_wood.png": {
+      "cell": [
+        2,
+        2
+      ],
+      "purpose": "2x2 particle chip: wood (gathering / hit particles)",
+      "size": [
+        2,
+        2
+      ]
+    },
+    "fx/death_poof.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 5,
+      "purpose": "death poof when an enemy dies",
+      "size": [
+        80,
+        16
+      ]
+    },
+    "fx/dust_puff.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 4,
+      "purpose": "dust puff (footsteps, dodge, placing a structure)",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "fx/goblin_spear.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i points i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frames": 8,
+      "purpose": "goblin's thrown spear projectile; 8 directions",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/hit_spark.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "purpose": "hit spark on a successful hit",
+      "size": [
+        48,
+        16
+      ]
+    },
+    "fx/pickup_sparkle.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "purpose": "pickup sparkle when an item is collected",
+      "size": [
+        48,
+        16
+      ]
+    },
+    "fx/water_splash.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "purpose": "water splash (entering water, watering can, fish)",
+      "size": [
+        48,
+        16
+      ]
+    },
+    "items/items.json": {
+      "purpose": "item icon names -> atlas coords"
+    },
+    "items/items.png": {
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 8,
+      "purpose": "item icon atlas (59 icons); see items.json",
+      "size": [
+        128,
+        128
+      ]
+    },
+    "nodes/berry_bush.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "berry bush with berries (gather by hand): berries",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/berry_bush_picked.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "berry bush after picking (berries regrow)",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/clay_patch.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "clay patch on the beach (dig by hand/hoe): clay",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/fiber_grass.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "fiber grass (gather by hand): fiber, sometimes seeds",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/oak_tree.png": {
+      "anchor": [
+        8,
+        31
+      ],
+      "cell": [
+        16,
+        32
+      ],
+      "purpose": "oak tree resource node (chop with axe); bottom 16x16 is the node's tile",
+      "size": [
+        16,
+        32
+      ]
+    },
+    "nodes/ore_copper.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "copper ore rock (pickaxe tier stone+): copper ore + stone",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/ore_iron.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "iron ore rock (pickaxe tier copper+): iron ore + stone",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/pine_tree.png": {
+      "anchor": [
+        8,
+        31
+      ],
+      "cell": [
+        16,
+        32
+      ],
+      "purpose": "pine tree resource node (chop with axe); bottom 16x16 is the node's tile",
+      "size": [
+        16,
+        32
+      ]
+    },
+    "nodes/rock_small.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "small rock resource node (pickaxe): stone",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/stump.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "tree stump left after chopping (regrows into a tree)",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "structures/bed.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "bed: sleep at night, sets respawn point",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "structures/campfire.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "unlit",
+        "lit_0",
+        "lit_1",
+        "lit_2"
+      ],
+      "frames": 4,
+      "purpose": "campfire (cooking station, light source): frame 0 unlit, frames 1-3 flame loop",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "structures/chest.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "closed",
+        "open"
+      ],
+      "frames": 2,
+      "purpose": "chest (16 slots): frame 0 closed, frame 1 open",
+      "size": [
+        32,
+        16
+      ]
+    },
+    "structures/farmer_homestead.png": {
+      "anchor": [
+        24,
+        47
+      ],
+      "cell": [
+        48,
+        48
+      ],
+      "door_tile": [
+        1,
+        2
+      ],
+      "footprint_offset_tiles": [
+        0,
+        1
+      ],
+      "footprint_tiles": [
+        3,
+        2
+      ],
+      "note": "3x3 tile sprite; the bottom 3x2 tiles block movement, the top row is roof overhang; door_tile is where the NPC/entrance is (tile coords within the sprite)",
+      "purpose": "farmer's homestead on the far grassland (NPC dwelling)",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "structures/furnace.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frame_names": [
+        "off",
+        "lit_0",
+        "lit_1"
+      ],
+      "frames": 3,
+      "purpose": "furnace (smelting station): frame 0 off, frames 1-2 lit loop; 16x24, bottom 16x16 is its tile",
+      "size": [
+        48,
+        24
+      ]
+    },
+    "structures/hermit_cabin.png": {
+      "anchor": [
+        24,
+        47
+      ],
+      "cell": [
+        48,
+        48
+      ],
+      "door_tile": [
+        1,
+        2
+      ],
+      "footprint_offset_tiles": [
+        0,
+        1
+      ],
+      "footprint_tiles": [
+        3,
+        2
+      ],
+      "note": "3x3 tile sprite; the bottom 3x2 tiles block movement, the top row is roof overhang; door_tile is where the NPC/entrance is (tile coords within the sprite)",
+      "purpose": "hermit's forest cabin (NPC dwelling)",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "structures/smith_camp.png": {
+      "anchor": [
+        24,
+        47
+      ],
+      "cell": [
+        48,
+        48
+      ],
+      "door_tile": [
+        1,
+        2
+      ],
+      "footprint_offset_tiles": [
+        0,
+        1
+      ],
+      "footprint_tiles": [
+        3,
+        2
+      ],
+      "note": "3x3 tile sprite; the bottom 3x2 tiles block movement, the top row is roof overhang; door_tile is where the NPC/entrance is (tile coords within the sprite)",
+      "purpose": "smith's camp in the rocky hills: tent, forge and anvil (NPC dwelling)",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "structures/torch.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "purpose": "standing torch (light source): 3-frame flame loop",
+      "size": [
+        48,
+        16
+      ]
+    },
+    "structures/troll_lair.png": {
+      "anchor": [
+        16,
+        31
+      ],
+      "cell": [
+        32,
+        32
+      ],
+      "footprint_offset_tiles": [
+        0,
+        0
+      ],
+      "footprint_tiles": [
+        2,
+        2
+      ],
+      "purpose": "forest troll lair entrance (2x2 tiles); the cave mouth is the bottom center",
+      "size": [
+        32,
+        32
+      ]
+    },
+    "structures/wood_door.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "closed",
+        "open"
+      ],
+      "frames": 2,
+      "purpose": "wood door: frame 0 closed, frame 1 open; drawn for an east-west wall run",
+      "size": [
+        32,
+        16
+      ]
+    },
+    "structures/wood_fence.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "wood fence connection set (16 tiles): post plus rails toward connected neighbours",
+      "size": [
+        256,
+        16
+      ]
+    },
+    "structures/wood_floor.png": {
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "wood floor tile (seamless, no outline)",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "structures/wood_wall.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "wood wall connection set (16 tiles); top face lit, front face shown on south-facing sides",
+      "size": [
+        256,
+        16
+      ]
+    },
+    "structures/workbench.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "workbench crafting station",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "terrain/terrain.json": {
+      "purpose": "terrain atlas names -> coords, animations, variants, dual-grid mask order"
+    },
+    "terrain/terrain.png": {
+      "purpose": "terrain atlas: base tiles (row 0) and dual-grid transition sets (rows 1-4); see terrain.json",
+      "size": [
+        256,
+        80
+      ],
+      "tile_size": [
+        16,
+        16
+      ]
+    },
+    "ui/bar_fill_health.png": {
+      "nine_slice_margins": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "purpose": "health bar fill (#d9473f), stretch horizontally inside the track",
+      "size": [
+        6,
+        3
+      ]
+    },
+    "ui/bar_fill_hunger.png": {
+      "nine_slice_margins": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "purpose": "hunger bar fill (#e0a030), stretch horizontally inside the track",
+      "size": [
+        6,
+        3
+      ]
+    },
+    "ui/bar_fill_stamina.png": {
+      "nine_slice_margins": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "purpose": "stamina bar fill (#5fb84a), stretch horizontally inside the track",
+      "size": [
+        6,
+        3
+      ]
+    },
+    "ui/bar_track.png": {
+      "fill_inset": 1,
+      "nine_slice_margins": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "purpose": "stat bar track (#1e140d), stretch horizontally; fills sit 1 px inside",
+      "size": [
+        8,
+        5
+      ]
+    },
+    "ui/cooldown_overlay.png": {
+      "purpose": "skill cooldown overlay (INK at 70% alpha) for the 16x16 slot interior; use as a radial TextureProgressBar fill for the sweep",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "ui/cursor.png": {
+      "purpose": "mouse cursor, hotspot at (0, 0)",
+      "size": [
+        8,
+        8
+      ]
+    },
+    "ui/font_5x7.fnt": {
+      "ascent": 7,
+      "font_size": 8,
+      "glyphs": "ASCII 32-126, proportional 1-5 px wide (digits 5 px), caps 7 px, descenders 2 px",
+      "letter_spacing": 1,
+      "line_height": 9,
+      "note": "use font size 8 (the font's fixed size) for 1:1 pixels",
+      "purpose": "BMFont text descriptor for the 5x7 pixel font; Godot imports it as a FontFile"
+    },
+    "ui/font_5x7.png": {
+      "cell": [
+        6,
+        10
+      ],
+      "columns": 16,
+      "purpose": "5x7 pixel font glyph page (ASCII 32-126, white on transparent); used by font_5x7.fnt",
+      "size": [
+        96,
+        60
+      ]
+    },
+    "ui/icon_heart.png": {
+      "purpose": "health label icon",
+      "size": [
+        8,
+        8
+      ]
+    },
+    "ui/icon_hunger.png": {
+      "purpose": "hunger label icon (drumstick)",
+      "size": [
+        8,
+        8
+      ]
+    },
+    "ui/icon_moon.png": {
+      "purpose": "clock icon, night",
+      "size": [
+        8,
+        8
+      ]
+    },
+    "ui/icon_npc_marker.png": {
+      "purpose": "map marker for a found NPC",
+      "size": [
+        8,
+        8
+      ]
+    },
+    "ui/icon_quest.png": {
+      "purpose": "quest marker (above NPCs with a quest, quest tracker)",
+      "size": [
+        8,
+        8
+      ]
+    },
+    "ui/icon_stamina.png": {
+      "purpose": "stamina label icon (lightning)",
+      "size": [
+        8,
+        8
+      ]
+    },
+    "ui/icon_sun.png": {
+      "purpose": "clock icon, day",
+      "size": [
+        8,
+        8
+      ]
+    },
+    "ui/panel.png": {
+      "nine_slice_margins": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "purpose": "panel frame, 9-slice: dark INK edge, 1 px PARCHMENT border with rounded corners, UMBER fill",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "ui/skill_slot.png": {
+      "content_rect": [
+        1,
+        1,
+        16,
+        16
+      ],
+      "purpose": "Q/R skill slot frame 18x18 (same style as slots, with corner studs)",
+      "size": [
+        18,
+        18
+      ]
+    },
+    "ui/slot.png": {
+      "content_rect": [
+        1,
+        1,
+        16,
+        16
+      ],
+      "purpose": "inventory/hotbar slot 18x18 (16x16 icon area inside), normal (muted #c9b894 border)",
+      "size": [
+        18,
+        18
+      ]
+    },
+    "ui/slot_selected.png": {
+      "content_rect": [
+        1,
+        1,
+        16,
+        16
+      ],
+      "purpose": "inventory/hotbar slot 18x18, selected (GOLD #f5c542 border)",
+      "size": [
+        18,
+        18
+      ]
+    }
+  },
+  "generator": "tools/gen_placeholder_art.gd",
+  "palette": {
+    "AMBER": "#e0a030",
+    "COPPER": "#c4683a",
+    "CREAM": "#f3e6c8",
+    "FOREST": "#2f5e2a",
+    "FOREST_LO": "#1f4224",
+    "GOLD": "#f5c542",
+    "GRASS": "#5a9a42",
+    "GRASS_HI": "#5fb84a",
+    "GRASS_LO": "#4f8a3a",
+    "INK": "#1e140d",
+    "OLIVE": "#a5ae48",
+    "PARCHMENT": "#e8d5b0",
+    "PURPLE": "#7a5893",
+    "PURPLE_LO": "#45304f",
+    "RED": "#d9473f",
+    "RED_LO": "#8e2f2f",
+    "SAND": "#d8c27a",
+    "SAND_LO": "#b39c5c",
+    "SKIN": "#eab68e",
+    "SKIN_LO": "#b97a58",
+    "STEEL": "#9db0c4",
+    "STONE": "#7d7873",
+    "STONE_HI": "#ada69c",
+    "STONE_LO": "#4e4a48",
+    "TAN": "#c9b894",
+    "UMBER": "#3b2a1e",
+    "WATER": "#3a6ea5",
+    "WATER_DEEP": "#2b5487",
+    "WATER_HI": "#6fa3cc",
+    "WOOD": "#a07a4e",
+    "WOOD_HI": "#c99a62",
+    "WOOD_LO": "#6b4a2b"
+  },
+  "root": "res://assets/placeholder"
+}
