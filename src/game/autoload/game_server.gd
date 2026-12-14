@@ -25,6 +25,21 @@ signal player_fainted(player_id: int)
 signal player_respawned(player_id: int, position: Vector2)
 ## A player's hunger reached 0; it now loses HP over time.
 signal starving_started(player_id: int)
+## A gathering swing hit the resource node on `tile`.
+signal node_hit(player_id: int, tile: Vector2i, node_id: StringName, hits_taken: int, hits_needed: int)
+## The resource node on `tile` was depleted (`depleted_to`: NodeDef.DEPLETED_*).
+signal node_depleted(tile: Vector2i, node_id: StringName, depleted_to: StringName)
+## The depleted resource node on `tile` grew back.
+signal node_regrown(tile: Vector2i, node_id: StringName)
+## Items went into a player's inventory: `items` = {item_id (String): count}.
+signal items_gained(player_id: int, items: Dictionary)
+## A gathering swing did nothing: the held tool cannot gather the node (`reason`, e.g.
+## "needs pickaxe tier 1"). Stamina and cooldown were still spent.
+signal gather_failed(player_id: int, tile: Vector2i, reason: String)
+## A player used (consumed) one `item_id`.
+signal item_used(player_id: int, item_id: StringName)
+## Something in a player's inventory changed (command or system).
+signal inventory_changed(player_id: int)
 
 const STEP_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME: int = 5
@@ -95,6 +110,28 @@ func _dispatch(events: Array[GameEvent]) -> void:
 				player_respawned.emit(e.player_id, _vec2(e.data.get("position")))
 			&"starving_started":
 				starving_started.emit(e.player_id)
+			&"node_hit":
+				node_hit.emit(e.player_id, _vec2i(e.data.get("tile")), SerialUtil.to_string_name(e.data.get("node_id")),
+						SerialUtil.to_int(e.data.get("hits_taken"), 0), SerialUtil.to_int(e.data.get("hits_needed"), 0))
+			&"node_depleted":
+				node_depleted.emit(_vec2i(e.data.get("tile")), SerialUtil.to_string_name(e.data.get("node_id")),
+						SerialUtil.to_string_name(e.data.get("depleted_to")))
+			&"node_regrown":
+				node_regrown.emit(_vec2i(e.data.get("tile")), SerialUtil.to_string_name(e.data.get("node_id")))
+			&"items_gained":
+				items_gained.emit(e.player_id, SerialUtil.to_dict(e.data.get("items")))
+			&"gather_failed":
+				gather_failed.emit(e.player_id, _vec2i(e.data.get("tile")), str(e.data.get("reason", "")))
+			&"item_used":
+				item_used.emit(e.player_id, SerialUtil.to_string_name(e.data.get("item_id")))
+			&"inventory_changed":
+				inventory_changed.emit(e.player_id)
+
+
+static func _vec2i(value: Variant) -> Vector2i:
+	if value is Vector2i:
+		return value
+	return Vector2i.ZERO
 
 
 static func _vec2(value: Variant) -> Vector2:

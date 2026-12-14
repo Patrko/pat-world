@@ -46,6 +46,7 @@ func _make_player() -> PlayerState:
 	p.starving = true
 	p.starvation_ticks = 21
 	p.hp_regen_ticks = 55
+	p.action_cooldown_ticks = 6
 	return p
 
 
@@ -70,6 +71,8 @@ func _make_world() -> WorldState:
 	w.structures[Vector2i(10, 11)] = {"id": "wood_wall", "hp": 40.0}
 	w.structures[Vector2i(-1, -1)] = {"id": "chest", "items": ["wood"]}
 	w.crops[Vector2i(5, 6)] = {"crop": "wheat", "stage": 2.0, "watered": false}
+	w.node_state[Vector2i(12, 40)] = WorldState.make_node_entry(3, false, 0)
+	w.node_state[Vector2i(-4, 2)] = WorldState.make_node_entry(8, true, 123456789)
 	return w
 
 
@@ -114,7 +117,9 @@ func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
 	assert_eq(a.starving, b.starving, "starving")
 	assert_eq(a.starvation_ticks, b.starvation_ticks, "starvation_ticks")
 	assert_eq(a.hp_regen_ticks, b.hp_regen_ticks, "hp_regen_ticks")
-	for key: String in ["last_move_tick", "faint_ticks_left", "stamina_regen_delay_ticks", "starvation_ticks", "hp_regen_ticks"]:
+	assert_eq(a.action_cooldown_ticks, b.action_cooldown_ticks, "action_cooldown_ticks")
+	for key: String in ["last_move_tick", "faint_ticks_left", "stamina_regen_delay_ticks", "starvation_ticks",
+			"hp_regen_ticks", "action_cooldown_ticks"]:
 		assert_eq(typeof(a.get(key)), TYPE_INT, "%s is int" % key)
 
 
@@ -142,6 +147,12 @@ func _assert_world_eq(a: WorldState, b: WorldState) -> void:
 			assert_eq(a.tile_overrides[tile], b.tile_overrides[tile], "tile %s" % tile)
 	assert_eq(a.structures, b.structures, "structures")
 	assert_eq(a.crops, b.crops, "crops")
+	assert_eq(a.node_state, b.node_state, "node_state")
+	for tile: Vector2i in a.node_state:
+		var entry: Dictionary = a.node_state[tile]
+		assert_eq(typeof(entry["hits_taken"]), TYPE_INT, "hits_taken is int")
+		assert_eq(typeof(entry["depleted"]), TYPE_BOOL, "depleted is bool")
+		assert_eq(typeof(entry["regrow_tick"]), TYPE_INT, "regrow_tick is int")
 
 
 func test_item_stack_round_trip() -> void:
@@ -229,6 +240,8 @@ func test_game_state_round_trip() -> void:
 	state.entities[7] = _make_entity(7)
 	state.next_entity_id = 43
 	state.tick = 987654
+	var pile: EntityState = GroundItems.spawn(state, &"wood", 17, Vector2(40.5, 60.25), 1)
+	assert_eq(pile.id, 43)
 	state.clock.day = 3
 	state.clock.tick_in_day = 9601
 	for i: int in 5:
@@ -241,7 +254,7 @@ func test_game_state_round_trip() -> void:
 		return
 
 	assert_eq(restored.tick, 987654, "tick")
-	assert_eq(restored.next_entity_id, 43, "next_entity_id")
+	assert_eq(restored.next_entity_id, 44, "next_entity_id")
 	assert_eq(restored.clock.day, 3, "clock day")
 	assert_eq(restored.clock.tick_in_day, 9601, "clock tick")
 	_assert_world_eq(restored.world, state.world)
@@ -252,7 +265,13 @@ func test_game_state_round_trip() -> void:
 		assert_eq(typeof(key), TYPE_INT, "entity id key is int")
 	_assert_player_eq(restored.players[1], state.players[1])
 	_assert_player_eq(restored.players[2], state.players[2])
-	assert_eq(restored.entities.size(), 2, "entity count")
+	assert_eq(restored.entities.size(), 3, "entity count")
+	var restored_pile: EntityState = restored.entities[43]
+	assert_eq(GroundItems.count_of(restored_pile), 17, "ground item count")
+	assert_false(GroundItems.can_pick_up(restored_pile, 1, state.tick + GroundItems.DROPPER_PICKUP_DELAY_TICKS - 1),
+			"dropper delay survives a save")
+	assert_true(GroundItems.can_pick_up(restored_pile, 1, state.tick + GroundItems.DROPPER_PICKUP_DELAY_TICKS))
+	assert_true(GroundItems.can_pick_up(restored_pile, 2, state.tick), "other players unaffected")
 	for entity_id: int in state.entities:
 		if assert_true(restored.entities.has(entity_id), "entity %d restored" % entity_id):
 			_assert_entity_eq(restored.entities[entity_id], state.entities[entity_id])
@@ -320,3 +339,15 @@ func test_int64_hex_round_trip() -> void:
 func test_vector_key_round_trip() -> void:
 	for v: Vector2i in [Vector2i(0, 0), Vector2i(-5, 12), Vector2i(255, -1)]:
 		assert_eq(SerialUtil.vec2i_from_key(SerialUtil.vec2i_key(v)), v)
+
+
+func test_malformed_node_state_is_skipped() -> void:
+	var world: WorldState = WorldState.from_dict({"node_state": {
+		"1,2": {"hits_taken": 2.0, "depleted": true, "regrow_tick": 500.0},
+		"bad": {"hits_taken": 1}, "3,4": "junk", "5,6": {"hits_taken": -3},
+	}})
+	assert_eq(world.node_state.size(), 2)
+	assert_eq(world.node_state[Vector2i(1, 2)], {"hits_taken": 2, "depleted": true, "regrow_tick": 500})
+	assert_eq(world.node_state[Vector2i(5, 6)], {"hits_taken": 0, "depleted": false, "regrow_tick": 0})
+	assert_true(WorldState.from_dict({}).node_state.is_empty(), "old saves have no node_state")
+	assert_eq(PlayerState.from_dict({}).action_cooldown_ticks, 0)

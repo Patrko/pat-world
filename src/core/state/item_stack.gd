@@ -1,7 +1,7 @@
 class_name ItemStack
 extends RefCounted
 ## A stack of one item kind in an inventory slot. Data only; stack rules (max stack,
-## merging, splitting) come with the item system.
+## merging, splitting) are Inventory's operations.
 
 var item_id: StringName = &""
 var count: int = 0

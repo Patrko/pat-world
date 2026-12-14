@@ -314,7 +314,7 @@ func test_respawn_drops_about_half_the_stacks() -> void:
 		var dist: int = maxi(absi(tile.x - faint_tile.x), absi(tile.y - faint_tile.y))
 		assert_true(dist >= 1 and dist <= 2, "entity %d within 1-2 tiles (%s)" % [id, tile])
 		assert_false(Collision.is_tile_blocked(_state, tile), "entity %d on a walkable tile (%s)" % [id, tile])
-		assert_true(e.data.get("count") is int, "count is an int")
+		assert_true(e.data.get("count") is float, "count is stored as a float (JSON-stable, see GroundItems)")
 
 
 func test_odd_and_empty_inventories() -> void:

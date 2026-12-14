@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_v28gj"]
+
+[resource]
+script = ExtResource("1_v28gj")
+id = &"wooden_sword"
+display_name = "Wooden Sword"
+icon = &"wooden_sword"
+category = &"weapon"
+tags = Array[StringName]([&"weapon"])
+damage = 6
+arc_degrees = 90.0
+reach_px = 20.0
+swing_cooldown_ticks = 10
+stamina_cost = 4.0
+equip_slot = &"weapon"

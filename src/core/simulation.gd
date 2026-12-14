@@ -20,6 +20,9 @@ func _init(p_state: GameState = null) -> void:
 	_systems = [
 		ClockSystem.new(),
 		SurvivalSystem.new(),
+		CooldownSystem.new(),
+		RegrowSystem.new(),
+		PickupSystem.new(),
 	]
 
 

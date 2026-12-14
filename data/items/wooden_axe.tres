@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_h4w3f"]
+
+[resource]
+script = ExtResource("1_h4w3f")
+id = &"wooden_axe"
+display_name = "Wooden Axe"
+icon = &"wooden_axe"
+category = &"tool"
+tags = Array[StringName]([&"tool"])
+tool_kind = &"axe"
+tool_tier = 1
+damage = 3
+arc_degrees = 60.0
+reach_px = 18.0
+swing_cooldown_ticks = 12
+stamina_cost = 4.0

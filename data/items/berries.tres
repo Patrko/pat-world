@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_dkr2t"]
+
+[resource]
+script = ExtResource("1_dkr2t")
+id = &"berries"
+display_name = "Berries"
+icon = &"berries"
+max_stack = 20
+category = &"food"
+tags = Array[StringName]([&"food"])
+food_value = 8.0
+use_ticks = 10

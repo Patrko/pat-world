@@ -19,6 +19,11 @@ var tile_overrides: Dictionary[Vector2i, int] = {}
 var structures: Dictionary[Vector2i, Dictionary] = {}
 ## Tile coordinate -> crop data (placeholder until farming). Same rules as structures.
 var crops: Dictionary[Vector2i, Dictionary] = {}
+## Tile coordinate -> what happened to the resource node there (only nodes that were
+## hit or depleted have an entry): {"hits_taken": int, "depleted": bool,
+## "regrow_tick": int}. regrow_tick is a ClockState.total_ticks() value; RegrowSystem
+## removes the entry when the node regrows.
+var node_state: Dictionary[Vector2i, Dictionary] = {}
 ## Generated base layer for `seed`, `width` and `height`. Cached, not serialized: null
 ## until regenerate_map() runs. GameState.create() and GameState.from_dict() call it,
 ## so every game state has its map; WorldState.from_dict() alone does not.
@@ -47,6 +52,42 @@ func center_position() -> Vector2:
 	return tile_center(Vector2i(width / 2, height / 2))
 
 
+## Id of the generated resource node on `tile`, depleted or not; &"" when none.
+func node_id_at(tile: Vector2i) -> StringName:
+	if map == null:
+		return &""
+	return map.node_at(tile)
+
+
+## True when the node on `tile` is depleted (stump, picked bush, or gone).
+func is_node_depleted(tile: Vector2i) -> bool:
+	if not node_state.has(tile):
+		return false
+	return SerialUtil.to_bool(node_state[tile].get("depleted"), false)
+
+
+## Id of the node on `tile` if it is there and not depleted (can be gathered);
+## &"" otherwise.
+func live_node_at(tile: Vector2i) -> StringName:
+	if is_node_depleted(tile):
+		return &""
+	return node_id_at(tile)
+
+
+## True when the node on `tile` blocks movement in its current state: a live node
+## blocks when its definition does; a depleted one when its depleted_blocks is set.
+func node_blocks(tile: Vector2i) -> bool:
+	var id: StringName = node_id_at(tile)
+	if id.is_empty():
+		return false
+	var def: NodeDef = ContentDB.node(id)
+	if def == null:
+		return false
+	if is_node_depleted(tile):
+		return def.depleted_blocks
+	return def.blocks_movement
+
+
 func to_dict() -> Dictionary:
 	var tiles_out: Dictionary = {}
 	for tile: Vector2i in tile_overrides:
@@ -58,6 +99,7 @@ func to_dict() -> Dictionary:
 		"tile_overrides": tiles_out,
 		"structures": _data_map_to_dict(structures),
 		"crops": _data_map_to_dict(crops),
+		"node_state": _node_state_to_dict(node_state),
 	}
 
 
@@ -72,7 +114,35 @@ static func from_dict(d: Dictionary) -> WorldState:
 			w.tile_overrides[tile] = SerialUtil.to_int(tiles[key], 0)
 	_data_map_from_dict(SerialUtil.to_dict(d.get("structures")), w.structures)
 	_data_map_from_dict(SerialUtil.to_dict(d.get("crops")), w.crops)
+	_node_state_from_dict(SerialUtil.to_dict(d.get("node_state")), w.node_state)
 	return w
+
+
+## A node_state entry with typed values.
+static func make_node_entry(hits_taken: int, depleted: bool, regrow_tick: int) -> Dictionary:
+	return {"hits_taken": hits_taken, "depleted": depleted, "regrow_tick": regrow_tick}
+
+
+static func _node_state_to_dict(entries: Dictionary[Vector2i, Dictionary]) -> Dictionary:
+	var out: Dictionary = {}
+	for tile: Vector2i in entries:
+		var e: Dictionary = entries[tile]
+		out[SerialUtil.vec2i_key(tile)] = make_node_entry(SerialUtil.to_int(e.get("hits_taken"), 0),
+				SerialUtil.to_bool(e.get("depleted"), false), SerialUtil.to_int(e.get("regrow_tick"), 0))
+	return out
+
+
+## Fills `out` from a saved node_state map, skipping malformed keys and converting the
+## values back to int/bool.
+static func _node_state_from_dict(saved: Dictionary, out: Dictionary[Vector2i, Dictionary]) -> void:
+	for key: Variant in saved:
+		var tile: Vector2i = SerialUtil.vec2i_from_key(key)
+		var value: Variant = saved[key]
+		if SerialUtil.vec2i_key(tile) != str(key) or not value is Dictionary:
+			continue
+		var e: Dictionary = value
+		out[tile] = make_node_entry(maxi(SerialUtil.to_int(e.get("hits_taken"), 0), 0),
+				SerialUtil.to_bool(e.get("depleted"), false), SerialUtil.to_int(e.get("regrow_tick"), 0))
 
 
 static func _data_map_to_dict(map: Dictionary[Vector2i, Dictionary]) -> Dictionary:

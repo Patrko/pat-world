@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_7vlr8"]
+
+[resource]
+script = ExtResource("1_7vlr8")
+id = &"spear"
+display_name = "Spear"
+icon = &"spear"
+category = &"weapon"
+tags = Array[StringName]([&"weapon"])
+damage = 10
+arc_degrees = 30.0
+reach_px = 28.0
+swing_cooldown_ticks = 14
+stamina_cost = 5.0
+equip_slot = &"weapon"

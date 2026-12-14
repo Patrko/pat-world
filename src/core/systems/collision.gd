@@ -9,9 +9,10 @@ extends RefCounted
 ## half-open rectangle [x - w/2, x + w/2) x [y - h, y), so a box whose edge lies exactly
 ## on a tile border does not touch the tile beyond it.
 ##
-## A tile is blocked when it is outside the map, not walkable on the generated map
-## (water, blocking node, dwelling or lair footprint), or holds a structure whose data
-## has "blocks": true. WorldState.tile_overrides are not read yet (no override ids are
+## A tile is blocked when it is outside the map, not land, inside a dwelling or the lair
+## footprint, holds a resource node that blocks in its current state
+## (WorldState.node_blocks(): a live tree/rock/bush, a picked bush; not a stump or a
+## gathered rock), or holds a structure whose data has "blocks": true. WorldState.tile_overrides are not read yet (no override ids are
 ## defined); add them to is_tile_blocked() when they are.
 
 ## Player body: 10 x 6 px at the feet.
@@ -25,7 +26,9 @@ static func is_tile_blocked(state: GameState, tile: Vector2i) -> bool:
 	var map: WorldMap = state.world.map
 	if map == null or not map.in_bounds(tile):
 		return true
-	if not map.is_walkable(tile):
+	if not Terrain.is_land(map.terrain_at(tile)) or map.is_footprint(tile):
+		return true
+	if state.world.node_blocks(tile):
 		return true
 	if state.world.structures.has(tile):
 		var structure: Dictionary = state.world.structures[tile]

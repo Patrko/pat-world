@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_fhnjs"]
+
+[resource]
+script = ExtResource("1_fhnjs")
+id = &"bandage"
+display_name = "Bandage"
+icon = &"bandage"
+max_stack = 20
+tags = Array[StringName]([&"healing"])
+heal_value = 25
+use_ticks = 20

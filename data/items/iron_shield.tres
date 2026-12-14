@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_1pr4n"]
+
+[resource]
+script = ExtResource("1_1pr4n")
+id = &"iron_shield"
+display_name = "Iron Shield"
+icon = &"iron_shield"
+category = &"armor"
+tags = Array[StringName]([&"armor", &"shield"])
+defense = 5
+equip_slot = &"shield"

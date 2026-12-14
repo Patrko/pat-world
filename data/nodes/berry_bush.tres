@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_s564q"]
+
+[resource]
+script = ExtResource("1_s564q")
+id = &"berry_bush"
+biomes = Array[StringName]([&"grass"])
+drops = Array[Dictionary]([{
+"item_id": &"berries",
+"max": 3,
+"min": 2
+}, {
+"chance": 0.25,
+"item_id": &"berry_seeds",
+"max": 1,
+"min": 1
+}])
+depleted_to = &"picked"
+depleted_blocks = true
+regrow_days = 2.0

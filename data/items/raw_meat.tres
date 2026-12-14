@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_7sgg7"]
+
+[resource]
+script = ExtResource("1_7sgg7")
+id = &"raw_meat"
+display_name = "Raw Meat"
+icon = &"raw_meat"
+max_stack = 20
+category = &"food"
+tags = Array[StringName]([&"food", &"raw"])
+food_value = 5.0
+use_ticks = 10

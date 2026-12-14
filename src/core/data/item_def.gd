@@ -1,0 +1,92 @@
+class_name ItemDef
+extends Resource
+## One kind of item (SPEC 4.5, 6). Instances are data: data/items/<id>.tres, loaded and
+## validated by ContentDB. Core never references textures: `icon` is a key into the
+## item icon atlas (assets/placeholder/items/items.json) that views resolve.
+
+const CATEGORIES: Array[StringName] = [
+	&"resource", &"tool", &"weapon", &"armor", &"food", &"placeable", &"seed", &"ammo", &"misc",
+]
+## &"" = not a tool.
+const TOOL_KINDS: Array[StringName] = [&"", &"axe", &"pickaxe", &"hoe", &"hammer", &"watering_can"]
+## &"" = not equippable.
+const EQUIP_SLOTS: Array[StringName] = [&"", &"weapon", &"shield", &"armor"]
+
+const TIER_NONE: int = 0
+const TIER_WOOD: int = 1
+const TIER_STONE: int = 2
+const TIER_COPPER: int = 3
+const TIER_IRON: int = 4
+const MAX_TIER: int = TIER_IRON
+
+## Unique id; also the file name (data/items/<id>.tres).
+@export var id: StringName = &""
+@export var display_name: String = ""
+## Key into the item icon atlas; resolved by views.
+@export var icon: StringName = &""
+@export var max_stack: int = 1
+## One of CATEGORIES.
+@export var category: StringName = &"misc"
+@export var tags: Array[StringName] = []
+## One of TOOL_KINDS.
+@export var tool_kind: StringName = &""
+## TIER_* (0 = none).
+@export var tool_tier: int = TIER_NONE
+
+# Weapon stats (also used by tools, which work as weak weapons).
+@export var damage: int = 0
+@export var arc_degrees: float = 0.0
+@export var reach_px: float = 0.0
+@export var swing_cooldown_ticks: int = 0
+@export var stamina_cost: float = 0.0
+
+@export var defense: int = 0
+## Hunger restored when used.
+@export var food_value: float = 0.0
+## HP restored when used.
+@export var heal_value: int = 0
+## Use delay in ticks (cosmetic for now).
+@export var use_ticks: int = 0
+## Structure id placed by this item (&"" = not placeable).
+@export var placeable: StringName = &""
+## One of EQUIP_SLOTS.
+@export var equip_slot: StringName = &""
+
+
+## True for items UseItemCommand can consume (food, bandages, potions).
+func is_usable() -> bool:
+	return food_value > 0.0 or heal_value > 0
+
+
+## Problems with this definition's values (empty when valid). Cross-references (other
+## ids) are checked by ContentDB.
+func validate() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	if id.is_empty():
+		out.append("id is empty")
+	if display_name.is_empty():
+		out.append("display_name is empty")
+	if icon.is_empty():
+		out.append("icon is empty")
+	if max_stack < 1:
+		out.append("max_stack %d < 1" % max_stack)
+	if not CATEGORIES.has(category):
+		out.append("unknown category \"%s\"" % category)
+	if not TOOL_KINDS.has(tool_kind):
+		out.append("unknown tool_kind \"%s\"" % tool_kind)
+	if tool_tier < TIER_NONE or tool_tier > MAX_TIER:
+		out.append("tool_tier %d outside 0..%d" % [tool_tier, MAX_TIER])
+	if tool_kind.is_empty() and tool_tier != TIER_NONE:
+		out.append("tool_tier set without a tool_kind")
+	if not tool_kind.is_empty() and tool_tier == TIER_NONE:
+		out.append("tool_kind \"%s\" needs a tool_tier >= 1" % tool_kind)
+	if not EQUIP_SLOTS.has(equip_slot):
+		out.append("unknown equip_slot \"%s\"" % equip_slot)
+	if category == &"placeable" and placeable.is_empty():
+		out.append("placeable item without a placeable structure id")
+	for value_name: String in ["damage", "arc_degrees", "reach_px", "swing_cooldown_ticks", "stamina_cost",
+			"defense", "food_value", "heal_value", "use_ticks"]:
+		var value: float = get(value_name)
+		if value < 0.0 or not is_finite(value):
+			out.append("%s must be >= 0" % value_name)
+	return out

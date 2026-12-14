@@ -102,3 +102,49 @@ func test_new_game_replaces_state() -> void:
 	_server.call("new_game", 77)
 	assert_eq(_state().tick, 0)
 	assert_eq(_state().world.seed, 77)
+
+
+func test_item_and_gathering_signals() -> void:
+	var got: Array = []
+	_server.connect("node_hit", func(player_id: int, tile: Vector2i, node_id: StringName, hits: int, needed: int) -> void:
+		got.append(["node_hit", player_id, tile, node_id, hits, needed]))
+	_server.connect("node_depleted", func(tile: Vector2i, node_id: StringName, depleted_to: StringName) -> void:
+		got.append(["node_depleted", tile, node_id, depleted_to]))
+	_server.connect("node_regrown", func(tile: Vector2i, node_id: StringName) -> void:
+		got.append(["node_regrown", tile, node_id]))
+	_server.connect("items_gained", func(player_id: int, items: Dictionary) -> void:
+		got.append(["items_gained", player_id, items]))
+	_server.connect("gather_failed", func(player_id: int, tile: Vector2i, reason: String) -> void:
+		got.append(["gather_failed", player_id, tile, reason]))
+	_server.connect("item_used", func(player_id: int, item_id: StringName) -> void:
+		got.append(["item_used", player_id, item_id]))
+	_server.connect("inventory_changed", func(player_id: int) -> void: got.append(["inventory_changed", player_id]))
+	var t: Vector2i = Vector2i(3, 4)
+	var events: Array[GameEvent] = [
+		GameEvent.new(&"node_hit", {"tile": t, "node_id": &"oak_tree", "hits_taken": 2, "hits_needed": 5}, 1),
+		GameEvent.new(&"node_depleted", {"tile": t, "node_id": &"oak_tree", "depleted_to": &"stump"}, 1),
+		GameEvent.new(&"node_regrown", {"tile": t, "node_id": &"oak_tree"}),
+		GameEvent.new(&"items_gained", {"items": {"wood": 3}, "source": "gather"}, 1),
+		GameEvent.new(&"gather_failed", {"tile": t, "node_id": &"rock", "reason": "needs pickaxe tier 1"}, 1),
+		GameEvent.new(&"item_used", {"slot": 0, "item_id": &"berries", "hunger": 50.0, "hp": 100}, 1),
+		GameEvent.new(&"inventory_changed", {}, 1),
+	]
+	_server.call("_dispatch", events)
+	assert_eq(got, [
+		["node_hit", 1, t, &"oak_tree", 2, 5],
+		["node_depleted", t, &"oak_tree", &"stump"],
+		["node_regrown", t, &"oak_tree"],
+		["items_gained", 1, {"wood": 3}],
+		["gather_failed", 1, t, "needs pickaxe tier 1"],
+		["item_used", 1, &"berries"],
+		["inventory_changed", 1],
+	])
+
+
+func test_drop_command_emits_inventory_changed() -> void:
+	var player: PlayerState = _state().players[1]
+	player.inventory.set_slot(0, ItemStack.new(&"wood", 2))
+	_server.call("submit", DropItemCommand.new(0, 1))
+	_server.call("_process", 0.05)
+	assert_eq(_signals, [["event", &"inventory_changed"]])
+	assert_eq(player.inventory.get_slot(0).count, 1)

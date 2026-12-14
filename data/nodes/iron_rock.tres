@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_n2nrp"]
+
+[resource]
+script = ExtResource("1_n2nrp")
+id = &"iron_rock"
+biomes = Array[StringName]([&"rocky"])
+tool_kind = &"pickaxe"
+min_tier = 3
+base_hits = 10
+drops = Array[Dictionary]([{
+"item_id": &"iron_ore",
+"max": 2,
+"min": 1
+}])
+regrow_days = 10.0

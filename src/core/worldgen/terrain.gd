@@ -43,3 +43,8 @@ static func name_of(terrain: int) -> StringName:
 	if terrain < 0 or terrain >= COUNT:
 		return &""
 	return _NAMES[terrain]
+
+
+## Terrain id for a name from name_of(), e.g. &"grass" -> GRASS; -1 for an unknown name.
+static func id_of(terrain_name: StringName) -> int:
+	return _NAMES.find(terrain_name)

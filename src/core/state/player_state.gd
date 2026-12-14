@@ -44,6 +44,9 @@ var starving: bool = false
 var starvation_ticks: int = 0
 ## Ticks counted towards the next HP regeneration point.
 var hp_regen_ticks: int = 0
+## Ticks until the next action (gathering swing) is allowed; set by commands,
+## decremented by CooldownSystem.
+var action_cooldown_ticks: int = 0
 
 
 func _init(p_id: int = 0) -> void:
@@ -81,6 +84,7 @@ func to_dict() -> Dictionary:
 		"starving": starving,
 		"starvation_ticks": starvation_ticks,
 		"hp_regen_ticks": hp_regen_ticks,
+		"action_cooldown_ticks": action_cooldown_ticks,
 	}
 
 
@@ -120,4 +124,5 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	p.starving = SerialUtil.to_bool(d.get("starving"), p.starving)
 	p.starvation_ticks = maxi(SerialUtil.to_int(d.get("starvation_ticks"), 0), 0)
 	p.hp_regen_ticks = maxi(SerialUtil.to_int(d.get("hp_regen_ticks"), 0), 0)
+	p.action_cooldown_ticks = maxi(SerialUtil.to_int(d.get("action_cooldown_ticks"), 0), 0)
 	return p

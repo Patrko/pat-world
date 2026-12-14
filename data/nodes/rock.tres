@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_rh037"]
+
+[resource]
+script = ExtResource("1_rh037")
+id = &"rock"
+biomes = Array[StringName]([&"rocky", &"grass", &"dirt", &"forest"])
+tool_kind = &"pickaxe"
+min_tier = 1
+base_hits = 6
+drops = Array[Dictionary]([{
+"item_id": &"stone",
+"max": 3,
+"min": 2
+}])
+regrow_days = 5.0

@@ -6,6 +6,11 @@ extends RefCounted
 const _SCRIPTS: Array[GDScript] = [
 	preload("res://src/core/commands/select_hotbar_command.gd"),
 	preload("res://src/core/commands/move_command.gd"),
+	preload("res://src/core/commands/gather_command.gd"),
+	preload("res://src/core/commands/use_item_command.gd"),
+	preload("res://src/core/commands/move_item_command.gd"),
+	preload("res://src/core/commands/split_stack_command.gd"),
+	preload("res://src/core/commands/drop_item_command.gd"),
 ]
 
 static var _by_type: Dictionary[StringName, GDScript] = {}

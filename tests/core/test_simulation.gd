@@ -92,3 +92,42 @@ func test_determinism() -> void:
 	assert_ne(player["position"], players["1"]["spawn_point"], "the player moved")
 	var other: Array = _run_script(2025)
 	assert_ne(other[0], a[0], "a different seed gives a different state")
+
+
+## Gathering, dropping, picking up and eating on a small map, driven by commands.
+func _run_item_script(rng_seed: int) -> Array:
+	var state: GameState = MapFixture.grass_state(24, 24, rng_seed)
+	var player: PlayerState = MapFixture.add_player(state, Vector2(200, 200)) # feet tile (12, 12)
+	for x: int in range(10, 15):
+		for y: int in range(10, 15):
+			if Vector2i(x, y) != Vector2i(12, 12):
+				MapFixture.set_node(state, Vector2i(x, y), &"fiber_grass" if (x + y) % 2 == 0 else &"berry_bush")
+	player.inventory.set_slot(0, ItemStack.new(&"stone_axe", 1))
+	var sim: Simulation = Simulation.new(state)
+	var targets: Array[Vector2i] = [Vector2i(11, 11), Vector2i(12, 11), Vector2i(13, 11), Vector2i(11, 12),
+			Vector2i(13, 12), Vector2i(11, 13), Vector2i(12, 13), Vector2i(13, 13)]
+	var events_log: Array = []
+	for i: int in 400:
+		if i % 8 == 0:
+			@warning_ignore("integer_division")
+			sim.submit(GatherCommand.new(targets[(i / 8) % targets.size()]))
+		if i % 50 == 25:
+			sim.submit(DropItemCommand.new(1, 1))
+		if i % 70 == 35:
+			sim.submit(UseItemCommand.new(2))
+		for e: GameEvent in sim.step():
+			events_log.append([state.tick, String(e.type), str(e.data), e.player_id])
+	return [state.to_dict(), events_log]
+
+
+func test_determinism_with_items() -> void:
+	var a: Array = _run_item_script(77)
+	var b: Array = _run_item_script(77)
+	assert_eq(a[0], b[0], "identical state")
+	assert_eq(a[1], b[1], "identical event log")
+	var types: Dictionary = {}
+	for entry: Array in a[1]:
+		types[entry[1]] = true
+	for t: String in ["node_hit", "node_depleted", "items_gained", "inventory_changed"]:
+		assert_true(types.has(t), "script produced %s" % t)
+	assert_ne(_run_item_script(78)[0], a[0], "another seed differs")

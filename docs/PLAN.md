@@ -104,7 +104,7 @@ and `filemap.md` is updated for added or moved files.
 
 ## Phase 3: survival systems
 
-- [ ] **9. Items, inventory, gathering** · game-core · after: 6a
+- [x] **9. Items, inventory, gathering** · game-core · after: 6a
   `ItemDef` data for all MVP items, inventory ops, `GatherCommand` with tools and
   regrowth (SPEC 4.5), ground items and pickup.
   Verify: inventory and gather tests; manual gather of every node type.

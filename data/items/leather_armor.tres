@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_bxfgr"]
+
+[resource]
+script = ExtResource("1_bxfgr")
+id = &"leather_armor"
+display_name = "Leather Armor"
+icon = &"leather_armor"
+category = &"armor"
+tags = Array[StringName]([&"armor"])
+defense = 3
+equip_slot = &"armor"

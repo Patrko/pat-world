@@ -5,8 +5,10 @@ extends RefCounted
 ##
 ## The feet centre is the centre of the player's collision box (Collision.PLAYER_BOX);
 ## the target tile is the tile next to the one under the feet centre, in the facing
-## direction. Contents are checked in this order: a structure, a resource node, an NPC
-## dwelling footprint, else nothing. The troll lair footprint counts as nothing for now.
+## direction. Contents are checked in this order: a structure, a resource node that is
+## not depleted, an NPC dwelling footprint, else nothing. A depleted node (stump,
+## picked bush, gathered rock) counts as nothing until it regrows. The troll lair
+## footprint counts as nothing for now.
 
 const KIND_NODE: StringName = &"node"
 const KIND_STRUCTURE: StringName = &"structure"
@@ -37,7 +39,7 @@ static func contents(state: GameState, tile: Vector2i) -> Dictionary:
 		return _result(tile, KIND_STRUCTURE, SerialUtil.to_string_name(structure.get("id")))
 	var map: WorldMap = state.world.map
 	if map != null:
-		var node_id: StringName = map.node_at(tile)
+		var node_id: StringName = state.world.live_node_at(tile)
 		if not node_id.is_empty():
 			return _result(tile, KIND_NODE, node_id)
 		for npc: StringName in map.dwellings:

@@ -71,6 +71,13 @@ func phase() -> StringName:
 	return phase_at(tick_in_day)
 
 
+## In-game time as one number: ticks since 05:00 of day START_DAY. Moves with the
+## clock (so time skipped by sleeping counts), used for in-game-day timers such as
+## resource node regrowth.
+func total_ticks() -> int:
+	return (day - START_DAY) * TICKS_PER_DAY + tick_in_day
+
+
 func is_night() -> bool:
 	return phase() == PHASE_NIGHT
 

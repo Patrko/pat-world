@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_n1w2v"]
+
+[resource]
+script = ExtResource("1_n1w2v")
+id = &"copper_rock"
+biomes = Array[StringName]([&"rocky"])
+tool_kind = &"pickaxe"
+min_tier = 2
+base_hits = 8
+drops = Array[Dictionary]([{
+"item_id": &"copper_ore",
+"max": 2,
+"min": 1
+}, {
+"item_id": &"stone",
+"max": 1,
+"min": 1
+}])
+regrow_days = 7.0

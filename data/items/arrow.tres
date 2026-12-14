@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_cyonh"]
+
+[resource]
+script = ExtResource("1_cyonh")
+id = &"arrow"
+display_name = "Arrow"
+icon = &"arrow"
+max_stack = 99
+category = &"ammo"
+tags = Array[StringName]([&"ammo"])
+damage = 6

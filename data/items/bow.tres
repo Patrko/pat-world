@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_iqlgq"]
+
+[resource]
+script = ExtResource("1_iqlgq")
+id = &"bow"
+display_name = "Bow"
+icon = &"bow"
+category = &"weapon"
+tags = Array[StringName]([&"weapon", &"ranged"])
+damage = 8
+reach_px = 160.0
+swing_cooldown_ticks = 16
+stamina_cost = 3.0
+equip_slot = &"weapon"

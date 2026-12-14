@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_5gkfc"]
+
+[resource]
+script = ExtResource("1_5gkfc")
+id = &"wall"
+display_name = "Wall"
+icon = &"wood_wall"
+max_stack = 99
+category = &"placeable"
+tags = Array[StringName]([&"placeable"])
+placeable = &"wall"

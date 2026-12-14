@@ -24,9 +24,9 @@
 - `src/core/rng_service.gd` — `RngService`: named seeded RNG streams (FNV-1a 64), serializable
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex)
 - `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`
-- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, structures, crops; cached `map` (not saved) + `regenerate_map()`
+- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures, crops; cached `map` (not saved) + `regenerate_map()`
 - `src/core/state/player_state.gd` — `PlayerState`: position, stats, inventory, hotbar, equipment
-- `src/core/state/inventory.gd` — `Inventory`: 24 slots (first 8 = hotbar), null = empty
+- `src/core/state/inventory.gd` — `Inventory`: 24 slots (first 8 = hotbar), null = empty; add/remove/count_of/has/move/split/take
 - `src/core/state/item_stack.gd` — `ItemStack`: item_id + count
 - `src/core/state/entity_state.gd` — `EntityState`: enemies, NPCs, ground items, projectiles
 - `src/core/state/clock_state.gd` — `ClockState`: tick_in_day (0 = 05:00) + day; hour/minute/phase/daylight
@@ -34,20 +34,34 @@
 - `src/core/commands/command_registry.gd` — `CommandRegistry`: type name → script; register new commands here
 - `src/core/commands/game_event.gd` — `GameEvent`: type, data, player_id (0 = global)
 - `src/core/commands/select_hotbar_command.gd` — `SelectHotbarCommand`: select hotbar slot 0..7
+- `src/core/commands/gather_command.gd` — `GatherCommand(tile)`: reach, cooldown, stamina, tool tier; hits, drops (stream `gather`), overflow to ground, depletion
+- `src/core/commands/use_item_command.gd` — `UseItemCommand(slot)`: eat/heal one item, capped
+- `src/core/commands/move_item_command.gd` — `MoveItemCommand(from, to)`: move/merge/swap
+- `src/core/commands/split_stack_command.gd` — `SplitStackCommand(slot, count)`: split into the first empty slot
+- `src/core/commands/drop_item_command.gd` — `DropItemCommand(slot, count)`: ground item in front, 1 s pickup delay for the dropper
 - `src/core/commands/move_command.gd` — `MoveCommand`: client's per-tick feet position + facing + sprint; validates speed (`max_step`), cardinal facing, stamina, collision; on rejection emits `position_corrected`
 - `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
 - `src/core/systems/survival_system.gd` — `SurvivalSystem`: hunger/starvation/HP regen/stamina, `spend_stamina()`, faint → drop ~half the stacks as ground items → respawn after 60 ticks; tuning constants at top
+- `src/core/systems/gathering.gd` — `Gathering`: held tool, effective tier, hits needed, reach, drop rolls; tuning constants
+- `src/core/systems/ground_items.gd` — `GroundItems`: ground item data keys, `spawn()`, pickup radius/delay/despawn constants
+- `src/core/systems/cooldown_system.gd` — `CooldownSystem`: counts down `action_cooldown_ticks`
+- `src/core/systems/regrow_system.gd` — `RegrowSystem`: regrows depleted nodes; postpones while a body stands on a blocking node's tile
+- `src/core/systems/pickup_system.gd` — `PickupSystem`: ground item pickup (12 px, partial) and despawn (6000 ticks)
+- `src/core/data/item_def.gd` — `ItemDef` Resource: item fields (category, tool kind/tier, weapon stats, food/heal, placeable, equip slot), `validate()`
+- `src/core/data/node_def.gd` — `NodeDef` Resource: node rules (blocking, biomes, tool/min tier, base hits, drops with optional chance, depleted_to, regrow_days)
+- `src/core/data/content_db.gd` — `ContentDB`: loads + validates data/items and data/nodes once; `item(id)`, `node(id)`; `load_from()` for fixtures
 - `src/core/systems/collision.gd` — `Collision`: pure tile-grid collision, `PLAYER_BOX` 10×6 feet box, `move_and_slide` (x then y); shared by server and client prediction
 - `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: node/structure/dwelling/none, id}` in front of the feet
 - `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers
-- `src/core/worldgen/node_types.gd` — `NodeTypes`: resource node ids + {blocks_movement, biomes} (placeholder until task 9)
+- `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings, lair, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
 - `src/game/main.gd` — script on the main scene root (placeholder)
-- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving); auto-starts seed 1 until the main menu exists
+- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed); auto-starts seed 1 until the main menu exists
 - `src/game/ui/` — UI scenes, theme and panel scripts (empty)
-- `data/` — `.tres` content definitions (empty)
+- `data/items/` — `ItemDef` .tres, one per item (id = file name)
+- `data/nodes/` — `NodeDef` .tres, one per resource node
 - `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
 - `assets/placeholder/terrain/` — `terrain.png` atlas + `terrain.json`; row 0 base tiles, rows 1–4 dual-grid transition sets (mask TL=1 TR=2 BL=4 BR=8)
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (trees 16×32), crop growth strips (4 stages)
@@ -65,6 +79,10 @@
 - `tests/test_case.gd` — `TestCase` base class: assert helpers, `before_each`/`after_each`
 - `tests/test_sanity.gd` — sample tests for the runner and asserts
 - `tests/core/` — tests for state serialization, RNG, clock, commands, simulation determinism, collision, MoveCommand, survival/fainting, interaction target
+- `tests/core/data/test_content_db.gd` — ContentDB loading/validation with broken fixtures
+- `tests/core/test_{inventory,gathering,regrowth,ground_items,item_commands}.gd` — task 9 rules
+- `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash as before the data migration
+- `tests/fixtures/content/` — broken ContentDB fixtures
 - `tests/core/map_fixture.gd` — `MapFixture`: small hand-made maps for movement/survival/interaction tests
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
