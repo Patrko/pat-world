@@ -58,6 +58,10 @@
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings, lair, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
 - `src/game/main.gd` — script on the main scene root (placeholder)
+- `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: draws a WorldMap (ground, 4 dual-grid transition TileMapLayers, dirt, ground overrides; y-sorted `Entities` with nodes, dwellings, lair; add character views to `entities_root`); `set_node_visual`, `set_ground_tile`
+- `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water animation, keyed transparency, variants by stable hash)
+- `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (tile codes, corner masks, display cells per layer, interior tiles)
+- `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...`
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed); auto-starts seed 1 until the main menu exists
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it)
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json
@@ -89,6 +93,7 @@
 - `tests/core/map_fixture.gd` — `MapFixture`: small hand-made maps for movement/survival/interaction tests
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
+- `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
 - `tools/capture_scene.gd` — windowed screenshot tool: `tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://… --out=docs/screenshots/x.png` (saves 480×270 + `_3x`); headless cannot render
 - `tools/gen_placeholder_art.gd` — placeholder art generator (palette constant at top); deterministic; exit 1 on any save/script error

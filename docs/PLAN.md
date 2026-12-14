@@ -75,7 +75,7 @@ and `filemap.md` is updated for added or moved files.
   Verify: same seed → identical map; spawn rules; dwellings ≥60 tiles apart and
   reachable (flood fill); 256×256 in under 3 s; previews of two seeds.
 
-- [ ] **5b. World rendering** · game-design · after: 3, 5a
+- [x] **5b. World rendering** · game-design · after: 3, 5a
   `TileMapLayer` rendering of the generated map with the dual-grid terrain transitions,
   tile variants, water shimmer, resource node sprites with y-sorting.
   Verify: screenshots of two seeds at 1× in-game.
@@ -83,6 +83,12 @@ and `filemap.md` is updated for added or moved files.
 - [x] **6a. Movement, collision, survival (core)** · game-core · after: 5a
   Tile-grid collision, `MoveCommand` validation, survival system (SPEC 4.4), faint/respawn
   with item drops, interaction target.
+
+- [ ] **5c. Terrain polish** · game-design · after: 5b
+  Art generator writes transparent lower areas in transition tiles (drop the keyed
+  transparency hack), adds deep-over-shallow water and dirt-over-grass dual-grid sets,
+  weights grass variants 2:2:1; renderer uses them.
+  Verify: screenshots of coast with deep water and of dirt patches; tests pass.
 
 - [ ] **6b. Player view, camera, main game scene** · game-core · after: 5b, 6a
   Main game scene (world view from 5b + player), player controller: input → local
