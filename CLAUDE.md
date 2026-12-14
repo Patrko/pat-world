@@ -7,7 +7,10 @@ Godot 4.7.2 + statically typed GDScript, 2D, Compatibility renderer. Windows, Gi
 Godot is not on PATH: always call it through `tools/godot.sh` (console binary).
 
 - Run game: `tools/godot.sh --path .`
-- Tests (headless): `tools/godot.sh --headless --path . -s tests/run_tests.gd` (exit 1 on failure)
+- Tests (headless): `tools/godot.sh --headless --path . -s tests/run_tests.gd` (exit 1 on failure);
+  to run a subset, append `-- --filter=<substring>` (matches `path::method`). Needs the
+  global class cache: on a fresh clone, or after adding/renaming a `class_name`, run the
+  `--import` command below first.
 - Import/check: `tools/godot.sh --headless --path . --import`, then
   `tools/godot.sh --headless --path . --quit` (no `ERROR` / `SCRIPT ERROR` lines)
 - Regenerate placeholder art: `tools/godot.sh --headless --path . -s tools/gen_placeholder_art.gd`

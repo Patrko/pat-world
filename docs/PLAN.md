@@ -32,7 +32,7 @@ and `filemap.md` is updated for added or moved files.
 
 ## Phase 1: foundation
 
-- [ ] **1. Scaffold** · game-core · after: none
+- [x] **1. Scaffold** · game-core · after: none
   Godot 4.7.2 project: `project.godot` (name "Survival RPG (working title)", Compatibility
   renderer, 480×270 viewport, stretch mode `viewport`, integer scale, window 1920×1080,
   nearest filter, pixel snap, input map from SPEC 4.14), folder layout from SPEC 5,
