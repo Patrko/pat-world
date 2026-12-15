@@ -5,9 +5,12 @@ extends Node2D
 ## rule timing (wind-up, attack and hurt durations come from the caller).
 ##
 ## The node's origin is the character's feet point (PlayerState.position /
-## EntityState.position): the sidecar `anchor` pixel lands on the origin pixel. Move the
-## node (or a parent InterpolatedBody) in whole pixels; the sprite is never rotated,
-## scaled or flipped (left and right are their own sheet rows).
+## EntityState.position): the sidecar `anchor` pixel is drawn just above and right of
+## the origin (the origin is that pixel's bottom-left corner), so the lowest art row
+## sits directly above the ground point, as WorldView's nodes do and as Collision's feet
+## box does (bottom edge at position.y, exclusive). Move the node (or a parent
+## InterpolatedBody) in whole pixels; the sprite is never rotated, scaled or flipped
+## (left and right are their own sheet rows).
 ##
 ## Animations are named `<action>_<direction>` (walk_down, idle_left, ...) on sheets
 ## with direction rows and `<action>` on one-row sheets (slime, cave bat), which ignore
@@ -17,7 +20,8 @@ extends Node2D
 ## cycle's phase.
 ##
 ## Usage: instantiate animated_character.tscn, call setup(id), add it to the tree, then
-## drive it with set_facing / set_moving / play_action / hold_windup / flash / set_faded.
+## drive it with set_facing / set_moving / play_action / hold_windup / stop_action /
+## flash / set_faded.
 
 ## A one-shot action ended: it played out, or a newer action or setup() replaced it.
 ## Emitted once per started action.
@@ -122,7 +126,7 @@ func setup(id: StringName) -> bool:
 	var sprite: AnimatedSprite2D = _get_sprite()
 	sprite.sprite_frames = sheet.frames
 	sprite.centered = false
-	sprite.offset = -Vector2(sheet.anchor)
+	sprite.offset = -Vector2(sheet.anchor + Vector2i(0, 1))
 	_row = _row_for(_facing)
 	_loop_action = &""
 	_set_loop(_moving)
@@ -182,6 +186,18 @@ func hold_windup(duration_s: float, action: StringName = &"attack",
 	var first: int = 1 if _sheet.counts[action] > 1 else 0
 	_start_action(action, maxf(duration_s, 0.0), first, strike_s)
 	return true
+
+
+## Ends the running one-shot action now (emits action_finished) and returns to
+## idle/walk. Nothing happens while looping.
+func stop_action() -> void:
+	if _action == &"":
+		return
+	var done: StringName = _action
+	_action = &""
+	_windup_left = 0.0
+	_refresh()
+	action_finished.emit(done)
 
 
 ## Current one-shot action, or &"" while looping.

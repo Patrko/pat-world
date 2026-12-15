@@ -75,11 +75,12 @@ func test_frame_regions_follow_rows_and_columns() -> void:
 func test_anchor_puts_feet_on_origin() -> void:
 	_char.setup(&"player")
 	assert_false(_sprite().centered)
-	assert_eq(_sprite().offset, Vector2(-8.0, -23.0), "anchor (8, 23) lands on the origin pixel")
+	assert_eq(_sprite().offset, Vector2(-8.0, -24.0),
+			"anchor (8, 23) is drawn just above the origin: its bottom-left corner is the feet point")
 	_char.setup(&"forest_troll")
-	assert_eq(_sprite().offset, Vector2(-16.0, -31.0))
+	assert_eq(_sprite().offset, Vector2(-16.0, -32.0))
 	_char.setup(&"slime")
-	assert_eq(_sprite().offset, Vector2(-8.0, -15.0))
+	assert_eq(_sprite().offset, Vector2(-8.0, -16.0))
 	assert_eq(_sprite().position, Vector2.ZERO)
 	assert_eq(_sprite().scale, Vector2.ONE)
 	assert_eq(_sprite().rotation, 0.0)
@@ -202,6 +203,23 @@ func test_new_action_replaces_old_and_reports_it() -> void:
 	assert_eq(_char.current_animation(), &"hurt_down")
 	_step(0.25)
 	assert_eq(_finished, [&"attack", &"hurt"] as Array[StringName])
+
+
+func test_stop_action_ends_it_and_reports_once() -> void:
+	_char.setup(&"player")
+	_char.set_moving(true)
+	_char.stop_action()
+	assert_eq(_finished.size(), 0, "nothing to stop while looping")
+	_char.play_action(&"hurt", 10.0)
+	_char.stop_action()
+	assert_eq(_char.get_action(), &"")
+	assert_eq(_char.current_animation(), &"walk_down", "back to the loop")
+	assert_eq(_finished, [&"hurt"] as Array[StringName])
+	_char.hold_windup(1.0)
+	_char.stop_action()
+	assert_false(_char.is_winding_up(), "a wind-up hold ends too")
+	_step(2.0)
+	assert_eq(_finished, [&"hurt", &"attack"] as Array[StringName], "no second report later")
 
 
 func test_zero_duration_ends_on_next_frame() -> void:

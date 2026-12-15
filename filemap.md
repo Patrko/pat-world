@@ -77,17 +77,20 @@
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights`, picked by stable hash)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...` (spawn, coast, deep_coast, dirt, forest_rocky, …)
-- `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`; signal `action_finished`
+- `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`/`stop_action`; signal `action_finished`
 - `src/game/anim/flash.gdshader` — hit-flash shader (`flash_color`, alpha = strength), set only while flashing
 - `src/game/anim/interpolated_body.gd` — `InterpolatedBody`: smooth whole-pixel motion between 20 Hz ticks (`push_position(p, tick)`, `snap(p)`)
+- `src/game/anim/character_motion.gd` — `CharacterMotion`: pure view decisions (moving/walk rate from the drawn step, facing, facing toward a tile, faint fade)
 - `src/game/anim/anim_preview.tscn` + `.gd` — dev preview of every sheet cycling idle/walk/wind-up/attack/hurt (screenshot target)
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept); `pre_step` signal + `tick_fraction()` for client prediction/interpolation; auto-starts seed 1 until the main menu exists
-- `src/game/player/player_controller.gd` — `PlayerController`: input → one predicted MoveCommand per `GameServer.pre_step`, snap on position_corrected/player_respawned, `render_position()` interpolated by `tick_fraction()`; temporary E gather, attack → UseItem, hotbar keys/wheel
-- `src/game/player/player_view.gd` — `PlayerView`: Node2D at the interpolated feet (sort point) in entities_root; isolated `Visual` child
-- `src/game/player/player_placeholder_sprite.gd` — `PlayerPlaceholderSprite`: temporary visual (frame 0 of facing row; replaced in task 8b)
+- `src/game/player/player_controller.gd` — `PlayerController`: input → one predicted MoveCommand per `GameServer.pre_step`, snap on position_corrected/player_respawned, `render_position()`/`render_position_at(f)` interpolated by `tick_fraction()` (InterpolatedBody rounding); temporary E gather, attack → UseItem, hotbar keys/wheel
+- `src/game/player/player_view.gd` — `PlayerView`: Node2D at the interpolated feet (sort point) in entities_root; `Visual` = AnimatedCharacter `player`: walk/idle + facing from the drawn step, gather swing, item use (if the sheet has it), faint hurt + fade, `play_hurt()`
 - `src/game/items/ground_items_view.gd` — `GroundItemsView`: y-sorted icons for ground_item entities, diffed once per tick, 1 px bob
 - `src/game/debug/target_outline.gd` — `TargetOutline`: temporary dashed outline of the interaction target tile
 - `src/game/debug/debug_overlay.gd` — `DebugOverlay`: temporary F3 debug text
+- `src/game/dev/player_motion_check.tscn` + `.gd` — windowed check of the player's drawn motion (even steps, camera, facing/walk timing, gather swing) at any `--max-fps`; `-- --shots` saves `task8b_gather`
+- `src/game/dev/player_walk_demo.tscn` + `.gd` — capture target: player walks a square in the game scene
+- `src/game/dev/dev_paths.gd` — `DevPaths`: BFS paths, open-area test and steering for scripted dev walks
 - `src/game/dev/smoke_play.tscn` + `.gd` — scripted windowed play test (walk/sprint/chop), counts corrections/rejections, FPS, screenshots `docs/screenshots/task6b_*`
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it)
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json
@@ -125,7 +128,7 @@
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
 - `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
-- `tests/game/test_interpolation.gd` / `test_animated_character.gd` — InterpolatedBody and AnimatedCharacter
+- `tests/game/test_interpolation.gd` / `test_animated_character.gd` / `test_character_motion.gd` / `test_player_view.gd` — InterpolatedBody, AnimatedCharacter, player view logic
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
 - `tools/capture_scene.gd` — windowed screenshot tool: `tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://… --out=docs/screenshots/x.png` (saves 480×270 + `_3x`); headless cannot render; optional `--delay=<s>`, `--frames=<n>` (saves `<out>_<i>.png`), `--interval=<s>`; add `--fixed-fps 60` for exact spacing

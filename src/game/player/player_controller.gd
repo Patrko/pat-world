@@ -17,7 +17,9 @@ extends Node
 ## prediction (and the rendered position) to the given position.
 ##
 ## Rendering: render_position() interpolates between the previous and the current
-## predicted position with GameServer.tick_fraction(), rounded to whole pixels.
+## predicted position with GameServer.tick_fraction(), rounded to whole pixels the
+## same way as InterpolatedBody (floor(x + 0.5)). `facing` is the facing of that same
+## step, so a view that draws it with the position turns in step with the motion.
 ##
 ## Actions (temporary wiring until the HUD / held-item tasks):
 ## - `interact` held: a GatherCommand on the target tile in front of the predicted
@@ -75,7 +77,13 @@ func sync_from_state() -> void:
 
 ## Interpolated feet position for drawing, in whole pixels.
 func render_position() -> Vector2:
-	return previous.lerp(predicted, GameServer.tick_fraction()).round()
+	return render_position_at(GameServer.tick_fraction())
+
+
+## Feet position `fraction` (0..1) of the way from `previous` to `predicted`, rounded
+## like InterpolatedBody (InterpolatedBody.pixel_round: halves up on both axes).
+func render_position_at(fraction: float) -> Vector2:
+	return InterpolatedBody.pixel_round(InterpolatedBody.interpolate(previous, predicted, fraction))
 
 
 ## The tile the player would interact with from the predicted position and facing.
