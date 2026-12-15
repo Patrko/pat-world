@@ -6,11 +6,27 @@ extends Control
 
 const FRAME: Texture2D = preload("res://assets/placeholder/ui/slot.png")
 const FRAME_SELECTED: Texture2D = preload("res://assets/placeholder/ui/slot_selected.png")
+## Icon and count opacity of a faded slot.
+const FADED_ALPHA: float = 0.35
 
 ## Selected slots use the highlight (GOLD) frame.
 @export var selected: bool = false:
 	set(value):
 		selected = value
+		if is_node_ready():
+			_refresh()
+
+## Draws the icon and count faded (the frame stays), e.g. the source slot of a drag.
+@export var faded: bool = false:
+	set(value):
+		faded = value
+		if is_node_ready():
+			_refresh()
+
+## False draws the icon and count without the frame (e.g. a dragged stack).
+@export var framed: bool = true:
+	set(value):
+		framed = value
 		if is_node_ready():
 			_refresh()
 
@@ -41,6 +57,10 @@ func clear() -> void:
 
 func _refresh() -> void:
 	_frame_rect.texture = FRAME_SELECTED if selected else FRAME
+	_frame_rect.visible = framed
+	var tint: Color = Color(1.0, 1.0, 1.0, FADED_ALPHA if faded else 1.0)
+	_icon_rect.modulate = tint
+	_count_label.modulate = tint
 	if _icon_key == &"":
 		_icon_rect.texture = null
 		_count_label.text = ""

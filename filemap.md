@@ -95,6 +95,12 @@
 - `src/game/anim/character_motion.gd` — `CharacterMotion`: pure view decisions (moving/walk rate from the drawn step, facing, facing toward a tile, faint fade)
 - `src/game/anim/anim_preview.tscn` + `.gd` — dev preview of every sheet cycling idle/walk/wind-up/attack/hurt (screenshot target)
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept, combat signals (attack_swung, enemy_hit/killed, xp_gained, player_hit, dodged, block_changed, skill_used, projectile_*)); `pre_step` signal + `tick_fraction()` for client prediction/interpolation; auto-starts seed 1 until the main menu exists
+- `src/game/panels/panel_manager.gd` — `PanelManager` CanvasLayer (layer 6): inventory/crafting/chest panels, one at a time (Tab/I, C, Esc), custom drag/drop, tooltip, rejection toast, chest auto-close, `state_override` + staging API
+- `src/game/panels/panel_rules.gd` — `PanelRules`: panel ids, key→panel rules, chest close rule, toast text
+- `src/game/panels/slot_actions.gd` / `slot_ref.gd` — slot-to-command mapping (move/container move/split/drop/hotbar key) and slot addresses (player/chest/equipment)
+- `src/game/panels/item_info.gd` — tooltip lines and placement
+- `src/game/panels/crafting_model.gd` — recipe groups by station, sort, selection, have/need, details and button reasons
+- `src/game/panels/{game_panel,inventory_panel,crafting_panel,chest_panel,panel_slot,slot_grid,item_tooltip}.gd` — panel views
 - `src/game/player/player_controller.gd` — `PlayerController`: input → one predicted MoveCommand per `GameServer.pre_step`, snap on position_corrected/player_respawned, `render_position()`/`render_position_at(f)` interpolated by `tick_fraction()` (InterpolatedBody rounding); temporary E gather, attack → UseItem, hotbar keys/wheel
 - `src/game/player/player_view.gd` — `PlayerView`: Node2D at the interpolated feet (sort point) in entities_root; `Visual` = AnimatedCharacter `player`: walk/idle + facing from the drawn step, gather swing, item use (if the sheet has it), faint hurt + fade, `play_hurt()`
 - `src/game/hud/hud.tscn`, `hud.gd` — `Hud` CanvasLayer (layer 5, `Hud.create()`): stats, clock, quest tracker (`set_quest()`), hotbar + Q/R, interaction prompt, fainted message
@@ -110,10 +116,12 @@
 - `src/game/dev/dev_paths.gd` — `DevPaths`: BFS paths, open-area test and steering for scripted dev walks
 - `src/game/dev/hud_preview.gd` + `hud_{noon,dusk,night}.tscn` — dev scenes for the task 7 screenshots (stage clock/player/hotbar, then main.tscn)
 - `src/game/dev/light_preview.gd` + `light_{night,dusk,bench}.tscn` — task 7b dev scenes: test base + player by the campfire at 23:00 / 20:30; `light_bench` = 30 lights FPS
+- `src/game/dev/panel_preview.gd` + `panels_{inventory,crafting,chest}.tscn` — panels in the real game for the task 10 screenshots
 - `src/game/dev/smoke_play.tscn` + `.gd` — scripted windowed play test (walk/sprint/chop), counts corrections/rejections, FPS, screenshots `docs/screenshots/task6b_*`
-- `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels)
+- `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels), `LabelWarning` (health red)
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json
-- `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`
+- `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`, `faded`, `framed`
+- `src/game/ui/panel_gallery.gd/.tscn` — panels in sample states (keys 1-3)
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
 - `data/items/` — `ItemDef` .tres, one per item (id = file name)
 - `data/nodes/` — `NodeDef` .tres, one per resource node
@@ -154,6 +162,7 @@
 - `tests/game/test_interpolation.gd` / `test_animated_character.gd` / `test_character_motion.gd` / `test_player_view.gd` — InterpolatedBody, AnimatedCharacter, player view logic
 - `tests/game/test_world_changes.gd` — autotile masks, door runs, crop frames, event redraw sets, redraw without rebuild, placement ghost
 - `tests/game/test_light_layer.gd` — LightLayer per-tile updates, darkness curve, flicker bounds, banded texture
+- `tests/game/test_{slot_actions,crafting_model,item_info,panel_rules,panel_manager}.gd` — panel logic and PanelManager
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch

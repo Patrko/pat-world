@@ -56,6 +56,11 @@ layout_mode = 2
 theme_type_variation = &"LabelHighlight"
 text = "Highlight label"
 
+[node name="Warning" type="Label" parent="LabelsPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelWarning"
+text = "Warning label"
+
 [node name="TitleSample" type="Label" parent="LabelsPanel/VBox"]
 layout_mode = 2
 theme_type_variation = &"LabelTitle"
