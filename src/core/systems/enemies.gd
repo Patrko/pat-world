@@ -1,15 +1,21 @@
 class_name Enemies
 extends RefCounted
 ## Enemies on the map: EntityState with kind KIND_ENEMY and def_id = EnemyDef id.
-## Static helpers shared by combat, the projectile system and (task 15b) the AI and
-## spawner.
+## Static helpers shared by combat, the projectile system, the AI and the spawner.
 ##
 ## An enemy's `position` is its feet. Its body is a circle of EntityState.radius
 ## (EnemyDef.body_radius_px) centred on body_center() (hit tests), and its collision
 ## box is box_for_radius(radius): 2r x r at the feet, like the player's flat feet box
 ## (movement, knockback, building checks). `hp` counts down from EnemyDef.hp; an enemy
-## at 0 HP is removed by Combat.kill_enemy(). The `ai` Dictionary and `ai_state` are
-## left empty for the AI system (task 15b).
+## at 0 HP is removed by Combat.kill_enemy(). The `ai` Dictionary and `ai_state` belong
+## to EnemyAISystem (keys: EnemyAI), which fills them on the enemy's first tick.
+## Flying enemies (EnemyDef.MOVE_FLY) move and are knocked back with the Collision
+## flying rules (over water).
+
+
+## enemy_despawned reasons: crumbled at dawn (night-only kinds) / far from every player.
+const DESPAWN_DAWN: String = "dawn"
+const DESPAWN_FAR: String = "far"
 
 
 ## Creates an enemy of `def_id` with its feet at `position`, full HP, and returns it;
@@ -44,9 +50,22 @@ static func body_center(entity: EntityState) -> Vector2:
 	return entity.position - Vector2(0.0, box_of(entity).y * 0.5)
 
 
+## True when `entity` flies (its EnemyDef move_style is MOVE_FLY).
+static func is_flying(entity: EntityState) -> bool:
+	var def: EnemyDef = def_of(entity)
+	return def != null and def.move_style == EnemyDef.MOVE_FLY
+
+
 ## Definition of `entity`, or null when unknown.
 static func def_of(entity: EntityState) -> EnemyDef:
 	return ContentDB.enemy(entity.def_id)
+
+
+## Removes `entity` from the map without a death (no loot, no XP) and returns
+## `enemy_despawned` {entity_id, def_id, reason} (global). Changes state.
+static func despawn(state: GameState, entity: EntityState, reason: String) -> GameEvent:
+	state.entities.erase(entity.id)
+	return GameEvent.new(&"enemy_despawned", {"entity_id": entity.id, "def_id": entity.def_id, "reason": reason})
 
 
 ## Living enemies (HP > 0), in ascending entity id.

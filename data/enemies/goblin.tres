@@ -18,6 +18,7 @@ attacks = Array[Dictionary]([{
 "cooldown_ticks": 50,
 "id": &"spear_throw",
 "kind": &"projectile",
+"projectile_item": &"goblin_spear",
 "projectile_speed_px": 120.0,
 "range_px": 96.0,
 "windup_ticks": 16
@@ -39,3 +40,6 @@ night_only = false
 pack_min = 1
 pack_max = 3
 flee_below_hp_fraction = 0.3
+keep_min_px = 48.0
+keep_max_px = 96.0
+spawn_weights = Array[float]([0.0, 2.0, 5.0, 6.0])

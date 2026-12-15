@@ -90,6 +90,20 @@ signal skill_used(player_id: int, skill_id: StringName, slot: int, aim: Vector2)
 signal projectile_spawned(entity_id: int, def_id: StringName, team: StringName)
 ## Projectile `entity_id` was removed at `position` (`reason`: hit / blocked / range).
 signal projectile_removed(entity_id: int, position: Vector2, reason: String)
+## Enemy `entity_id` (`def_id`) appeared (spawn rules or the lair boss).
+signal enemy_spawned(entity_id: int, def_id: StringName)
+## Enemy `entity_id` left without dying (`reason`: "far" from every player, "dawn" for
+## night-only kinds that crumble).
+signal enemy_despawned(entity_id: int, reason: String)
+## Enemy `entity_id` started winding up attack `attack_id`; it strikes in `ticks` ticks
+## (the telegraph; see EnemyAI for the `ai` keys views may read).
+signal enemy_windup(entity_id: int, attack_id: StringName, ticks: int)
+## Enemy `entity_id` struck with `attack_id` (hits and projectiles follow).
+signal enemy_attacked(entity_id: int, attack_id: StringName)
+## Enemy `entity_id`'s AI state changed (EnemyAI.STATE_*).
+signal enemy_state_changed(entity_id: int, state: StringName)
+## The lair boss `def_id` was killed; it never respawns.
+signal boss_defeated(def_id: StringName)
 
 const STEP_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME: int = 5
@@ -241,6 +255,22 @@ func _dispatch(events: Array[GameEvent]) -> void:
 			&"projectile_removed":
 				projectile_removed.emit(SerialUtil.to_int(e.data.get("entity_id"), 0), _vec2(e.data.get("position")),
 						str(e.data.get("reason", "")))
+			&"enemy_spawned":
+				enemy_spawned.emit(SerialUtil.to_int(e.data.get("entity_id"), 0),
+						SerialUtil.to_string_name(e.data.get("def_id")))
+			&"enemy_despawned":
+				enemy_despawned.emit(SerialUtil.to_int(e.data.get("entity_id"), 0), str(e.data.get("reason", "")))
+			&"enemy_windup":
+				enemy_windup.emit(SerialUtil.to_int(e.data.get("entity_id"), 0),
+						SerialUtil.to_string_name(e.data.get("attack_id")), SerialUtil.to_int(e.data.get("ticks"), 0))
+			&"enemy_attacked":
+				enemy_attacked.emit(SerialUtil.to_int(e.data.get("entity_id"), 0),
+						SerialUtil.to_string_name(e.data.get("attack_id")))
+			&"enemy_state_changed":
+				enemy_state_changed.emit(SerialUtil.to_int(e.data.get("entity_id"), 0),
+						SerialUtil.to_string_name(e.data.get("state")))
+			&"boss_defeated":
+				boss_defeated.emit(SerialUtil.to_string_name(e.data.get("def_id")))
 
 
 static func _vec2i(value: Variant) -> Vector2i:

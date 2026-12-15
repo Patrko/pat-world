@@ -14,7 +14,7 @@ extends RefCounted
 ## - a structure's item_id is an item whose `placeable` is that structure; when
 ##   structures are loaded, every item's `placeable` names a known structure;
 ## - a ranged weapon's ammo_item is a known item of category &"ammo";
-## - every enemy loot item exists;
+## - every enemy loot item and attack projectile_item exists;
 ## - the .tres text sets no property the class does not have (Godot would silently
 ##   ignore it, so a typo in a field name would go unnoticed).
 ## Problems are logged with push_error once, when the default registry loads.
@@ -253,6 +253,11 @@ static func _load_enemies(db: ContentDB, dir: String) -> void:
 			var loot_item: StringName = NodeDef.drop_item_id(def.loot[i])
 			if not loot_item.is_empty() and not db.items.has(loot_item):
 				db.errors.append("%s: loot %d: unknown item \"%s\"" % [path, i, loot_item])
+		for i: int in def.attacks.size():
+			var attack: Dictionary = def.attacks[i]
+			if attack.has("projectile_item") and not db.items.has(EnemyDef.attack_projectile_item(attack)):
+				db.errors.append("%s: attack %d: unknown projectile_item \"%s\"" % [path, i,
+						EnemyDef.attack_projectile_item(attack)])
 		if db.enemies.has(def.id):
 			db.errors.append("%s: duplicate enemy id \"%s\"" % [path, def.id])
 			continue

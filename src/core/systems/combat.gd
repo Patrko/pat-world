@@ -27,7 +27,7 @@ extends RefCounted
 ##
 ## Invulnerability counters (players and entities) count down by one per tick in
 ## CooldownSystem, which runs after the commands and the combat systems (MotionSystem,
-## ProjectileSystem, the AI of task 15b): a hit that sets N ticks makes the target
+## ProjectileSystem, EnemyAISystem): a hit that sets N ticks makes the target
 ## ignore the hits of the next N - 1 ticks; a hit N ticks later lands.
 ##
 ## Blocking: SetBlockCommand raises the shield. It counts (is_blocking) while the player
@@ -289,7 +289,8 @@ static func hit_enemy(state: GameState, attacker_id: int, enemy: EntityState, po
 ## the RNG stream LOOT_STREAM) lands as ground items at its feet, and the killer (a
 ## player id; 0 = none) gets its XP. Events: `enemy_killed` {entity_id, def_id, killer,
 ## xp, position, loot: ground item entity ids}, then `xp_gained` {amount, source:
-## "kill"} when a player got XP. Changes state.
+## "kill"} when a player got XP, then for the lair boss `boss_defeated`
+## (LairBoss.on_killed). Changes state.
 static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var def: EnemyDef = Enemies.def_of(enemy)
@@ -309,6 +310,7 @@ static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> 
 	if xp > 0 and state.players.has(killer_id):
 		state.players[killer_id].xp += xp
 		events.append(GameEvent.new(&"xp_gained", {"amount": xp, "source": "kill"}, killer_id))
+	events.append_array(LairBoss.on_killed(state, enemy))
 	return events
 
 

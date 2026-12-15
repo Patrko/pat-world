@@ -172,6 +172,8 @@ func test_arrow_range_limit() -> void:
 
 
 func test_arrow_hits_the_first_enemy() -> void:
+	# Projectile geometry only: the AI would move the targets.
+	f.sim.remove_system(EnemyAISystem)
 	f.hold(&"bow")
 	f.player.inventory.set_slot(10, ItemStack.new(&"arrow", 1))
 	var c: Vector2 = f.center()

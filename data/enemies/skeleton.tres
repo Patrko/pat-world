@@ -33,3 +33,4 @@ night_only = true
 pack_min = 1
 pack_max = 2
 flee_below_hp_fraction = 0.0
+spawn_weights = Array[float]([3.0, 4.0, 5.0, 5.0])

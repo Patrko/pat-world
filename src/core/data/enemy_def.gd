@@ -2,9 +2,10 @@ class_name EnemyDef
 extends Resource
 ## One kind of enemy (SPEC 4.9, 6). Instances are data: data/enemies/<id>.tres, loaded
 ## and validated by ContentDB. Combat (Combat, Enemies) reads hp, strength, defense,
-## agility, body radius, xp and loot; the AI and spawner (task 15b) read speed,
-## sight_radius_px, attacks, biomes, night_only, the pack size and
-## flee_below_hp_fraction.
+## agility, body radius, xp and loot; the AI (EnemyAISystem) reads speed,
+## sight_radius_px, attacks, the movement style fields, keep_min/max_px, pack_alert,
+## night_only and flee_below_hp_fraction; the spawner (SpawnSystem) reads biomes,
+## spawn_weights, night_only, the pack size and lair_boss.
 ##
 ## The stats are named strength / defense / agility (SPEC: str, def, agi) because
 ## `str` would shadow the global str() function.
@@ -19,15 +20,26 @@ extends Resource
 ##   "arc_degrees": float     melee hit arc (optional, default DEFAULT_ARC_DEGREES, 1..360);
 ##   "power": float           damage multiplier on strength (optional, default 1.0, > 0);
 ##   "projectile_speed_px": float  projectile speed in px/s (projectile kind; optional,
-##                            default DEFAULT_PROJECTILE_SPEED_PX, > 0).
+##                            default DEFAULT_PROJECTILE_SPEED_PX, > 0);
+##   "projectile_item": StringName  item the projectile is (projectile kind; its def_id,
+##                            for views; optional, default the attack id; must exist).
 ## Read them with the attack_* helpers.
 
 const ATTACK_MELEE: StringName = &"melee"
 const ATTACK_PROJECTILE: StringName = &"projectile"
 const ATTACK_KINDS: Array[StringName] = [ATTACK_MELEE, ATTACK_PROJECTILE]
 const ATTACK_KEYS: Array[String] = ["kind", "range_px", "windup_ticks", "cooldown_ticks", "id", "arc_degrees",
-		"power", "projectile_speed_px"]
+		"power", "projectile_speed_px", "projectile_item"]
 const DEFAULT_ARC_DEGREES: float = 90.0
+## Movement styles: walk (every tick), hop (bursts of hop_move_ticks moving, then
+## hop_rest_ticks still), fly (every tick, over water but not over walls or blocking
+## nodes: Collision flying rules).
+const MOVE_WALK: StringName = &"walk"
+const MOVE_HOP: StringName = &"hop"
+const MOVE_FLY: StringName = &"fly"
+const MOVE_STYLES: Array[StringName] = [MOVE_WALK, MOVE_HOP, MOVE_FLY]
+## Number of difficulty rings (WorldGen.RING_RADII.size() + 1): spawn_weights length.
+const RING_COUNT: int = 4
 const DEFAULT_PROJECTILE_SPEED_PX: float = 120.0
 
 ## Unique id; also the file name (data/enemies/<id>.tres).
@@ -63,6 +75,27 @@ const DEFAULT_PROJECTILE_SPEED_PX: float = 120.0
 @export var pack_max: int = 1
 ## Runs away below this share of its max HP; 0 = never flees.
 @export var flee_below_hp_fraction: float = 0.0
+## How it moves: one of MOVE_STYLES.
+@export var move_style: StringName = MOVE_WALK
+## Hop timing (move_style hop): ticks moving, then ticks still, repeating.
+@export var hop_move_ticks: int = 6
+@export var hop_rest_ticks: int = 10
+## Random turn of the movement direction each tick, up to this many degrees either way
+## (erratic flight); 0 = straight.
+@export var jitter_degrees: float = 0.0
+## Preferred distance band to its target while fighting (pixels, body centre to the
+## target's feet centre): backs off when closer than keep_min_px, closes in when
+## farther than keep_max_px. Both 0 = closes in to attack range.
+@export var keep_min_px: float = 0.0
+@export var keep_max_px: float = 0.0
+## When one member of its pack notices a player, the whole pack takes that target.
+@export var pack_alert: bool = false
+## Spawn weight per difficulty ring 0..RING_COUNT - 1 (SpawnSystem). Empty = never
+## spawned by the spawn rules.
+@export var spawn_weights: Array[float] = []
+## The boss of the troll lair: spawned once at the lair (LairBoss), leashed to it, never
+## respawned once defeated. Its biomes and spawn_weights should be empty.
+@export var lair_boss: bool = false
 
 ## Terrain ids of `biomes`; filled by ContentDB when it loads the definition.
 var biome_ids: Array[int] = []
@@ -106,7 +139,30 @@ func validate() -> PackedStringArray:
 	for i: int in loot.size():
 		for problem: String in NodeDef.validate_drop(loot[i]):
 			out.append("loot %d: %s" % [i, problem])
+	if not MOVE_STYLES.has(move_style):
+		out.append("unknown move_style \"%s\"" % move_style)
+	if hop_move_ticks < 1 or hop_rest_ticks < 0:
+		out.append("hop ticks must be move >= 1, rest >= 0")
+	if jitter_degrees < 0.0 or jitter_degrees > 180.0 or not is_finite(jitter_degrees):
+		out.append("jitter_degrees must be in 0..180")
+	if keep_min_px < 0.0 or keep_max_px < keep_min_px or not is_finite(keep_max_px):
+		out.append("keep distance must be 0 <= keep_min_px <= keep_max_px")
+	if not spawn_weights.is_empty() and spawn_weights.size() != RING_COUNT:
+		out.append("spawn_weights needs %d entries (one per ring) or none" % RING_COUNT)
+	for weight: float in spawn_weights:
+		if weight < 0.0 or not is_finite(weight):
+			out.append("spawn_weights must be >= 0")
+			break
+	if lair_boss and not (biomes.is_empty() and spawn_weights.is_empty()):
+		out.append("a lair boss has no biomes or spawn_weights")
 	return out
+
+
+## Spawn weight in difficulty ring `ring` (0 outside spawn_weights).
+func spawn_weight(ring: int) -> float:
+	if ring < 0 or ring >= spawn_weights.size():
+		return 0.0
+	return spawn_weights[ring]
 
 
 ## Problems with one attack entry (shape and values).
@@ -143,6 +199,10 @@ static func validate_attack(attack: Dictionary) -> PackedStringArray:
 		var speed_px: Variant = attack["projectile_speed_px"]
 		if not _is_number(speed_px) or float(speed_px) <= 0.0:
 			out.append("projectile_speed_px must be > 0")
+	if attack.has("projectile_item"):
+		var item: Variant = attack["projectile_item"]
+		if not (item is String or item is StringName) or str(item).is_empty():
+			out.append("projectile_item must be a non-empty name")
 	return out
 
 
@@ -182,6 +242,10 @@ static func attack_power(attack: Dictionary) -> float:
 
 static func attack_projectile_speed(attack: Dictionary) -> float:
 	return SerialUtil.to_float(attack.get("projectile_speed_px"), DEFAULT_PROJECTILE_SPEED_PX)
+
+
+static func attack_projectile_item(attack: Dictionary) -> StringName:
+	return SerialUtil.to_string_name(attack.get("projectile_item"), attack_id(attack))
 
 
 static func _is_number(value: Variant) -> bool:

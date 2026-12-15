@@ -28,7 +28,8 @@ var invulnerable_ticks: int = 0
 ## forced_ticks_left more ticks by MotionSystem (see Motion).
 var forced_motion: Vector2 = Vector2.ZERO
 var forced_ticks_left: int = 0
-## Enemy AI memory, owned by the AI system (task 15b). Same value rules as `data`.
+## Enemy AI memory, owned by EnemyAISystem (keys and states: EnemyAI). Same value rules
+## as `data`. ai_state mirrors ai.state.
 var ai: Dictionary = {}
 ## Kind-specific extra data. Values must be JSON-native (String, float, bool, Array,
 ## Dictionary with String keys): numbers come back from a save as float.

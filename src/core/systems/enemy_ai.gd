@@ -1,0 +1,335 @@
+class_name EnemyAI
+extends RefCounted
+## Enemy AI memory and helpers (SPEC 4.9), used by EnemyAISystem (the state machine)
+## and SpawnSystem. Static. Views read an enemy's AI only through the documented keys
+## below (or the *_of() readers), never change it.
+##
+## `EntityState.ai` is JSON-safe: Strings, bools, numbers stored as floats (as they come
+## back from a save; read them with SerialUtil) and vectors as [x, y]. EntityState.ai_state
+## mirrors ai.state as a StringName.
+##
+## Keys for views (read-only):
+##   "state": String        one of the STATE_* names below;
+##   "target": float        id of the player it fights (0 = none);
+##   "attack_id": String    the attack being wound up or struck (EnemyDef attack "id";
+##                          "" when none), kept during attack and cooldown;
+##   "windup_left": float   ticks until the hit lands (state windup; 0 otherwise);
+##   "aim": [x, y]          normalized direction of the attack (fixed when the wind-up
+##                          starts; melee arcs are centred on it).
+## Internal keys: "home" [x, y] (where it idles, wanders and returns to), "until"
+## (state.tick at which the current idle/wander/notice/attack/return time is up),
+## "wander_to" [x, y], "ready_tick" (state.tick from which it may attack again),
+## "next_attack" (index
+## into EnemyDef.attacks, rotating), "aim_point" [x, y] (the target's feet centre at the
+## wind-up start: projectiles fly there), "hop" (slime hop phase), "detour_left",
+## "detour_dir" [x, y] and "side" (stuck fallback), "last_hp" and "hit_tick" (hit
+## detection; -1 = never hit), "pack" (pack id = the first member's entity id; 0 = none).
+##
+## States:
+##   idle      stands at home until `until`, then wanders;
+##   wander    walks (WANDER_SPEED_FACTOR of its speed) to a random point within
+##             WANDER_RADIUS_PX of home, then idles;
+##   notice    a player came within sight_radius_px with line of sight (or hit it):
+##             stands NOTICE_TICKS facing it, then chases;
+##   chase     steps toward the target at full speed (goblins keep keep_min..max_px),
+##             starts the next attack when the target is in its range;
+##   windup    stands facing `aim` for the attack's windup_ticks (the telegraph);
+##   attack    the hit landed (melee: arc check at the end of the wind-up; projectile:
+##             thrown at `aim_point`); stands ATTACK_RECOVERY_TICKS;
+##   cooldown  follows the target like chase but cannot attack before ready_tick, then
+##             chases;
+##   return    the leash: gives up (target fainted or gone, out of sight, or farther
+##             than leash_px() from home) and walks home ignoring players; idles there;
+##   flee      HP below flee_below_hp_fraction: runs away from the target until
+##             FLEE_SAFE_SIGHT_FACTOR x sight away, then returns home.
+## Death is Combat.kill_enemy(); night-only enemies crumble at dawn (EnemyAISystem).
+
+const RNG_STREAM: StringName = &"ai"
+
+const STATE_IDLE: StringName = &"idle"
+const STATE_WANDER: StringName = &"wander"
+const STATE_NOTICE: StringName = &"notice"
+const STATE_CHASE: StringName = &"chase"
+const STATE_WINDUP: StringName = &"windup"
+const STATE_ATTACK: StringName = &"attack"
+const STATE_COOLDOWN: StringName = &"cooldown"
+const STATE_RETURN: StringName = &"return"
+const STATE_FLEE: StringName = &"flee"
+const STATES: Array[StringName] = [STATE_IDLE, STATE_WANDER, STATE_NOTICE, STATE_CHASE, STATE_WINDUP,
+		STATE_ATTACK, STATE_COOLDOWN, STATE_RETURN, STATE_FLEE]
+
+const KEY_STATE: String = "state"
+const KEY_TARGET: String = "target"
+const KEY_ATTACK_ID: String = "attack_id"
+const KEY_WINDUP_LEFT: String = "windup_left"
+const KEY_AIM: String = "aim"
+const KEY_HOME: String = "home"
+const KEY_UNTIL: String = "until"
+const KEY_WANDER_TO: String = "wander_to"
+const KEY_READY_TICK: String = "ready_tick"
+const KEY_NEXT_ATTACK: String = "next_attack"
+const KEY_AIM_POINT: String = "aim_point"
+const KEY_HOP: String = "hop"
+const KEY_DETOUR_LEFT: String = "detour_left"
+const KEY_DETOUR_DIR: String = "detour_dir"
+const KEY_SIDE: String = "side"
+const KEY_LAST_HP: String = "last_hp"
+const KEY_HIT_TICK: String = "hit_tick"
+const KEY_PACK: String = "pack"
+
+## Idle time before the next wander, drawn from the `ai` stream.
+const IDLE_MIN_TICKS: int = 40
+const IDLE_MAX_TICKS: int = 120
+const WANDER_RADIUS_PX: float = 48.0
+const WANDER_SPEED_FACTOR: float = 0.5
+## A wander gives up after this many ticks.
+const WANDER_MAX_TICKS: int = 60
+const NOTICE_TICKS: int = 6
+## Unaware enemies look for players once every this many ticks (staggered by id).
+const SIGHT_CHECK_TICKS: int = 4
+const ATTACK_RECOVERY_TICKS: int = 6
+## Leash: gives up beyond LEASH_SIGHT_FACTOR x sight_radius_px from home (a lair boss:
+## BOSS_LEASH_PX).
+const LEASH_SIGHT_FACTOR: float = 2.0
+const BOSS_LEASH_PX: float = 160.0
+## Loses its target beyond LOSE_SIGHT_FACTOR x sight_radius_px.
+const LOSE_SIGHT_FACTOR: float = 1.5
+## A fleeing enemy stops fleeing this far from its target (x sight_radius_px).
+const FLEE_SAFE_SIGHT_FACTOR: float = 1.5
+## Hit while unaware: takes the nearest player within this factor x sight_radius_px.
+const HIT_AGGRO_SIGHT_FACTOR: float = 2.0
+## Pack mates within this factor x their sight_radius_px join a pack alert.
+const PACK_ALERT_SIGHT_FACTOR: float = 2.0
+## Home counts as reached within this distance.
+const HOME_REACHED_PX: float = 4.0
+## A return home gives up (and makes the current spot home) after this many ticks.
+const RETURN_MAX_TICKS: int = 300
+## Stuck: a step that moves less than this share of its length.
+const STUCK_FRACTION: float = 0.3
+## Ticks it keeps a perpendicular detour after getting stuck.
+const DETOUR_TICKS: int = 10
+## A projectile flies its attack range plus this.
+const PROJECTILE_EXTRA_RANGE_PX: float = 32.0
+
+const _TPS: float = float(ClockState.TICKS_PER_SECOND)
+
+
+## Fresh AI memory for `entity` at state.tick `tick`: idle at `home` for a random time
+## (stream `rng`), in pack `pack_id` (0 = none), ready to attack. Sets ai_state. Changes
+## state.
+static func init_ai(entity: EntityState, home: Vector2, pack_id: int, rng: RandomNumberGenerator,
+		tick: int) -> void:
+	entity.ai = {
+		KEY_STATE: String(STATE_IDLE),
+		KEY_TARGET: 0.0,
+		KEY_ATTACK_ID: "",
+		KEY_WINDUP_LEFT: 0.0,
+		KEY_AIM: SerialUtil.vec2_to(Vector2(entity.facing)),
+		KEY_HOME: SerialUtil.vec2_to(home),
+		KEY_UNTIL: float(tick + rng.randi_range(IDLE_MIN_TICKS, IDLE_MAX_TICKS)),
+		KEY_WANDER_TO: SerialUtil.vec2_to(home),
+		KEY_READY_TICK: 0.0,
+		KEY_NEXT_ATTACK: 0.0,
+		KEY_AIM_POINT: SerialUtil.vec2_to(home),
+		KEY_HOP: 0.0,
+		KEY_DETOUR_LEFT: 0.0,
+		KEY_DETOUR_DIR: SerialUtil.vec2_to(Vector2.ZERO),
+		KEY_SIDE: 1.0,
+		KEY_LAST_HP: float(entity.hp),
+		KEY_HIT_TICK: -1.0,
+		KEY_PACK: float(pack_id),
+	}
+	entity.ai_state = STATE_IDLE
+
+
+## True when `entity` has AI memory (init_ai ran).
+static func has_ai(entity: EntityState) -> bool:
+	return STATES.has(entity.ai_state) and entity.ai.has(KEY_STATE)
+
+
+# --- Readers (for views and tests) ------------------------------------------------------
+
+## The AI state (EntityState.ai_state, the mirror of ai.state); &"" before init_ai.
+static func state_of(entity: EntityState) -> StringName:
+	return entity.ai_state
+
+
+static func target_of(entity: EntityState) -> int:
+	return get_int(entity, KEY_TARGET)
+
+
+static func attack_id_of(entity: EntityState) -> StringName:
+	return SerialUtil.to_string_name(entity.ai.get(KEY_ATTACK_ID))
+
+
+static func windup_left_of(entity: EntityState) -> int:
+	return get_int(entity, KEY_WINDUP_LEFT)
+
+
+static func aim_of(entity: EntityState) -> Vector2:
+	return get_vec(entity, KEY_AIM, Vector2(entity.facing))
+
+
+static func home_of(entity: EntityState) -> Vector2:
+	return get_vec(entity, KEY_HOME, entity.position)
+
+
+static func pack_of(entity: EntityState) -> int:
+	return get_int(entity, KEY_PACK)
+
+
+## state.tick of the last hit it took; -1 = never.
+static func hit_tick_of(entity: EntityState) -> int:
+	return get_int(entity, KEY_HIT_TICK, -1)
+
+
+## Hot path: numbers are floats (as stored and as loaded); anything else goes through
+## SerialUtil.
+static func get_int(entity: EntityState, key: String, fallback: int = 0) -> int:
+	var value: Variant = entity.ai.get(key)
+	if value is float:
+		return int(value)
+	return SerialUtil.to_int(value, fallback)
+
+
+static func get_vec(entity: EntityState, key: String, fallback: Vector2 = Vector2.ZERO) -> Vector2:
+	var value: Variant = entity.ai.get(key)
+	if value is Array:
+		var a: Array = value
+		if a.size() == 2 and a[0] is float and a[1] is float:
+			return Vector2(a[0], a[1])
+	return SerialUtil.vec2_from(value, fallback)
+
+
+static func set_num(entity: EntityState, key: String, value: float) -> void:
+	entity.ai[key] = value
+
+
+static func set_vec(entity: EntityState, key: String, value: Vector2) -> void:
+	entity.ai[key] = SerialUtil.vec2_to(value)
+
+
+# --- Rules ------------------------------------------------------------------------------
+
+## Pixels per tick at `def`'s speed.
+static func step_px(def: EnemyDef) -> float:
+	return def.speed / _TPS
+
+
+## How far from home it may fight before it gives up (see the class comment).
+static func leash_px(def: EnemyDef) -> float:
+	if def.lair_boss:
+		return BOSS_LEASH_PX
+	return def.sight_radius_px * LEASH_SIGHT_FACTOR
+
+
+## The point enemies aim at and measure to on a player: its feet centre.
+static func player_center(player: PlayerState) -> Vector2:
+	return Interaction.feet_center(player.position)
+
+
+## True when the player can be noticed, targeted and hit: not fainted, HP > 0.
+static func is_valid_target(player: PlayerState) -> bool:
+	return player != null and not player.fainted and player.hp > 0
+
+
+## True when `attack` reaches a player whose feet centre is `distance` px from the
+## enemy's body centre (its body circle touches the attack's range).
+static func in_attack_range(attack: Dictionary, distance: float) -> bool:
+	return distance <= EnemyDef.attack_range(attack) + Combat.PLAYER_BODY_RADIUS_PX
+
+
+## True when no sight-blocking tile (Collision.is_tile_blocked_flying: walls, closed
+## doors, blocking nodes, footprints, the map edge; not water) lies between `from` and
+## `to` (pixels). Walks every tile the segment crosses (grid traversal; through an exact
+## corner it steps along x first); the two end tiles are not checked. Visits at most the
+## tile distance along x plus along y (callers only ask within sight or attack range).
+## Pure.
+static func has_line_of_sight(state: GameState, from: Vector2, to: Vector2) -> bool:
+	var tile: Vector2i = WorldMap.world_to_tile(from)
+	var end: Vector2i = WorldMap.world_to_tile(to)
+	if tile == end:
+		return true
+	var delta: Vector2 = to - from
+	var step: Vector2i = Vector2i(signi(end.x - tile.x), signi(end.y - tile.y))
+	# Parameter t (0..1 along the segment) of the next vertical / horizontal tile border.
+	var t_max_x: float = INF
+	var t_delta_x: float = INF
+	if step.x != 0:
+		var border_x: float = float((tile.x + (1 if step.x > 0 else 0)) * WorldMap.TILE_SIZE)
+		t_max_x = (border_x - from.x) / delta.x
+		t_delta_x = float(WorldMap.TILE_SIZE) / absf(delta.x)
+	var t_max_y: float = INF
+	var t_delta_y: float = INF
+	if step.y != 0:
+		var border_y: float = float((tile.y + (1 if step.y > 0 else 0)) * WorldMap.TILE_SIZE)
+		t_max_y = (border_y - from.y) / delta.y
+		t_delta_y = float(WorldMap.TILE_SIZE) / absf(delta.y)
+	var budget: int = absi(end.x - tile.x) + absi(end.y - tile.y)
+	for i: int in budget:
+		if t_max_x <= t_max_y:
+			tile.x += step.x
+			t_max_x += t_delta_x
+		else:
+			tile.y += step.y
+			t_max_y += t_delta_y
+		if tile == end:
+			return true
+		if Collision.is_tile_blocked_flying(state, tile):
+			return false
+	return true
+
+
+## The nearest valid player (ties: lowest id) whose feet centre is within `radius` px
+## of `from`, with line of sight when `need_sight`; null when none.
+static func nearest_player(state: GameState, from: Vector2, radius: float, need_sight: bool) -> PlayerState:
+	var best: PlayerState = null
+	var best_dist: float = INF
+	for player_id: int in state.players:
+		var player: PlayerState = state.players[player_id]
+		if not is_valid_target(player):
+			continue
+		var dist: float = from.distance_to(player_center(player))
+		if dist > radius or dist > best_dist or (dist == best_dist and player_id > best.id):
+			continue
+		if need_sight and not has_line_of_sight(state, from, player_center(player)):
+			continue
+		best = player
+		best_dist = dist
+	return best
+
+
+## Moves `entity` up to `distance` px along `direction` (normalized) with
+## Collision.move_and_slide and its box (flying rules when `flying`), sliding along walls.
+## When that moves less than STUCK_FRACTION of the step it tries the two perpendicular
+## directions (the side that last worked first) and keeps the one that moves for
+## DETOUR_TICKS ticks. Sets position, velocity (the displacement) and facing. Changes
+## state.
+static func steer(state: GameState, entity: EntityState, direction: Vector2, distance: float,
+		flying: bool) -> void:
+	var start: Vector2 = entity.position
+	if distance <= 0.0 or direction.length_squared() < 0.000001:
+		entity.velocity = Vector2.ZERO
+		return
+	var box: Vector2 = Enemies.box_of(entity)
+	var want: Vector2 = direction
+	var detour_left: int = get_int(entity, KEY_DETOUR_LEFT)
+	if detour_left > 0:
+		want = get_vec(entity, KEY_DETOUR_DIR, direction)
+		set_num(entity, KEY_DETOUR_LEFT, float(detour_left - 1))
+	var moved_to: Vector2 = Collision.move_and_slide(state, start, want * distance, box, flying)
+	if moved_to.distance_to(start) < distance * STUCK_FRACTION:
+		var side: float = 1.0 if SerialUtil.to_float(entity.ai.get(KEY_SIDE), 1.0) >= 0.0 else -1.0
+		for s: float in [side, -side]:
+			var perpendicular: Vector2 = direction.orthogonal() * s
+			var tried: Vector2 = Collision.move_and_slide(state, start, perpendicular * distance, box, flying)
+			if tried.distance_to(start) >= distance * STUCK_FRACTION:
+				moved_to = tried
+				set_vec(entity, KEY_DETOUR_DIR, perpendicular)
+				set_num(entity, KEY_DETOUR_LEFT, float(DETOUR_TICKS))
+				set_num(entity, KEY_SIDE, s)
+				break
+	entity.position = moved_to
+	entity.velocity = moved_to - start
+	if entity.velocity.length_squared() > 0.000001:
+		entity.facing = Combat.cardinal(entity.velocity)

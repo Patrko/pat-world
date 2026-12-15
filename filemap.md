@@ -20,11 +20,11 @@
 
 ## Source
 
-- `src/core/simulation.gd` — `Simulation`: owns GameState, queues commands, `step()` = commands → systems → tick++; register systems here (order: Clock, Survival, Motion, Projectile, [AI 15b], Cooldown, Regrow, Farming, Pickup)
+- `src/core/simulation.gd` — `Simulation`: owns GameState, queues commands, `step()` = commands → systems → tick++; register systems here (order: Clock, Survival, Motion, Projectile, EnemyAI, Spawn, Cooldown, Regrow, Farming, Pickup); `remove_system()` for tests only
 - `src/core/rng_service.gd` — `RngService`: named seeded RNG streams (FNV-1a 64), serializable
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex)
 - `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`
-- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
+- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), `enemy_spawning`, `boss_defeated`, typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
 - `src/core/state/player_state.gd` — `PlayerState`: position, stats, inventory, hotbar, equipment, invulnerability, dodge cooldown, forced motion, blocking, skill slots + cooldowns
 - `src/core/state/inventory.gd` — `Inventory`: SIZE (24) for players (first 8 = hotbar), any count for containers, null = empty; add/remove/count_of/has/move/split/take
 - `src/core/state/item_stack.gd` — `ItemStack`: item_id + count + optional `data` (stacks with data never merge)
@@ -58,7 +58,7 @@
 - `src/core/data/node_def.gd` — `NodeDef` Resource: node rules (blocking, biomes, tool/min tier, base hits, drops with optional chance, depleted_to, regrow_days)
 - `src/core/data/content_db.gd` — `ContentDB`: loads + validates data/items, nodes, recipes, crops, structures, enemies, skills once; `item()`, `node()`, `recipe()`, `crop()`, `crop_for_seed()`, `structure()`, `enemy()`, `skill()`; `load_from()` for fixtures
 - `src/core/data/structure_def.gd` — `StructureDef`: id, item_id, blocks, layer (floor/object), connect_group, light_radius_tiles, container_slots, interact (door/chest/bed), station
-- `src/core/data/enemy_def.gd` — `EnemyDef`: hp, strength/defense/agility, speed, sight_radius_px, body_radius_px, `attacks` entries (melee/projectile, range, windup, cooldown, arc, power), xp, loot, biomes (empty = lair only), night_only, pack size, flee_below_hp_fraction
+- `src/core/data/enemy_def.gd` — `EnemyDef`: hp, strength/defense/agility, speed, sight_radius_px, body_radius_px, `attacks` entries (melee/projectile, range, windup, cooldown, arc, power), xp, loot, biomes (empty = lair only), night_only, pack size + `pack_alert`, flee_below_hp_fraction, `move_style` (walk/hop/fly), keep band, `spawn_weights` per ring, `lair_boss`, attack `projectile_item`
 - `src/core/data/skill_def.gd` — `SkillDef`: shape arc/circle/dash/heal, stamina_cost, cooldown_ticks, power, arc_degrees, reach_px, dash_px, heal_fraction, unlock_level
 - `src/core/data/recipe_def.gd` — `RecipeDef`: inputs {item_id: count}, output + count, station (hand/workbench/campfire/furnace), unlocked
 - `src/core/data/crop_def.gd` — `CropDef`: seed item, stages, days_per_stage, harvest drops, reharvest_to_stage, seed_return_chance
@@ -69,12 +69,16 @@
 - `src/core/systems/motion.gd` — `Motion`: forced motion (dodge/lunge dash, knockback); pure `step_forced`/`step_forced_entity`/`predict_dodge` for client prediction
 - `src/core/systems/motion_system.gd` — `MotionSystem`: steps forced motion of players then enemies; lunge strike when its dash ends
 - `src/core/systems/projectile_system.gd` — `ProjectileSystem`: `spawn`, teams player/enemy, flight in 2 px substeps, wall/hit/range removal
-- `src/core/systems/enemies.gd` — `Enemies`: `spawn(state, def_id, pos)`, collision box from radius, `body_center`, `living`
+- `src/core/systems/enemies.gd` — `Enemies`: `spawn(state, def_id, pos)`, `despawn`, `is_flying`, collision box from radius, `body_center`, `living`
+- `src/core/systems/enemy_ai.gd` — `EnemyAI`: AI memory keys and states (view-readable `ai.state/target/attack_id/windup_left/aim` via `state_of`/`target_of`/`attack_id_of`/`windup_left_of`/`aim_of`), line of sight, `nearest_player`, `steer`
+- `src/core/systems/enemy_ai_system.gd` — `EnemyAISystem`: per-enemy state machine (idle/wander/notice/chase/windup/attack/cooldown/return/flee), melee arc + projectile strikes, pack alert, skeletons crumble at dawn; stream `ai`
+- `src/core/systems/spawn_system.gd` — `SpawnSystem`: spawn budget (day 6 / night 10 within 25 tiles), 14–20 tile band, biome/ring weights, packs, safe zones, closed rooms, despawn beyond 32 tiles; stream `spawn`; runs the boss check
+- `src/core/systems/lair_boss.gd` — `LairBoss`: troll spawns once near the lair, `on_killed` → `WorldState.boss_defeated` + `boss_defeated` event
 - `src/core/systems/crafting.gd` — `Crafting`: station range (48 px), missing inputs, outputs-fit, `check()`, `available()` for the crafting panel
 - `src/core/systems/farming.gd` — `Farming`: farming action checks, watering-can uses, water detection, `roll_harvest` (stream `farm`)
 - `src/core/systems/farming_system.gd` — `FarmingSystem`: once per day (via `WorldState.farm_day`): watered crops grow, soil dries, idle tilled soil reverts after 3 days
 - `src/core/systems/held_item_actions.gd` — `HeldItemActions.command_for(state, player_id, tile)`: command for held item + target (incl. place/remove); `interact_for()` for E; extension points for placing and attacking
-- `src/core/systems/collision.gd` — `Collision`: pure tile-grid collision, `PLAYER_BOX` 10×6 feet box, `move_and_slide` (x then y), `is_tile_under_body`; shared by server and client prediction
+- `src/core/systems/collision.gd` — `Collision`: pure tile-grid collision, `PLAYER_BOX` 10×6 feet box, `move_and_slide` (x then y; `flying` ignores water), `is_tile_blocked_flying`, `is_tile_under_body`; shared by server and client prediction
 - `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: structure/crop (+stage)/node/dwelling/none, id}` in front of the feet
 - `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers; override-only `TILLED_DRY`/`TILLED_WET` (`COUNT` = generated ids, `ALL_COUNT` = all)
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
@@ -94,7 +98,7 @@
 - `src/game/anim/interpolated_body.gd` — `InterpolatedBody`: smooth whole-pixel motion between 20 Hz ticks (`push_position(p, tick)`, `snap(p)`)
 - `src/game/anim/character_motion.gd` — `CharacterMotion`: pure view decisions (moving/walk rate from the drawn step, facing, facing toward a tile, faint fade)
 - `src/game/anim/anim_preview.tscn` + `.gd` — dev preview of every sheet cycling idle/walk/wind-up/attack/hurt (screenshot target)
-- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept, combat signals (attack_swung, enemy_hit/killed, xp_gained, player_hit, dodged, block_changed, skill_used, projectile_*)); `pre_step` signal + `tick_fraction()` for client prediction/interpolation; auto-starts seed 1 until the main menu exists
+- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept, combat signals (attack_swung, enemy_hit/killed, xp_gained, player_hit, dodged, block_changed, skill_used, projectile_*, enemy_spawned/despawned/windup/attacked/state_changed, boss_defeated)); `pre_step` signal + `tick_fraction()` for client prediction/interpolation; auto-starts seed 1 until the main menu exists
 - `src/game/panels/panel_manager.gd` — `PanelManager` CanvasLayer (layer 6): inventory/crafting/chest panels, one at a time (Tab/I, C, Esc), custom drag/drop, tooltip, rejection toast, chest auto-close, `state_override` + staging API
 - `src/game/panels/panel_rules.gd` — `PanelRules`: panel ids, key→panel rules, chest close rule, toast text
 - `src/game/panels/slot_actions.gd` / `slot_ref.gd` — slot-to-command mapping (move/container move/split/drop/hotbar key) and slot addresses (player/chest/equipment)
@@ -149,8 +153,9 @@
 - `tests/core/` — tests for state serialization, RNG, clock, commands, simulation determinism, collision, MoveCommand, survival/fainting, interaction target
 - `tests/core/data/test_content_db.gd` — ContentDB loading/validation with broken fixtures
 - `tests/core/test_{inventory,gathering,regrowth,ground_items,item_commands}.gd` — task 9 rules
-- `tests/core/combat_fixture.gd` — `CombatFixture`: grass map, player facing right, enemy/hold/step helpers
+- `tests/core/combat_fixture.gd` — `CombatFixture`: grass map, player facing right, enemy/hold/step helpers, AI helpers (`put_player`, `with_ai`, `engage`, `steps_until_state`)
 - `tests/core/test_{combat,player_defense,skills_and_bow,combat_fight}.gd` — task 15a rules; the scripted fight pins a hash
+- `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
 - `tests/core/test_base_building.gd`, `test_sleep.gd` — task 12 rules
 - `tests/core/test_{crafting,farming,held_item_actions}.gd` — tasks 11 and 13 rules
 - `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash as before the data migration

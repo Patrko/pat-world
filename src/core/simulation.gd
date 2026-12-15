@@ -17,14 +17,16 @@ var _queue: Array[Command] = []
 func _init(p_state: GameState = null) -> void:
 	state = p_state if p_state != null else GameState.new()
 	# Fixed order. Add new systems here. Combat: MotionSystem (forced motion, lunge
-	# strikes) then ProjectileSystem, both before CooldownSystem so every hit source
-	# (commands, these systems, the enemy AI of task 15b, which goes between
-	# ProjectileSystem and CooldownSystem) sees the same invulnerability windows.
+	# strikes), ProjectileSystem, then EnemyAISystem, all before CooldownSystem so every
+	# hit source (commands and these systems) sees the same invulnerability windows.
+	# SpawnSystem after the AI: new enemies act from the next tick on.
 	_systems = [
 		ClockSystem.new(),
 		SurvivalSystem.new(),
 		MotionSystem.new(),
 		ProjectileSystem.new(),
+		EnemyAISystem.new(),
+		SpawnSystem.new(),
 		CooldownSystem.new(),
 		RegrowSystem.new(),
 		FarmingSystem.new(),
@@ -41,6 +43,16 @@ static func new_game(world_seed: int) -> Simulation:
 	player.position = player.spawn_point
 	s.players[player.id] = player
 	return Simulation.new(s)
+
+
+## Removes the systems whose script is `system_script` (e.g. EnemyAISystem), for tests
+## that check rules without that system. The game never calls it.
+func remove_system(system_script: Script) -> void:
+	var kept: Array[System] = []
+	for system: System in _systems:
+		if system.get_script() != system_script:
+			kept.append(system)
+	_systems = kept
 
 
 ## Queues `cmd` to be applied at the start of the next step. Commands submitted while

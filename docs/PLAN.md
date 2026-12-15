@@ -145,7 +145,7 @@ and `filemap.md` is updated for added or moved files.
 
 ## Phase 4: combat and progression
 
-- [ ] **15. Combat rules and enemies** · game-core · after: 6a, 9
+- [x] **15. Combat rules and enemies** · game-core · after: 6a, 9
   SPEC 4.9 in core: weapon swings with arcs, cooldowns and stamina, dodge with
   invulnerability, block, two skill slots, bow and arrow projectiles, damage and crits,
   knockback, enemy AI (wander, notice, chase, wind-up, attack, flee at low HP for some),
@@ -154,7 +154,7 @@ and `filemap.md` is updated for added or moved files.
   Verify: tests for arc hit geometry, invulnerability windows, cooldowns, damage minimum,
   spawn rules, a scripted fight with fixed seed giving a fixed result.
   - [x] 15a. Player combat (attack/dodge/block/skills/bow), damage, enemies as damageable entities, loot/XP.
-  - [ ] 15b. Enemy AI (wander/notice/chase/wind-up/attack/flee), spawning rules, troll boss with two patterns.
+  - [x] 15b. Enemy AI (wander/notice/chase/wind-up/attack/flee), spawning rules, troll boss with two patterns.
 
 - [ ] **16. Combat feel** · game-animation · after: 8, 15
   Attack swing arcs and trails, enemy wind-up telegraphs, hit flash, knockback easing,

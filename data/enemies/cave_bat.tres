@@ -34,3 +34,6 @@ night_only = false
 pack_min = 1
 pack_max = 3
 flee_below_hp_fraction = 0.0
+move_style = &"fly"
+jitter_degrees = 50.0
+spawn_weights = Array[float]([0.0, 4.0, 5.0, 6.0])

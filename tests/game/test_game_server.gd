@@ -225,3 +225,36 @@ func test_base_building_signals() -> void:
 		["chest_opened", 1, t],
 		["slept", 1, 5],
 	])
+
+
+func test_enemy_ai_signals() -> void:
+	var got: Array = []
+	_server.connect("enemy_spawned", func(entity_id: int, def_id: StringName) -> void:
+		got.append(["enemy_spawned", entity_id, def_id]))
+	_server.connect("enemy_despawned", func(entity_id: int, reason: String) -> void:
+		got.append(["enemy_despawned", entity_id, reason]))
+	_server.connect("enemy_windup", func(entity_id: int, attack_id: StringName, ticks: int) -> void:
+		got.append(["enemy_windup", entity_id, attack_id, ticks]))
+	_server.connect("enemy_attacked", func(entity_id: int, attack_id: StringName) -> void:
+		got.append(["enemy_attacked", entity_id, attack_id]))
+	_server.connect("enemy_state_changed", func(entity_id: int, state: StringName) -> void:
+		got.append(["enemy_state_changed", entity_id, state]))
+	_server.connect("boss_defeated", func(def_id: StringName) -> void:
+		got.append(["boss_defeated", def_id]))
+	var events: Array[GameEvent] = [
+		GameEvent.new(&"enemy_spawned", {"entity_id": 5, "def_id": &"wolf", "position": Vector2(1, 2), "pack": 5}),
+		GameEvent.new(&"enemy_state_changed", {"entity_id": 5, "state": &"chase"}),
+		GameEvent.new(&"enemy_windup", {"entity_id": 5, "attack_id": &"bite", "ticks": 8}),
+		GameEvent.new(&"enemy_attacked", {"entity_id": 5, "attack_id": &"bite"}),
+		GameEvent.new(&"enemy_despawned", {"entity_id": 6, "def_id": &"skeleton", "reason": "dawn"}),
+		GameEvent.new(&"boss_defeated", {"def_id": &"forest_troll", "entity_id": 9}),
+	]
+	_server.call("_dispatch", events)
+	assert_eq(got, [
+		["enemy_spawned", 5, &"wolf"],
+		["enemy_state_changed", 5, &"chase"],
+		["enemy_windup", 5, &"bite", 8],
+		["enemy_attacked", 5, &"bite"],
+		["enemy_despawned", 6, "dawn"],
+		["boss_defeated", &"forest_troll"],
+	])

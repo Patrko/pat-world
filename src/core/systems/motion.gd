@@ -6,9 +6,10 @@ extends RefCounted
 ##
 ## A forced motion is a constant per-tick vector (`forced_motion`, pixels per tick) for
 ## `forced_ticks_left` ticks, moved with Collision.move_and_slide (players with
-## Collision.PLAYER_BOX, enemies with Enemies.box_of()), so it slides along walls and
-## never enters a blocked tile. MotionSystem moves every body with
-## forced_ticks_left > 0 once per tick (after the commands, before CooldownSystem):
+## Collision.PLAYER_BOX, enemies with Enemies.box_of(), flying enemies with the flying
+## rules), so it slides along walls and never enters a blocked tile. MotionSystem moves
+## every body with forced_ticks_left > 0 once per tick (after the commands, before
+## CooldownSystem):
 ## a motion started by a command (DodgeCommand, the lunge) makes its first step in the
 ## same tick; one started by a system that runs after MotionSystem (projectile hits,
 ## enemy attacks) makes its first step in the next tick.
@@ -65,7 +66,8 @@ static func step_forced(state: GameState, player: PlayerState) -> Vector2:
 static func step_forced_entity(state: GameState, entity: EntityState) -> Vector2:
 	if entity.forced_ticks_left <= 0:
 		return entity.position
-	return Collision.move_and_slide(state, entity.position, entity.forced_motion, Enemies.box_of(entity))
+	return Collision.move_and_slide(state, entity.position, entity.forced_motion, Enemies.box_of(entity),
+			entity.kind == EntityState.KIND_ENEMY and Enemies.is_flying(entity))
 
 
 ## The player's feet position after the first step of a dodge along `direction`

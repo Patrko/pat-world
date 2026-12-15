@@ -41,6 +41,12 @@ var tilled_idle_days: Dictionary[Vector2i, int] = {}
 ## Last ClockState.day FarmingSystem processed; -1 = not yet (it then starts counting
 ## from the current day).
 var farm_day: int = -1
+## SpawnSystem spawns and despawns enemies around the players (the spawn rules). On for
+## every real world; hand-made test maps (MapFixture) turn it off. The lair boss
+## (LairBoss) does not depend on it.
+var enemy_spawning: bool = true
+## The lair boss was killed: it never spawns again (LairBoss).
+var boss_defeated: bool = false
 ## Tile coordinate -> what happened to the resource node there (only nodes that were
 ## hit or depleted have an entry): {"hits_taken": int, "depleted": bool,
 ## "regrow_tick": int}. regrow_tick is a ClockState.total_ticks() value; RegrowSystem
@@ -242,6 +248,8 @@ func to_dict() -> Dictionary:
 		"crops": _crops_to_dict(crops),
 		"tilled_idle_days": _int_map_to_dict(tilled_idle_days),
 		"farm_day": farm_day,
+		"enemy_spawning": enemy_spawning,
+		"boss_defeated": boss_defeated,
 		"node_state": _node_state_to_dict(node_state),
 	}
 
@@ -257,6 +265,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 	_crops_from_dict(SerialUtil.to_dict(d.get("crops")), w.crops)
 	_int_map_from_dict(SerialUtil.to_dict(d.get("tilled_idle_days")), w.tilled_idle_days)
 	w.farm_day = SerialUtil.to_int(d.get("farm_day"), -1)
+	w.enemy_spawning = SerialUtil.to_bool(d.get("enemy_spawning"), true)
+	w.boss_defeated = SerialUtil.to_bool(d.get("boss_defeated"), false)
 	_node_state_from_dict(SerialUtil.to_dict(d.get("node_state")), w.node_state)
 	return w
 

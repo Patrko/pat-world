@@ -70,3 +70,58 @@ static func rejection(events: Array[GameEvent]) -> String:
 
 func place_wall(tile: Vector2i) -> void:
 	state.world.structures[tile] = WorldState.make_structure_entry(&"wall")
+
+
+## Puts the player's feet centre at `feet_center` (a teleport, for AI tests).
+func put_player(feet_center: Vector2) -> void:
+	player.position = feet_center + Vector2(0.0, Collision.PLAYER_BOX.y * 0.5)
+
+
+## Gives `e` AI memory at its position in pack `pack` (0 = none).
+func with_ai(e: EntityState, pack: int = 0) -> EntityState:
+	EnemyAI.init_ai(e, e.position, pack, state.rng.stream(EnemyAI.RNG_STREAM), state.tick)
+	return e
+
+
+## Puts `e` (with AI) straight into a fight against player 1: state chase, ready to attack
+## with attack index `attack_index`.
+func engage(e: EntityState, attack_index: int = 0) -> void:
+	if not EnemyAI.has_ai(e):
+		with_ai(e)
+	e.ai[EnemyAI.KEY_STATE] = String(EnemyAI.STATE_CHASE)
+	e.ai_state = EnemyAI.STATE_CHASE
+	e.ai[EnemyAI.KEY_TARGET] = float(player.id)
+	e.ai[EnemyAI.KEY_NEXT_ATTACK] = float(attack_index)
+	e.ai[EnemyAI.KEY_READY_TICK] = 0.0
+
+
+## The states `entity_id` entered, in order, from `enemy_state_changed` events.
+static func states_of(events: Array[GameEvent], entity_id: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for e: GameEvent in events:
+		if e.type == &"enemy_state_changed" and e.data.get("entity_id") == entity_id:
+			out.append(e.data["state"])
+	return out
+
+
+## Steps until an event of `type` appears (at most `max_ticks` steps); returns all the
+## events of those steps (empty-handed callers check with of_type).
+func steps_until(type: StringName, max_ticks: int) -> Array[GameEvent]:
+	var out: Array[GameEvent] = []
+	for i: int in max_ticks:
+		var events: Array[GameEvent] = sim.step()
+		out.append_array(events)
+		if not of_type(events, type).is_empty():
+			break
+	return out
+
+
+## Steps until `e` is in AI state `ai_state` (at most `max_ticks` steps); returns all the
+## events of those steps.
+func steps_until_state(e: EntityState, ai_state: StringName, max_ticks: int) -> Array[GameEvent]:
+	var out: Array[GameEvent] = []
+	for i: int in max_ticks:
+		out.append_array(sim.step())
+		if EnemyAI.state_of(e) == ai_state:
+			break
+	return out

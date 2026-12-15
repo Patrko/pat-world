@@ -1,10 +1,11 @@
 extends TestCase
-## A scripted fight with a fixed seed: sword swings, arrows, a dodge, skills, a block and
-## enemy hits on the player (Combat.damage_player stands in for the task 15b AI). The
-## same script always gives the same end state; its hash is pinned so any rule change
-## that alters combat results shows up here (update FIGHT_HASH deliberately then).
+## A scripted fight with a fixed seed against AI enemies (a wolf pack, a slime and a
+## spear-throwing goblin): sword swings, arrows, a dodge, skills and a block, while the
+## enemies notice, chase, wind up and strike. The same script always gives the same end
+## state; its hash is pinned so any rule change that alters combat or AI results shows up
+## here (update FIGHT_HASH and the fixed result deliberately then).
 
-const FIGHT_HASH: String = "d19879c1403a455d"
+const FIGHT_HASH: String = "4a5205d1af16ce7c"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].
@@ -22,9 +23,10 @@ func _run_fight(rng_seed: int) -> Array:
 	f.place_wall(Vector2i(14, 9))
 	var c: Vector2 = f.center()
 	var wolf_a: EntityState = f.enemy(&"wolf", c + Vector2(14, 0))
-	var wolf_b: EntityState = f.enemy(&"wolf", c + Vector2(12, -9))
+	f.with_ai(wolf_a, wolf_a.id)
+	var wolf_b: EntityState = f.with_ai(f.enemy(&"wolf", c + Vector2(12, -9)), wolf_a.id)
 	var slime: EntityState = f.enemy(&"slime", c + Vector2(-15, 4))
-	var skeleton: EntityState = f.enemy(&"skeleton", c + Vector2(0, 90))
+	var goblin: EntityState = f.enemy(&"goblin", c + Vector2(0, 90))
 	var log: Array = []
 	for t: int in 240:
 		var sim_tick: int = f.state.tick
@@ -42,18 +44,12 @@ func _run_fight(rng_seed: int) -> Array:
 			f.sim.submit(AttackCommand.new(Vector2.DOWN))
 		if t == 150:
 			f.sim.submit(SetBlockCommand.new(true))
-		# Enemy hits on the player (from whatever is still alive).
-		if t % 23 == 5:
-			for e: EntityState in Enemies.living(f.state):
-				for ev: GameEvent in Combat.damage_player(f.state, 1, ContentDB.enemy(e.def_id).strength,
-						Enemies.body_center(e)):
-					log.append([sim_tick, String(ev.type), str(ev.data), ev.player_id])
 		for ev: GameEvent in f.sim.step():
 			log.append([sim_tick, String(ev.type), str(ev.data), ev.player_id])
 	var defs: Dictionary = {}
-	for e: EntityState in [wolf_a, wolf_b, slime, skeleton]:
+	for e: EntityState in [wolf_a, wolf_b, slime, goblin]:
 		defs[e.id] = e.def_id
-	return [f.state.to_dict(), log, f.state, [wolf_a.id, wolf_b.id, slime.id, skeleton.id], defs]
+	return [f.state.to_dict(), log, f.state, [wolf_a.id, wolf_b.id, slime.id, goblin.id], defs]
 
 
 func _hash(result: Array) -> String:
@@ -82,7 +78,12 @@ func test_scripted_fight_is_fixed() -> void:
 	assert_eq(kills, 4 - ids.filter(func(id: int) -> bool: return state.entities.has(id)).size(),
 			"one enemy_killed per dead enemy")
 	assert_eq(player.xp, expected_xp, "XP = sum of the dead enemies' xp")
-	assert_eq([kills, player.xp, player.hp, player.inventory.count_of(&"arrow")], [2, 17, 91, 0], "fixed result")
+	var types: Dictionary = {}
+	for entry: Array in a[1]:
+		types[entry[1]] = true
+	for t: String in ["enemy_windup", "enemy_attacked", "player_hit", "enemy_state_changed"]:
+		assert_true(types.has(t), "the AI fought back: %s" % t)
+	assert_eq([kills, player.xp, player.hp, player.inventory.count_of(&"arrow")], [3, 29, 97, 0], "fixed result")
 	assert_eq(_hash(a), FIGHT_HASH, "pinned fight result")
 	var other: Array = _run_fight(77)
 	assert_ne(_hash(other), _hash(a), "another seed rolls differently")

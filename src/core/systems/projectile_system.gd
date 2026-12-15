@@ -1,6 +1,6 @@
 class_name ProjectileSystem
 extends System
-## Projectiles in flight (arrows; enemy spears in task 15b): EntityState with kind
+## Projectiles in flight (arrows; goblin spears): EntityState with kind
 ## KIND_PROJECTILE, def_id = the item it is (e.g. &"arrow"), `velocity` in pixels per
 ## tick, `facing` the nearest cardinal of its direction, and `data`:
 ##   "team": String          TEAM_PLAYER (hits enemies) or TEAM_ENEMY (hits players);
