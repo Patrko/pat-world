@@ -100,7 +100,8 @@
 - `src/game/hud/hud.tscn`, `hud.gd` — `Hud` CanvasLayer (layer 5, `Hud.create()`): stats, clock, quest tracker (`set_quest()`), hotbar + Q/R, interaction prompt, fainted message
 - `src/game/hud/hud_model.gd` — `HudModel`: pure HUD helpers (clock text in 10-minute steps, sun/moon, interaction verbs, hotbar binding, objective counts, prompt placement)
 - `src/game/hud/{stats_panel,clock_panel,quest_tracker,hotbar,skill_slot,interaction_prompt,hud_message}.gd` — HUD components built in code (`SkillSlot.set_cooldown(fraction)` radial sweep)
-- `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven world tint (`color_at(tick)`); PointLight2D lights add on top (7b)
+- `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven world tint (`color_at(tick)`); lights add on top (`LightLayer`)
+- `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add) per `WorldState.light_sources()` entry, banded radial texture, energy × `darkness_at()` (hidden by day), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
 - `src/game/items/ground_items_view.gd` — `GroundItemsView`: y-sorted icons for ground_item entities, diffed once per tick, 1 px bob
 - `src/game/debug/target_outline.gd` — `TargetOutline`: dashed gold outline of the interaction target tile (unshaded: ignores tint and lights)
 - `src/game/debug/debug_overlay.gd` — `DebugOverlay`: F3 debug text (off by default)
@@ -108,6 +109,7 @@
 - `src/game/dev/player_walk_demo.tscn` + `.gd` — capture target: player walks a square in the game scene
 - `src/game/dev/dev_paths.gd` — `DevPaths`: BFS paths, open-area test and steering for scripted dev walks
 - `src/game/dev/hud_preview.gd` + `hud_{noon,dusk,night}.tscn` — dev scenes for the task 7 screenshots (stage clock/player/hotbar, then main.tscn)
+- `src/game/dev/light_preview.gd` + `light_{night,dusk,bench}.tscn` — task 7b dev scenes: test base + player by the campfire at 23:00 / 20:30; `light_bench` = 30 lights FPS
 - `src/game/dev/smoke_play.tscn` + `.gd` — scripted windowed play test (walk/sprint/chop), counts corrections/rejections, FPS, screenshots `docs/screenshots/task6b_*`
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels)
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json
@@ -151,6 +153,7 @@
 - `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
 - `tests/game/test_interpolation.gd` / `test_animated_character.gd` / `test_character_motion.gd` / `test_player_view.gd` — InterpolatedBody, AnimatedCharacter, player view logic
 - `tests/game/test_world_changes.gd` — autotile masks, door runs, crop frames, event redraw sets, redraw without rebuild, placement ghost
+- `tests/game/test_light_layer.gd` — LightLayer per-tile updates, darkness curve, flicker bounds, banded texture
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch

@@ -61,6 +61,8 @@ func _ready() -> void:
 	# Task 7: clock-driven tint of the world canvas, and the HUD on its own (untinted)
 	# canvas layer; both update themselves every frame (the HUD after this node).
 	add_child(NightTint.new())
+	# Task 7b: light-source glow through the tint (follows structure_placed/removed).
+	add_child(LightLayer.new())
 	add_child(Hud.create())
 
 	GameServer.node_depleted.connect(_on_node_depleted)

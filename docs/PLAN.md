@@ -102,7 +102,7 @@ and `filemap.md` is updated for added or moved files.
   interaction prompt, target outline), night tint and light sources' look.
   Verify: screenshots at noon, dusk and night.
   - [x] 12v. Draw structures, floors, tilled soil, crops; placement ghost (view only).
-  - [ ] 7b. Light sources' look (campfire/torch/furnace glow cutting the night tint) from
+  - [x] 7b. Light sources' look (campfire/torch/furnace glow cutting the night tint) from
     `WorldState.light_sources()`, plus structure rendering; after 12.
 
 - [ ] **8. Character animation and interpolation** · game-animation · after: 3, 6b
@@ -193,6 +193,7 @@ and `filemap.md` is updated for added or moved files.
 ## Later
 
 - Art generator: quit with exit 1 when a module fails to compile (it hangs today).
+- Light pools tint grass greenish at night (amber light × blue tint); make them read warmer.
 - Placement ghost: the green tint is faint on grass; strengthen it when wiring the ghost. (not MVP)
 
 - Online co-op: host runs `GameServer`, clients send commands. Limit MoveCommands to one
