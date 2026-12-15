@@ -90,7 +90,7 @@ func test_resource_nodes_are_gathered() -> void:
 
 
 func test_nothing_to_do() -> void:
-	for item: StringName in [&"", &"wood", &"stone", &"iron_sword", &"workbench", &"leather_armor"]:
+	for item: StringName in [&"", &"wood", &"stone", &"iron_sword", &"hammer", &"leather_armor"]:
 		_hold(item)
 		assert_eq(_pick(), [], "holding %s" % item)
 	_hold(&"no_such_item")
@@ -124,3 +124,68 @@ func test_commands_match_validation() -> void:
 	var before: Dictionary = _state.to_dict()
 	HeldItemActions.command_for(_state, 1, T)
 	assert_eq(_state.to_dict(), before, "command_for changes nothing")
+
+
+func test_placeable_items_are_placed() -> void:
+	for item: StringName in [&"wall", &"fence", &"floor", &"door", &"chest", &"workbench", &"campfire", &"furnace",
+			&"bed", &"torch"]:
+		_hold(item)
+		assert_eq(_pick(), [&"place_structure", T], "holding %s" % item)
+	_state.world.structures[T] = WorldState.make_structure_entry(&"wall")
+	_hold(&"torch")
+	assert_eq(_pick(), [&"place_structure", T], "the server rejects it: structure in the way")
+	MapFixture.set_node(_state, T, &"oak_tree")
+	assert_eq(_pick(), [&"gather", T], "a live node comes first")
+
+
+func test_hammer_removes_structures_and_floors() -> void:
+	_hold(&"hammer")
+	assert_eq(_pick(), [], "nothing to remove")
+	_state.world.floors[T] = &"floor"
+	assert_eq(_pick(), [&"remove_structure", T], "a floor")
+	_state.world.structures[T] = WorldState.make_structure_entry(&"chest")
+	assert_eq(_pick(), [&"remove_structure", T], "an object")
+	_hold(&"")
+	assert_eq(_pick(), [], "by hand: nothing (interacting is the E key)")
+
+
+func _interact(tile: Vector2i = T, player_id: int = 1) -> Array:
+	var cmd: Command = HeldItemActions.interact_for(_state, player_id, tile)
+	if cmd == null:
+		return []
+	assert_eq(cmd.player_id, player_id, "player id set")
+	return [cmd.type_name(), cmd.get("tile")]
+
+
+func test_interact_for() -> void:
+	assert_eq(_interact(), [], "nothing there")
+	for id: StringName in [&"door", &"chest", &"bed"]:
+		_state.world.structures[T] = WorldState.make_structure_entry(id)
+		for item: StringName in [&"", &"hammer", &"wall", &"bread"]:
+			_hold(item)
+			assert_eq(_interact(), [&"interact", T], "%s holding %s" % [id, item])
+	for id: StringName in [&"wall", &"workbench", &"torch"]:
+		_state.world.structures[T] = WorldState.make_structure_entry(id)
+		assert_eq(_interact(), [], "%s has no interaction" % id)
+	_state.world.structures.erase(T)
+	_state.world.floors[T] = &"floor"
+	assert_eq(_interact(), [], "a floor")
+	_state.world.floors.erase(T)
+	_crop(3)
+	assert_eq(_interact(), [&"harvest", T], "mature crop")
+	_crop(1)
+	assert_eq(_interact(), [], "growing crop")
+	_state.world.crops.erase(T)
+	_state.world.tile_overrides.erase(T)
+	MapFixture.set_node(_state, T, &"rock")
+	assert_eq(_interact(), [&"gather", T], "live node")
+	_state.world.node_state[T] = WorldState.make_node_entry(6, true, 999999)
+	assert_eq(_interact(), [], "depleted node")
+	assert_eq(_interact(T, 7), [], "unknown player")
+	var second: PlayerState = MapFixture.add_player(_state, START, 2)
+	second.facing = Vector2i.RIGHT
+	_state.world.structures[T] = WorldState.make_structure_entry(&"door")
+	assert_eq(_interact(T, 2), [&"interact", T])
+	var before: Dictionary = _state.to_dict()
+	HeldItemActions.interact_for(_state, 1, T)
+	assert_eq(_state.to_dict(), before, "interact_for changes nothing")

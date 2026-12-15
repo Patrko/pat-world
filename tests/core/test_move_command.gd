@@ -162,8 +162,8 @@ func test_validate_does_not_change_state() -> void:
 
 func test_body_caught_in_a_blocked_tile_can_leave() -> void:
 	# A structure appeared under the player: it may move, but not into new blocked tiles.
-	_state.world.structures[Vector2i(10, 10)] = {"id": "wood_wall", "blocks": true}
-	_state.world.structures[Vector2i(11, 10)] = {"id": "wood_wall", "blocks": true}
+	_state.world.structures[Vector2i(10, 10)] = WorldState.make_structure_entry(&"wall")
+	_state.world.structures[Vector2i(11, 10)] = WorldState.make_structure_entry(&"wall")
 	_assert_accepted(_move(START + Vector2(0, 2), Vector2i.DOWN), "wiggle inside")
 	_assert_rejected(_move(_player.position + Vector2(4, 0)), "into a second blocked tile")
 	for i: int in 3:

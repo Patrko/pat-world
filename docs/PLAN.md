@@ -129,7 +129,7 @@ and `filemap.md` is updated for added or moved files.
   `RecipeDef` data (~25 recipes), crafting system with station range (SPEC 4.6).
   Verify: crafting tests.
 
-- [ ] **12. Base building** · game-core · after: 11
+- [x] **12. Base building** · game-core · after: 11
   SPEC 4.7 rules plus a ghost preview view (green/red tint), doors, chests, bed sleep,
   campfire/torch lights.
   Verify: placement validation tests, sleep only at night; manual closed room.

@@ -22,6 +22,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	ContentDB.recipe(&"bandage").unlocked = true
+	ContentDB.structure(&"torch").station = &""
 
 
 func _events_of(events: Array[GameEvent], type: StringName) -> Array[GameEvent]:
@@ -93,6 +94,21 @@ func test_station_needed_and_in_range() -> void:
 	_place(Vector2i(10, 12), "workbench") # centre (168, 200): 35 px straight down
 	assert_eq(_rejection(_run(CraftCommand.new(&"wooden_axe"))), "")
 	assert_eq(_count(&"wooden_axe"), 1)
+
+
+func test_stations_come_from_structure_defs() -> void:
+	_give({&"wood": 20, &"fiber": 10})
+	_state.world.structures[NEAR_TILE] = WorldState.make_structure_entry(&"torch")
+	assert_eq(_rejection(_run(CraftCommand.new(&"wooden_axe"))), "needs workbench", "a torch is no station")
+	# Any structure whose StructureDef.station is the recipe's station counts, whatever its id.
+	ContentDB.structure(&"torch").station = &"workbench"
+	assert_true(Crafting.station_in_range(_state, START, &"workbench"))
+	assert_eq(_rejection(_run(CraftCommand.new(&"wooden_axe"))), "")
+	ContentDB.structure(&"torch").station = &""
+	_state.world.structures[NEAR_TILE] = {"id": &"no_such_structure"}
+	assert_false(Crafting.station_in_range(_state, START, &"workbench"), "unknown structure: no station")
+	_state.world.floors[NEAR_TILE] = &"floor"
+	assert_false(Crafting.station_in_range(_state, START, &"workbench"), "floors are no stations")
 
 
 func test_station_range_edge() -> void:

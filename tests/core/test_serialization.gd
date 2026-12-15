@@ -71,8 +71,20 @@ func _make_world() -> WorldState:
 	w.tile_overrides[Vector2i(255, 255)] = 0
 	w.tile_overrides[Vector2i(5, 6)] = Terrain.TILLED_WET
 	w.tile_overrides[Vector2i(6, 6)] = Terrain.TILLED_DRY
-	w.structures[Vector2i(10, 11)] = {"id": "wood_wall", "hp": 40.0}
-	w.structures[Vector2i(-1, -1)] = {"id": "chest", "items": ["wood"]}
+	w.structures[Vector2i(10, 11)] = WorldState.make_structure_entry(&"wall")
+	var door: Dictionary = WorldState.make_structure_entry(&"door")
+	door[WorldState.KEY_OPEN] = true
+	w.structures[Vector2i(11, 11)] = door
+	w.structures[Vector2i(12, 11)] = WorldState.make_structure_entry(&"door")
+	var chest: Dictionary = WorldState.make_structure_entry(&"chest")
+	var contents: Inventory = chest[WorldState.KEY_INVENTORY]
+	contents.set_slot(0, ItemStack.new(&"wood", 37))
+	contents.set_slot(15, ItemStack.new(&"watering_can_full", 1, {"uses": 2.0}))
+	w.structures[Vector2i(-1, -1)] = chest
+	w.floors[Vector2i(10, 11)] = &"floor"
+	w.floors[Vector2i(13, 11)] = &"floor"
+	w.removed_nodes[Vector2i(4, 5)] = true
+	w.removed_nodes[Vector2i(-3, 9)] = true
 	w.crops[Vector2i(5, 6)] = WorldState.make_crop_entry(&"wheat", 2, 1, true)
 	w.crops[Vector2i(7, 6)] = WorldState.make_crop_entry(&"berry_bush", 0, 0, false)
 	w.tilled_idle_days[Vector2i(6, 6)] = 2
@@ -152,7 +164,32 @@ func _assert_world_eq(a: WorldState, b: WorldState) -> void:
 		if assert_true(a.tile_overrides.has(tile), "tile_overrides has %s" % tile):
 			assert_eq(typeof(a.tile_overrides[tile]), TYPE_INT)
 			assert_eq(a.tile_overrides[tile], b.tile_overrides[tile], "tile %s" % tile)
-	assert_eq(a.structures, b.structures, "structures")
+	assert_eq(a.to_dict()["structures"], b.to_dict()["structures"], "structures")
+	assert_eq(a.structures.size(), b.structures.size(), "structure count")
+	for tile: Vector2i in b.structures:
+		if not assert_true(a.structures.has(tile), "structure at %s" % tile):
+			continue
+		var entry: Dictionary = a.structures[tile]
+		assert_eq(typeof(entry["id"]), TYPE_STRING_NAME, "structure id is StringName")
+		if entry.has(WorldState.KEY_OPEN):
+			assert_eq(typeof(entry[WorldState.KEY_OPEN]), TYPE_BOOL, "door open is bool")
+			assert_eq(a.is_door_open(tile), b.is_door_open(tile), "door %s open" % tile)
+		var b_container: Inventory = b.container_at(tile)
+		if b_container != null:
+			var a_container: Inventory = a.container_at(tile)
+			if assert_not_null(a_container, "container at %s" % tile):
+				assert_eq(a_container.slot_count(), b_container.slot_count(), "container slot count")
+				for i: int in b_container.slot_count():
+					var x: ItemStack = a_container.get_slot(i)
+					var y: ItemStack = b_container.get_slot(i)
+					if y == null:
+						assert_null(x, "container slot %d empty" % i)
+					elif assert_not_null(x, "container slot %d filled" % i):
+						assert_eq([x.item_id, x.count, x.data], [y.item_id, y.count, y.data], "container slot %d" % i)
+	assert_eq(a.floors, b.floors, "floors")
+	for tile: Vector2i in a.floors:
+		assert_eq(typeof(a.floors[tile]), TYPE_STRING_NAME, "floor id is StringName")
+	assert_eq(a.removed_nodes, b.removed_nodes, "removed_nodes")
 	assert_eq(a.crops, b.crops, "crops")
 	for tile: Vector2i in a.crops:
 		var crop: Dictionary = a.crops[tile]
@@ -355,6 +392,34 @@ func test_malformed_values_fall_back() -> void:
 	assert_eq(world.tilled_idle_days.size(), 1)
 	assert_eq(world.tilled_idle_days.get(Vector2i(1, 1), -1), 2)
 	assert_eq(world.farm_day, -1, "malformed farm_day: not processed yet")
+
+
+func test_malformed_structures_are_skipped() -> void:
+	var world: WorldState = WorldState.from_dict({
+		"structures": {
+			"1,1": {"id": "door", "open": true, "inventory": {"slots": []}},
+			"2,2": {"id": "chest", "inventory": {"slots": [{"item_id": "wood", "count": 3.0}, "junk"]}},
+			"3,3": {"id": "chest", "inventory": "junk"},
+			"4,4": {"id": "wall", "blocks": false, "open": true},
+			"5,5": {"open": true}, "bad": {"id": "wall"}, "6,6": "junk",
+		},
+		"floors": {"1,1": "floor", "2,2": "", "nope": "floor", "3,3": 5},
+		"removed_nodes": ["1,2", "bad", 7, "3,4"],
+	})
+	assert_eq(world.structures.size(), 4, "entries without an id or a valid key are skipped")
+	assert_eq(world.structures[Vector2i(1, 1)], {"id": &"door", "open": true}, "door: no inventory kept")
+	assert_eq(world.container_at(Vector2i(2, 2)).slot_count(), 16, "chest gets its def's slot count")
+	assert_eq(world.container_at(Vector2i(2, 2)).get_slot(0).count, 3)
+	assert_null(world.container_at(Vector2i(2, 2)).get_slot(1))
+	assert_eq(world.container_at(Vector2i(3, 3)).slot_count(), 16, "malformed contents: an empty chest")
+	assert_eq(world.structures[Vector2i(4, 4)], {"id": &"wall"}, "old keys are dropped")
+	assert_true(world.structure_blocks(Vector2i(4, 4)), "blocking comes from the def, not a saved key")
+	assert_eq(world.floors.keys(), [Vector2i(1, 1)], "floors without a valid key or id are skipped")
+	assert_eq(world.floor_at(Vector2i(1, 1)), &"floor")
+	assert_eq(world.removed_nodes.keys(), [Vector2i(1, 2), Vector2i(3, 4)])
+	var empty: WorldState = WorldState.from_dict({})
+	assert_true(empty.floors.is_empty() and empty.removed_nodes.is_empty() and empty.structures.is_empty(),
+			"old saves have no floors or removed nodes")
 
 
 func test_int64_hex_round_trip() -> void:

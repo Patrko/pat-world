@@ -1,6 +1,7 @@
 class_name Inventory
 extends RefCounted
-## A player's inventory: SIZE slots, the first HOTBAR_SIZE are the hotbar.
+## A slot inventory: a player's has SIZE slots, the first HOTBAR_SIZE are the hotbar;
+## containers (chests) use their own slot count (Inventory.new(count)).
 ## An empty slot is null; a stack never has a count below 1.
 ##
 ## The operations below are pure (no events, no RNG) and keep stacks within their
@@ -8,27 +9,33 @@ extends RefCounted
 ## add() refuses them. Stacks with non-empty ItemStack.data never merge: add() does not
 ## top them up and move() swaps instead of merging.
 
+## Slots of a player inventory.
 const SIZE: int = 24
 const HOTBAR_SIZE: int = 8
 
-## Always exactly SIZE entries; null = empty slot.
+## Always exactly slot_count() entries (SIZE for a player); null = empty slot.
 var slots: Array[ItemStack] = []
 
 
-func _init() -> void:
-	slots.resize(SIZE)
+func _init(p_slot_count: int = SIZE) -> void:
+	slots.resize(maxi(p_slot_count, 0))
+
+
+## Number of slots.
+func slot_count() -> int:
+	return slots.size()
 
 
 ## The stack in slot `index`, or null when the slot is empty or out of range.
 func get_slot(index: int) -> ItemStack:
-	if index < 0 or index >= SIZE:
+	if index < 0 or index >= slots.size():
 		return null
 	return slots[index]
 
 
 ## Puts `stack` (or null to empty it) into slot `index`. Out-of-range indices are ignored.
 func set_slot(index: int, stack: ItemStack) -> void:
-	if index < 0 or index >= SIZE:
+	if index < 0 or index >= slots.size():
 		return
 	slots[index] = stack
 
@@ -57,7 +64,7 @@ func add(item_id: StringName, count: int) -> int:
 			left -= put
 			if left == 0:
 				return 0
-	for i: int in SIZE:
+	for i: int in slots.size():
 		if slots[i] == null:
 			var put: int = mini(limit, left)
 			slots[i] = ItemStack.new(item_id, put)
@@ -86,8 +93,8 @@ func add_stack(stack: ItemStack) -> int:
 
 ## A deep copy (stacks and their data copied).
 func copy() -> Inventory:
-	var out: Inventory = Inventory.new()
-	for i: int in SIZE:
+	var out: Inventory = Inventory.new(slots.size())
+	for i: int in slots.size():
 		if slots[i] != null:
 			out.slots[i] = slots[i].copy()
 	return out
@@ -100,7 +107,7 @@ func remove(item_id: StringName, count: int) -> bool:
 	if count < 0 or count_of(item_id) < count:
 		return false
 	var left: int = count
-	for i: int in range(SIZE - 1, -1, -1):
+	for i: int in range(slots.size() - 1, -1, -1):
 		if left == 0:
 			break
 		var stack: ItemStack = slots[i]
@@ -129,7 +136,7 @@ func has(item_id: StringName, count: int = 1) -> bool:
 
 ## Index of the first empty slot, or -1 when the inventory is full.
 func first_empty_slot() -> int:
-	for i: int in SIZE:
+	for i: int in slots.size():
 		if slots[i] == null:
 			return i
 	return -1
@@ -193,7 +200,7 @@ func take(slot: int, count: int) -> ItemStack:
 
 
 func _in_range(index: int) -> bool:
-	return index >= 0 and index < SIZE
+	return index >= 0 and index < slots.size()
 
 
 func to_dict() -> Dictionary:
@@ -206,10 +213,11 @@ func to_dict() -> Dictionary:
 	return {"slots": out}
 
 
-static func from_dict(d: Dictionary) -> Inventory:
-	var inventory: Inventory = Inventory.new()
+## `p_slot_count` slots (extra saved slots are dropped, missing ones are empty).
+static func from_dict(d: Dictionary, p_slot_count: int = SIZE) -> Inventory:
+	var inventory: Inventory = Inventory.new(p_slot_count)
 	var saved: Array = SerialUtil.to_array(d.get("slots"))
-	for i: int in mini(saved.size(), SIZE):
+	for i: int in mini(saved.size(), inventory.slots.size()):
 		var entry: Variant = saved[i]
 		if entry is Dictionary:
 			var entry_dict: Dictionary = entry

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"furnace"
+item_id = &"furnace"
+blocks = true
+light_radius_tiles = 2
+station = &"furnace"

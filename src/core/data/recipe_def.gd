@@ -8,7 +8,7 @@ const STATION_WORKBENCH: StringName = &"workbench"
 const STATION_CAMPFIRE: StringName = &"campfire"
 const STATION_FURNACE: StringName = &"furnace"
 ## Known stations, in the order the crafting panel lists them. Every station except
-## hand is a structure id (WorldState.structures entry "id").
+## hand is provided by structures whose StructureDef.station names it.
 const STATIONS: Array[StringName] = [STATION_HAND, STATION_WORKBENCH, STATION_CAMPFIRE, STATION_FURNACE]
 
 ## Unique id; also the file name (data/recipes/<id>.tres).

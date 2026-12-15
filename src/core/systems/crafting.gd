@@ -4,8 +4,9 @@ extends RefCounted
 ## and pure: never changes state.
 ##
 ## A recipe can be crafted `times` times when it is unlocked, its station is in range
-## (hand needs none; any other station needs a WorldState.structures entry with that
-## id whose tile centre is within STATION_RANGE_PX of the player's feet centre), the
+## (hand needs none; any other station needs a structure whose StructureDef.station is
+## that station and whose tile centre is within STATION_RANGE_PX of the player's feet
+## centre), the
 ## inventory holds every input x times, and the outputs (output_count x times) fit
 ## into the inventory once the inputs are removed.
 
@@ -20,7 +21,11 @@ static func station_in_range(state: GameState, player_position: Vector2, station
 	if station == RecipeDef.STATION_HAND:
 		return true
 	var feet: Vector2 = Interaction.feet_center(player_position)
-	return not state.world.structures_near(feet, STATION_RANGE_PX, station).is_empty()
+	for tile: Vector2i in state.world.structures_near(feet, STATION_RANGE_PX):
+		var def: StructureDef = state.world.structure_def_at(tile)
+		if def != null and def.station == station:
+			return true
+	return false
 
 
 ## Item id -> count still missing to craft `recipe` `times` times from `inventory`

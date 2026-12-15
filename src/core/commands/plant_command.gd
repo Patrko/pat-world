@@ -5,7 +5,7 @@ extends Command
 ## Rejected when: the player is unknown, fainted or at 0 HP; the tile is out of reach;
 ## the action cooldown is running; stamina < Farming.STAMINA_COST; the held item is not
 ## a seed of a known crop (ContentDB.crop_for_seed()); the tile is not tilled soil; a
-## crop or structure is already on it.
+## crop, structure or floor is already on it.
 ##
 ## Applied: spends the stamina, starts the cooldown, takes one seed from the selected
 ## hotbar slot and adds the crop at stage 0 (watered when the soil was already watered
@@ -35,7 +35,7 @@ func validate(state: GameState) -> String:
 		return "not tilled soil"
 	if state.world.crops.has(tile):
 		return "already planted"
-	if state.world.structures.has(tile):
+	if state.world.has_structure_or_floor(tile):
 		return "structure in the way"
 	return ""
 

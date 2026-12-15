@@ -11,10 +11,14 @@ extends RefCounted
 ##    for the selected slot (eating works whatever the player faces);
 ## 3. a resource node that is not depleted on the tile -> GatherCommand;
 ## 4. by held item: hoe -> TillCommand, seed of a known crop -> PlantCommand, watering
-##    can -> WaterCommand;
+##    can -> WaterCommand, placeable item (ItemDef.placeable) -> PlaceStructureCommand,
+##    hammer on a tile with a structure or floor -> RemoveStructureCommand;
 ## 5. otherwise null (nothing to do).
-## Extension points: placing structures (task 12) and attacking (task 15) belong in
-## _for_held_item() (step 4), next to the farming tools.
+## Extension point: attacking (task 15) belongs in _for_held_item() (step 4).
+##
+## interact_for() is the interact key (E), whatever is held: a structure with an
+## interaction (door, chest, bed) -> InteractCommand; a mature crop -> HarvestCommand;
+## a live resource node -> GatherCommand; else null.
 
 
 ## The command for player `player_id` using its held item on `tile`, or null.
@@ -32,7 +36,24 @@ static func command_for(state: GameState, player_id: int, tile: Vector2i) -> Com
 	elif not state.world.live_node_at(tile).is_empty():
 		cmd = GatherCommand.new(tile)
 	elif def != null:
-		cmd = _for_held_item(stack, def, tile)
+		cmd = _for_held_item(state, stack, def, tile)
+	if cmd != null:
+		cmd.player_id = player_id
+	return cmd
+
+
+## The command for player `player_id` pressing the interact key on `tile`, or null.
+static func interact_for(state: GameState, player_id: int, tile: Vector2i) -> Command:
+	if not state.players.has(player_id):
+		return null
+	var cmd: Command = null
+	var structure: StructureDef = state.world.structure_def_at(tile)
+	if structure != null and structure.interact != StructureDef.INTERACT_NONE:
+		cmd = InteractCommand.new(tile)
+	elif Farming.is_mature(state, tile):
+		cmd = HarvestCommand.new(tile)
+	elif not state.world.live_node_at(tile).is_empty():
+		cmd = GatherCommand.new(tile)
 	if cmd != null:
 		cmd.player_id = player_id
 	return cmd
@@ -40,13 +61,16 @@ static func command_for(state: GameState, player_id: int, tile: Vector2i) -> Com
 
 ## Step 4: the command for a tool-like held item on a tile with no mature crop and no
 ## live node, or null.
-static func _for_held_item(stack: ItemStack, def: ItemDef, tile: Vector2i) -> Command:
+static func _for_held_item(state: GameState, stack: ItemStack, def: ItemDef, tile: Vector2i) -> Command:
 	if def.tool_kind == &"hoe":
 		return TillCommand.new(tile)
 	if Farming.is_can(stack):
 		return WaterCommand.new(tile)
 	if ContentDB.crop_for_seed(stack.item_id) != null:
 		return PlantCommand.new(tile)
-	# Task 12: placeable items (def.placeable) -> PlaceStructureCommand.
+	if not def.placeable.is_empty():
+		return PlaceStructureCommand.new(tile)
+	if def.tool_kind == Building.REMOVE_TOOL_KIND and state.world.has_structure_or_floor(tile):
+		return RemoveStructureCommand.new(tile)
 	# Task 15: weapons (def.equip_slot == &"weapon") -> AttackCommand.
 	return null

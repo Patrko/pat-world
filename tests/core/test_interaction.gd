@@ -11,7 +11,7 @@ func before_each() -> void:
 	_state = MapFixture.grass_state(20, 20)
 	_player = MapFixture.add_player(_state, START)
 	MapFixture.set_node(_state, Vector2i(11, 10), NodeTypes.OAK_TREE) # right
-	_state.world.structures[Vector2i(10, 9)] = {"id": "wood_wall", "blocks": true} # up
+	_state.world.structures[Vector2i(10, 9)] = WorldState.make_structure_entry(&"wall") # up
 	_state.world.map.dwellings[&"hermit"] = Rect2i(7, 9, 3, 3) # covers (9, 10) on the left
 
 
@@ -22,7 +22,7 @@ func _target(facing: Vector2i) -> Dictionary:
 
 func test_each_facing_direction() -> void:
 	assert_eq(_target(Vector2i.RIGHT), {"tile": Vector2i(11, 10), "kind": &"node", "id": &"oak_tree"})
-	assert_eq(_target(Vector2i.UP), {"tile": Vector2i(10, 9), "kind": &"structure", "id": &"wood_wall"})
+	assert_eq(_target(Vector2i.UP), {"tile": Vector2i(10, 9), "kind": &"structure", "id": &"wall"})
 	assert_eq(_target(Vector2i.LEFT), {"tile": Vector2i(9, 10), "kind": &"dwelling", "id": &"hermit"})
 	assert_eq(_target(Vector2i.DOWN), {"tile": Vector2i(10, 11), "kind": &"none", "id": &""})
 

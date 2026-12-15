@@ -195,3 +195,33 @@ func test_craft_command_through_the_server() -> void:
 	_server.call("_process", 0.05)
 	assert_eq(_signals, [["event", &"item_crafted"], ["event", &"inventory_changed"]])
 	assert_eq(player.inventory.count_of(&"bandage"), 1)
+
+
+func test_base_building_signals() -> void:
+	var got: Array = []
+	_server.connect("structure_placed", func(player_id: int, tile: Vector2i, id: StringName) -> void:
+		got.append(["structure_placed", player_id, tile, id]))
+	_server.connect("structure_removed", func(player_id: int, tile: Vector2i, id: StringName) -> void:
+		got.append(["structure_removed", player_id, tile, id]))
+	_server.connect("door_toggled", func(tile: Vector2i, open: bool) -> void:
+		got.append(["door_toggled", tile, open]))
+	_server.connect("chest_opened", func(player_id: int, tile: Vector2i) -> void:
+		got.append(["chest_opened", player_id, tile]))
+	_server.connect("slept", func(player_id: int, day: int) -> void:
+		got.append(["slept", player_id, day]))
+	var t: Vector2i = Vector2i(3, 4)
+	var events: Array[GameEvent] = [
+		GameEvent.new(&"structure_placed", {"tile": t, "id": &"wall"}, 1),
+		GameEvent.new(&"structure_removed", {"tile": t, "id": &"floor"}, 1),
+		GameEvent.new(&"door_toggled", {"tile": t, "open": true}),
+		GameEvent.new(&"chest_opened", {"tile": t}, 1),
+		GameEvent.new(&"slept", {"day": 5}, 1),
+	]
+	_server.call("_dispatch", events)
+	assert_eq(got, [
+		["structure_placed", 1, t, &"wall"],
+		["structure_removed", 1, t, &"floor"],
+		["door_toggled", t, true],
+		["chest_opened", 1, t],
+		["slept", 1, 5],
+	])

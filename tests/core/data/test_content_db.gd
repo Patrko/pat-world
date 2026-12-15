@@ -16,6 +16,9 @@ const NODE_IDS: Array[StringName] = [
 	&"berry_bush", &"clay", &"copper_rock", &"fiber_grass", &"iron_rock", &"oak_tree", &"pine_tree", &"rock",
 ]
 const CROP_IDS: Array[StringName] = [&"berry_bush", &"carrot", &"wheat"]
+const STRUCTURE_IDS: Array[StringName] = [
+	&"bed", &"campfire", &"chest", &"door", &"fence", &"floor", &"furnace", &"torch", &"wall", &"workbench",
+]
 const FIXTURES: String = "res://tests/fixtures/content"
 
 
@@ -28,8 +31,9 @@ func _has_error(db: ContentDB, needle: String) -> bool:
 
 func test_data_folder_loads_without_errors() -> void:
 	var db: ContentDB = ContentDB.load_from(ContentDB.ITEMS_DIR, ContentDB.NODES_DIR, ContentDB.RECIPES_DIR,
-			ContentDB.CROPS_DIR)
+			ContentDB.CROPS_DIR, ContentDB.STRUCTURES_DIR)
 	assert_eq(db.errors.size(), 0, "errors: %s" % "; ".join(db.errors))
+	assert_eq(db.structures.size(), STRUCTURE_IDS.size(), "structure count")
 	assert_eq(db.items.size(), ITEM_IDS.size(), "item count")
 	assert_eq(db.nodes.size(), NODE_IDS.size(), "node count")
 	assert_eq(db.recipes.size(), 40, "recipe count")
@@ -91,6 +95,92 @@ func test_rejects_broken_recipes() -> void:
 	assert_eq(db.errors.size(), 6, all)
 	assert_eq(db.recipes.size(), 3, "broken recipes are still registered")
 	assert_true(db.crops.is_empty(), "no crops folder given")
+
+
+func test_structures() -> void:
+	assert_eq(ContentDB.structure_ids(), STRUCTURE_IDS)
+	for id: StringName in STRUCTURE_IDS:
+		var def: StructureDef = ContentDB.structure(id)
+		assert_eq(def.item_id, id, "%s item" % id)
+		assert_eq(ContentDB.item(def.item_id).placeable, id, "%s item places it" % id)
+		assert_eq(def.layer, &"floor" if id == &"floor" else &"object", "%s layer" % id)
+	var lights: Dictionary = {}
+	var stations: Dictionary = {}
+	var interacts: Dictionary = {}
+	var groups: Dictionary = {}
+	for id: StringName in STRUCTURE_IDS:
+		var def: StructureDef = ContentDB.structure(id)
+		if def.light_radius_tiles > 0:
+			lights[id] = def.light_radius_tiles
+		if not def.station.is_empty():
+			stations[id] = def.station
+		if not def.interact.is_empty():
+			interacts[id] = def.interact
+		if not def.connect_group.is_empty():
+			groups[id] = def.connect_group
+	assert_eq(lights, {&"campfire": 5, &"torch": 4, &"furnace": 2})
+	assert_eq(stations, {&"workbench": &"workbench", &"campfire": &"campfire", &"furnace": &"furnace"})
+	assert_eq(interacts, {&"chest": &"chest", &"door": &"door", &"bed": &"bed"})
+	assert_eq(groups, {&"door": &"wall", &"fence": &"fence", &"wall": &"wall"})
+	assert_eq(ContentDB.structure(&"chest").container_slots, 16)
+	for id: StringName in [&"wall", &"fence", &"door", &"chest", &"workbench", &"bed"]:
+		assert_true(ContentDB.structure(id).blocks, "%s blocks" % id)
+	for id: StringName in [&"floor", &"torch"]:
+		assert_false(ContentDB.structure(id).blocks, "%s does not block" % id)
+	assert_null(ContentDB.structure(&"no_such_structure"))
+
+
+func test_rejects_broken_structures() -> void:
+	var db: ContentDB = ContentDB.load_from(ContentDB.ITEMS_DIR, ContentDB.NODES_DIR, "", "",
+			FIXTURES.path_join("bad_structures"))
+	var all: String = "; ".join(db.errors)
+	assert_true(_has_error(db, "bad_floor.tres: item \"wood\" places \"\", not \"bad_floor\""), "item mismatch: " + all)
+	assert_true(_has_error(db, "bad_floor.tres: a floor cannot block"), "blocking floor: " + all)
+	assert_true(_has_error(db, "bad_chest.tres: item_id: unknown item \"no_such_item\""), "unknown item: " + all)
+	assert_true(_has_error(db, "bad_chest.tres: a chest needs container_slots >= 1"), "chest slots: " + all)
+	assert_true(_has_error(db, "bad_chest.tres: unknown station \"anvil\""), "unknown station: " + all)
+	assert_true(_has_error(db, "bad_chest.tres: unknown field \"colour\""), "unknown field: " + all)
+	assert_false(_has_error(db, "wall.tres"), "a valid structure is fine: " + all)
+	var in_fixture: int = 0
+	for e: String in db.errors:
+		if e.contains("bad_structures"):
+			in_fixture += 1
+	assert_eq(in_fixture, 6, all)
+	# Every placeable item must name a known structure: only wall is in the fixture.
+	assert_true(_has_error(db, "door.tres: placeable: unknown structure \"door\""), "item without structure: " + all)
+	assert_eq(db.errors.size(), 6 + STRUCTURE_IDS.size() - 1, all)
+	assert_eq(db.structures.size(), 3, "broken structures are still registered")
+
+
+func test_structure_value_validation() -> void:
+	var def: StructureDef = StructureDef.new()
+	def.id = &"s"
+	def.item_id = &"wall"
+	assert_eq(def.validate().size(), 0, "a minimal structure is valid")
+	def.layer = &"roof"
+	def.connect_group = &"hedge"
+	def.interact = &"sit"
+	def.light_radius_tiles = -1
+	def.container_slots = -1
+	assert_eq(def.validate().size(), 5, "; ".join(def.validate()))
+	var door: StructureDef = StructureDef.new()
+	door.id = &"d"
+	door.item_id = &"door"
+	door.interact = StructureDef.INTERACT_DOOR
+	assert_eq(door.validate(), PackedStringArray(["a door must block (while closed)"]))
+	var box: StructureDef = StructureDef.new()
+	box.id = &"b"
+	box.item_id = &"chest"
+	box.container_slots = 4
+	box.station = &"hand"
+	# container without chest interact, hand is no structure station
+	assert_eq(box.validate().size(), 2, "; ".join(box.validate()))
+	var rug: StructureDef = StructureDef.new()
+	rug.id = &"r"
+	rug.item_id = &"floor"
+	rug.layer = StructureDef.LAYER_FLOOR
+	rug.station = &"workbench"
+	assert_eq(rug.validate(), PackedStringArray(["a floor cannot be interacted with, hold items or be a station"]))
 
 
 func test_rejects_broken_crops() -> void:

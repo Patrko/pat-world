@@ -93,16 +93,30 @@ func test_blocking_nodes_and_structures() -> void:
 	_state.world.map.nodes.erase(Vector2i(3, 2))
 	MapFixture.set_node(_state, Vector2i(3, 2), NodeTypes.FIBER_GRASS)
 	assert_eq(_move(Vector2(40, 40), Vector2(10, 0)), Vector2(50, 40), "fiber grass does not block")
-	_state.world.structures[Vector2i(3, 2)] = {"id": "wood_wall", "blocks": true}
+	_state.world.structures[Vector2i(3, 2)] = WorldState.make_structure_entry(&"wall")
 	assert_eq(_move(Vector2(40, 40), Vector2(10, 0)), Vector2(43, 40), "blocking structure")
-	_state.world.structures[Vector2i(3, 2)] = {"id": "floor", "blocks": false}
+	_state.world.structures[Vector2i(3, 2)] = WorldState.make_structure_entry(&"torch")
 	assert_eq(_move(Vector2(40, 40), Vector2(10, 0)), Vector2(50, 40), "non-blocking structure")
-	_state.world.structures[Vector2i(3, 2)] = {"id": "rug"}
-	assert_false(Collision.is_tile_blocked(_state, Vector2i(3, 2)), "no blocks key: free")
+	_state.world.structures.erase(Vector2i(3, 2))
+	_state.world.floors[Vector2i(3, 2)] = &"floor"
+	assert_false(Collision.is_tile_blocked(_state, Vector2i(3, 2)), "floors never block")
+	_state.world.structures[Vector2i(3, 2)] = {"id": &"rug"}
+	assert_false(Collision.is_tile_blocked(_state, Vector2i(3, 2)), "unknown structure id: free")
+
+
+func test_doors_block_only_when_closed() -> void:
+	var door: Vector2i = Vector2i(3, 2)
+	_state.world.structures[door] = WorldState.make_structure_entry(&"door")
+	assert_false(_state.world.is_door_open(door), "a new door is closed")
+	assert_true(Collision.is_tile_blocked(_state, door), "closed door blocks")
+	assert_eq(_move(Vector2(40, 40), Vector2(10, 0)), Vector2(43, 40), "stopped by the closed door")
+	_state.world.structures[door][WorldState.KEY_OPEN] = true
+	assert_false(Collision.is_tile_blocked(_state, door), "open door does not block")
+	assert_eq(_move(Vector2(40, 40), Vector2(10, 0)), Vector2(50, 40), "walks through the open door")
 
 
 func test_can_walk_out_of_a_blocked_tile() -> void:
-	_state.world.structures[Vector2i(2, 2)] = {"blocks": true}
+	_state.world.structures[Vector2i(2, 2)] = WorldState.make_structure_entry(&"wall")
 	assert_true(Collision.is_box_blocked(_state, Vector2(40, 40), BOX))
 	var end: Vector2 = _move(Vector2(40, 40), Vector2(20, 0))
 	assert_eq(end, Vector2(60, 40))

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"chest"
+item_id = &"chest"
+blocks = true
+container_slots = 16
+interact = &"chest"

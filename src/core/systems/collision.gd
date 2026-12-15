@@ -12,9 +12,10 @@ extends RefCounted
 ## A tile is blocked when it is outside the map, not land, inside a dwelling or the lair
 ## footprint, holds a resource node that blocks in its current state
 ## (WorldState.node_blocks(): a live tree/rock/bush, a picked bush; not a stump or a
-## gathered rock), or holds a structure whose data has "blocks": true. Crops and tilled
-## soil (WorldState.crops, tile_overrides) never block: soil is only tilled on walkable
-## land, so the generated terrain already decides.
+## gathered rock), or holds an object-layer structure that blocks
+## (WorldState.structure_blocks(): its StructureDef blocks; an open door does not).
+## Floors, crops and tilled soil (WorldState.floors, crops, tile_overrides) never
+## block: soil is only tilled on walkable land, so the generated terrain already decides.
 
 ## Player body: 10 x 6 px at the feet.
 const PLAYER_BOX: Vector2 = Vector2(10.0, 6.0)
@@ -31,9 +32,21 @@ static func is_tile_blocked(state: GameState, tile: Vector2i) -> bool:
 		return true
 	if state.world.node_blocks(tile):
 		return true
-	if state.world.structures.has(tile):
-		var structure: Dictionary = state.world.structures[tile]
-		if SerialUtil.to_bool(structure.get("blocks"), false):
+	return state.world.structure_blocks(tile)
+
+
+## True when the body of a player (any, fainted too) or of an enemy or NPC entity
+## (Collision.PLAYER_BOX for now) overlaps `tile`. Ground items and projectiles are not
+## bodies.
+static func is_tile_under_body(state: GameState, tile: Vector2i) -> bool:
+	for player_id: int in state.players:
+		if tiles_under(state.players[player_id].position, PLAYER_BOX).has(tile):
+			return true
+	for entity_id: int in state.entities:
+		var e: EntityState = state.entities[entity_id]
+		if e.kind == EntityState.KIND_GROUND_ITEM or e.kind == EntityState.KIND_PROJECTILE:
+			continue
+		if tiles_under(e.position, PLAYER_BOX).has(tile):
 			return true
 	return false
 

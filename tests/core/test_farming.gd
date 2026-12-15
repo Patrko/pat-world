@@ -139,9 +139,12 @@ func test_till_rejections() -> void:
 	_state.world.node_state[LEFT] = WorldState.make_node_entry(1, true, 999999)
 	assert_eq(_reason(TillCommand.new(LEFT)), "resource node in the way", "depleted nodes too")
 	var up: Vector2i = Vector2i(10, 9)
-	_state.world.structures[up] = {"id": "floor"}
+	_state.world.structures[up] = WorldState.make_structure_entry(&"wall")
 	assert_eq(_reason(TillCommand.new(up)), "structure in the way")
 	_state.world.structures.erase(up)
+	_state.world.floors[up] = &"floor"
+	assert_eq(_reason(TillCommand.new(up)), "structure in the way", "a floor too")
+	_state.world.floors.erase(up)
 	map.dwellings[&"hermit"] = Rect2i(up, Vector2i(1, 1))
 	assert_eq(_reason(TillCommand.new(up)), "blocked", "dwelling footprint")
 	map.dwellings.clear()
@@ -195,9 +198,12 @@ func test_plant_rejections() -> void:
 		_hold(item)
 		assert_eq(_reason(PlantCommand.new(T)), "not a seed", "holding %s" % item)
 	_hold(&"berry_seeds")
-	_state.world.structures[T] = {"id": "floor"}
+	_state.world.structures[T] = WorldState.make_structure_entry(&"torch")
 	assert_eq(_reason(PlantCommand.new(T)), "structure in the way")
 	_state.world.structures.erase(T)
+	_state.world.floors[T] = &"floor"
+	assert_eq(_reason(PlantCommand.new(T)), "structure in the way", "a floor too")
+	_state.world.floors.erase(T)
 	assert_eq(_reason(PlantCommand.new(Vector2i(13, 10))), "out of reach")
 	assert_eq(_reason(PlantCommand.new(T)), "")
 

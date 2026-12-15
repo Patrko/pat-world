@@ -59,6 +59,17 @@ signal crop_grew(tile: Vector2i, crop_id: StringName, stage: int)
 signal crop_harvested(player_id: int, tile: Vector2i, crop_id: StringName, removed: bool)
 ## A player refilled the held watering can at water.
 signal can_refilled(player_id: int, tile: Vector2i)
+## A player placed structure `id` on `tile` (a floor in WorldState.floors, else an
+## object in WorldState.structures).
+signal structure_placed(player_id: int, tile: Vector2i, id: StringName)
+## A player removed structure `id` from `tile` with a hammer.
+signal structure_removed(player_id: int, tile: Vector2i, id: StringName)
+## The door on `tile` was opened or closed.
+signal door_toggled(tile: Vector2i, open: bool)
+## A player opened the chest on `tile` (show its inventory).
+signal chest_opened(player_id: int, tile: Vector2i)
+## A player slept until the morning of `day` (spawn point set, stamina restored).
+signal slept(player_id: int, day: int)
 
 const STEP_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME: int = 5
@@ -170,6 +181,16 @@ func _dispatch(events: Array[GameEvent]) -> void:
 						SerialUtil.to_bool(e.data.get("removed"), false))
 			&"can_refilled":
 				can_refilled.emit(e.player_id, _vec2i(e.data.get("tile")))
+			&"structure_placed":
+				structure_placed.emit(e.player_id, _vec2i(e.data.get("tile")), SerialUtil.to_string_name(e.data.get("id")))
+			&"structure_removed":
+				structure_removed.emit(e.player_id, _vec2i(e.data.get("tile")), SerialUtil.to_string_name(e.data.get("id")))
+			&"door_toggled":
+				door_toggled.emit(_vec2i(e.data.get("tile")), SerialUtil.to_bool(e.data.get("open"), false))
+			&"chest_opened":
+				chest_opened.emit(e.player_id, _vec2i(e.data.get("tile")))
+			&"slept":
+				slept.emit(e.player_id, SerialUtil.to_int(e.data.get("day"), 0))
 
 
 static func _vec2i(value: Variant) -> Vector2i:
