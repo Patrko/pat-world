@@ -4,13 +4,14 @@ extends Node2D
 ## Instantiate world_view.tscn, add it to the tree, then call build(map).
 ##
 ## Layers, bottom to top (children of world_view.tscn):
-## - Ground: base tiles on the normal grid: animated deep/shallow water, and for land
-##   away from borders sand and grass/forest/rocky variants picked by a stable hash of
-##   the tile. Land tiles at a border show water here (see DualGrid).
-## - SandEdge, GrassEdge: dual-grid transition layers, offset by half a tile (DualGrid);
-##   near borders they also draw the plain upper material (mask 15).
-## - Dirt: plain dirt tiles on the normal grid (dirt counts as grass for transitions).
-## - ForestEdge, RockyEdge: dual-grid transition layers.
+## - Ground: base tiles on the normal grid, for tiles away from borders: animated
+##   deep/shallow water, sand, dirt and grass/forest/rocky variants picked by a stable
+##   hash of the tile (TerrainTiles). Tiles at a border show shallow water here, the
+##   root of the material tree (see DualGrid).
+## - DeepEdge, SandEdge, GrassEdge, DirtEdge, ForestEdge, RockyEdge: the dual-grid
+##   transition layers in DualGrid.LAYER_* order, offset by half a tile; near borders
+##   they also draw the plain upper material (mask 15). Deep water animates with the
+##   water base tiles.
 ## - GroundOverrides: tiles that replace the generated ground (tilled soil, later).
 ## - Entities: y-sorted. Resource nodes, NPC dwellings and the troll lair as sprites;
 ##   player, NPC and enemy views go here too (entities_root) so they sort with them.
@@ -70,7 +71,6 @@ var map: WorldMap = null
 var build_msec: float = 0.0
 
 var _ground: TileMapLayer = null
-var _dirt: TileMapLayer = null
 var _overrides: TileMapLayer = null
 ## DualGrid.LAYER_* order.
 var _edges: Array[TileMapLayer] = []
@@ -171,38 +171,33 @@ func _bind() -> void:
 	if _ground != null:
 		return
 	_ground = $Ground as TileMapLayer
-	_dirt = $Dirt as TileMapLayer
 	_overrides = $GroundOverrides as TileMapLayer
-	_edges = [$SandEdge as TileMapLayer, $GrassEdge as TileMapLayer, $ForestEdge as TileMapLayer,
-			$RockyEdge as TileMapLayer]
+	_edges = [$DeepEdge as TileMapLayer, $SandEdge as TileMapLayer, $GrassEdge as TileMapLayer,
+			$DirtEdge as TileMapLayer, $ForestEdge as TileMapLayer, $RockyEdge as TileMapLayer]
 	entities_root = $Entities as Node2D
 
 
 func _all_layers() -> Array[TileMapLayer]:
-	var layers: Array[TileMapLayer] = [_ground, _dirt, _overrides]
+	var layers: Array[TileMapLayer] = [_ground, _overrides]
 	layers.append_array(_edges)
 	return layers
 
 
-## Base tiles: water tiles and interior land tiles show their own (variant) tile; land
-## tiles at a border show water, which the transition layers then cover.
+## Base tiles: interior tiles show their own (variant) tile; tiles at a border show
+## shallow water, which the transition layers then cover.
 func _build_ground(interior: PackedByteArray) -> void:
 	var w: int = map.width
 	var terrain: PackedByteArray = map.terrain
 	var source: int = TerrainTiles.SOURCE_ID
-	var dirt_coords: Vector2i = _tiles.dirt
 	var edge_ground: Vector2i = _tiles.edge_ground
 	for y: int in map.height:
 		var row: int = y * w
 		for x: int in w:
-			var t: int = terrain[row + x]
 			var tile: Vector2i = Vector2i(x, y)
-			if interior[row + x] == 1 or Terrain.is_water(t):
-				_ground.set_cell(tile, source, _tiles.ground_coords(t, tile))
+			if interior[row + x] == 1:
+				_ground.set_cell(tile, source, _tiles.ground_coords(terrain[row + x], tile))
 			else:
 				_ground.set_cell(tile, source, edge_ground)
-			if t == Terrain.DIRT:
-				_dirt.set_cell(tile, source, dirt_coords)
 
 
 func _build_edges(cells: Array[PackedInt32Array]) -> void:

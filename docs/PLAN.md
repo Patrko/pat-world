@@ -84,7 +84,7 @@ and `filemap.md` is updated for added or moved files.
   Tile-grid collision, `MoveCommand` validation, survival system (SPEC 4.4), faint/respawn
   with item drops, interaction target.
 
-- [ ] **5c. Terrain polish** · game-design · after: 5b
+- [x] **5c. Terrain polish** · game-design · after: 5b
   Art generator writes transparent lower areas in transition tiles (drop the keyed
   transparency hack), adds deep-over-shallow water and dirt-over-grass dual-grid sets,
   weights grass variants 2:2:1; renderer uses them.

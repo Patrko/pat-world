@@ -4,58 +4,63 @@ extends RefCounted
 ## terrain.json. Deterministic: the same files always give the same TileSet. Built once
 ## per run and shared (shared()).
 ##
-## One atlas source (SOURCE_ID) with the atlas layout of terrain.json:
+## One atlas source (SOURCE_ID) on the imported terrain.png, with the atlas layout of
+## terrain.json:
 ## - row 0: base tiles. Deep and shallow water play their 2 frames as a tile animation,
 ##   WATER_FRAME_SECONDS per frame.
-## - rows 1-4: the dual-grid transition sets, mask m at column m.
+## - rows 1..: the dual-grid transition sets, mask m at column m. The art leaves each
+##   tile's lower-material area transparent, so a layer only adds its upper material and
+##   its edge shading, and the layers below show through. deep_over_shallow animates in
+##   step with the water base tiles (frame 1 one atlas row below frame 0).
 ##
-## The art draws every transition tile opaque: the upper material plus the lower one.
-## Here each transition pixel that equals the lower material's base tile at the same
-## spot is made transparent, so a transition tile only adds the upper material and its
-## edge details (foam, shadows, specks) and lets the layers below show through. That
-## keeps cells where three materials meet (water, sand and grass, say) correct, and
-## animated water shows under the shoreline.
+## Variants are picked by a stable hash of the tile (variant_index()), weighted by
+## terrain.json "variant_weights" (grass 2:2:1: plain, plain-alt, flowers): a variant of
+## weight w appears w times in the option lists.
 
 const TERRAIN_JSON: String = "res://assets/placeholder/terrain/terrain.json"
 const SOURCE_ID: int = 0
 const TILE: int = 16
 const WATER_FRAME_SECONDS: float = 0.8
 
-## Transition set (terrain.json "transitions") drawn by each DualGrid layer.
+## Transition set (terrain.json "transitions") drawn by each DualGrid layer, in
+## DualGrid.LAYER_* order.
 const TRANSITION_SETS: Array[String] = [
-	"sand_over_water", "grass_over_sand", "forest_over_grass", "rocky_over_grass",
+	"deep_over_shallow", "sand_over_water", "grass_over_sand", "dirt_over_grass",
+	"forest_over_grass", "rocky_over_grass",
 ]
 
 ## Base-layer material per terrain id: a terrain.json tile, variant group or animation.
-## Dirt shows grass on the base layer; the dirt layer draws it on top.
 const GROUND_MATERIALS: Dictionary = {
 	Terrain.WATER_DEEP: "water_deep",
 	Terrain.WATER_SHALLOW: "water_shallow",
 	Terrain.SAND: "sand",
 	Terrain.GRASS: "grass",
 	Terrain.FOREST: "forest_floor",
-	Terrain.DIRT: "grass",
+	Terrain.DIRT: "dirt",
 	Terrain.ROCKY: "rocky",
 }
-const DIRT_TILE: StringName = &"dirt"
 
 var tile_set: TileSet = null
 ## terrain.json tile name -> atlas coords.
 var coords: Dictionary[StringName, Vector2i] = {}
-## Per terrain id: Array of atlas coords, one per variant (see variant_index()).
+## Per terrain id: Array of atlas coords, one entry per unit of variant weight (see
+## variant_index()).
 var ground: Array[Array] = []
-## Atlas coords of the plain dirt tile.
-var dirt: Vector2i = Vector2i.ZERO
 ## Base tile under land tiles at a border (DualGrid "edge" tiles): the lower material
-## of the first transition set (shallow water), which the layers then cover.
+## of the first transition set (shallow water, the root of the material tree), which
+## the layers then cover.
 var edge_ground: Vector2i = Vector2i.ZERO
-## Atlas row of each DualGrid layer's transition set.
+## Atlas row of each DualGrid layer's transition set (frame 0).
 var transition_rows: PackedInt32Array = PackedInt32Array()
-## Per DualGrid layer: Array of atlas coords of its upper material's base tiles, drawn
-## (by variant_index() of the display cell) where the layer's mask is full.
+## Per DualGrid layer: Array of atlas coords drawn (by variant_index() of the display
+## cell) where the layer's mask is full: the set's "fill" from terrain.json.
 var layer_fills: Array[Array] = []
 ## Problems found while building (logged once by shared()).
 var errors: PackedStringArray = PackedStringArray()
+
+var _variants: Dictionary = {}
+var _weights: Dictionary = {}
+var _animations: Dictionary = {}
 
 static var _shared: TerrainTiles = null
 
@@ -116,22 +121,17 @@ func _build(json_path: String) -> void:
 	for tile_name: String in tiles_info:
 		var pair: Array = tiles_info[tile_name]
 		coords[StringName(tile_name)] = Vector2i(int(pair[0]), int(pair[1]))
-	var animations: Dictionary = info.get("animations", {})
-	var variants: Dictionary = info.get("variants", {})
+	_animations = info.get("animations", {})
+	_variants = info.get("variants", {})
+	_weights = info.get("variant_weights", {})
 	var transitions: Dictionary = info.get("transitions", {})
 
 	for terrain: int in Terrain.COUNT:
-		ground.append(_material_tiles(str(GROUND_MATERIALS[terrain]), variants, animations))
-	dirt = _tile(DIRT_TILE)
+		ground.append(_material_tiles(str(GROUND_MATERIALS[terrain])))
 
-	var image_path: String = json_path.get_base_dir().get_base_dir().path_join(str(info.get("image", "")))
-	var texture: Texture2D = load(image_path) as Texture2D
-	if texture == null:
-		errors.append("cannot load %s" % image_path)
-		return
-	var image: Image = texture.get_image()
-	image.convert(Image.FORMAT_RGBA8)
-
+	if TRANSITION_SETS.size() != DualGrid.LAYER_COUNT:
+		errors.append("%d transition sets for %d DualGrid layers" % [TRANSITION_SETS.size(),
+				DualGrid.LAYER_COUNT])
 	for set_name: String in TRANSITION_SETS:
 		if not transitions.has(set_name):
 			errors.append("missing transition set %s" % set_name)
@@ -139,38 +139,48 @@ func _build(json_path: String) -> void:
 			layer_fills.append([Vector2i.ZERO])
 			continue
 		var set_info: Dictionary = transitions[set_name]
-		var row: int = int(set_info.get("row", 0))
-		transition_rows.append(row)
-		layer_fills.append(_material_tiles(str(set_info.get("upper", "")), variants, animations))
-		var lower: Array = _material_tiles(str(set_info.get("lower", "")), variants, animations)
-		var lower_tile: Vector2i = lower[0]
+		transition_rows.append(int(set_info.get("row", 0)))
+		layer_fills.append(_material_tiles(str(set_info.get("fill", set_info.get("upper", "")))))
 		if transition_rows.size() == 1:
-			edge_ground = lower_tile
-		_key_lower_material(image, row, lower_tile)
+			var lower: Array = _material_tiles(str(set_info.get("lower", "")))
+			edge_ground = lower[0]
+
+	var image_path: String = json_path.get_base_dir().get_base_dir().path_join(str(info.get("image", "")))
+	var texture: Texture2D = load(image_path) as Texture2D
+	if texture == null:
+		errors.append("cannot load %s" % image_path)
+		return
 
 	var source: TileSetAtlasSource = TileSetAtlasSource.new()
-	source.texture = ImageTexture.create_from_image(image)
+	source.texture = texture
 	source.texture_region_size = Vector2i(TILE, TILE)
-	# Animation frames after the first must stay free cells in the atlas.
+	# Animation frames after the first must stay free cells in the atlas. Frames lie left
+	# to right (animation columns 0) or top to bottom (1 column).
 	var frame_cells: Dictionary[Vector2i, bool] = {}
-	var animated: Dictionary[Vector2i, int] = {}
-	for anim_name: String in animations:
-		var frames: Array = animations[anim_name]
+	var animated: Dictionary[Vector2i, Vector2i] = {} # first frame -> (frames, columns)
+	for anim_name: String in _animations:
+		var frames: Array = _animations[anim_name]
 		var first: Vector2i = _tile(StringName(str(frames[0])))
+		var step: Vector2i = Vector2i(1, 0)
+		if frames.size() > 1:
+			step = _tile(StringName(str(frames[1]))) - first
+			if step != Vector2i(1, 0) and step != Vector2i(0, 1):
+				errors.append("animation %s: frame 1 is not right of or below frame 0" % anim_name)
 		for i: int in range(1, frames.size()):
 			var frame: Vector2i = _tile(StringName(str(frames[i])))
-			if frame != first + Vector2i(i, 0):
-				errors.append("animation %s: frame %d is not next to frame 0" % [anim_name, i])
+			if frame != first + step * i:
+				errors.append("animation %s: frame %d is not next to frame %d" % [anim_name, i, i - 1])
 			frame_cells[frame] = true
-		animated[first] = frames.size()
+		animated[first] = Vector2i(frames.size(), 1 if step == Vector2i(0, 1) else 0)
 	for tile_name: StringName in coords:
 		var c: Vector2i = coords[tile_name]
 		if not frame_cells.has(c) and not source.has_tile(c):
 			source.create_tile(c)
 	for first: Vector2i in animated:
-		source.set_tile_animation_columns(first, 0)
-		source.set_tile_animation_frames_count(first, animated[first])
-		for i: int in animated[first]:
+		var frames_count: int = animated[first].x
+		source.set_tile_animation_columns(first, animated[first].y)
+		source.set_tile_animation_frames_count(first, frames_count)
+		for i: int in frames_count:
 			source.set_tile_animation_frame_duration(first, i, WATER_FRAME_SECONDS)
 
 	tile_set = TileSet.new()
@@ -178,38 +188,29 @@ func _build(json_path: String) -> void:
 	tile_set.add_source(source, SOURCE_ID)
 
 
-## Makes every pixel of transition row `row` that equals the same pixel of the base
-## tile at `lower_tile` transparent.
-func _key_lower_material(image: Image, row: int, lower_tile: Vector2i) -> void:
-	var width: int = image.get_width()
-	var data: PackedByteArray = image.get_data()
-	var stride: int = width * 4
-	for mask: int in 16:
-		for y: int in TILE:
-			var a_row: int = (row * TILE + y) * stride + mask * TILE * 4
-			var b_row: int = (lower_tile.y * TILE + y) * stride + lower_tile.x * TILE * 4
-			for x: int in TILE:
-				var a: int = a_row + x * 4
-				var b: int = b_row + x * 4
-				if data[a] == data[b] and data[a + 1] == data[b + 1] and data[a + 2] == data[b + 2]:
-					data[a + 3] = 0
-	image.set_data(width, image.get_height(), false, Image.FORMAT_RGBA8, data)
-
-
-## Atlas coords of a material: its variants, the first frame of its animation, or the
-## tile of that name.
-func _material_tiles(material: String, variants: Dictionary, animations: Dictionary) -> Array:
+## Atlas coords of a material: its variants (each repeated by its weight), the first
+## frame of its animation, or the tile of that name.
+func _material_tiles(material: String) -> Array:
 	var names: Array = []
-	if variants.has(material):
-		names = variants[material]
-	elif animations.has(material):
-		var frames: Array = animations[material]
+	var repeat: Array = []
+	if _variants.has(material):
+		names = _variants[material]
+		repeat = _weights.get(material, [])
+		if not repeat.is_empty() and repeat.size() != names.size():
+			errors.append("variant_weights of %s: %d weights for %d variants" % [material, repeat.size(),
+					names.size()])
+			repeat = []
+	elif _animations.has(material):
+		var frames: Array = _animations[material]
 		names = [frames[0]]
 	else:
 		names = [material]
 	var out: Array = []
-	for tile_name: Variant in names:
-		out.append(_tile(StringName(str(tile_name))))
+	for i: int in names.size():
+		var c: Vector2i = _tile(StringName(str(names[i])))
+		var times: int = int(repeat[i]) if not repeat.is_empty() else 1
+		for _n: int in maxi(times, 1):
+			out.append(c)
 	return out
 
 

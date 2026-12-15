@@ -1061,10 +1061,10 @@
       "purpose": "terrain atlas names -> coords, animations, variants, dual-grid mask order"
     },
     "terrain/terrain.png": {
-      "purpose": "terrain atlas: base tiles (row 0) and dual-grid transition sets (rows 1-4); see terrain.json",
+      "purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5) and the animated deep_over_shallow set (rows 6-7, one row per frame); lower-material areas are transparent; see terrain.json",
       "size": [
         256,
-        80
+        128
       ],
       "tile_size": [
         16,

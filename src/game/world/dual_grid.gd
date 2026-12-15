@@ -6,29 +6,37 @@ extends RefCounted
 ##
 ## A display cell (i, j) sits half a tile up-left of world tile (i, j): it covers the
 ## point where world tiles TL (i-1, j-1), TR (i, j-1), BL (i-1, j) and BR (i, j) meet,
-## so display cells run 0..width x 0..height. Tiles outside the map count as water.
+## so display cells run 0..width x 0..height. Tiles outside the map count as deep water
+## (the ocean around the island).
 ##
-## Materials form a tree, drawn as one layer per edge in LAYER_* order:
-##   water <- sand <- grass <- forest
-##                         <- rocky
-## (dirt counts as grass.) A layer's corner bit is set when that corner's material is the
-## layer's upper material or a material above it in the tree, so a rocky corner sets
-## the sand and grass bits but not the forest bit. Mask bits match terrain.json:
-## TL = 1, TR = 2, BL = 4, BR = 8.
+## Materials form a tree rooted at shallow water, drawn as one layer per edge in
+## LAYER_* order:
+##   shallow <- deep
+##           <- sand <- grass <- dirt
+##                            <- forest
+##                            <- rocky
+## A layer's corner bit is set when that corner's material is the layer's upper
+## material or a material above it in the tree, so a rocky corner sets the sand and
+## grass bits but not the dirt, forest or deep bits. Siblings (deep and sand; dirt,
+## forest and rocky) never cover each other's corners: the later layer only overlaps
+## the earlier one by its edge wobble, else the parent shows between them. Mask bits
+## match terrain.json: TL = 1, TR = 2, BL = 4, BR = 8.
 ##
 ## The transition art only looks right drawn over the layer below it, so near any
 ## border the layers stack fully: an "edge" tile (one whose 3x3 neighbourhood is not all
-## the same material) shows water underneath, and every layer draws each display cell
-## touching an edge tile whose mask is not 0 (mask 15 = the plain upper material). An
-## "interior" tile shows its own base tile; no layer draws over it except plain cells
+## the same material) shows shallow water underneath, and every layer draws each display
+## cell touching an edge tile whose mask is not 0 (mask 15 = the plain upper material).
+## An "interior" tile shows its own base tile; no layer draws over it except plain cells
 ## of its own material.
 
 ## Transition layers in draw order (also the bit index in tile_code()).
-const LAYER_SAND: int = 0
-const LAYER_GRASS: int = 1
-const LAYER_FOREST: int = 2
-const LAYER_ROCKY: int = 3
-const LAYER_COUNT: int = 4
+const LAYER_DEEP: int = 0
+const LAYER_SAND: int = 1
+const LAYER_GRASS: int = 2
+const LAYER_DIRT: int = 3
+const LAYER_FOREST: int = 4
+const LAYER_ROCKY: int = 5
+const LAYER_COUNT: int = 6
 
 const TL: int = 1
 const TR: int = 2
@@ -51,14 +59,18 @@ class Layout:
 ## Bit k set when a tile of `terrain` counts as the upper material of layer k.
 static func tile_code(terrain: int) -> int:
 	match terrain:
+		Terrain.WATER_DEEP:
+			return 0b000001
 		Terrain.SAND:
-			return 0b0001
-		Terrain.GRASS, Terrain.DIRT:
-			return 0b0011
+			return 0b000010
+		Terrain.GRASS:
+			return 0b000110
+		Terrain.DIRT:
+			return 0b001110
 		Terrain.FOREST:
-			return 0b0111
+			return 0b010110
 		Terrain.ROCKY:
-			return 0b1011
+			return 0b100110
 	return 0
 
 
@@ -77,22 +89,26 @@ static func layout(terrain: PackedByteArray, width: int, height: int) -> Layout:
 	var out: Layout = Layout.new()
 	# Packed arrays are copy-on-write: fill locals and store them at the end, never write
 	# through out.layers[k] or out.interior[i] (each write would copy the whole array).
+	var deep: PackedInt32Array = PackedInt32Array()
 	var sand: PackedInt32Array = PackedInt32Array()
 	var grass: PackedInt32Array = PackedInt32Array()
+	var dirt: PackedInt32Array = PackedInt32Array()
 	var forest: PackedInt32Array = PackedInt32Array()
 	var rocky: PackedInt32Array = PackedInt32Array()
 	if width <= 0 or height <= 0 or terrain.size() < width * height:
-		out.layers = [sand, grass, forest, rocky]
+		out.layers = [deep, sand, grass, dirt, forest, rocky]
 		return out
-	# Tile codes and edge flags with a one-tile border, so every display cell reads its 4
-	# corners without bounds checks: tile (x, y) is at (y + 1) * pw + x + 1, and display
-	# cell (i, j) has its TL corner at j * pw + i.
+	# Tile codes and edge flags with a one-tile border (deep water), so every display
+	# cell reads its 4 corners without bounds checks: tile (x, y) is at
+	# (y + 1) * pw + x + 1, and display cell (i, j) has its TL corner at j * pw + i.
 	var codes: PackedByteArray = PackedByteArray()
 	for t: int in Terrain.COUNT:
 		codes.append(tile_code(t))
+	var outside: int = tile_code(Terrain.WATER_DEEP)
 	var pw: int = width + 2
 	var padded: PackedByteArray = PackedByteArray()
 	padded.resize(pw * (height + 2))
+	padded.fill(outside)
 	for y: int in height:
 		var src: int = y * width
 		var dst: int = (y + 1) * pw + 1
@@ -126,22 +142,30 @@ static func layout(terrain: PackedByteArray, width: int, height: int) -> Layout:
 			var br: int = padded[bottom + i + 1]
 			var any: int = tl | tr | bl | br
 			if any & 1:
+				deep.append(i)
+				deep.append(j)
+				deep.append(mask_of(tl, tr, bl, br, LAYER_DEEP))
+			if any & 2:
 				sand.append(i)
 				sand.append(j)
 				sand.append(mask_of(tl, tr, bl, br, LAYER_SAND))
-			if any & 2:
+			if any & 4:
 				grass.append(i)
 				grass.append(j)
 				grass.append(mask_of(tl, tr, bl, br, LAYER_GRASS))
-			if any & 4:
+			if any & 8:
+				dirt.append(i)
+				dirt.append(j)
+				dirt.append(mask_of(tl, tr, bl, br, LAYER_DIRT))
+			if any & 16:
 				forest.append(i)
 				forest.append(j)
 				forest.append(mask_of(tl, tr, bl, br, LAYER_FOREST))
-			if any & 8:
+			if any & 32:
 				rocky.append(i)
 				rocky.append(j)
 				rocky.append(mask_of(tl, tr, bl, br, LAYER_ROCKY))
-	out.layers = [sand, grass, forest, rocky]
+	out.layers = [deep, sand, grass, dirt, forest, rocky]
 	var interior: PackedByteArray = PackedByteArray()
 	interior.resize(width * height)
 	for y: int in height:

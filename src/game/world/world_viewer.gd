@@ -10,8 +10,9 @@ extends Node2D
 ##   --bench         pan automatically for 3 s at 1x, then 3 s at 1/4x, print the
 ##                   average FPS of each, quit
 ##   --novsync       turn vsync off (to see the headroom above the refresh rate)
-##   --shots=a,b     save screenshots and quit; names: spawn, coast, forest_rocky,
-##                   overview (1/4x at spawn), hermit, smith, farmer, lair, tile_X_Y
+##   --shots=a,b     save screenshots and quit; names: spawn, coast, deep_coast, dirt,
+##                   forest_rocky, overview (1/4x at spawn), hermit, smith, farmer, lair,
+##                   tile_X_Y
 ##   --out=DIR       screenshot folder (default res://docs/screenshots)
 ##   --prefix=TEXT   screenshot file name prefix (default world_seed<N>_); spawn shots
 ##                   also get a 3x nearest upscale named <prefix>spawn_3x.png
@@ -157,7 +158,7 @@ func _shot_center(shot: String) -> Vector2:
 		"lair":
 			if _map.lair.has_area():
 				return WorldGen.rect_center(_map.lair).round() * WorldMap.TILE_SIZE
-		"coast", "forest_rocky":
+		"coast", "deep_coast", "dirt", "forest_rocky":
 			var tile: Vector2i = _find_view(shot)
 			if tile.x >= 0:
 				return Vector2(tile * WorldMap.TILE_SIZE) + Vector2(0.0, WorldMap.TILE_SIZE * 0.5)
@@ -168,8 +169,9 @@ func _shot_center(shot: String) -> Vector2:
 
 
 ## The view (centre tile) nearest to spawn that shows the wanted mix: "coast" = sea
-## (water connected to the map edge), sand and grass; "forest_rocky" = forest and rocky
-## hills that touch, with trees. (-1, -1) when none qualifies.
+## (water connected to the map edge), sand and grass; "deep_coast" = the same with deep
+## water; "dirt" = grassland with dirt patches, some touching forest; "forest_rocky" =
+## forest and rocky hills that touch, with trees. (-1, -1) when none qualifies.
 func _find_view(kind: String) -> Vector2i:
 	var w: int = _map.width
 	var h: int = _map.height
@@ -182,7 +184,10 @@ func _find_view(kind: String) -> Vector2i:
 	const ROCKY: int = 4
 	const BORDER: int = 5 # forest tile with a rocky 4-neighbour
 	const TREES: int = 6
-	const FEATURES: int = 7
+	const DEEP: int = 7
+	const DIRT: int = 8
+	const DIRT_FOREST: int = 9 # dirt tile with a forest 4-neighbour
+	const FEATURES: int = 10
 	# One flat table: entry k of corner (x, y) is at ((y * sw) + x) * FEATURES + k.
 	var sw: int = w + 1
 	var sat: PackedInt32Array = PackedInt32Array()
@@ -207,6 +212,12 @@ func _find_view(kind: String) -> Vector2i:
 					if _map.terrain_at(tile + d) == Terrain.ROCKY:
 						hits[BORDER] = 1
 			hits[TREES] = 1 if NodeTypes.is_tree(_map.node_at(tile)) else 0
+			hits[DEEP] = 1 if t == Terrain.WATER_DEEP else 0
+			hits[DIRT] = 1 if t == Terrain.DIRT else 0
+			if t == Terrain.DIRT:
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					if _map.terrain_at(tile + d) == Terrain.FOREST:
+						hits[DIRT_FOREST] = 1
 			var below: int = ((y + 1) * sw + x + 1) * FEATURES
 			var above: int = (y * sw + x + 1) * FEATURES
 			for k: int in FEATURES:
@@ -234,6 +245,11 @@ func _find_view(kind: String) -> Vector2i:
 			if kind == "coast":
 				ok = f[WATER] >= 0.25 * area and f[WATER] <= 0.55 * area and f[SAND] >= 0.1 * area \
 						and f[GRASS] >= 0.1 * area
+			elif kind == "deep_coast":
+				ok = f[WATER] >= 0.3 * area and f[WATER] <= 0.6 * area and f[DEEP] >= 0.2 * area \
+						and f[SAND] >= 0.06 * area and f[GRASS] >= 0.06 * area
+			elif kind == "dirt":
+				ok = f[DIRT] >= 0.1 * area and f[GRASS] >= 0.4 * area and f[DIRT_FOREST] >= 4.0
 			else:
 				ok = f[FOREST] >= 0.2 * area and f[ROCKY] >= 0.2 * area and f[BORDER] >= 8.0 \
 						and f[TREES] >= 15.0

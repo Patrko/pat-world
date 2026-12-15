@@ -73,10 +73,10 @@
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings, lair, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
 - `src/game/main.gd` — game scene root: WorldView + node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay
-- `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: draws a WorldMap (ground, 4 dual-grid transition TileMapLayers, dirt, ground overrides; y-sorted `Entities` with nodes, dwellings, lair; add character views to `entities_root`); `set_node_visual`, `set_ground_tile`
-- `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water animation, keyed transparency, variants by stable hash)
-- `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (tile codes, corner masks, display cells per layer, interior tiles)
-- `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...`
+- `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: draws a WorldMap (ground, 6 dual-grid transition TileMapLayers: deep, sand, grass, dirt, forest, rocky; ground overrides; y-sorted `Entities` with nodes, dwellings, lair; add character views to `entities_root`); `set_node_visual`, `set_ground_tile`
+- `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights`, picked by stable hash)
+- `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
+- `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...` (spawn, coast, deep_coast, dirt, forest_rocky, …)
 - `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`; signal `action_finished`
 - `src/game/anim/flash.gdshader` — hit-flash shader (`flash_color`, alpha = strength), set only while flashing
 - `src/game/anim/interpolated_body.gd` — `InterpolatedBody`: smooth whole-pixel motion between 20 Hz ticks (`push_position(p, tick)`, `snap(p)`)
@@ -99,7 +99,7 @@
 - `data/recipes/` — `RecipeDef` .tres (id = output item id)
 - `data/crops/` — `CropDef` .tres (wheat, carrot, berry_bush)
 - `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
-- `assets/placeholder/terrain/` — `terrain.png` atlas + `terrain.json`; row 0 base tiles, rows 1–4 dual-grid transition sets (mask TL=1 TR=2 BL=4 BR=8)
+- `assets/placeholder/terrain/` — `terrain.png` atlas + `terrain.json`; row 0 base tiles, rows 1–5 dual-grid transition sets, rows 6–7 animated `deep_over_shallow` (one row per frame); lower-material areas transparent (mask TL=1 TR=2 BL=4 BR=8)
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (trees 16×32), crop growth strips (4 stages)
 - `assets/placeholder/structures/` — walls/fences as 16-mask strips (N=1 E=2 S=4 W=8), placeables, troll lair, NPC dwellings (48×48, footprint in manifest)
 - `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)

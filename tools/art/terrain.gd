@@ -1,6 +1,14 @@
 extends "res://tools/art/art_module.gd"
 ## Terrain: 16x16 base tiles (no outlines, seamless, tileable) and dual-grid transition
 ## sets, packed in terrain/terrain.png with terrain.json mapping names to atlas coords.
+##
+## A transition tile holds only its upper material: the lower material's area is fully
+## transparent (alpha 0), so the renderer stacks one layer per set and the layers below
+## show through. Edge shading (foam, wet sand, shade, fringes) is drawn on the upper
+## side only. The land sets share one edge noise field (LAND_SALT) and a child set's
+## threshold is never below its parent's, so a child tile only covers pixels that its
+## parent's tile with the same mask covers: where water, sand and grass meet, a line of
+## sand foam always stays between the grass and the water.
 
 const T: int = 16
 const ATLAS_COLS: int = 16
@@ -24,13 +32,33 @@ const BASE_TILES: Array[Array] = [
 	["tilled_wet", "tilled_wet", 0, 0],
 ]
 
-## Transition sets (rows 1..4): [name, lower material, upper material, noise salt].
+## Edge noise of the land sets (shared, see above) and of deep water: salts picked so
+## every straight edge (masks 3, 5, 10, 12) wobbles by 3-4 px at both thresholds.
+const LAND_SALT: int = 103
+const DEEP_SALT: int = 133
+const NOISE_AMP: float = 0.16
+## Edge threshold of the field (0..1, upper where field >= threshold). 0.5 puts the edge
+## on the tile border; CHILD is about 1 px further into the upper material.
+const EDGE: float = 0.5
+const CHILD: float = 0.56
+
+## Transition sets from atlas row 1 down: [name, lower material, upper material, noise
+## salt, threshold, frames]. An animated set (frames > 1) takes one row per frame: frame
+## k of mask m is at column m, row + k.
 const TRANSITIONS: Array[Array] = [
-	["sand_over_water", "water_shallow", "sand", 11],
-	["grass_over_sand", "sand", "grass", 23],
-	["forest_over_grass", "grass", "forest_floor", 37],
-	["rocky_over_grass", "grass", "rocky", 41],
+	["sand_over_water", "water_shallow", "sand", LAND_SALT, EDGE, 1],
+	["grass_over_sand", "sand", "grass", LAND_SALT, CHILD, 1],
+	["forest_over_grass", "grass", "forest_floor", LAND_SALT, CHILD, 1],
+	["rocky_over_grass", "grass", "rocky", LAND_SALT, CHILD, 1],
+	["dirt_over_grass", "grass", "dirt", LAND_SALT, CHILD, 1],
+	["deep_over_shallow", "water_shallow", "water_deep", DEEP_SALT, EDGE, 2],
 ]
+## Materials whose transition texture is drawn in world phase (shifted half a tile, like
+## the display cell), so it lines up with the base tiles on the normal grid. Needed for
+## water: its wave marks are a regular pattern.
+const WORLD_PHASE: PackedStringArray = ["water_deep"]
+## Grass variant weights (plain, plain-alt, flowers).
+const GRASS_WEIGHTS: Array[int] = [2, 2, 1]
 
 ## Wave marks per water material and frame: [x, y, length] (wrap at 16).
 const WAVES_DEEP: Array[Array] = [
@@ -44,7 +72,9 @@ const WAVES_SHALLOW: Array[Array] = [
 
 
 func build() -> void:
-	var rows: int = 1 + TRANSITIONS.size()
+	var rows: int = 1
+	for tr: Array in TRANSITIONS:
+		rows += int(tr[5])
 	var atlas: Canvas = canvas(ATLAS_COLS * T, rows * T)
 	var tiles: Dictionary = {}
 	for i: int in range(BASE_TILES.size()):
@@ -56,14 +86,34 @@ func build() -> void:
 		atlas.blit_image(tile.img, i * T, 0)
 		tiles[spec[0]] = [i, 0]
 	var transitions: Dictionary = {}
-	for r: int in range(TRANSITIONS.size()):
-		var tr: Array = TRANSITIONS[r]
+	var animations: Dictionary = {
+		"water_deep": ["water_deep_0", "water_deep_1"],
+		"water_shallow": ["water_shallow_0", "water_shallow_1"],
+	}
+	var row: int = 1
+	for tr: Array in TRANSITIONS:
+		var set_name: String = tr[0]
+		var frames: int = tr[5]
 		for mask: int in range(16):
-			atlas.blit_image(_transition_tile(tr, mask).img, mask * T, (r + 1) * T)
-			tiles["%s_%d" % [tr[0], mask]] = [mask, r + 1]
-		transitions[tr[0]] = {"lower": tr[1], "upper": tr[2], "row": r + 1}
+			var first: String = "%s_%d" % [set_name, mask]
+			var frame_names: Array[String] = [first]
+			for f: int in range(frames):
+				atlas.blit_image(_transition_tile(tr, mask, f).img, mask * T, (row + f) * T)
+				var tile_name: String = first if f == 0 else "%s_f%d_%d" % [set_name, f, mask]
+				tiles[tile_name] = [mask, row + f]
+				if f > 0:
+					frame_names.append(tile_name)
+			if frames > 1:
+				animations[first] = frame_names
+		# Mask 15 next to borders: the upper material's base tiles, or for an animated
+		# set its own full tile (base tiles would be half a tile out of phase).
+		var lower: String = tr[1]
+		var upper: String = tr[2]
+		var fill: String = upper if frames == 1 else "%s_15" % set_name
+		transitions[set_name] = {"lower": lower, "upper": upper, "row": row, "fill": fill}
+		row += frames
 	add_png("terrain/terrain.png", atlas, {
-		"purpose": "terrain atlas: base tiles (row 0) and dual-grid transition sets (rows 1-4); see terrain.json",
+		"purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5) and the animated deep_over_shallow set (rows 6-7, one row per frame); lower-material areas are transparent; see terrain.json",
 		"tile_size": [T, T],
 	})
 	add_json("terrain/terrain.json", {
@@ -71,14 +121,15 @@ func build() -> void:
 		"tile_size": T,
 		"coords": "atlas coords in tiles: [column, row]",
 		"tiles": tiles,
-		"animations": {
-			"water_deep": ["water_deep_0", "water_deep_1"],
-			"water_shallow": ["water_shallow_0", "water_shallow_1"],
-		},
+		"animations": animations,
+		"animation_frames": "frames of one animation lie next to each other: base tiles left to right, transition tiles top to bottom (one atlas row per frame)",
 		"variants": {
 			"grass": ["grass_0", "grass_1", "grass_2"],
 			"forest_floor": ["forest_floor_0", "forest_floor_1"],
 			"rocky": ["rocky_0", "rocky_1"],
+		},
+		"variant_weights": {
+			"grass": GRASS_WEIGHTS,
 		},
 		"transitions": transitions,
 		"transition_mask": {
@@ -86,7 +137,9 @@ func build() -> void:
 			"bits": {"TL": 1, "TR": 2, "BL": 4, "BR": 8},
 			"bit_set_means": "that cell is the upper material",
 			"order": "the tile for mask m is at column m of the set's row (m = 0..15); mask 0 is all lower, 15 all upper",
-			"note": "transition tiles use frame 0 of animated water; base water tiles animate",
+			"lower_area": "transparent (alpha 0): a transition tile holds only the upper material and its edge shading; draw it over the layers below",
+			"fill": "what to draw for mask 15 next to borders: a material (its variants) or a tile",
+			"note": "deep_over_shallow animates like the water base tiles (see animations) and draws its water half a tile shifted, so it lines up with the base tiles on the normal grid",
 		},
 	}, "terrain atlas names -> coords, animations, variants, dual-grid mask order")
 
@@ -294,15 +347,16 @@ func _field(mask: int, x: int, y: int, salt: int) -> float:
 	var bl: float = 1.0 if mask & 4 else 0.0
 	var br: float = 1.0 if mask & 8 else 0.0
 	var f: float = tl * (1.0 - u) * (1.0 - v) + tr * u * (1.0 - v) + bl * (1.0 - u) * v + br * u * v
-	return f + 0.11 * pnoise(float(x), float(y), salt)
+	return f + NOISE_AMP * pnoise(float(x), float(y), salt)
 
 
-## Upper/lower grid for a mask with a 3 px border, single-pixel specks removed.
-func _upper_grid(mask: int, salt: int) -> Dictionary[Vector2i, bool]:
+## Upper/lower grid for a mask with a 3 px border, single-pixel specks removed. With the
+## same salt, a higher threshold or fewer mask bits only ever give a subset.
+func _upper_grid(mask: int, salt: int, threshold: float) -> Dictionary[Vector2i, bool]:
 	var raw: Dictionary[Vector2i, bool] = {}
 	for y: int in range(-3, T + 3):
 		for x: int in range(-3, T + 3):
-			raw[Vector2i(x, y)] = _field(mask, x, y, salt) >= 0.5
+			raw[Vector2i(x, y)] = _field(mask, x, y, salt) >= threshold
 	var grid: Dictionary[Vector2i, bool] = raw.duplicate()
 	for y: int in range(-2, T + 2):
 		for x: int in range(-2, T + 2):
@@ -331,52 +385,65 @@ func _dist_to_other(grid: Dictionary[Vector2i, bool], p: Vector2i) -> int:
 	return 3
 
 
-func _transition_tile(tr: Array, mask: int) -> Canvas:
+## Transition tile `mask` (frame `frame`) of set `tr`: the upper material with its edge
+## shading; the lower material's area stays transparent.
+func _transition_tile(tr: Array, mask: int, frame: int) -> Canvas:
 	var name: String = tr[0]
-	var lower: String = tr[1]
 	var upper: String = tr[2]
 	var salt: int = tr[3]
-	var grid: Dictionary[Vector2i, bool] = _upper_grid(mask, salt)
+	var threshold: float = tr[4]
+	var grid: Dictionary[Vector2i, bool] = _upper_grid(mask, salt, threshold)
+	var phase: int = (T >> 1) if WORLD_PHASE.has(upper) else 0
 	var tile: Canvas = canvas(T, T)
 	for y: int in range(T):
 		for x: int in range(T):
 			var p: Vector2i = Vector2i(x, y)
-			var up: bool = grid[p]
-			var col: Color = _tex(upper if up else lower, 0, 0, x, y)
+			if not grid[p]:
+				continue
+			var col: Color = _tex(upper, 0, frame, x + phase, y + phase)
 			var d: int = _dist_to_other(grid, p)
-			var above_up: bool = grid[p + Vector2i(0, -1)]
-			var left_up: bool = grid[p + Vector2i(-1, 0)]
-			var below_low: bool = not grid[p + Vector2i(0, 1)]
-			var right_low: bool = not grid[p + Vector2i(1, 0)]
+			var low_above: bool = not grid[p + Vector2i(0, -1)]
+			var low_left: bool = not grid[p + Vector2i(-1, 0)]
+			var low_below: bool = not grid[p + Vector2i(0, 1)]
+			var low_right: bool = not grid[p + Vector2i(1, 0)]
 			var bay: float = Canvas.bayer(x, y)
+			var h: float = Canvas.hash01(x, y, 29)
 			match name:
 				"sand_over_water":
-					if up and d == 1:
-						col = c("SAND_LO")
-					elif not up and d == 1:
+					# Foam line at the water, then wet sand.
+					if d == 1:
 						col = c("CREAM")
-					elif not up and d == 2 and bay < 0.5:
-						col = c("WATER_HI")
-				"grass_over_sand":
-					if up and d == 1 and (below_low or right_low):
-						col = c("GRASS_LO")
-					elif not up and above_up:
+					elif d == 2:
 						col = c("SAND_LO")
-					elif not up and d == 1 and Canvas.hash01(x, y, 29) < 0.35:
-						col = c("GRASS")
+				"grass_over_sand":
+					# Raised turf lit from the top-left: lit top/left rim, shaded
+					# bottom/right rim.
+					if d == 1 and (low_below or low_right):
+						col = c("GRASS_LO")
+					elif d == 1 and (low_above or low_left) and h < 0.6:
+						col = c("GRASS_HI")
 				"forest_over_grass":
-					if not up and d == 1:
+					# Canopy shade fading in from the grass.
+					if d == 1:
 						col = c("GRASS_LO")
-					elif not up and d == 2 and bay < 0.5:
-						col = c("GRASS_LO")
-					elif up and d == 1 and Canvas.hash01(x, y, 31) < 0.3:
+					elif d == 2 and bay < 0.5:
 						col = c("GRASS_LO")
 				"rocky_over_grass":
-					if up and d == 1 and (below_low or right_low):
+					if d == 1 and (low_below or low_right):
 						col = c("STONE_LO")
-					elif up and d == 1:
+					elif d == 1:
 						col = c("STONE_HI")
-					elif not up and (above_up or left_up):
+				"dirt_over_grass":
+					# Trodden patch: grass blades creeping onto a darker rim.
+					if d == 1:
+						col = c("GRASS_LO") if h < 0.45 else c("WOOD_LO")
+					elif d == 2 and h < 0.2:
 						col = c("GRASS_LO")
+				"deep_over_shallow":
+					# Soft depth change: shallow water dithered into the deep edge.
+					if d == 1 and bay < 0.5:
+						col = c("WATER")
+					elif d == 2 and bay < 0.25:
+						col = c("WATER")
 			tile.px(x, y, col)
 	return tile

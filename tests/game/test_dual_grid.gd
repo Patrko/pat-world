@@ -25,13 +25,19 @@ func _cells(layout: DualGrid.Layout, layer: int) -> Dictionary:
 
 
 func test_tile_codes_follow_the_material_tree() -> void:
-	assert_eq(DualGrid.tile_code(Terrain.WATER_DEEP), 0)
-	assert_eq(DualGrid.tile_code(Terrain.WATER_SHALLOW), 0)
-	assert_eq(DualGrid.tile_code(Terrain.SAND), 0b0001)
-	assert_eq(DualGrid.tile_code(Terrain.GRASS), 0b0011)
-	assert_eq(DualGrid.tile_code(Terrain.DIRT), DualGrid.tile_code(Terrain.GRASS), "dirt counts as grass")
-	assert_eq(DualGrid.tile_code(Terrain.FOREST), 0b0111)
-	assert_eq(DualGrid.tile_code(Terrain.ROCKY), 0b1011, "rocky sits on grass, not on forest")
+	assert_eq(DualGrid.tile_code(Terrain.WATER_SHALLOW), 0, "shallow water is the root")
+	assert_eq(DualGrid.tile_code(Terrain.WATER_DEEP), 1 << DualGrid.LAYER_DEEP)
+	var sand: int = 1 << DualGrid.LAYER_SAND
+	var grass: int = sand | 1 << DualGrid.LAYER_GRASS
+	assert_eq(DualGrid.tile_code(Terrain.SAND), sand, "sand sits on shallow water, not on deep")
+	assert_eq(DualGrid.tile_code(Terrain.GRASS), grass)
+	assert_eq(DualGrid.tile_code(Terrain.DIRT), grass | 1 << DualGrid.LAYER_DIRT, "dirt sits on grass")
+	assert_eq(DualGrid.tile_code(Terrain.FOREST), grass | 1 << DualGrid.LAYER_FOREST)
+	assert_eq(DualGrid.tile_code(Terrain.ROCKY), grass | 1 << DualGrid.LAYER_ROCKY,
+			"rocky sits on grass, not on forest or dirt")
+	assert_eq([DualGrid.LAYER_DEEP, DualGrid.LAYER_SAND, DualGrid.LAYER_GRASS, DualGrid.LAYER_DIRT,
+			DualGrid.LAYER_FOREST, DualGrid.LAYER_ROCKY], [0, 1, 2, 3, 4, 5], "draw order")
+	assert_eq(DualGrid.LAYER_COUNT, 6)
 
 
 func test_mask_bits_match_terrain_json() -> void:
@@ -51,11 +57,30 @@ func test_single_sand_tile_gets_four_corner_cells() -> void:
 		Vector2i(2, 2): DualGrid.BR, Vector2i(3, 2): DualGrid.BL,
 		Vector2i(2, 3): DualGrid.TR, Vector2i(3, 3): DualGrid.TL,
 	})
-	for layer: int in [DualGrid.LAYER_GRASS, DualGrid.LAYER_FOREST, DualGrid.LAYER_ROCKY]:
+	for layer: int in [DualGrid.LAYER_GRASS, DualGrid.LAYER_DIRT, DualGrid.LAYER_FOREST, DualGrid.LAYER_ROCKY]:
 		assert_eq(_cells(layout, layer), {}, "layer %d" % layer)
+	# Deep water covers every other corner of the cells around the edge tiles.
+	var deep: Dictionary = _cells(layout, DualGrid.LAYER_DEEP)
+	assert_eq(deep.get(Vector2i(2, 2)), DualGrid.FULL & ~DualGrid.BR)
+	assert_eq(deep.get(Vector2i(3, 3)), DualGrid.FULL & ~DualGrid.TL)
+	assert_eq(deep.get(Vector2i(1, 1)), DualGrid.FULL, "plain deep water next to an edge tile")
+	assert_false(deep.has(Vector2i(0, 0)), "touches no edge tile")
+	assert_eq(deep.size(), 16, "the 4 x 4 cells around the 3 x 3 edge tiles")
 	assert_eq(layout.interior[0], 1, "corner water tile is two tiles from the sand")
 	assert_eq(layout.interior[1 * 5 + 1], 0, "water next to the sand is an edge tile")
 	assert_eq(layout.interior[2 * 5 + 2], 0, "the sand tile itself is an edge tile")
+
+
+func test_deep_and_shallow_water_meet_on_the_dual_grid() -> void:
+	var layout: DualGrid.Layout = _layout(["~~ww", "~~ww", "~~ww"])
+	var deep: Dictionary = _cells(layout, DualGrid.LAYER_DEEP)
+	assert_eq(deep.get(Vector2i(2, 1)), DualGrid.TL | DualGrid.BL, "deep on the left, shallow on the right")
+	assert_eq(deep.get(Vector2i(1, 1)), DualGrid.FULL)
+	assert_false(deep.has(Vector2i(3, 1)), "no deep corner")
+	assert_eq(layout.interior[1 * 4 + 1], 0, "deep water next to shallow is an edge tile")
+	assert_eq(layout.interior[1 * 4 + 2], 0, "shallow water next to deep is an edge tile")
+	for layer: int in range(DualGrid.LAYER_SAND, DualGrid.LAYER_COUNT):
+		assert_eq(_cells(layout, layer), {}, "layer %d" % layer)
 
 
 func test_rocky_next_to_forest_does_not_draw_forest_under_rocky() -> void:
@@ -65,16 +90,23 @@ func test_rocky_next_to_forest_does_not_draw_forest_under_rocky() -> void:
 	assert_eq(_cells(layout, DualGrid.LAYER_GRASS).get(cell), DualGrid.FULL)
 	assert_eq(_cells(layout, DualGrid.LAYER_FOREST).get(cell), DualGrid.TL | DualGrid.BL)
 	assert_eq(_cells(layout, DualGrid.LAYER_ROCKY).get(cell), DualGrid.TR | DualGrid.BR)
+	assert_false(_cells(layout, DualGrid.LAYER_DIRT).has(cell))
+	assert_false(_cells(layout, DualGrid.LAYER_DEEP).has(cell))
 
 
-func test_dirt_and_grass_make_no_transition() -> void:
-	var layout: DualGrid.Layout = _layout(["gggggg", "gdgdgg", "ggddgg", "gdgdgg", "gggggg", "gggggg"])
-	assert_eq(layout.interior[2 * 6 + 2], 1, "grass and dirt are one material for transitions")
+func test_dirt_patch_is_its_own_layer_over_grass() -> void:
+	var layout: DualGrid.Layout = _layout(["gggggg", "gddggg", "gddggF", "ggggFF", "gggggg"])
+	var dirt: Dictionary = _cells(layout, DualGrid.LAYER_DIRT)
+	assert_eq(dirt.get(Vector2i(1, 1)), DualGrid.BR)
+	assert_eq(dirt.get(Vector2i(2, 2)), DualGrid.FULL, "all four corners dirt")
+	assert_eq(dirt.get(Vector2i(3, 3)), DualGrid.TL)
+	assert_eq(dirt.get(Vector2i(2, 1)), DualGrid.BL | DualGrid.BR)
+	assert_eq(dirt.size(), 9, "the 3 x 3 cells around the 2 x 2 patch")
 	var grass: Dictionary = _cells(layout, DualGrid.LAYER_GRASS)
-	for cell: Vector2i in grass:
-		var corners_inside: bool = cell.x >= 1 and cell.y >= 1 and cell.x <= 5 and cell.y <= 5
-		if corners_inside:
-			assert_eq(grass[cell], DualGrid.FULL, "grass meets dirt at cell %s" % cell)
+	for cell: Vector2i in dirt:
+		assert_eq(grass.get(cell), DualGrid.FULL, "grass under the dirt at %s" % cell)
+	assert_false(_cells(layout, DualGrid.LAYER_FOREST).has(Vector2i(2, 2)), "dirt and forest are siblings")
+	assert_eq(layout.interior[1 * 6 + 1], 0, "dirt next to grass is an edge tile")
 
 
 func test_plain_cells_are_only_drawn_next_to_edges() -> void:
@@ -86,6 +118,8 @@ func test_plain_cells_are_only_drawn_next_to_edges() -> void:
 	assert_false(grass.has(Vector2i(3, 3)), "all four corners are interior: base tiles show")
 	assert_eq(grass.get(Vector2i(1, 1)), DualGrid.FULL, "touches the edge tile (0, 0)")
 	assert_eq(grass.get(Vector2i(0, 0)), DualGrid.BR, "map outside counts as water")
+	assert_eq(_cells(layout, DualGrid.LAYER_DEEP).get(Vector2i(0, 0)), DualGrid.TL | DualGrid.TR | DualGrid.BL,
+			"map outside counts as deep water")
 
 
 ## Compares layout() with a direct per-cell evaluation of the rules on a mixed map.
@@ -101,7 +135,7 @@ func test_layout_matches_the_rules_on_a_mixed_map() -> void:
 	var layout: DualGrid.Layout = DualGrid.layout(terrain, w, h)
 	var code: Callable = func(x: int, y: int) -> int:
 		if x < 0 or y < 0 or x >= w or y >= h:
-			return 0
+			return DualGrid.tile_code(Terrain.WATER_DEEP)
 		return DualGrid.tile_code(terrain[y * w + x])
 	var interior: Callable = func(x: int, y: int) -> bool:
 		for dy: int in [-1, 0, 1]:

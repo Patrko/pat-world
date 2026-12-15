@@ -9,6 +9,11 @@ script = ExtResource("1_world")
 collision_enabled = false
 navigation_enabled = false
 
+[node name="DeepEdge" type="TileMapLayer" parent="."]
+position = Vector2(-8, -8)
+collision_enabled = false
+navigation_enabled = false
+
 [node name="SandEdge" type="TileMapLayer" parent="."]
 position = Vector2(-8, -8)
 collision_enabled = false
@@ -19,7 +24,8 @@ position = Vector2(-8, -8)
 collision_enabled = false
 navigation_enabled = false
 
-[node name="Dirt" type="TileMapLayer" parent="."]
+[node name="DirtEdge" type="TileMapLayer" parent="."]
+position = Vector2(-8, -8)
 collision_enabled = false
 navigation_enabled = false
 

@@ -1,5 +1,70 @@
 {
+  "animation_frames": "frames of one animation lie next to each other: base tiles left to right, transition tiles top to bottom (one atlas row per frame)",
   "animations": {
+    "deep_over_shallow_0": [
+      "deep_over_shallow_0",
+      "deep_over_shallow_f1_0"
+    ],
+    "deep_over_shallow_1": [
+      "deep_over_shallow_1",
+      "deep_over_shallow_f1_1"
+    ],
+    "deep_over_shallow_10": [
+      "deep_over_shallow_10",
+      "deep_over_shallow_f1_10"
+    ],
+    "deep_over_shallow_11": [
+      "deep_over_shallow_11",
+      "deep_over_shallow_f1_11"
+    ],
+    "deep_over_shallow_12": [
+      "deep_over_shallow_12",
+      "deep_over_shallow_f1_12"
+    ],
+    "deep_over_shallow_13": [
+      "deep_over_shallow_13",
+      "deep_over_shallow_f1_13"
+    ],
+    "deep_over_shallow_14": [
+      "deep_over_shallow_14",
+      "deep_over_shallow_f1_14"
+    ],
+    "deep_over_shallow_15": [
+      "deep_over_shallow_15",
+      "deep_over_shallow_f1_15"
+    ],
+    "deep_over_shallow_2": [
+      "deep_over_shallow_2",
+      "deep_over_shallow_f1_2"
+    ],
+    "deep_over_shallow_3": [
+      "deep_over_shallow_3",
+      "deep_over_shallow_f1_3"
+    ],
+    "deep_over_shallow_4": [
+      "deep_over_shallow_4",
+      "deep_over_shallow_f1_4"
+    ],
+    "deep_over_shallow_5": [
+      "deep_over_shallow_5",
+      "deep_over_shallow_f1_5"
+    ],
+    "deep_over_shallow_6": [
+      "deep_over_shallow_6",
+      "deep_over_shallow_f1_6"
+    ],
+    "deep_over_shallow_7": [
+      "deep_over_shallow_7",
+      "deep_over_shallow_f1_7"
+    ],
+    "deep_over_shallow_8": [
+      "deep_over_shallow_8",
+      "deep_over_shallow_f1_8"
+    ],
+    "deep_over_shallow_9": [
+      "deep_over_shallow_9",
+      "deep_over_shallow_f1_9"
+    ],
     "water_deep": [
       "water_deep_0",
       "water_deep_1"
@@ -13,9 +78,201 @@
   "image": "terrain/terrain.png",
   "tile_size": 16,
   "tiles": {
+    "deep_over_shallow_0": [
+      0,
+      6
+    ],
+    "deep_over_shallow_1": [
+      1,
+      6
+    ],
+    "deep_over_shallow_10": [
+      10,
+      6
+    ],
+    "deep_over_shallow_11": [
+      11,
+      6
+    ],
+    "deep_over_shallow_12": [
+      12,
+      6
+    ],
+    "deep_over_shallow_13": [
+      13,
+      6
+    ],
+    "deep_over_shallow_14": [
+      14,
+      6
+    ],
+    "deep_over_shallow_15": [
+      15,
+      6
+    ],
+    "deep_over_shallow_2": [
+      2,
+      6
+    ],
+    "deep_over_shallow_3": [
+      3,
+      6
+    ],
+    "deep_over_shallow_4": [
+      4,
+      6
+    ],
+    "deep_over_shallow_5": [
+      5,
+      6
+    ],
+    "deep_over_shallow_6": [
+      6,
+      6
+    ],
+    "deep_over_shallow_7": [
+      7,
+      6
+    ],
+    "deep_over_shallow_8": [
+      8,
+      6
+    ],
+    "deep_over_shallow_9": [
+      9,
+      6
+    ],
+    "deep_over_shallow_f1_0": [
+      0,
+      7
+    ],
+    "deep_over_shallow_f1_1": [
+      1,
+      7
+    ],
+    "deep_over_shallow_f1_10": [
+      10,
+      7
+    ],
+    "deep_over_shallow_f1_11": [
+      11,
+      7
+    ],
+    "deep_over_shallow_f1_12": [
+      12,
+      7
+    ],
+    "deep_over_shallow_f1_13": [
+      13,
+      7
+    ],
+    "deep_over_shallow_f1_14": [
+      14,
+      7
+    ],
+    "deep_over_shallow_f1_15": [
+      15,
+      7
+    ],
+    "deep_over_shallow_f1_2": [
+      2,
+      7
+    ],
+    "deep_over_shallow_f1_3": [
+      3,
+      7
+    ],
+    "deep_over_shallow_f1_4": [
+      4,
+      7
+    ],
+    "deep_over_shallow_f1_5": [
+      5,
+      7
+    ],
+    "deep_over_shallow_f1_6": [
+      6,
+      7
+    ],
+    "deep_over_shallow_f1_7": [
+      7,
+      7
+    ],
+    "deep_over_shallow_f1_8": [
+      8,
+      7
+    ],
+    "deep_over_shallow_f1_9": [
+      9,
+      7
+    ],
     "dirt": [
       10,
       0
+    ],
+    "dirt_over_grass_0": [
+      0,
+      5
+    ],
+    "dirt_over_grass_1": [
+      1,
+      5
+    ],
+    "dirt_over_grass_10": [
+      10,
+      5
+    ],
+    "dirt_over_grass_11": [
+      11,
+      5
+    ],
+    "dirt_over_grass_12": [
+      12,
+      5
+    ],
+    "dirt_over_grass_13": [
+      13,
+      5
+    ],
+    "dirt_over_grass_14": [
+      14,
+      5
+    ],
+    "dirt_over_grass_15": [
+      15,
+      5
+    ],
+    "dirt_over_grass_2": [
+      2,
+      5
+    ],
+    "dirt_over_grass_3": [
+      3,
+      5
+    ],
+    "dirt_over_grass_4": [
+      4,
+      5
+    ],
+    "dirt_over_grass_5": [
+      5,
+      5
+    ],
+    "dirt_over_grass_6": [
+      6,
+      5
+    ],
+    "dirt_over_grass_7": [
+      7,
+      5
+    ],
+    "dirt_over_grass_8": [
+      8,
+      5
+    ],
+    "dirt_over_grass_9": [
+      9,
+      5
     ],
     "forest_floor_0": [
       8,
@@ -338,31 +595,56 @@
       "TL": 1,
       "TR": 2
     },
+    "fill": "what to draw for mask 15 next to borders: a material (its variants) or a tile",
     "layout": "dual grid: a transition tile is drawn offset by half a tile, over the point where 4 world cells meet; its 4 quadrants show those 4 cells",
-    "note": "transition tiles use frame 0 of animated water; base water tiles animate",
+    "lower_area": "transparent (alpha 0): a transition tile holds only the upper material and its edge shading; draw it over the layers below",
+    "note": "deep_over_shallow animates like the water base tiles (see animations) and draws its water half a tile shifted, so it lines up with the base tiles on the normal grid",
     "order": "the tile for mask m is at column m of the set's row (m = 0..15); mask 0 is all lower, 15 all upper"
   },
   "transitions": {
+    "deep_over_shallow": {
+      "fill": "deep_over_shallow_15",
+      "lower": "water_shallow",
+      "row": 6,
+      "upper": "water_deep"
+    },
+    "dirt_over_grass": {
+      "fill": "dirt",
+      "lower": "grass",
+      "row": 5,
+      "upper": "dirt"
+    },
     "forest_over_grass": {
+      "fill": "forest_floor",
       "lower": "grass",
       "row": 3,
       "upper": "forest_floor"
     },
     "grass_over_sand": {
+      "fill": "grass",
       "lower": "sand",
       "row": 2,
       "upper": "grass"
     },
     "rocky_over_grass": {
+      "fill": "rocky",
       "lower": "grass",
       "row": 4,
       "upper": "rocky"
     },
     "sand_over_water": {
+      "fill": "sand",
       "lower": "water_shallow",
       "row": 1,
       "upper": "sand"
     }
+  },
+  "variant_weights": {
+    "grass": [
+      2,
+      2,
+      1
+    ]
   },
   "variants": {
     "forest_floor": [
