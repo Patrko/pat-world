@@ -101,6 +101,8 @@ and `filemap.md` is updated for added or moved files.
   HUD per SPEC 4.13 and section 8 (stats, clock, quest tracker placeholder, hotbar,
   interaction prompt, target outline), night tint and light sources' look.
   Verify: screenshots at noon, dusk and night.
+  - [ ] 7b. Light sources' look (campfire/torch/furnace glow cutting the night tint) from
+    `WorldState.light_sources()`, plus structure rendering; after 12.
 
 - [ ] **8. Character animation and interpolation** · game-animation · after: 3, 6b
   Reusable `AnimatedCharacter` view: builds `SpriteFrames` from sheet + sidecar JSON,
@@ -109,8 +111,8 @@ and `filemap.md` is updated for added or moved files.
   Verify: player walks in 4 directions with correct frames; no jitter at 60 FPS.
   - [x] 8a. `AnimatedCharacter`, `InterpolatedBody`, anim preview, FPS bench.
   - [ ] 8b. Integrate into the player view (replace the placeholder sprite; facing in step
-    with the rendered position; walk/sprint rates; faint fade), add the day/night tint
-    with smooth dusk/dawn transitions and light sources (`WorldState.light_sources()`).
+    with the rendered position; walk/sprint/gather/use actions; faint fade).
+  Dusk/dawn tint and light sources belong to task 7 (look) and 7b (lights, after 12).
 
 ## Phase 3: survival systems
 
