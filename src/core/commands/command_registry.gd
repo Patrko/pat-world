@@ -20,6 +20,11 @@ const _SCRIPTS: Array[GDScript] = [
 	preload("res://src/core/commands/remove_structure_command.gd"),
 	preload("res://src/core/commands/interact_command.gd"),
 	preload("res://src/core/commands/container_move_command.gd"),
+	preload("res://src/core/commands/attack_command.gd"),
+	preload("res://src/core/commands/dodge_command.gd"),
+	preload("res://src/core/commands/set_block_command.gd"),
+	preload("res://src/core/commands/use_skill_command.gd"),
+	preload("res://src/core/commands/assign_skill_command.gd"),
 ]
 
 static var _by_type: Dictionary[StringName, GDScript] = {}

@@ -19,6 +19,17 @@ var velocity: Vector2 = Vector2.ZERO
 var facing: Vector2i = Vector2i.DOWN
 var hp: int = 0
 var ai_state: StringName = &""
+## Body circle radius in pixels (enemies: EnemyDef.body_radius_px; 0 = not a body with
+## its own size). See Enemies.
+var radius: float = 0.0
+## Hits are ignored while > 0; decremented by CooldownSystem.
+var invulnerable_ticks: int = 0
+## Forced motion (knockback): moved by forced_motion pixels per tick for
+## forced_ticks_left more ticks by MotionSystem (see Motion).
+var forced_motion: Vector2 = Vector2.ZERO
+var forced_ticks_left: int = 0
+## Enemy AI memory, owned by the AI system (task 15b). Same value rules as `data`.
+var ai: Dictionary = {}
 ## Kind-specific extra data. Values must be JSON-native (String, float, bool, Array,
 ## Dictionary with String keys): numbers come back from a save as float.
 var data: Dictionary = {}
@@ -40,6 +51,11 @@ func to_dict() -> Dictionary:
 		"facing": SerialUtil.vec2i_to(facing),
 		"hp": hp,
 		"ai_state": String(ai_state),
+		"radius": radius,
+		"invulnerable_ticks": invulnerable_ticks,
+		"forced_motion": SerialUtil.vec2_to(forced_motion),
+		"forced_ticks_left": forced_ticks_left,
+		"ai": ai.duplicate(true),
 		"data": data.duplicate(true),
 	}
 
@@ -54,5 +70,14 @@ static func from_dict(d: Dictionary) -> EntityState:
 	e.facing = SerialUtil.vec2i_from(d.get("facing"), Vector2i.DOWN)
 	e.hp = SerialUtil.to_int(d.get("hp"), 0)
 	e.ai_state = SerialUtil.to_string_name(d.get("ai_state"))
+	e.radius = maxf(SerialUtil.to_float(d.get("radius"), 0.0), 0.0)
+	if not is_finite(e.radius):
+		e.radius = 0.0
+	e.invulnerable_ticks = maxi(SerialUtil.to_int(d.get("invulnerable_ticks"), 0), 0)
+	e.forced_motion = SerialUtil.vec2_from(d.get("forced_motion"), Vector2.ZERO)
+	if not e.forced_motion.is_finite():
+		e.forced_motion = Vector2.ZERO
+	e.forced_ticks_left = maxi(SerialUtil.to_int(d.get("forced_ticks_left"), 0), 0)
+	e.ai = SerialUtil.to_dict(d.get("ai")).duplicate(true)
 	e.data = SerialUtil.to_dict(d.get("data")).duplicate(true)
 	return e

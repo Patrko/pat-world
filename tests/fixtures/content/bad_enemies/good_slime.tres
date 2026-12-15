@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"good_slime"
+display_name = "Good Slime"
+sprite = &"slime"
+hp = 5
+attacks = Array[Dictionary]([{
+"kind": &"melee",
+"range_px": 10.0,
+"windup_ticks": 5,
+"cooldown_ticks": 20
+}])
+loot = Array[Dictionary]([{
+"item_id": &"slime_gel",
+"max": 1,
+"min": 1
+}])

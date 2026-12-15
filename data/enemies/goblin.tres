@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"goblin"
+display_name = "Goblin"
+sprite = &"goblin"
+hp = 40
+strength = 9
+defense = 3
+agility = 7
+speed = 52.0
+sight_radius_px = 128.0
+body_radius_px = 5.0
+attacks = Array[Dictionary]([{
+"cooldown_ticks": 50,
+"id": &"spear_throw",
+"kind": &"projectile",
+"projectile_speed_px": 120.0,
+"range_px": 96.0,
+"windup_ticks": 16
+}])
+xp = 20
+loot = Array[Dictionary]([{
+"chance": 0.15,
+"item_id": &"goblin_spear",
+"max": 1,
+"min": 1
+}, {
+"chance": 0.5,
+"item_id": &"copper_ore",
+"max": 2,
+"min": 1
+}])
+biomes = Array[StringName]([&"dirt", &"forest"])
+night_only = false
+pack_min = 1
+pack_max = 3
+flee_below_hp_fraction = 0.3

@@ -48,6 +48,15 @@ func _make_player() -> PlayerState:
 	p.starvation_ticks = 21
 	p.hp_regen_ticks = 55
 	p.action_cooldown_ticks = 6
+	p.invulnerable_ticks = 4
+	p.dodge_cooldown_ticks = 9
+	p.forced_motion = Vector2(-2.5, 1.25)
+	p.forced_ticks_left = 2
+	p.forced_skill = &"lunge"
+	p.blocking = true
+	p.skill_slots[1] = &"spin_slash"
+	p.skill_cooldowns[&"power_strike"] = 33
+	p.skill_cooldowns[&"second_wind"] = 450
 	return p
 
 
@@ -59,6 +68,11 @@ func _make_entity(id: int) -> EntityState:
 	e.hp = 17
 	e.ai_state = &"chase"
 	e.data = {"target": "player_1", "aggro": true, "timer": 2.5, "path": [1.0, 2.0]}
+	e.radius = 6.0
+	e.invulnerable_ticks = 3
+	e.forced_motion = Vector2(2.0, -0.5)
+	e.forced_ticks_left = 1
+	e.ai = {"state": "chase", "target": 1.0, "windup_left": 4.0, "home": [3.5, 7.0]}
 	return e
 
 
@@ -137,8 +151,21 @@ func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
 	assert_eq(a.starvation_ticks, b.starvation_ticks, "starvation_ticks")
 	assert_eq(a.hp_regen_ticks, b.hp_regen_ticks, "hp_regen_ticks")
 	assert_eq(a.action_cooldown_ticks, b.action_cooldown_ticks, "action_cooldown_ticks")
+	assert_eq(a.invulnerable_ticks, b.invulnerable_ticks, "invulnerable_ticks")
+	assert_eq(a.dodge_cooldown_ticks, b.dodge_cooldown_ticks, "dodge_cooldown_ticks")
+	assert_eq(a.forced_motion, b.forced_motion, "forced_motion")
+	assert_eq(a.forced_ticks_left, b.forced_ticks_left, "forced_ticks_left")
+	assert_eq(a.forced_skill, b.forced_skill, "forced_skill")
+	assert_eq(typeof(a.forced_skill), TYPE_STRING_NAME, "forced_skill type")
+	assert_eq(a.blocking, b.blocking, "blocking")
+	assert_eq(a.skill_slots, b.skill_slots, "skill_slots")
+	assert_eq(a.skill_slots.size(), PlayerState.SKILL_SLOT_COUNT, "two skill slots")
+	assert_eq(a.skill_cooldowns, b.skill_cooldowns, "skill_cooldowns")
+	for skill_id: StringName in a.skill_cooldowns:
+		assert_eq(typeof(a.skill_cooldowns[skill_id]), TYPE_INT, "skill cooldown is int")
 	for key: String in ["last_move_tick", "faint_ticks_left", "stamina_regen_delay_ticks", "starvation_ticks",
-			"hp_regen_ticks", "action_cooldown_ticks"]:
+			"hp_regen_ticks", "action_cooldown_ticks", "invulnerable_ticks", "dodge_cooldown_ticks",
+			"forced_ticks_left"]:
 		assert_eq(typeof(a.get(key)), TYPE_INT, "%s is int" % key)
 
 
@@ -152,6 +179,13 @@ func _assert_entity_eq(a: EntityState, b: EntityState) -> void:
 	assert_eq(a.facing, b.facing, "entity facing")
 	assert_eq(a.hp, b.hp, "entity hp")
 	assert_eq(a.ai_state, b.ai_state, "ai_state")
+	assert_eq(a.radius, b.radius, "radius")
+	assert_eq(a.invulnerable_ticks, b.invulnerable_ticks, "entity invulnerable_ticks")
+	assert_eq(typeof(a.invulnerable_ticks), TYPE_INT)
+	assert_eq(a.forced_motion, b.forced_motion, "entity forced_motion")
+	assert_eq(a.forced_ticks_left, b.forced_ticks_left, "entity forced_ticks_left")
+	assert_eq(typeof(a.forced_ticks_left), TYPE_INT)
+	assert_eq(a.ai, b.ai, "ai")
 	assert_eq(a.data, b.data, "entity data")
 
 
@@ -365,6 +399,25 @@ func test_from_empty_dict_gives_defaults() -> void:
 	assert_eq(player.faint_ticks_left, 0)
 	assert_eq(player.stamina_regen_delay_ticks, 0)
 	assert_false(player.starving)
+	assert_eq(player.skill_slots, [&"", &""] as Array[StringName], "empty skill slots")
+	assert_true(player.skill_cooldowns.is_empty())
+	assert_eq([player.invulnerable_ticks, player.forced_ticks_left, player.blocking], [0, 0, false])
+	var entity: EntityState = EntityState.from_dict({})
+	assert_eq([entity.radius, entity.invulnerable_ticks, entity.forced_ticks_left], [0.0, 0, 0])
+	assert_true(entity.ai.is_empty())
+
+
+func test_malformed_combat_values_fall_back() -> void:
+	var player: PlayerState = PlayerState.from_dict({
+		"skill_slots": ["lunge", 3, "x", "y"], "skill_cooldowns": {"lunge": -4, "spin_slash": "soon", "": 5, "ok": 7},
+		"forced_motion": "fast", "forced_ticks_left": -3, "invulnerable_ticks": "a", "blocking": 1,
+	})
+	assert_eq(player.skill_slots, [&"lunge", &""] as Array[StringName], "two slots, malformed ids empty")
+	assert_eq(player.skill_cooldowns, {&"ok": 7} as Dictionary[StringName, int], "only running cooldowns")
+	assert_eq([player.forced_motion, player.forced_ticks_left, player.invulnerable_ticks, player.blocking],
+			[Vector2.ZERO, 0, 0, false])
+	var entity: EntityState = EntityState.from_dict({"radius": -3, "ai": "junk", "forced_motion": [1]})
+	assert_eq([entity.radius, entity.ai, entity.forced_motion], [0.0, {}, Vector2.ZERO])
 
 
 func test_malformed_values_fall_back() -> void:

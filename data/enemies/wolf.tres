@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"wolf"
+display_name = "Wolf"
+sprite = &"wolf"
+hp = 35
+strength = 8
+defense = 2
+agility = 9
+speed = 72.0
+sight_radius_px = 112.0
+body_radius_px = 6.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 60.0,
+"cooldown_ticks": 24,
+"id": &"bite",
+"kind": &"melee",
+"range_px": 14.0,
+"windup_ticks": 8
+}])
+xp = 12
+loot = Array[Dictionary]([{
+"item_id": &"wolf_pelt",
+"max": 1,
+"min": 1
+}, {
+"item_id": &"raw_meat",
+"max": 2,
+"min": 1
+}])
+biomes = Array[StringName]([&"forest", &"grass"])
+night_only = false
+pack_min = 2
+pack_max = 3
+flee_below_hp_fraction = 0.25

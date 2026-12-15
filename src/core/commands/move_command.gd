@@ -10,6 +10,12 @@ extends Command
 ## did not already overlap (see Collision). A rejection for a known player also emits
 ## `position_corrected` {position} with the authoritative position, so the client can
 ## snap back. No event on success (views read the state).
+##
+## While a forced motion runs (PlayerState.forced_ticks_left > 0: dodge, lunge,
+## knockback; see Motion) a move that passes the unknown/fainted/cardinal/finite checks
+## is accepted and changes nothing (no correction). While blocking (Combat.is_blocking)
+## the speed is WALK_SPEED * Combat.BLOCK_SPEED_FACTOR, sprint or not, and the player
+## does not count as sprinting.
 
 const TYPE: StringName = &"move"
 
@@ -35,14 +41,16 @@ func _init(p_target_position: Vector2 = Vector2.ZERO, p_facing: Vector2i = Vecto
 	sprinting = p_sprinting
 
 
-## Movement speed in pixels per second.
-static func speed(p_sprinting: bool) -> float:
+## Movement speed in pixels per second (`p_blocking`: Combat.is_blocking(player)).
+static func speed(p_sprinting: bool, p_blocking: bool = false) -> float:
+	if p_blocking:
+		return WALK_SPEED * Combat.BLOCK_SPEED_FACTOR
 	return WALK_SPEED * (SPRINT_MULTIPLIER if p_sprinting else 1.0)
 
 
 ## Longest step one MoveCommand may make, in pixels.
-static func max_step(p_sprinting: bool) -> float:
-	return speed(p_sprinting) / float(ClockState.TICKS_PER_SECOND) * STEP_TOLERANCE + STEP_SLACK_PX
+static func max_step(p_sprinting: bool, p_blocking: bool = false) -> float:
+	return speed(p_sprinting, p_blocking) / float(ClockState.TICKS_PER_SECOND) * STEP_TOLERANCE + STEP_SLACK_PX
 
 
 func type_name() -> StringName:
@@ -59,9 +67,11 @@ func validate(state: GameState) -> String:
 		return "facing is not cardinal"
 	if not target_position.is_finite():
 		return "position is not finite"
+	if player.forced_ticks_left > 0:
+		return ""
 	if sprinting and player.stamina <= 0.0:
 		return "no stamina to sprint"
-	if player.position.distance_to(target_position) > max_step(sprinting):
+	if player.position.distance_to(target_position) > max_step(sprinting, Combat.is_blocking(player)):
 		return "step too long"
 	var blocked: Array[Vector2i] = Collision.blocked_tiles(state, target_position, Collision.PLAYER_BOX)
 	if not blocked.is_empty():
@@ -75,11 +85,13 @@ func validate(state: GameState) -> String:
 
 func apply(state: GameState) -> Array[GameEvent]:
 	var player: PlayerState = state.players[player_id]
+	if player.forced_ticks_left > 0:
+		return []
 	if player.position != target_position:
 		player.last_move_tick = state.tick
 	player.position = target_position
 	player.facing = facing
-	player.is_sprinting = sprinting
+	player.is_sprinting = sprinting and not Combat.is_blocking(player)
 	return []
 
 

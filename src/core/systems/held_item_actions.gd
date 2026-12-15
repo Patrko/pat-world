@@ -13,8 +13,9 @@ extends RefCounted
 ## 4. by held item: hoe -> TillCommand, seed of a known crop -> PlantCommand, watering
 ##    can -> WaterCommand, placeable item (ItemDef.placeable) -> PlaceStructureCommand,
 ##    hammer on a tile with a structure or floor -> RemoveStructureCommand;
-## 5. otherwise null (nothing to do).
-## Extension point: attacking (task 15) belongs in _for_held_item() (step 4).
+## 5. otherwise AttackCommand(aim): a held weapon or tool with weapon stats swings, a
+##    bow fires, anything else (or nothing) swings the fists (Combat.weapon_of).
+## Only an unknown player gives null.
 ##
 ## interact_for() is the interact key (E), whatever is held: a structure with an
 ## interaction (door, chest, bed) -> InteractCommand; a mature crop -> HarvestCommand;
@@ -22,7 +23,8 @@ extends RefCounted
 
 
 ## The command for player `player_id` using its held item on `tile`, or null.
-static func command_for(state: GameState, player_id: int, tile: Vector2i) -> Command:
+## `aim` is the attack direction (toward the mouse; zero = the facing).
+static func command_for(state: GameState, player_id: int, tile: Vector2i, aim: Vector2 = Vector2.ZERO) -> Command:
 	if not state.players.has(player_id):
 		return null
 	var player: PlayerState = state.players[player_id]
@@ -37,6 +39,8 @@ static func command_for(state: GameState, player_id: int, tile: Vector2i) -> Com
 		cmd = GatherCommand.new(tile)
 	elif def != null:
 		cmd = _for_held_item(state, stack, def, tile)
+	if cmd == null:
+		cmd = AttackCommand.new(aim)
 	if cmd != null:
 		cmd.player_id = player_id
 	return cmd
@@ -60,7 +64,7 @@ static func interact_for(state: GameState, player_id: int, tile: Vector2i) -> Co
 
 
 ## Step 4: the command for a tool-like held item on a tile with no mature crop and no
-## live node, or null.
+## live node, or null (step 5: attack).
 static func _for_held_item(state: GameState, stack: ItemStack, def: ItemDef, tile: Vector2i) -> Command:
 	if def.tool_kind == &"hoe":
 		return TillCommand.new(tile)
@@ -72,5 +76,4 @@ static func _for_held_item(state: GameState, stack: ItemStack, def: ItemDef, til
 		return PlaceStructureCommand.new(tile)
 	if def.tool_kind == Building.REMOVE_TOOL_KIND and state.world.has_structure_or_floor(tile):
 		return RemoveStructureCommand.new(tile)
-	# Task 15: weapons (def.equip_slot == &"weapon") -> AttackCommand.
 	return null

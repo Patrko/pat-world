@@ -13,4 +13,5 @@ damage = 8
 reach_px = 160.0
 swing_cooldown_ticks = 16
 stamina_cost = 3.0
+ammo_item = &"arrow"
 equip_slot = &"weapon"

@@ -152,6 +152,8 @@ and `filemap.md` is updated for added or moved files.
   patterns, death, loot drops, `EnemyDef`/`SkillDef` data.
   Verify: tests for arc hit geometry, invulnerability windows, cooldowns, damage minimum,
   spawn rules, a scripted fight with fixed seed giving a fixed result.
+  - [x] 15a. Player combat (attack/dodge/block/skills/bow), damage, enemies as damageable entities, loot/XP.
+  - [ ] 15b. Enemy AI (wander/notice/chase/wind-up/attack/flee), spawning rules, troll boss with two patterns.
 
 - [ ] **16. Combat feel** · game-animation · after: 8, 15
   Attack swing arcs and trails, enemy wind-up telegraphs, hit flash, knockback easing,

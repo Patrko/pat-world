@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/skill_def.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"spin_slash"
+display_name = "Spin Slash"
+icon = &"skill_spin_slash"
+shape = &"circle"
+stamina_cost = 18.0
+cooldown_ticks = 100
+power = 1.25
+arc_degrees = 0.0
+reach_px = 24.0
+dash_px = 0.0
+heal_fraction = 0.0
+unlock_level = 6

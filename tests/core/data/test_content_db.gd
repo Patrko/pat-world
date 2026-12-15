@@ -349,3 +349,99 @@ func test_value_validation() -> void:
 	node.drops = [{"item_id": &"wood", "min": 3, "max": 1, "luck": 2}]
 	# unknown biome, min_tier without tool, none cannot block, bad range, unknown field
 	assert_eq(node.validate().size(), 5, "%s" % "; ".join(node.validate()))
+
+
+const ENEMY_IDS: Array[StringName] = [&"cave_bat", &"forest_troll", &"goblin", &"skeleton", &"slime", &"wolf"]
+const SKILL_IDS: Array[StringName] = [&"lunge", &"power_strike", &"second_wind", &"spin_slash"]
+
+
+func test_enemies_and_skills_load() -> void:
+	var db: ContentDB = ContentDB.load_from(ContentDB.ITEMS_DIR, ContentDB.NODES_DIR, "", "", "",
+			ContentDB.ENEMIES_DIR, ContentDB.SKILLS_DIR)
+	assert_eq(db.errors.size(), 0, "errors: %s" % "; ".join(db.errors))
+	assert_eq(ContentDB.enemy_ids(), ENEMY_IDS)
+	assert_eq(ContentDB.skill_ids(), SKILL_IDS)
+	for id: StringName in ENEMY_IDS:
+		var def: EnemyDef = ContentDB.enemy(id)
+		assert_eq(def.sprite, id, "%s sprite" % id)
+		assert_true(def.xp > 0, "%s gives xp" % id)
+		assert_false(def.loot.is_empty(), "%s has loot" % id)
+		assert_eq(def.biome_ids.size(), def.biomes.size(), "%s biome ids" % id)
+	assert_true(ContentDB.enemy(&"skeleton").night_only, "skeletons come at night")
+	assert_eq([ContentDB.enemy(&"wolf").pack_min, ContentDB.enemy(&"wolf").pack_max], [2, 3])
+	assert_eq(EnemyDef.attack_kind(ContentDB.enemy(&"goblin").primary_attack()), EnemyDef.ATTACK_PROJECTILE)
+	var troll: EnemyDef = ContentDB.enemy(&"forest_troll")
+	assert_eq(troll.attacks.size(), 2, "two troll patterns")
+	assert_true(troll.biomes.is_empty(), "the troll lives at its lair, not in a biome")
+	assert_eq(EnemyDef.attack_arc_degrees(troll.attacks[1]), 360.0)
+	assert_eq(EnemyDef.attack_arc_degrees({"kind": &"melee"}), EnemyDef.DEFAULT_ARC_DEGREES, "arc default")
+	var shapes: Dictionary = {}
+	for id: StringName in SKILL_IDS:
+		shapes[id] = ContentDB.skill(id).shape
+	assert_eq(shapes, {&"lunge": &"dash", &"power_strike": &"arc", &"second_wind": &"heal", &"spin_slash": &"circle"})
+	assert_eq(ContentDB.item(&"bow").ammo_item, &"arrow")
+	assert_true(ContentDB.item(&"iron_shield").block_fraction > ContentDB.item(&"wooden_shield").block_fraction)
+	assert_null(ContentDB.enemy(&"no_such_enemy"))
+	assert_null(ContentDB.skill(&"no_such_skill"))
+
+
+func test_rejects_broken_enemies() -> void:
+	var db: ContentDB = ContentDB.load_from(ContentDB.ITEMS_DIR, ContentDB.NODES_DIR, "", "", "",
+			FIXTURES.path_join("bad_enemies"))
+	var all: String = "; ".join(db.errors)
+	for needle: String in ["bad_wolf.tres: hp 0 < 1", "bad_wolf.tres: body_radius_px must be > 0",
+			"attack 0: unknown field reach", "attack 0: unknown kind magic", "attack 0: cooldown_ticks must be an int >= 1",
+			"unknown biome \"lava\"", "bad pack size 3..2", "flee_below_hp_fraction 1.5 outside",
+			"loot 0: unknown item \"no_such_item\"", "bad_wolf.tres: unknown field \"colour\"",
+			"no_attacks.tres: no attacks", "no_attacks.tres: id \"wrong_name\" does not match the file name"]:
+		assert_true(_has_error(db, needle), "%s: %s" % [needle, all])
+	assert_false(_has_error(db, "good_slime"), "a valid enemy is fine: " + all)
+	assert_eq(db.errors.size(), 12, all)
+	assert_eq(db.enemies.size(), 3, "broken enemies are still registered")
+
+
+func test_rejects_broken_skills() -> void:
+	var db: ContentDB = ContentDB.load_from(ContentDB.ITEMS_DIR, ContentDB.NODES_DIR, "", "", "", "",
+			FIXTURES.path_join("bad_skills"))
+	var all: String = "; ".join(db.errors)
+	for needle: String in ["bad_dash.tres: cooldown_ticks 0 < 1", "bad_dash.tres: unlock_level 0 < 1",
+			"bad_dash.tres: an attack skill needs power > 0", "bad_dash.tres: a dash skill needs dash_px > 0",
+			"bad_dash.tres: unknown field \"colour\"", "bad_shape.tres: unknown shape \"cone\""]:
+		assert_true(_has_error(db, needle), "%s: %s" % [needle, all])
+	assert_false(_has_error(db, "good_heal"), "a valid skill is fine: " + all)
+	assert_eq(db.errors.size(), 6, all)
+
+
+func test_rejects_bad_ammo() -> void:
+	var db: ContentDB = ContentDB.load_from(FIXTURES.path_join("bad_ammo"), ContentDB.NODES_DIR)
+	var all: String = "; ".join(db.errors)
+	assert_true(_has_error(db, "sling.tres: ammo_item: unknown item \"no_such_ammo\""), all)
+	assert_true(_has_error(db, "stick_bow.tres: ammo_item \"wood\" is not ammo"), all)
+	assert_false(_has_error(db, "good_bow"), all)
+
+
+func test_combat_value_validation() -> void:
+	var shield: ItemDef = ItemDef.new()
+	shield.id = &"s"
+	shield.display_name = "S"
+	shield.icon = &"s"
+	shield.equip_slot = &"shield"
+	assert_eq(shield.validate(), PackedStringArray(["a shield needs block_fraction > 0"]))
+	shield.block_fraction = 1.5
+	assert_eq(shield.validate(), PackedStringArray(["block_fraction 1.5 outside 0..1"]))
+	var bow: ItemDef = ItemDef.new()
+	bow.id = &"b"
+	bow.display_name = "B"
+	bow.icon = &"b"
+	bow.ammo_item = &"arrow"
+	assert_eq(bow.validate(), PackedStringArray(["a ranged weapon needs reach_px > 0 (its range)"]))
+	var heal: SkillDef = SkillDef.new()
+	heal.id = &"h"
+	heal.display_name = "H"
+	heal.icon = &"h"
+	heal.shape = SkillDef.SHAPE_HEAL
+	assert_eq(heal.validate(), PackedStringArray(["a heal skill needs heal_fraction in (0, 1]"]))
+	assert_eq(EnemyDef.validate_attack({"kind": &"projectile", "range_px": 50, "windup_ticks": 0,
+			"cooldown_ticks": 1, "projectile_speed_px": 90.0}).size(), 0, "a valid projectile attack")
+	assert_eq(EnemyDef.validate_attack({"kind": &"melee", "range_px": 5.0, "windup_ticks": 1.5,
+			"cooldown_ticks": 1, "arc_degrees": 400.0, "power": 0}).size(), 3, "float windup, arc, power")

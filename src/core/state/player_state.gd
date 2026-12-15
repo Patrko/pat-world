@@ -4,6 +4,8 @@ extends RefCounted
 
 const STAT_KEYS: Array[StringName] = [&"str", &"def", &"vit", &"agi"]
 const DEFAULT_STAT: int = 5
+## Skill slots (Q and R).
+const SKILL_SLOT_COUNT: int = 2
 
 var id: int = 0
 ## World position in pixels.
@@ -48,6 +50,27 @@ var hp_regen_ticks: int = 0
 ## decremented by CooldownSystem.
 var action_cooldown_ticks: int = 0
 
+# Combat (task 15; rules in Combat and Motion).
+## Hits are ignored while > 0 (after a hit, during a dodge); decremented by CooldownSystem.
+var invulnerable_ticks: int = 0
+## Ticks until the next dodge is allowed; decremented by CooldownSystem.
+var dodge_cooldown_ticks: int = 0
+## Forced motion (dodge dash, lunge, knockback): moved by forced_motion pixels per tick
+## for forced_ticks_left more ticks by MotionSystem (see Motion). MoveCommands are
+## accepted without moving while forced_ticks_left > 0.
+var forced_motion: Vector2 = Vector2.ZERO
+var forced_ticks_left: int = 0
+## Skill whose hit lands when the forced motion ends (a lunge); &"" = none.
+var forced_skill: StringName = &""
+## Shield raised (SetBlockCommand); counts only while Combat.is_blocking() (a shield
+## equipped or held, not fainted).
+var blocking: bool = false
+## Skill id per slot (SKILL_SLOT_COUNT entries; &"" = empty).
+var skill_slots: Array[StringName] = [&"", &""]
+## Skill id -> ticks until it can be used again (only running cooldowns are listed);
+## decremented by CooldownSystem.
+var skill_cooldowns: Dictionary[StringName, int] = {}
+
 
 func _init(p_id: int = 0) -> void:
 	id = p_id
@@ -60,6 +83,12 @@ func to_dict() -> Dictionary:
 	var equipment_out: Dictionary = {}
 	for slot: StringName in equipment:
 		equipment_out[String(slot)] = String(equipment[slot])
+	var skill_slots_out: Array = []
+	for skill_id: StringName in skill_slots:
+		skill_slots_out.append(String(skill_id))
+	var skill_cooldowns_out: Dictionary = {}
+	for skill_id: StringName in skill_cooldowns:
+		skill_cooldowns_out[String(skill_id)] = skill_cooldowns[skill_id]
 	return {
 		"id": id,
 		"position": SerialUtil.vec2_to(position),
@@ -85,6 +114,14 @@ func to_dict() -> Dictionary:
 		"starvation_ticks": starvation_ticks,
 		"hp_regen_ticks": hp_regen_ticks,
 		"action_cooldown_ticks": action_cooldown_ticks,
+		"invulnerable_ticks": invulnerable_ticks,
+		"dodge_cooldown_ticks": dodge_cooldown_ticks,
+		"forced_motion": SerialUtil.vec2_to(forced_motion),
+		"forced_ticks_left": forced_ticks_left,
+		"forced_skill": String(forced_skill),
+		"blocking": blocking,
+		"skill_slots": skill_slots_out,
+		"skill_cooldowns": skill_cooldowns_out,
 	}
 
 
@@ -125,4 +162,21 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	p.starvation_ticks = maxi(SerialUtil.to_int(d.get("starvation_ticks"), 0), 0)
 	p.hp_regen_ticks = maxi(SerialUtil.to_int(d.get("hp_regen_ticks"), 0), 0)
 	p.action_cooldown_ticks = maxi(SerialUtil.to_int(d.get("action_cooldown_ticks"), 0), 0)
+	p.invulnerable_ticks = maxi(SerialUtil.to_int(d.get("invulnerable_ticks"), 0), 0)
+	p.dodge_cooldown_ticks = maxi(SerialUtil.to_int(d.get("dodge_cooldown_ticks"), 0), 0)
+	p.forced_motion = SerialUtil.vec2_from(d.get("forced_motion"), Vector2.ZERO)
+	if not p.forced_motion.is_finite():
+		p.forced_motion = Vector2.ZERO
+	p.forced_ticks_left = maxi(SerialUtil.to_int(d.get("forced_ticks_left"), 0), 0)
+	p.forced_skill = SerialUtil.to_string_name(d.get("forced_skill"))
+	p.blocking = SerialUtil.to_bool(d.get("blocking"), false)
+	var saved_slots: Array = SerialUtil.to_array(d.get("skill_slots"))
+	for i: int in mini(saved_slots.size(), SKILL_SLOT_COUNT):
+		p.skill_slots[i] = SerialUtil.to_string_name(saved_slots[i])
+	var saved_cooldowns: Dictionary = SerialUtil.to_dict(d.get("skill_cooldowns"))
+	for key: Variant in saved_cooldowns:
+		var skill_id: StringName = SerialUtil.to_string_name(key)
+		var ticks: int = SerialUtil.to_int(saved_cooldowns[key], 0)
+		if not skill_id.is_empty() and ticks > 0:
+			p.skill_cooldowns[skill_id] = ticks
 	return p

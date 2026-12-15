@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"slime"
+display_name = "Slime"
+sprite = &"slime"
+hp = 20
+strength = 4
+defense = 0
+agility = 3
+speed = 24.0
+sight_radius_px = 64.0
+body_radius_px = 5.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 90.0,
+"cooldown_ticks": 30,
+"id": &"hop",
+"kind": &"melee",
+"range_px": 10.0,
+"windup_ticks": 10
+}])
+xp = 5
+loot = Array[Dictionary]([{
+"item_id": &"slime_gel",
+"max": 2,
+"min": 1
+}])
+biomes = Array[StringName]([&"grass", &"forest"])
+night_only = false
+pack_min = 1
+pack_max = 3
+flee_below_hp_fraction = 0.0

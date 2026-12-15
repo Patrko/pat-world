@@ -16,10 +16,15 @@ var _queue: Array[Command] = []
 
 func _init(p_state: GameState = null) -> void:
 	state = p_state if p_state != null else GameState.new()
-	# Fixed order. Add new systems here.
+	# Fixed order. Add new systems here. Combat: MotionSystem (forced motion, lunge
+	# strikes) then ProjectileSystem, both before CooldownSystem so every hit source
+	# (commands, these systems, the enemy AI of task 15b, which goes between
+	# ProjectileSystem and CooldownSystem) sees the same invulnerability windows.
 	_systems = [
 		ClockSystem.new(),
 		SurvivalSystem.new(),
+		MotionSystem.new(),
+		ProjectileSystem.new(),
 		CooldownSystem.new(),
 		RegrowSystem.new(),
 		FarmingSystem.new(),

@@ -36,8 +36,8 @@ static func is_tile_blocked(state: GameState, tile: Vector2i) -> bool:
 
 
 ## True when the body of a player (any, fainted too) or of an enemy or NPC entity
-## (Collision.PLAYER_BOX for now) overlaps `tile`. Ground items and projectiles are not
-## bodies.
+## (enemies: Enemies.box_of(); NPCs: Collision.PLAYER_BOX for now) overlaps `tile`.
+## Ground items and projectiles are not bodies.
 static func is_tile_under_body(state: GameState, tile: Vector2i) -> bool:
 	for player_id: int in state.players:
 		if tiles_under(state.players[player_id].position, PLAYER_BOX).has(tile):
@@ -46,7 +46,8 @@ static func is_tile_under_body(state: GameState, tile: Vector2i) -> bool:
 		var e: EntityState = state.entities[entity_id]
 		if e.kind == EntityState.KIND_GROUND_ITEM or e.kind == EntityState.KIND_PROJECTILE:
 			continue
-		if tiles_under(e.position, PLAYER_BOX).has(tile):
+		var box: Vector2 = Enemies.box_of(e) if e.kind == EntityState.KIND_ENEMY else PLAYER_BOX
+		if tiles_under(e.position, box).has(tile):
 			return true
 	return false
 

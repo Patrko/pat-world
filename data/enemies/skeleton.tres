@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"skeleton"
+display_name = "Skeleton"
+sprite = &"skeleton"
+hp = 45
+strength = 10
+defense = 4
+agility = 5
+speed = 40.0
+sight_radius_px = 96.0
+body_radius_px = 5.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 90.0,
+"cooldown_ticks": 30,
+"id": &"slash",
+"kind": &"melee",
+"range_px": 16.0,
+"windup_ticks": 12
+}])
+xp = 18
+loot = Array[Dictionary]([{
+"item_id": &"bone",
+"max": 3,
+"min": 1
+}])
+biomes = Array[StringName]([&"grass", &"forest", &"dirt", &"rocky"])
+night_only = true
+pack_min = 1
+pack_max = 2
+flee_below_hp_fraction = 0.0

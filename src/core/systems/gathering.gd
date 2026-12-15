@@ -68,8 +68,14 @@ static func in_reach(player_position: Vector2, tile: Vector2i) -> bool:
 ## chance when the chance is below 1, then randi_range(min, max). Returns
 ## [[item_id, count], ...] with zero counts left out.
 static func roll_drops(node: NodeDef, rng: RandomNumberGenerator) -> Array:
+	return roll_drop_list(node.drops, rng)
+
+
+## Rolls a drop list of NodeDef.drops shape (node drops, enemy loot) the same way as
+## roll_drops().
+static func roll_drop_list(drops: Array[Dictionary], rng: RandomNumberGenerator) -> Array:
 	var out: Array = []
-	for drop: Dictionary in node.drops:
+	for drop: Dictionary in drops:
 		var chance: float = NodeDef.drop_chance(drop)
 		if chance < 1.0 and rng.randf() >= chance:
 			continue

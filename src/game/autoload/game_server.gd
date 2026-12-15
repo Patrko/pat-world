@@ -70,6 +70,26 @@ signal door_toggled(tile: Vector2i, open: bool)
 signal chest_opened(player_id: int, tile: Vector2i)
 ## A player slept until the morning of `day` (spawn point set, stamina restored).
 signal slept(player_id: int, day: int)
+## A player swung or fired `item` (item id; &"" = fists) along `aim` (normalized).
+signal attack_swung(player_id: int, aim: Vector2, item: StringName, ranged: bool)
+## Enemy `entity_id` took `damage` (from player `player_id`, 0 = none); `hp_left` after.
+signal enemy_hit(player_id: int, entity_id: int, damage: int, crit: bool, hp_left: int)
+## Enemy `entity_id` (`def_id`) died at `position`; `killer` (player id, 0 = none) got `xp`.
+signal enemy_killed(entity_id: int, def_id: StringName, killer: int, xp: int, position: Vector2)
+## A player gained `amount` XP (`source`, e.g. "kill").
+signal xp_gained(player_id: int, amount: int, source: String)
+## A player took `damage` from `source` (position); `blocked` = reduced by the shield.
+signal player_hit(player_id: int, damage: int, hp_left: int, source: Vector2, blocked: bool)
+## A player started a dodge along `direction` (normalized).
+signal dodged(player_id: int, direction: Vector2)
+## A player raised (`active`) or lowered the shield.
+signal block_changed(player_id: int, active: bool)
+## A player used skill `skill_id` from `slot` along `aim`.
+signal skill_used(player_id: int, skill_id: StringName, slot: int, aim: Vector2)
+## Projectile `entity_id` (item `def_id`, `team` player/enemy) was fired.
+signal projectile_spawned(entity_id: int, def_id: StringName, team: StringName)
+## Projectile `entity_id` was removed at `position` (`reason`: hit / blocked / range).
+signal projectile_removed(entity_id: int, position: Vector2, reason: String)
 
 const STEP_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME: int = 5
@@ -191,6 +211,36 @@ func _dispatch(events: Array[GameEvent]) -> void:
 				chest_opened.emit(e.player_id, _vec2i(e.data.get("tile")))
 			&"slept":
 				slept.emit(e.player_id, SerialUtil.to_int(e.data.get("day"), 0))
+			&"attack_swung":
+				attack_swung.emit(e.player_id, _vec2(e.data.get("aim")), SerialUtil.to_string_name(e.data.get("item")),
+						SerialUtil.to_bool(e.data.get("ranged"), false))
+			&"enemy_hit":
+				enemy_hit.emit(e.player_id, SerialUtil.to_int(e.data.get("entity_id"), 0),
+						SerialUtil.to_int(e.data.get("damage"), 0), SerialUtil.to_bool(e.data.get("crit"), false),
+						SerialUtil.to_int(e.data.get("hp_left"), 0))
+			&"enemy_killed":
+				enemy_killed.emit(SerialUtil.to_int(e.data.get("entity_id"), 0), SerialUtil.to_string_name(e.data.get("def_id")),
+						SerialUtil.to_int(e.data.get("killer"), 0), SerialUtil.to_int(e.data.get("xp"), 0),
+						_vec2(e.data.get("position")))
+			&"xp_gained":
+				xp_gained.emit(e.player_id, SerialUtil.to_int(e.data.get("amount"), 0), str(e.data.get("source", "")))
+			&"player_hit":
+				player_hit.emit(e.player_id, SerialUtil.to_int(e.data.get("damage"), 0),
+						SerialUtil.to_int(e.data.get("hp_left"), 0), _vec2(e.data.get("source")),
+						SerialUtil.to_bool(e.data.get("blocked"), false))
+			&"dodged":
+				dodged.emit(e.player_id, _vec2(e.data.get("direction")))
+			&"block_changed":
+				block_changed.emit(e.player_id, SerialUtil.to_bool(e.data.get("active"), false))
+			&"skill_used":
+				skill_used.emit(e.player_id, SerialUtil.to_string_name(e.data.get("skill_id")),
+						SerialUtil.to_int(e.data.get("slot"), 0), _vec2(e.data.get("aim")))
+			&"projectile_spawned":
+				projectile_spawned.emit(SerialUtil.to_int(e.data.get("entity_id"), 0),
+						SerialUtil.to_string_name(e.data.get("def_id")), SerialUtil.to_string_name(e.data.get("team")))
+			&"projectile_removed":
+				projectile_removed.emit(SerialUtil.to_int(e.data.get("entity_id"), 0), _vec2(e.data.get("position")),
+						str(e.data.get("reason", "")))
 
 
 static func _vec2i(value: Variant) -> Vector2i:

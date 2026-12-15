@@ -1,0 +1,409 @@
+class_name Combat
+extends RefCounted
+## Combat rules (SPEC 4.9): weapons, hit geometry, damage, crits, knockback, blocking,
+## player damage and enemy death. Static. Functions that change state say so; the
+## others are pure and may be used by views (e.g. to preview a hit arc).
+##
+## Weapon: the item in the selected hotbar slot (Gathering.held_item). An item with an
+## ammo_item is a ranged weapon (bow): reach_px is its range. An item with damage,
+## arc_degrees and reach_px all > 0 is a melee weapon (swords, spears, and tools, which
+## work as weak weapons). Anything else, or nothing, swings the fists (FIST_*
+## constants; there is no fists item). The equipment "weapon" slot is not used for
+## attacks (only for defense: see defense_of).
+##
+## Hit test: a melee swing hits every living enemy that is not invulnerable whose body
+## circle (Enemies.body_center, EntityState.radius) intersects the swing's sector:
+## centre = the player's feet centre (Interaction.feet_center), radius = reach,
+## centred on the aim direction with half-angle arc / 2 (360 = full circle). Each enemy
+## is hit at most once per swing, in ascending entity id.
+##
+## Damage = attack power - defense, x (1 +- DAMAGE_VARIANCE) from the RNG stream
+## RNG_STREAM, x CRIT_MULTIPLIER on a crit, rounded, minimum 1. Player attack power =
+## Strength + weapon damage (x a skill's power); enemy defense = EnemyDef.defense.
+## Crit chance = CRIT_BASE_CHANCE + CRIT_CHANCE_PER_AGILITY per Agility point above
+## CRIT_BASE_AGILITY, at most CRIT_MAX_CHANCE. A hit enemy is pushed away from the
+## player (Motion knockback, collision-aware) and is invulnerable for
+## ENEMY_HIT_INVULNERABLE_TICKS. At 0 HP it dies: kill_enemy().
+##
+## Invulnerability counters (players and entities) count down by one per tick in
+## CooldownSystem, which runs after the commands and the combat systems (MotionSystem,
+## ProjectileSystem, the AI of task 15b): a hit that sets N ticks makes the target
+## ignore the hits of the next N - 1 ticks; a hit N ticks later lands.
+##
+## Blocking: SetBlockCommand raises the shield. It counts (is_blocking) while the player
+## has a shield (active_shield: one in the equipment "shield" slot, else one held in
+## the selected hotbar slot) and is not fainted. A blocked hit is one from within
+## BLOCK_HALF_ANGLE_DEGREES of the player's facing (the front half) while the player
+## can pay BLOCK_STAMINA_PER_HIT stamina: its damage is x (1 - shield block_fraction),
+## minimum 1. Without the stamina the hit goes through in full. Blocking slows walking
+## to BLOCK_SPEED_FACTOR (MoveCommand.speed).
+
+const RNG_STREAM: StringName = &"combat"
+const LOOT_STREAM: StringName = &"loot"
+
+## Bare hands (no usable weapon held).
+const FIST_DAMAGE: int = 1
+const FIST_ARC_DEGREES: float = 90.0
+const FIST_REACH_PX: float = 14.0
+const FIST_COOLDOWN_TICKS: int = 8
+const FIST_STAMINA_COST: float = 2.0
+
+const DAMAGE_VARIANCE: float = 0.1
+const CRIT_BASE_CHANCE: float = 0.05
+const CRIT_CHANCE_PER_AGILITY: float = 0.01
+const CRIT_BASE_AGILITY: int = 5
+const CRIT_MAX_CHANCE: float = 0.5
+const CRIT_MULTIPLIER: float = 1.5
+
+const ENEMY_HIT_INVULNERABLE_TICKS: int = 5
+## 0.5 s.
+const PLAYER_HIT_INVULNERABLE_TICKS: int = 10
+
+const DODGE_STAMINA_COST: float = 20.0
+const DODGE_COOLDOWN_TICKS: int = 12
+const DODGE_INVULNERABLE_TICKS: int = 6
+
+const BLOCK_HALF_ANGLE_DEGREES: float = 90.0
+const BLOCK_STAMINA_PER_HIT: float = 8.0
+const BLOCK_SPEED_FACTOR: float = 0.5
+
+## Arrow speed.
+const PROJECTILE_SPEED_PX: float = 160.0
+## The player's body circle for projectile and enemy hits, around the feet centre.
+const PLAYER_BODY_RADIUS_PX: float = 5.0
+
+const SHIELD_SLOT: StringName = &"shield"
+const ARMOR_SLOT: StringName = &"armor"
+## Equipment slots whose item's defense counts.
+const DEFENSE_SLOTS: Array[StringName] = [ARMOR_SLOT, SHIELD_SLOT]
+
+## Tolerance of the geometry tests, so a body exactly touching an edge counts.
+const GEOMETRY_EPSILON: float = 0.001
+
+
+## What a swing uses: a held item's weapon stats, or the fists (item_id &"").
+class Weapon extends RefCounted:
+	var item_id: StringName = &""
+	var damage: int = 0
+	var arc_degrees: float = 0.0
+	var reach_px: float = 0.0
+	var cooldown_ticks: int = 1
+	var stamina_cost: float = 0.0
+	## &"" = melee.
+	var ammo_item: StringName = &""
+
+	func is_ranged() -> bool:
+		return not ammo_item.is_empty()
+
+
+## The fists.
+static func fists() -> Weapon:
+	var w: Weapon = Weapon.new()
+	w.damage = FIST_DAMAGE
+	w.arc_degrees = FIST_ARC_DEGREES
+	w.reach_px = FIST_REACH_PX
+	w.cooldown_ticks = FIST_COOLDOWN_TICKS
+	w.stamina_cost = FIST_STAMINA_COST
+	return w
+
+
+## True when `def` swings as a melee weapon.
+static func is_melee_item(def: ItemDef) -> bool:
+	return def != null and def.ammo_item.is_empty() and def.damage > 0 and def.arc_degrees > 0.0 \
+			and def.reach_px > 0.0
+
+
+## True when `def` fires projectiles.
+static func is_ranged_item(def: ItemDef) -> bool:
+	return def != null and not def.ammo_item.is_empty()
+
+
+## What an AttackCommand of `player` swings or fires (see the class comment).
+static func weapon_of(player: PlayerState) -> Weapon:
+	var def: ItemDef = Gathering.held_item(player)
+	if is_ranged_item(def) or is_melee_item(def):
+		return _weapon_from(def)
+	return fists()
+
+
+## The melee weapon skills swing: the held melee weapon, else the fists (a held bow
+## counts as fists for skills).
+static func melee_weapon(player: PlayerState) -> Weapon:
+	var def: ItemDef = Gathering.held_item(player)
+	if is_melee_item(def):
+		return _weapon_from(def)
+	return fists()
+
+
+static func _weapon_from(def: ItemDef) -> Weapon:
+	var w: Weapon = Weapon.new()
+	w.item_id = def.id
+	w.damage = def.damage
+	w.arc_degrees = def.arc_degrees
+	w.reach_px = def.reach_px
+	w.cooldown_ticks = maxi(def.swing_cooldown_ticks, 1)
+	w.stamina_cost = def.stamina_cost
+	w.ammo_item = def.ammo_item
+	return w
+
+
+static func stat(player: PlayerState, key: StringName) -> int:
+	return player.stats.get(key, PlayerState.DEFAULT_STAT)
+
+
+## Strength + weapon damage.
+static func attack_power(player: PlayerState, weapon: Weapon) -> int:
+	return stat(player, &"str") + weapon.damage
+
+
+## Defense stat + the defense of the items in the equipment armor and shield slots.
+static func defense_of(player: PlayerState) -> int:
+	var total: int = stat(player, &"def")
+	for slot: StringName in DEFENSE_SLOTS:
+		var item_id: StringName = player.equipment.get(slot, &"")
+		if item_id.is_empty():
+			continue
+		var def: ItemDef = ContentDB.item(item_id)
+		if def != null and def.equip_slot == slot:
+			total += def.defense
+	return total
+
+
+## Crit chance for `agility` (see the class comment).
+static func crit_chance(agility: int) -> float:
+	var chance: float = CRIT_BASE_CHANCE + CRIT_CHANCE_PER_AGILITY * float(maxi(agility - CRIT_BASE_AGILITY, 0))
+	return clampf(chance, 0.0, CRIT_MAX_CHANCE)
+
+
+static func player_crit_chance(player: PlayerState) -> float:
+	return crit_chance(stat(player, &"agi"))
+
+
+## Rolls one hit: {"damage": int >= 1, "crit": bool}. Always draws the variance from
+## `rng`, then the crit only when `p_crit_chance` > 0.
+static func roll_damage(power: int, defense: int, p_crit_chance: float, rng: RandomNumberGenerator) -> Dictionary:
+	var base: float = float(maxi(power - defense, 0))
+	var amount: float = base * (1.0 + rng.randf_range(-DAMAGE_VARIANCE, DAMAGE_VARIANCE))
+	var crit: bool = false
+	if p_crit_chance > 0.0:
+		crit = rng.randf() < p_crit_chance
+	if crit:
+		amount *= CRIT_MULTIPLIER
+	return {"damage": maxi(1, roundi(amount)), "crit": crit}
+
+
+## `aim` normalized, or the facing when `aim` is zero or not finite.
+static func direction_or_facing(aim: Vector2, facing: Vector2i) -> Vector2:
+	if aim.is_finite() and aim.length_squared() > 0.000001:
+		return aim.normalized()
+	return Vector2(facing)
+
+
+## The cardinal direction nearest to `direction` (horizontal on exact diagonals).
+static func cardinal(direction: Vector2) -> Vector2i:
+	if absf(direction.x) >= absf(direction.y):
+		return Vector2i.LEFT if direction.x < 0.0 else Vector2i.RIGHT
+	return Vector2i.UP if direction.y < 0.0 else Vector2i.DOWN
+
+
+## True when the circle (`center`, `radius`) intersects the sector at `origin` of
+## radius `reach`, centred on `direction` (normalized), `arc_degrees` wide (>= 360: a
+## full circle). Pure geometry.
+static func sector_hits_circle(origin: Vector2, direction: Vector2, reach: float, arc_degrees: float,
+		center: Vector2, radius: float) -> bool:
+	var to_center: Vector2 = center - origin
+	var dist: float = to_center.length()
+	if dist > reach + radius + GEOMETRY_EPSILON:
+		return false
+	if dist <= radius + GEOMETRY_EPSILON or arc_degrees >= 360.0:
+		return true
+	var half: float = deg_to_rad(arc_degrees * 0.5)
+	if absf(direction.angle_to(to_center)) <= half + 0.000001:
+		return true
+	# Outside the angle: the nearest point of the sector lies on one of its two edges.
+	for side: float in [-1.0, 1.0]:
+		var edge_end: Vector2 = origin + direction.rotated(half * side) * reach
+		if _segment_distance(origin, edge_end, center) <= radius + GEOMETRY_EPSILON:
+			return true
+	return false
+
+
+## Distance from `p` to the segment `a`-`b`.
+static func _segment_distance(a: Vector2, b: Vector2, p: Vector2) -> float:
+	var ab: Vector2 = b - a
+	var len_sq: float = ab.length_squared()
+	if len_sq <= 0.0:
+		return p.distance_to(a)
+	var t: float = clampf((p - a).dot(ab) / len_sq, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+## One melee strike of `player`: hits the enemies in the sector (`direction`, `reach`,
+## `arc_degrees`) from its feet centre with attack power `power` (see the class
+## comment). Returns the events. Changes state.
+static func melee_strike(state: GameState, player: PlayerState, direction: Vector2, reach: float,
+		arc_degrees: float, power: int) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	var origin: Vector2 = Interaction.feet_center(player.position)
+	var chance: float = player_crit_chance(player)
+	for enemy: EntityState in Enemies.living(state):
+		if enemy.invulnerable_ticks > 0:
+			continue
+		var center: Vector2 = Enemies.body_center(enemy)
+		if not sector_hits_circle(origin, direction, reach, arc_degrees, center, enemy.radius):
+			continue
+		var push: Vector2 = center - origin
+		if push.length_squared() < 0.000001:
+			push = direction
+		events.append_array(hit_enemy(state, player.id, enemy, power, chance, push))
+	return events
+
+
+## Damages `enemy` with attack power `power` (attacker `attacker_id`: a player id, 0 for
+## none): `enemy_hit` {entity_id, def_id, damage, crit, hp_left}; then either death
+## (kill_enemy) or invulnerability and a knockback along `push`. Ignores invulnerable or
+## dead enemies (no events). Changes state.
+static func hit_enemy(state: GameState, attacker_id: int, enemy: EntityState, power: int, p_crit_chance: float,
+		push: Vector2) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	if enemy.hp <= 0 or enemy.invulnerable_ticks > 0:
+		return events
+	var def: EnemyDef = Enemies.def_of(enemy)
+	var defense: int = def.defense if def != null else 0
+	var roll: Dictionary = roll_damage(power, defense, p_crit_chance, state.rng.stream(RNG_STREAM))
+	var damage: int = roll["damage"]
+	enemy.hp = maxi(enemy.hp - damage, 0)
+	events.append(GameEvent.new(&"enemy_hit", {
+		"entity_id": enemy.id, "def_id": enemy.def_id, "damage": damage, "crit": roll["crit"],
+		"hp_left": enemy.hp,
+	}, attacker_id))
+	if enemy.hp <= 0:
+		events.append_array(kill_enemy(state, enemy, attacker_id))
+		return events
+	enemy.invulnerable_ticks = maxi(enemy.invulnerable_ticks, ENEMY_HIT_INVULNERABLE_TICKS)
+	Motion.start_entity(enemy, Motion.knockback_motion(push), Motion.KNOCKBACK_TICKS)
+	return events
+
+
+## Removes `enemy` from the map: its loot (EnemyDef.loot, rolled like node drops from
+## the RNG stream LOOT_STREAM) lands as ground items at its feet, and the killer (a
+## player id; 0 = none) gets its XP. Events: `enemy_killed` {entity_id, def_id, killer,
+## xp, position, loot: ground item entity ids}, then `xp_gained` {amount, source:
+## "kill"} when a player got XP. Changes state.
+static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	var def: EnemyDef = Enemies.def_of(enemy)
+	var xp: int = def.xp if def != null else 0
+	var dropped: Array[int] = []
+	if def != null:
+		for drop: Array in Gathering.roll_drop_list(def.loot, state.rng.stream(LOOT_STREAM)):
+			var item_id: StringName = drop[0]
+			var count: int = drop[1]
+			dropped.append(GroundItems.spawn(state, item_id, count, enemy.position).id)
+	enemy.hp = 0
+	state.entities.erase(enemy.id)
+	events.append(GameEvent.new(&"enemy_killed", {
+		"entity_id": enemy.id, "def_id": enemy.def_id, "killer": killer_id, "xp": xp,
+		"position": enemy.position, "loot": dropped,
+	}, killer_id))
+	if xp > 0 and state.players.has(killer_id):
+		state.players[killer_id].xp += xp
+		events.append(GameEvent.new(&"xp_gained", {"amount": xp, "source": "kill"}, killer_id))
+	return events
+
+
+## The player's shield: an ItemDef with equip_slot "shield" in the equipment shield
+## slot, else one in the selected hotbar slot; null when it has none.
+static func active_shield(player: PlayerState) -> ItemDef:
+	var equipped: StringName = player.equipment.get(SHIELD_SLOT, &"")
+	if not equipped.is_empty():
+		var def: ItemDef = ContentDB.item(equipped)
+		if def != null and def.equip_slot == SHIELD_SLOT:
+			return def
+	var held: ItemDef = Gathering.held_item(player)
+	if held != null and held.equip_slot == SHIELD_SLOT:
+		return held
+	return null
+
+
+## True while the player's block counts: shield raised, a shield at hand, not fainted.
+static func is_blocking(player: PlayerState) -> bool:
+	return player.blocking and not player.fainted and player.hp > 0 and active_shield(player) != null
+
+
+## True when a hit from `source_pos` comes from within BLOCK_HALF_ANGLE_DEGREES of the
+## player's facing (a source on the feet centre counts as frontal).
+static func is_frontal(player: PlayerState, source_pos: Vector2) -> bool:
+	var to_source: Vector2 = source_pos - Interaction.feet_center(player.position)
+	if to_source.length_squared() < 0.000001:
+		return true
+	return absf(Vector2(player.facing).angle_to(to_source)) <= deg_to_rad(BLOCK_HALF_ANGLE_DEGREES) + 0.000001
+
+
+## A hit on player `player_id` with attack power `raw` from `source_pos` (pixels; an
+## enemy's body centre or a projectile's path), damage variance from `rng` (null: the
+## RNG_STREAM stream). Ignored (no events) when the player is unknown, fainted, at 0 HP
+## or invulnerable. Damage = raw - defense_of(), variance, minimum 1 (no crits), then
+## the block reduction when blocked (see the class comment). The player becomes
+## invulnerable for PLAYER_HIT_INVULNERABLE_TICKS and is knocked back away from
+## `source_pos`. Events: `player_hit` {damage, hp_left, source, blocked}; at 0 HP the
+## player faints (SurvivalSystem.faint: `player_fainted`). Changes state.
+static func damage_player(state: GameState, player_id: int, raw: int, source_pos: Vector2,
+		rng: RandomNumberGenerator = null) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	if not state.players.has(player_id):
+		return events
+	var player: PlayerState = state.players[player_id]
+	if player.fainted or player.hp <= 0 or player.invulnerable_ticks > 0:
+		return events
+	if rng == null:
+		rng = state.rng.stream(RNG_STREAM)
+	var roll: Dictionary = roll_damage(raw, defense_of(player), 0.0, rng)
+	var damage: int = roll["damage"]
+	var blocked: bool = false
+	if is_blocking(player) and is_frontal(player, source_pos) \
+			and SurvivalSystem.spend_stamina(player, BLOCK_STAMINA_PER_HIT):
+		blocked = true
+		damage = maxi(1, roundi(float(damage) * (1.0 - active_shield(player).block_fraction)))
+	player.hp = maxi(player.hp - damage, 0)
+	player.invulnerable_ticks = maxi(player.invulnerable_ticks, PLAYER_HIT_INVULNERABLE_TICKS)
+	events.append(GameEvent.new(&"player_hit", {
+		"damage": damage, "hp_left": player.hp, "source": source_pos, "blocked": blocked,
+	}, player_id))
+	if player.hp <= 0:
+		events.append(SurvivalSystem.faint(player))
+		return events
+	var push: Vector2 = Interaction.feet_center(player.position) - source_pos
+	if push.length_squared() < 0.000001:
+		push = -Vector2(player.facing)
+	Motion.start(player, Motion.knockback_motion(push), Motion.KNOCKBACK_TICKS)
+	return events
+
+
+## Fires `weapon` (ranged) for `player` along `direction` (normalized): one ammo item
+## is used up and a projectile starts at the feet centre (ProjectileSystem.spawn) with
+## the weapon's range, attack power and the player's crit chance. Events:
+## `projectile_spawned`, `inventory_changed`. Changes state.
+static func fire(state: GameState, player: PlayerState, weapon: Weapon, direction: Vector2) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	if not player.inventory.remove(weapon.ammo_item, 1):
+		return events
+	var projectile: EntityState = ProjectileSystem.spawn(state, ProjectileSystem.TEAM_PLAYER, player.id,
+			weapon.ammo_item, Interaction.feet_center(player.position), direction, PROJECTILE_SPEED_PX,
+			weapon.reach_px, attack_power(player, weapon), player_crit_chance(player))
+	events.append(ProjectileSystem.spawned_event(projectile))
+	events.append(GameEvent.new(&"inventory_changed", {}, player.id))
+	return events
+
+
+## The strike of an attack skill of `player` along `direction` (arc shape; circle
+## shape: all around; dash shape: when the dash ends): the melee weapon's arc and reach
+## unless the skill sets its own, attack power x skill power. Changes state.
+static func skill_strike(state: GameState, player: PlayerState, skill: SkillDef, direction: Vector2) -> Array[GameEvent]:
+	var weapon: Weapon = melee_weapon(player)
+	var arc: float = skill.arc_degrees if skill.arc_degrees > 0.0 else weapon.arc_degrees
+	if skill.shape == SkillDef.SHAPE_CIRCLE:
+		arc = 360.0
+	var reach: float = skill.reach_px if skill.reach_px > 0.0 else weapon.reach_px
+	var power: int = roundi(float(attack_power(player, weapon)) * skill.power)
+	return melee_strike(state, player, direction, reach, arc, power)

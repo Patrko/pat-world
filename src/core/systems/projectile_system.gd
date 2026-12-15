@@ -1,0 +1,202 @@
+class_name ProjectileSystem
+extends System
+## Projectiles in flight (arrows; enemy spears in task 15b): EntityState with kind
+## KIND_PROJECTILE, def_id = the item it is (e.g. &"arrow"), `velocity` in pixels per
+## tick, `facing` the nearest cardinal of its direction, and `data`:
+##   "team": String          TEAM_PLAYER (hits enemies) or TEAM_ENEMY (hits players);
+##   "owner": float          player id (team player) or entity id (team enemy) that fired it;
+##   "power": float          attack power of the hit;
+##   "crit_chance": float    crit chance of the hit (player team);
+##   "range_left": float     pixels it may still fly.
+## Numbers are floats (whole values for owner/power), as they come back from a JSON save.
+##
+## Each tick, in ascending entity id, a projectile flies min(speed, range_left) pixels,
+## tested every SUBSTEP_PX pixels along the way (start point included), and stops at
+## the first point that:
+## - lies on a tile that blocks projectiles (blocks_projectile: outside the map, a
+##   blocking node, a blocking structure, a dwelling or lair footprint; water does not
+##   block flight): removed, reason "blocked";
+## - touches a target: team player: a living, not invulnerable enemy whose body circle
+##   is within PROJECTILE_RADIUS_PX (nearest first, then lowest id), hit with
+##   Combat.hit_enemy (pushed along the flight); team enemy: a living, not invulnerable
+##   player whose body circle (Combat.PLAYER_BODY_RADIUS_PX around the feet centre) is
+##   within reach, hit with Combat.damage_player (source behind it on its path).
+##   Removed, reason "hit".
+## Otherwise it moves the full distance; with no range left it is removed, reason
+## "range". Removal emits `projectile_removed` {entity_id, position, reason}.
+## A projectile spawned by a command moves in the same tick. Runs after MotionSystem
+## and before CooldownSystem.
+
+const TEAM_PLAYER: StringName = &"player"
+const TEAM_ENEMY: StringName = &"enemy"
+
+const KEY_TEAM: String = "team"
+const KEY_OWNER: String = "owner"
+const KEY_POWER: String = "power"
+const KEY_CRIT_CHANCE: String = "crit_chance"
+const KEY_RANGE_LEFT: String = "range_left"
+
+const SUBSTEP_PX: float = 2.0
+const PROJECTILE_RADIUS_PX: float = 1.0
+## Distance behind the hit point used as the source of a hit on a player.
+const SOURCE_BEHIND_PX: float = 16.0
+
+
+## Creates a projectile of `team` fired by `owner_id` at `position`, flying along
+## `direction` (normalized here) at `speed_px_per_second` for `range_px` pixels, and
+## returns it. Changes state.
+static func spawn(state: GameState, team: StringName, owner_id: int, def_id: StringName, position: Vector2,
+		direction: Vector2, speed_px_per_second: float, range_px: float, power: int,
+		crit_chance: float) -> EntityState:
+	var entity: EntityState = EntityState.new(state.next_entity_id, EntityState.KIND_PROJECTILE, def_id)
+	state.next_entity_id += 1
+	var dir: Vector2 = direction.normalized() if direction.length_squared() > 0.0 else Vector2.RIGHT
+	entity.position = position
+	entity.velocity = dir * speed_px_per_second / float(ClockState.TICKS_PER_SECOND)
+	entity.facing = Combat.cardinal(dir)
+	entity.data = {
+		KEY_TEAM: String(team),
+		KEY_OWNER: float(owner_id),
+		KEY_POWER: float(power),
+		KEY_CRIT_CHANCE: crit_chance,
+		KEY_RANGE_LEFT: range_px,
+	}
+	state.entities[entity.id] = entity
+	return entity
+
+
+## `projectile_spawned` {entity_id, def_id, position, velocity, team, owner} for a new
+## projectile (player id = owner for the player team, else 0).
+static func spawned_event(entity: EntityState) -> GameEvent:
+	return GameEvent.new(&"projectile_spawned", {
+		"entity_id": entity.id, "def_id": entity.def_id, "position": entity.position,
+		"velocity": entity.velocity, "team": team_of(entity), "owner": owner_of(entity),
+	}, _event_player(entity))
+
+
+static func team_of(entity: EntityState) -> StringName:
+	return SerialUtil.to_string_name(entity.data.get(KEY_TEAM))
+
+
+static func owner_of(entity: EntityState) -> int:
+	return SerialUtil.to_int(entity.data.get(KEY_OWNER), 0)
+
+
+static func power_of(entity: EntityState) -> int:
+	return SerialUtil.to_int(entity.data.get(KEY_POWER), 0)
+
+
+static func crit_chance_of(entity: EntityState) -> float:
+	return SerialUtil.to_float(entity.data.get(KEY_CRIT_CHANCE), 0.0)
+
+
+static func range_left_of(entity: EntityState) -> float:
+	return SerialUtil.to_float(entity.data.get(KEY_RANGE_LEFT), 0.0)
+
+
+## True when a projectile cannot fly over `tile` (see the class comment).
+static func blocks_projectile(state: GameState, tile: Vector2i) -> bool:
+	var map: WorldMap = state.world.map
+	if map == null or not map.in_bounds(tile) or map.is_footprint(tile):
+		return true
+	return state.world.node_blocks(tile) or state.world.structure_blocks(tile)
+
+
+func tick(state: GameState) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	var ids: Array[int] = []
+	ids.assign(state.entities.keys())
+	ids.sort()
+	for entity_id: int in ids:
+		var entity: EntityState = state.entities.get(entity_id)
+		if entity != null and entity.kind == EntityState.KIND_PROJECTILE:
+			events.append_array(_advance(state, entity))
+	return events
+
+
+func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	var speed: float = entity.velocity.length()
+	var range_left: float = range_left_of(entity)
+	if not is_finite(speed) or speed <= 0.0 or not is_finite(range_left) or range_left <= 0.0:
+		events.append(_remove(state, entity, "range"))
+		return events
+	var dir: Vector2 = entity.velocity / speed
+	var travel: float = minf(speed, range_left)
+	var steps: int = maxi(1, ceili(travel / SUBSTEP_PX))
+	var start: Vector2 = entity.position
+	var team: StringName = team_of(entity)
+	for i: int in range(0, steps + 1):
+		var p: Vector2 = start + dir * (travel * float(i) / float(steps))
+		if blocks_projectile(state, WorldMap.world_to_tile(p)):
+			entity.position = p
+			events.append(_remove(state, entity, "blocked"))
+			return events
+		if team == TEAM_PLAYER:
+			var enemy: EntityState = _enemy_at(state, p)
+			if enemy != null:
+				entity.position = p
+				var attacker: int = owner_of(entity)
+				events.append_array(Combat.hit_enemy(state, attacker if state.players.has(attacker) else 0, enemy,
+						power_of(entity), crit_chance_of(entity), dir))
+				events.append(_remove(state, entity, "hit"))
+				return events
+		elif team == TEAM_ENEMY:
+			var player: PlayerState = _player_at(state, p)
+			if player != null:
+				entity.position = p
+				events.append_array(Combat.damage_player(state, player.id, power_of(entity),
+						p - dir * SOURCE_BEHIND_PX, state.rng.stream(Combat.RNG_STREAM)))
+				events.append(_remove(state, entity, "hit"))
+				return events
+	entity.position = start + dir * travel
+	range_left -= travel
+	entity.data[KEY_RANGE_LEFT] = range_left
+	if range_left <= 0.000001:
+		events.append(_remove(state, entity, "range"))
+	return events
+
+
+## The living, not invulnerable enemy whose body circle touches `p` (nearest, then
+## lowest id), or null.
+func _enemy_at(state: GameState, p: Vector2) -> EntityState:
+	var best: EntityState = null
+	var best_dist: float = INF
+	for enemy: EntityState in Enemies.living(state):
+		if enemy.invulnerable_ticks > 0:
+			continue
+		var dist: float = p.distance_to(Enemies.body_center(enemy))
+		if dist <= enemy.radius + PROJECTILE_RADIUS_PX + Combat.GEOMETRY_EPSILON and dist < best_dist:
+			best = enemy
+			best_dist = dist
+	return best
+
+
+## The living, not invulnerable player whose body circle touches `p` (nearest, then
+## lowest id), or null.
+func _player_at(state: GameState, p: Vector2) -> PlayerState:
+	var best: PlayerState = null
+	var best_dist: float = INF
+	var ids: Array[int] = []
+	ids.assign(state.players.keys())
+	ids.sort()
+	for player_id: int in ids:
+		var player: PlayerState = state.players[player_id]
+		if player.fainted or player.hp <= 0 or player.invulnerable_ticks > 0:
+			continue
+		var dist: float = p.distance_to(Interaction.feet_center(player.position))
+		if dist <= Combat.PLAYER_BODY_RADIUS_PX + PROJECTILE_RADIUS_PX + Combat.GEOMETRY_EPSILON \
+				and dist < best_dist:
+			best = player
+			best_dist = dist
+	return best
+
+
+func _remove(state: GameState, entity: EntityState, reason: String) -> GameEvent:
+	state.entities.erase(entity.id)
+	return GameEvent.new(&"projectile_removed",
+			{"entity_id": entity.id, "position": entity.position, "reason": reason}, _event_player(entity))
+
+
+static func _event_player(entity: EntityState) -> int:
+	return owner_of(entity) if team_of(entity) == TEAM_PLAYER else 0

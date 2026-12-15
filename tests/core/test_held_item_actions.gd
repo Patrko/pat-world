@@ -25,6 +25,8 @@ func _pick(tile: Vector2i = T, player_id: int = 1) -> Array:
 	if cmd == null:
 		return []
 	assert_eq(cmd.player_id, player_id, "player id set")
+	if cmd is AttackCommand:
+		return [cmd.type_name()]
 	if cmd is UseItemCommand:
 		var use: UseItemCommand = cmd
 		return [cmd.type_name(), use.slot]
@@ -70,7 +72,7 @@ func test_mature_crop_is_harvested_with_any_item() -> void:
 func test_growing_crop() -> void:
 	_crop(1, &"berry_bush")
 	_hold(&"")
-	assert_eq(_pick(), [], "nothing to do by hand")
+	assert_eq(_pick(), [&"attack"], "nothing else to do by hand: fists")
 	_hold(&"watering_can_full")
 	assert_eq(_pick(), [&"water", T])
 	_hold(&"wheat_seeds")
@@ -84,18 +86,25 @@ func test_resource_nodes_are_gathered() -> void:
 		assert_eq(_pick(), [&"gather", T], "holding %s" % item)
 	_state.world.node_state[T] = WorldState.make_node_entry(8, true, 999999)
 	_hold(&"")
-	assert_eq(_pick(), [], "a depleted node: nothing")
+	assert_eq(_pick(), [&"attack"], "a depleted node: nothing else to do")
 	_hold(&"hoe")
 	assert_eq(_pick(), [&"till", T], "the server rejects it: node in the way")
 
 
-func test_nothing_to_do() -> void:
-	for item: StringName in [&"", &"wood", &"stone", &"iron_sword", &"hammer", &"leather_armor"]:
+func test_otherwise_attack() -> void:
+	for item: StringName in [&"", &"wood", &"stone", &"iron_sword", &"bow", &"spear", &"stone_axe", &"hammer",
+			&"leather_armor", &"iron_shield"]:
 		_hold(item)
-		assert_eq(_pick(), [], "holding %s" % item)
+		assert_eq(_pick(), [&"attack"], "holding %s" % item)
 	_hold(&"no_such_item")
-	assert_eq(_pick(), [], "unknown item")
+	assert_eq(_pick(), [&"attack"], "unknown item: fists")
 	assert_eq(_pick(T, 7), [], "unknown player")
+	_hold(&"iron_sword")
+	var aimed: AttackCommand = HeldItemActions.command_for(_state, 1, T, Vector2(0.0, -3.0))
+	assert_eq(aimed.aim, Vector2(0.0, -3.0), "aim passed on")
+	assert_eq(aimed.validate(_state), "", "the attack is accepted")
+	MapFixture.set_node(_state, T, &"oak_tree")
+	assert_eq(_pick(), [&"gather", T], "a live node comes first (existing priority)")
 
 
 func test_player_id_and_selected_slot() -> void:
@@ -140,13 +149,13 @@ func test_placeable_items_are_placed() -> void:
 
 func test_hammer_removes_structures_and_floors() -> void:
 	_hold(&"hammer")
-	assert_eq(_pick(), [], "nothing to remove")
+	assert_eq(_pick(), [&"attack"], "nothing to remove: the hammer swings")
 	_state.world.floors[T] = &"floor"
 	assert_eq(_pick(), [&"remove_structure", T], "a floor")
 	_state.world.structures[T] = WorldState.make_structure_entry(&"chest")
 	assert_eq(_pick(), [&"remove_structure", T], "an object")
 	_hold(&"")
-	assert_eq(_pick(), [], "by hand: nothing (interacting is the E key)")
+	assert_eq(_pick(), [&"attack"], "by hand: fists (interacting is the E key)")
 
 
 func _interact(tile: Vector2i = T, player_id: int = 1) -> Array:

@@ -10,4 +10,5 @@ icon = &"wooden_shield"
 category = &"armor"
 tags = Array[StringName]([&"armor", &"shield"])
 defense = 2
+block_fraction = 0.5
 equip_slot = &"shield"

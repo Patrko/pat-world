@@ -39,8 +39,13 @@ const MAX_TIER: int = TIER_IRON
 @export var reach_px: float = 0.0
 @export var swing_cooldown_ticks: int = 0
 @export var stamina_cost: float = 0.0
+## Ranged weapons (bow): item id of the ammunition fired, one per shot (&"" = melee).
+## reach_px is then the projectile's range.
+@export var ammo_item: StringName = &""
 
 @export var defense: int = 0
+## Shields: share of a blocked frontal hit's damage that is stopped (0..1).
+@export var block_fraction: float = 0.0
 ## Hunger restored when used.
 @export var food_value: float = 0.0
 ## HP restored when used.
@@ -84,6 +89,14 @@ func validate() -> PackedStringArray:
 		out.append("unknown equip_slot \"%s\"" % equip_slot)
 	if category == &"placeable" and placeable.is_empty():
 		out.append("placeable item without a placeable structure id")
+	if block_fraction < 0.0 or block_fraction > 1.0 or not is_finite(block_fraction):
+		out.append("block_fraction %s outside 0..1" % str(block_fraction))
+	if equip_slot == &"shield" and block_fraction <= 0.0:
+		out.append("a shield needs block_fraction > 0")
+	if arc_degrees > 360.0:
+		out.append("arc_degrees %s > 360" % str(arc_degrees))
+	if not ammo_item.is_empty() and reach_px <= 0.0:
+		out.append("a ranged weapon needs reach_px > 0 (its range)")
 	for value_name: String in ["damage", "arc_degrees", "reach_px", "swing_cooldown_ticks", "stamina_cost",
 			"defense", "food_value", "heal_value", "use_ticks"]:
 		var value: float = get(value_name)

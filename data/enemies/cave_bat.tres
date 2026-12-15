@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"cave_bat"
+display_name = "Cave Bat"
+sprite = &"cave_bat"
+hp = 15
+strength = 5
+defense = 1
+agility = 12
+speed = 60.0
+sight_radius_px = 80.0
+body_radius_px = 4.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 90.0,
+"cooldown_ticks": 20,
+"id": &"bite",
+"kind": &"melee",
+"range_px": 10.0,
+"windup_ticks": 6
+}])
+xp = 8
+loot = Array[Dictionary]([{
+"chance": 0.3,
+"item_id": &"bone",
+"max": 1,
+"min": 1
+}])
+biomes = Array[StringName]([&"rocky"])
+night_only = false
+pack_min = 1
+pack_max = 3
+flee_below_hp_fraction = 0.0

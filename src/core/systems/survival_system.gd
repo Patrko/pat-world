@@ -87,13 +87,13 @@ func tick(state: GameState) -> Array[GameEvent]:
 				events.append(_respawn(state, player))
 			continue
 		if player.hp <= 0:
-			events.append(_faint(player))
+			events.append(faint(player))
 			continue
 		var sprinting: bool = is_sprinting_now(state, player)
 		_tick_hunger_and_health(player, sprinting, events)
 		_tick_stamina(player, sprinting)
 		if player.hp <= 0:
-			events.append(_faint(player))
+			events.append(faint(player))
 	return events
 
 
@@ -141,8 +141,13 @@ func _tick_stamina(player: PlayerState, sprinting: bool) -> void:
 	player.stamina_regen_delay_ticks = maxi(player.stamina_regen_delay_ticks - 1, 0)
 
 
-func _faint(player: PlayerState) -> GameEvent:
+## Makes `player` faint now: HP 0, survival paused, respawn after FAINT_TICKS; any
+## forced motion stops and the block drops. Returns `player_fainted` {position}. The
+## one faint path: the tick above and Combat.damage_player() use it. Changes state.
+static func faint(player: PlayerState) -> GameEvent:
 	player.hp = 0
+	Motion.stop(player)
+	player.blocking = false
 	player.fainted = true
 	player.faint_ticks_left = FAINT_TICKS
 	player.is_sprinting = false
