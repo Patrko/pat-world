@@ -988,12 +988,14 @@
       ],
       "frame_names": [
         "closed",
-        "open"
+        "open",
+        "closed_ns",
+        "open_ns"
       ],
-      "frames": 2,
-      "purpose": "wood door: frame 0 closed, frame 1 open; drawn for an east-west wall run",
+      "frames": 4,
+      "purpose": "wood door: frames 0-1 closed/open in an east-west wall run, frames 2-3 closed/open in a north-south run",
       "size": [
-        32,
+        64,
         16
       ]
     },

@@ -4,6 +4,10 @@ extends "res://tools/art/art_module.gd"
 ## (facing the camera) one step darker.
 
 const MASK_DOC: String = "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)"
+## Columns of a wall's top face in a north-south run (outline on the columns outside), so
+## a run fills its tile's width and floors next to it meet its outline without a gap.
+const WALL_X0: int = 1
+const WALL_X1: int = 14
 
 
 func build() -> void:
@@ -33,7 +37,9 @@ func _meta(purpose: String, cell: Vector2i, frames: int, extra: Dictionary = {})
 
 # --- Wood wall ---------------------------------------------------------------------
 
-## Regions of a wall tile in a padded grid (-2..17): 1 = top face, 2 = front face.
+## Regions of a wall tile in a padded grid (-2..17): 1 = top face, 2 = front face. The
+## core (top face of a lone post) spans columns WALL_X0..WALL_X1, rows 1..7; connections
+## extend it to the tile edges; the front face hangs under south-facing top face.
 func _wall_regions(mask: int) -> Dictionary[Vector2i, int]:
 	var n: bool = mask & 1 != 0
 	var e: bool = mask & 2 != 0
@@ -43,7 +49,7 @@ func _wall_regions(mask: int) -> Dictionary[Vector2i, int]:
 	for y: int in range(-2, 18):
 		for x: int in range(-2, 18):
 			var v: int = 0
-			var in_core_x: bool = x >= 2 and x <= 13
+			var in_core_x: bool = x >= WALL_X0 and x <= WALL_X1
 			var in_core_y: bool = y >= 1 and y <= 7
 			if in_core_x and in_core_y:
 				v = 1
@@ -51,17 +57,17 @@ func _wall_regions(mask: int) -> Dictionary[Vector2i, int]:
 				v = 1
 			if s and in_core_x and y >= 8:
 				v = 1
-			if e and x >= 14 and in_core_y:
+			if e and x > WALL_X1 and in_core_y:
 				v = 1
-			if wst and x <= 1 and in_core_y:
+			if wst and x < WALL_X0 and in_core_y:
 				v = 1
 			if v == 0 and y >= 8 and y <= 14:
 				# Front face hangs under top-face parts that face south.
 				if in_core_x and not s:
 					v = 2
-				if e and x >= 14:
+				if e and x > WALL_X1:
 					v = 2
-				if wst and x <= 1:
+				if wst and x < WALL_X0:
 					v = 2
 			reg[Vector2i(x, y)] = v
 	return reg
@@ -211,8 +217,39 @@ func door_tile(open: bool) -> Canvas:
 	return cv
 
 
+## Door in a north-south wall run, seen from above: wall top-face stubs at the top and
+## bottom of the tile (matching the N-S wall tiles), the leaf filling the gap between
+## them when closed; open, the leaf is folded against the west side and the doorway
+## shows the ground.
+func door_tile_ns(open: bool) -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	for stub: Vector2i in [Vector2i(0, 2), Vector2i(13, 15)]:
+		cv.box(WALL_X0, stub.x, WALL_X1, stub.y, c("WOOD"))
+		cv.vline(WALL_X0, stub.x, stub.y, c("WOOD_HI"))
+		cv.vline(WALL_X1, stub.x, stub.y, c("WOOD_LO"))
+	# Frame: the stubs' faces toward the doorway.
+	cv.hline(WALL_X0, WALL_X1, 3, c("WOOD_LO"))
+	cv.hline(WALL_X0, WALL_X1, 12, c("UMBER"))
+	if not open:
+		# The leaf fills the wall's width (no gap to a floor beside it), planks along the run.
+		cv.box(WALL_X0, 4, WALL_X1, 11, c("WOOD"))
+		for x: int in [5, 10]:
+			cv.vline(x, 4, 11, c("WOOD_LO"))
+		cv.vline(WALL_X0, 4, 11, c("WOOD_HI"))
+		cv.vline(WALL_X1, 4, 11, c("WOOD_LO"))
+		cv.px(WALL_X0 + 1, 5, c("STONE_HI"))
+		cv.px(WALL_X0 + 1, 10, c("STONE_HI"))
+	else:
+		cv.box(WALL_X0, 4, WALL_X0 + 1, 11, c("WOOD"))
+		cv.vline(WALL_X0, 4, 11, c("WOOD_HI"))
+		cv.px(WALL_X0 + 1, 7, c("GOLD"))
+	cv.outline(c("INK"))
+	return cv
+
+
 func _doors() -> void:
-	add_png("structures/wood_door.png", strip([door_tile(false), door_tile(true)]), _meta("wood door: frame 0 closed, frame 1 open; drawn for an east-west wall run", Vector2i(16, 16), 2, {"frame_names": ["closed", "open"]}))
+	var frames: Array[Canvas] = [door_tile(false), door_tile(true), door_tile_ns(false), door_tile_ns(true)]
+	add_png("structures/wood_door.png", strip(frames), _meta("wood door: frames 0-1 closed/open in an east-west wall run, frames 2-3 closed/open in a north-south run", Vector2i(16, 16), 4, {"frame_names": ["closed", "open", "closed_ns", "open_ns"]}))
 
 
 # --- Chest -------------------------------------------------------------------------

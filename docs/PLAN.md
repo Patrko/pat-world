@@ -101,6 +101,7 @@ and `filemap.md` is updated for added or moved files.
   HUD per SPEC 4.13 and section 8 (stats, clock, quest tracker placeholder, hotbar,
   interaction prompt, target outline), night tint and light sources' look.
   Verify: screenshots at noon, dusk and night.
+  - [x] 12v. Draw structures, floors, tilled soil, crops; placement ghost (view only).
   - [ ] 7b. Light sources' look (campfire/torch/furnace glow cutting the night tint) from
     `WorldState.light_sources()`, plus structure rendering; after 12.
 
@@ -189,7 +190,10 @@ and `filemap.md` is updated for added or moved files.
 - [ ] **22. Balance and integration pass** · savvy-medium · after: 21
   Playthrough against SPEC 7 with debug keys, tune numbers, list bugs.
 
-## Later (not MVP)
+## Later
+
+- Art generator: quit with exit 1 when a module fails to compile (it hangs today).
+- Placement ghost: the green tint is faint on grass; strengthen it when wiring the ghost. (not MVP)
 
 - Online co-op: host runs `GameServer`, clients send commands. Limit MoveCommands to one
   per player per tick and scale the step limit by ticks since the last accepted move.

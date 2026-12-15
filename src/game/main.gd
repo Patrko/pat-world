@@ -28,7 +28,7 @@ func _ready() -> void:
 		return
 	world_view = WORLD_VIEW_SCENE.instantiate() as WorldView
 	add_child(world_view)
-	world_view.build(state.world.map)
+	world_view.build_world(state.world)
 	_apply_node_states(state)
 
 	ground_items = GroundItemsView.new()
@@ -65,6 +65,8 @@ func _ready() -> void:
 
 	GameServer.node_depleted.connect(_on_node_depleted)
 	GameServer.node_regrown.connect(_on_node_regrown)
+	# Structures, floors, tilled soil and crops redraw the tiles each event changed.
+	GameServer.event.connect(world_view.apply_event)
 	_update_views()
 
 
@@ -72,6 +74,8 @@ func _exit_tree() -> void:
 	if GameServer.node_depleted.is_connected(_on_node_depleted):
 		GameServer.node_depleted.disconnect(_on_node_depleted)
 		GameServer.node_regrown.disconnect(_on_node_regrown)
+	if world_view != null and GameServer.event.is_connected(world_view.apply_event):
+		GameServer.event.disconnect(world_view.apply_event)
 
 
 func _process(_delta: float) -> void:

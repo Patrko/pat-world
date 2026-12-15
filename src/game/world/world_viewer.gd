@@ -12,12 +12,24 @@ extends Node2D
 ##   --novsync       turn vsync off (to see the headroom above the refresh rate)
 ##   --shots=a,b     save screenshots and quit; names: spawn, coast, deep_coast, dirt,
 ##                   forest_rocky, overview (1/4x at spawn), hermit, smith, farmer, lair,
-##                   tile_X_Y
+##                   tile_X_Y, base (see below)
 ##   --out=DIR       screenshot folder (default res://docs/screenshots)
-##   --prefix=TEXT   screenshot file name prefix (default world_seed<N>_); spawn shots
-##                   also get a 3x nearest upscale named <prefix>spawn_3x.png
+##   --prefix=TEXT   screenshot file name prefix (default world_seed<N>_); spawn and base
+##                   shots also get a 3x nearest upscale named <prefix><shot>_3x.png
+##   --base          build the test base (below) without taking shots
+##
+## The `base` shot (or --base) first writes a small base into the state near spawn
+## (viewer_base.gd: walled room with doors, floor and furniture, fenced farm plot with
+## dry and wet soil and every crop stage, a green and a red placement ghost, player
+## sprites for sorting checks), then builds; it also prints the time to redraw one
+## placed and one removed wall.
 
 const WorldViewScene: PackedScene = preload("res://src/game/world/world_view.tscn")
+const ViewerBase := preload("res://src/game/world/viewer_base.gd")
+const PLAYER_SHEET: String = "res://assets/placeholder/chars/player.png"
+## Player sheet cell (chars/player.json) and the feet point in it (anchor + 1 row).
+const PLAYER_CELL: Vector2i = Vector2i(16, 24)
+const PLAYER_FEET: Vector2i = Vector2i(8, 24)
 
 ## Pan speed in screen pixels per second (world speed scales with the zoom).
 const PAN_SPEED: float = 240.0
@@ -27,8 +39,11 @@ const BENCH_SECONDS: float = 3.0
 ## Size of the 1x view in tiles (480 x 270 px, rounded up).
 const VIEW_TILES: Vector2i = Vector2i(30, 17)
 
+var _state: GameState = null
 var _map: WorldMap = null
 var _view: WorldView = null
+## Top-left room tile of the test base (when built).
+var _base_origin: Vector2i = Vector2i(-1, -1)
 var _camera: Camera2D = null
 ## Camera centre before rounding to whole pixels.
 var _cam_pos: Vector2 = Vector2.ZERO
@@ -44,13 +59,20 @@ func _ready() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var world_seed: int = int(_args.get("seed", "1"))
 	var start: int = Time.get_ticks_msec()
-	_map = WorldGen.generate(world_seed)
+	_state = GameState.create(world_seed)
+	_map = _state.world.map
 	var gen_msec: int = Time.get_ticks_msec() - start
+	var with_base: bool = _args.has("base") or _args.get("shots", "").split(",").has("base")
+	if with_base:
+		_base_origin = ViewerBase.find_origin(_map)
+		ViewerBase.setup(_state, _base_origin)
 	_view = WorldViewScene.instantiate() as WorldView
 	add_child(_view)
-	_view.build(_map)
+	_view.build_world(_state.world)
 	print("WorldViewer: seed %d, %dx%d tiles, %d nodes; generated in %d ms, built in %.0f ms"
 			% [world_seed, _map.width, _map.height, _map.nodes.size(), gen_msec, _view.build_msec])
+	if with_base:
+		_add_base_views()
 	_camera = Camera2D.new()
 	add_child(_camera)
 	_camera.make_current()
@@ -84,6 +106,53 @@ func _set_zoomed_out(value: bool) -> void:
 func _move_camera_to(p: Vector2) -> void:
 	_cam_pos = p
 	_camera.position = p.round()
+
+
+# --- Test base ---------------------------------------------------------------------
+
+## Ghosts and player sprites of the test base, and the one-structure redraw timing.
+func _add_base_views() -> void:
+	var green: PlacementGhost = PlacementGhost.new()
+	_view.add_child(green)
+	green.update_for(_state, 1, _base_origin + ViewerBase.GREEN_GHOST)
+	var red: PlacementGhost = PlacementGhost.new()
+	_view.add_child(red)
+	red.update_for(_state, 2, _base_origin + ViewerBase.RED_GHOST)
+	print("WorldViewer: base at %s; green ghost valid=%s, red ghost valid=%s (%s)"
+			% [_base_origin, green.valid, red.valid, red.reason])
+	var feet: Array[Vector2i] = [ViewerBase.PLAYER_1_FEET, ViewerBase.PLAYER_2_FEET]
+	feet.append_array(ViewerBase.EXTRA_FEET)
+	var texture: Texture2D = load(PLAYER_SHEET) as Texture2D
+	for f: Vector2i in feet:
+		var sprite: Sprite2D = Sprite2D.new()
+		sprite.texture = texture
+		sprite.centered = false
+		sprite.region_enabled = true
+		sprite.region_rect = Rect2(Vector2.ZERO, Vector2(PLAYER_CELL))
+		sprite.position = ViewerBase.feet_position(_base_origin, f)
+		sprite.offset = -Vector2(PLAYER_FEET)
+		_view.entities_root.add_child(sprite)
+	_time_one_structure()
+
+
+## Places then removes one wall next to the room (state written by hand, then the
+## event), printing the redraw time of each; the terrain layers must not be rebuilt.
+func _time_one_structure() -> void:
+	var world: WorldState = _state.world
+	var tile: Vector2i = _base_origin + Vector2i(-1, 0)
+	if world.structures.has(tile) or not world.node_id_at(tile).is_empty():
+		return
+	var builds: int = _view.build_count
+	world.structures[tile] = WorldState.make_structure_entry(&"wall")
+	var start: int = Time.get_ticks_usec()
+	_view.apply_event(GameEvent.new(&"structure_placed", {"tile": tile, "id": &"wall"}, 1))
+	var placed_usec: int = Time.get_ticks_usec() - start
+	world.structures.erase(tile)
+	start = Time.get_ticks_usec()
+	_view.apply_event(GameEvent.new(&"structure_removed", {"tile": tile, "id": &"wall"}, 1))
+	var removed_usec: int = Time.get_ticks_usec() - start
+	print("WorldViewer: one wall placed redrawn in %.2f ms, removed in %.2f ms; layer rebuilds: %d"
+			% [placed_usec / 1000.0, removed_usec / 1000.0, _view.build_count - builds])
 
 
 # --- Benchmark ---------------------------------------------------------------------
@@ -131,7 +200,7 @@ func _capture(world_seed: int) -> void:
 		var image: Image = get_viewport().get_texture().get_image()
 		var path: String = out_dir.path_join("%s%s.png" % [prefix, shot])
 		_save(image, path)
-		if shot == "spawn":
+		if shot == "spawn" or shot == "base":
 			var big: Image = image.duplicate() as Image
 			big.resize(image.get_width() * 3, image.get_height() * 3, Image.INTERPOLATE_NEAREST)
 			_save(big, out_dir.path_join("%s%s_3x.png" % [prefix, shot]))
@@ -152,6 +221,9 @@ func _shot_center(shot: String) -> Vector2:
 	match shot:
 		"spawn", "overview":
 			return WorldMap.tile_to_world(_map.spawn_tile)
+		"base":
+			if _base_origin.x >= 0:
+				return (Vector2(_base_origin) + Vector2(8.0, 3.0)) * WorldMap.TILE_SIZE
 		"hermit", "smith", "farmer":
 			if _map.dwellings.has(StringName(shot)):
 				return WorldGen.rect_center(_map.dwellings[StringName(shot)]).round() * WorldMap.TILE_SIZE

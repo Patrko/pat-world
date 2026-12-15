@@ -43,5 +43,9 @@ navigation_enabled = false
 collision_enabled = false
 navigation_enabled = false
 
+[node name="Floors" type="TileMapLayer" parent="."]
+collision_enabled = false
+navigation_enabled = false
+
 [node name="Entities" type="Node2D" parent="."]
 y_sort_enabled = true
