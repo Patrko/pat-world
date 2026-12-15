@@ -1,11 +1,14 @@
 class_name DebugOverlay
 extends CanvasLayer
-## Temporary debug text (task 6b; replaced by the HUD in task 7): FPS, tick, day/clock/
-## phase, HP/hunger/stamina, position and tile, interaction target, held item and the
-## inventory. F3 toggles it; on by default. View only.
+## Temporary debug text (task 6b): FPS, tick, day/clock/phase, HP/hunger/stamina,
+## position and tile, interaction target, held item and the inventory. F3 toggles it;
+## off by default since the HUD (task 7) shows the player's state, and placed below the
+## HUD's stats panel. View only.
 
 const TOGGLE_KEY: Key = KEY_F3
 const MARGIN: int = 4
+## Below the HUD stats panel (Hud.MARGIN + its height + a gap).
+const TOP: int = 48
 const WIDTH: int = 300
 
 var label: Label = null
@@ -14,10 +17,11 @@ var label: Label = null
 func _init() -> void:
 	name = "DebugOverlay"
 	layer = 10
+	visible = false
 	label = Label.new()
 	label.name = "Text"
 	label.theme_type_variation = &"LabelOutlined"
-	label.position = Vector2(MARGIN, MARGIN)
+	label.position = Vector2(MARGIN, TOP)
 	label.size = Vector2(WIDTH, 0)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

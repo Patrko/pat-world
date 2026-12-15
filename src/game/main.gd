@@ -58,6 +58,11 @@ func _ready() -> void:
 	debug_overlay = DebugOverlay.new()
 	add_child(debug_overlay)
 
+	# Task 7: clock-driven tint of the world canvas, and the HUD on its own (untinted)
+	# canvas layer; both update themselves every frame (the HUD after this node).
+	add_child(NightTint.new())
+	add_child(Hud.create())
+
 	GameServer.node_depleted.connect(_on_node_depleted)
 	GameServer.node_regrown.connect(_on_node_regrown)
 	_update_views()

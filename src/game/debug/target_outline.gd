@@ -1,7 +1,10 @@
 class_name TargetOutline
 extends Node2D
-## Temporary (task 6b; the HUD task restyles it): a 1 px dashed outline (2 on, 2 off)
-## around the interaction target tile, drawn as single pixels so it stays crisp.
+## The interaction target outline of the HUD (SPEC 8): a 1 px dashed line (2 on, 2 off)
+## around the target tile, drawn as single pixels so it stays crisp. It lives in the
+## world (main.gd moves it to the target) but uses an unshaded material, so the night
+## tint (NightTint, a CanvasModulate) and 2D lights leave it at full colour like the
+## rest of the HUD. Only this outline is drawn; the HUD's prompt sits next to it.
 ## show_tile() / hide(). View only.
 
 ## Palette GOLD (tools/gen_placeholder_art.gd), the UI highlight colour.
@@ -14,6 +17,9 @@ const _TILE: int = WorldMap.TILE_SIZE
 func _init() -> void:
 	name = "TargetOutline"
 	visible = false
+	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = unshaded
 
 
 ## Shows the outline around `tile`.

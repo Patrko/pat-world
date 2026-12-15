@@ -33,6 +33,17 @@ content_margin_top = 4.0
 content_margin_right = 5.0
 content_margin_bottom = 3.0
 
+[sub_resource type="StyleBoxTexture" id="small_panel"]
+texture = ExtResource("2_panel")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+content_margin_left = 5.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 3.0
+
 [sub_resource type="StyleBoxTexture" id="button_normal"]
 texture = ExtResource("2_panel")
 texture_margin_left = 4.0
@@ -309,6 +320,8 @@ ProgressBar/styles/background = SubResource("bar_track")
 ProgressBar/styles/fill = SubResource("bar_fill_plain")
 ScrollContainer/styles/focus = SubResource("empty")
 ScrollContainer/styles/panel = SubResource("empty")
+SmallPanel/base_type = &"PanelContainer"
+SmallPanel/styles/panel = SubResource("small_panel")
 StaminaBar/base_type = &"ProgressBar"
 StaminaBar/styles/fill = SubResource("bar_fill_stamina")
 TooltipLabel/base_type = &"Label"

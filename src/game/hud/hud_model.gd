@@ -1,0 +1,147 @@
+class_name HudModel
+extends RefCounted
+## Pure helpers behind the HUD (SPEC 4.13, 8): clock text and icon, the interaction
+## prompt's verb and placement, hotbar slot binding and quest objective counts. Static
+## and node-free: they read state and definitions, never change them. Tested headless
+## in tests/game/test_hud_model.gd.
+
+## The clock shows minutes in steps of this many in-game minutes (10 in-game minutes =
+## 5 real seconds), so the text does not change every half second.
+const CLOCK_MINUTE_STEP: int = 10
+
+const VERB_CHOP: String = "Chop"
+const VERB_MINE: String = "Mine"
+const VERB_PICK: String = "Pick"
+const VERB_GATHER: String = "Gather"
+const VERB_HARVEST: String = "Harvest"
+const VERB_OPEN: String = "Open"
+const VERB_CLOSE: String = "Close"
+const VERB_SLEEP: String = "Sleep"
+const VERB_ENTER: String = "Enter"
+
+## Pixels between the interaction prompt and its tile.
+const PROMPT_GAP: int = 2
+## The prompt is kept this many pixels inside the screen.
+const PROMPT_SCREEN_MARGIN: int = 2
+
+const _TILE: int = WorldMap.TILE_SIZE
+
+
+## "Day N HH:MM" for `clock`, minutes rounded down to CLOCK_MINUTE_STEP.
+static func clock_text(clock: ClockState) -> String:
+	var minute: int = clock.minute() - clock.minute() % CLOCK_MINUTE_STEP
+	return "Day %d %02d:%02d" % [clock.day, clock.hour(), minute]
+
+
+## True when the clock shows the moon (dusk and night), false for the sun (dawn, day).
+static func shows_moon(phase: StringName) -> bool:
+	return phase == ClockState.PHASE_DUSK or phase == ClockState.PHASE_NIGHT
+
+
+## Verb of the interaction prompt "[E] <verb>" for an Interaction.target() result, or
+## "" when the interact key does nothing there (no prompt). Mirrors
+## HeldItemActions.interact_for(): a resource node is gathered (verb by the node's
+## tool, see node_verb()); a crop only when mature ("Harvest"); a structure by its
+## StructureDef.interact (door "Open" / "Close" by `door_open`, chest "Open", bed
+## "Sleep"; walls, fences, stations and other structures without one: no prompt). NPC
+## dwellings show "Enter" (placeholder until NPCs exist, task 18).
+static func interaction_verb(target: Dictionary, door_open: bool = false) -> String:
+	var kind: StringName = SerialUtil.to_string_name(target.get("kind"))
+	var id: StringName = SerialUtil.to_string_name(target.get("id"))
+	match kind:
+		Interaction.KIND_NODE:
+			return node_verb(ContentDB.node(id))
+		Interaction.KIND_CROP:
+			var crop: CropDef = ContentDB.crop(id)
+			if crop != null and SerialUtil.to_int(target.get("stage"), 0) >= crop.final_stage():
+				return VERB_HARVEST
+		Interaction.KIND_STRUCTURE:
+			return structure_verb(ContentDB.structure(id), door_open)
+		Interaction.KIND_DWELLING:
+			return VERB_ENTER
+	return ""
+
+
+## Gathering verb for a resource node. NodeDef has no verb field, so it follows the
+## tool: axe "Chop", pickaxe "Mine"; nodes gathered by hand "Pick" when they deplete
+## to a picked bush, else "Gather" (fiber grass, clay). Unknown node: "Gather".
+static func node_verb(def: NodeDef) -> String:
+	if def == null:
+		return VERB_GATHER
+	match def.tool_kind:
+		&"axe":
+			return VERB_CHOP
+		&"pickaxe":
+			return VERB_MINE
+	if def.depleted_to == NodeDef.DEPLETED_PICKED:
+		return VERB_PICK
+	return VERB_GATHER
+
+
+## Interact verb for a structure (see interaction_verb()); "" for none / unknown.
+static func structure_verb(def: StructureDef, door_open: bool) -> String:
+	if def == null:
+		return ""
+	match def.interact:
+		StructureDef.INTERACT_DOOR:
+			return VERB_CLOSE if door_open else VERB_OPEN
+		StructureDef.INTERACT_CHEST:
+			return VERB_OPEN
+		StructureDef.INTERACT_BED:
+			return VERB_SLEEP
+	return ""
+
+
+## What hotbar slot `index` (inventory slot 0..Inventory.HOTBAR_SIZE - 1) shows:
+## {"icon": StringName (ItemDef.icon; the item id when the item is unknown; &"" for an
+## empty slot), "count": int (0 when empty)}.
+static func hotbar_slot(inventory: Inventory, index: int) -> Dictionary:
+	var stack: ItemStack = inventory.get_slot(index)
+	if stack == null:
+		return {"icon": &"", "count": 0}
+	var def: ItemDef = ContentDB.item(stack.item_id)
+	var icon: StringName = def.icon if def != null and not def.icon.is_empty() else stack.item_id
+	return {"icon": icon, "count": stack.count}
+
+
+## hotbar_slot() for every hotbar slot, in order (Inventory.HOTBAR_SIZE entries).
+static func hotbar_slots(inventory: Inventory) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: int in Inventory.HOTBAR_SIZE:
+		out.append(hotbar_slot(inventory, i))
+	return out
+
+
+## Count text of a quest objective: "count/need" (count capped at need), or "" for
+## objectives done in one go (need <= 1), whose state shows as the done color only.
+static func objective_count(count: int, need: int) -> String:
+	if need <= 1:
+		return ""
+	return "%d/%d" % [clampi(count, 0, need), need]
+
+
+## True when a quest objective is complete.
+static func objective_done(count: int, need: int) -> bool:
+	return count >= maxi(need, 1)
+
+
+## Top-left screen position of the interaction prompt of `size` for the target tile
+## whose top-left corner is at `tile_screen` (screen pixels), for a player facing
+## `facing`, inside a screen of `screen_size`. Above the tile, centred on it, PROMPT_GAP
+## px away; it moves aside so it never covers the player: below the tile when the
+## player faces down (the player stands above it), and when facing left/right it
+## hangs away from the player (right-aligned to the tile facing left, left-aligned
+## facing right). Clamped PROMPT_SCREEN_MARGIN px inside the screen. Whole pixels.
+static func prompt_position(tile_screen: Vector2i, size: Vector2i, facing: Vector2i,
+		screen_size: Vector2i) -> Vector2i:
+	var x: int = tile_screen.x + floori((_TILE - size.x) / 2.0)
+	if facing == Vector2i.RIGHT:
+		x = tile_screen.x
+	elif facing == Vector2i.LEFT:
+		x = tile_screen.x + _TILE - size.x
+	var y: int = tile_screen.y - PROMPT_GAP - size.y
+	if facing == Vector2i.DOWN:
+		y = tile_screen.y + _TILE + PROMPT_GAP
+	var low: Vector2i = Vector2i(PROMPT_SCREEN_MARGIN, PROMPT_SCREEN_MARGIN)
+	var high: Vector2i = screen_size - size - low
+	return Vector2i(clampi(x, low.x, maxi(high.x, low.x)), clampi(y, low.y, maxi(high.y, low.y)))

@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/hud/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://src/game/hud/stats_panel.gd" id="2_stats"]
+[ext_resource type="Script" path="res://src/game/hud/clock_panel.gd" id="3_clock"]
+[ext_resource type="Script" path="res://src/game/hud/quest_tracker.gd" id="4_quest"]
+[ext_resource type="Script" path="res://src/game/hud/hotbar.gd" id="5_hotbar"]
+[ext_resource type="Script" path="res://src/game/hud/interaction_prompt.gd" id="6_prompt"]
+[ext_resource type="Script" path="res://src/game/hud/hud_message.gd" id="7_message"]
+
+[node name="Hud" type="CanvasLayer"]
+layer = 5
+script = ExtResource("1_hud")
+
+[node name="Stats" type="PanelContainer" parent="."]
+mouse_filter = 2
+script = ExtResource("2_stats")
+
+[node name="Clock" type="PanelContainer" parent="."]
+mouse_filter = 2
+script = ExtResource("3_clock")
+
+[node name="QuestTracker" type="PanelContainer" parent="."]
+visible = false
+mouse_filter = 2
+script = ExtResource("4_quest")
+
+[node name="Hotbar" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("5_hotbar")
+
+[node name="Prompt" type="PanelContainer" parent="."]
+visible = false
+mouse_filter = 2
+script = ExtResource("6_prompt")
+
+[node name="Fainted" type="PanelContainer" parent="."]
+visible = false
+mouse_filter = 2
+script = ExtResource("7_message")

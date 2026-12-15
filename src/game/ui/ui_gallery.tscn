@@ -1,10 +1,16 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://bvgne5ocgpyaj" path="res://src/game/ui/ui_gallery.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://src/game/ui/item_slot.tscn" id="2_slot"]
 [ext_resource type="Texture2D" uid="uid://75idwo3ojlck" path="res://assets/placeholder/ui/icon_heart.png" id="3_heart"]
 [ext_resource type="Texture2D" uid="uid://bj38s38n2i736" path="res://assets/placeholder/ui/icon_hunger.png" id="4_hunger"]
 [ext_resource type="Texture2D" uid="uid://cycf0os5mc27u" path="res://assets/placeholder/ui/icon_stamina.png" id="5_stamina"]
+[ext_resource type="Script" path="res://src/game/hud/stats_panel.gd" id="6_stats"]
+[ext_resource type="Script" path="res://src/game/hud/clock_panel.gd" id="7_clock"]
+[ext_resource type="Script" path="res://src/game/hud/quest_tracker.gd" id="8_quest"]
+[ext_resource type="Script" path="res://src/game/hud/hotbar.gd" id="9_hotbar"]
+[ext_resource type="Script" path="res://src/game/hud/interaction_prompt.gd" id="10_prompt"]
+[ext_resource type="Script" path="res://src/game/hud/hud_message.gd" id="11_message"]
+[ext_resource type="Script" path="res://src/game/debug/target_outline.gd" id="12_outline"]
 
 [node name="UiGallery" type="Control"]
 layout_mode = 3
@@ -259,38 +265,54 @@ offset_top = 107.0
 offset_right = 241.0
 offset_bottom = 107.0
 
-[node name="HotbarPanel" type="PanelContainer" parent="."]
-layout_mode = 0
-offset_left = 156.0
-offset_top = 234.0
-offset_right = 156.0
-offset_bottom = 234.0
-
-[node name="Slots" type="HBoxContainer" parent="HotbarPanel"]
+[node name="HudStats" type="PanelContainer" parent="."]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 2
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("6_stats")
 
-[node name="Slot1" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
-layout_mode = 2
+[node name="HudStatsStarving" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("6_stats")
 
-[node name="Slot2" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
-layout_mode = 2
+[node name="HudClockDay" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("7_clock")
 
-[node name="Slot3" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
-layout_mode = 2
+[node name="HudClockNight" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("7_clock")
 
-[node name="Slot4" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
-layout_mode = 2
+[node name="HudQuest" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("8_quest")
 
-[node name="Slot5" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
-layout_mode = 2
+[node name="HudOutline" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("12_outline")
 
-[node name="Slot6" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
-layout_mode = 2
+[node name="HudPrompt" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("10_prompt")
 
-[node name="Slot7" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
-layout_mode = 2
+[node name="HudFainted" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("11_message")
 
-[node name="Slot8" parent="HotbarPanel/Slots" instance=ExtResource("2_slot")]
-layout_mode = 2
+[node name="HudHotbar" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("9_hotbar")

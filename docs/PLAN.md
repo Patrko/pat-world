@@ -97,7 +97,7 @@ and `filemap.md` is updated for added or moved files.
   following with map limits; interaction target outline hook for the HUD.
   Verify: manual walk with sprint, collisions, no rubber-banding at 60 FPS.
 
-- [ ] **7. HUD and day/night look** · game-design · after: 4, 6b
+- [x] **7. HUD and day/night look** · game-design · after: 4, 6b
   HUD per SPEC 4.13 and section 8 (stats, clock, quest tracker placeholder, hotbar,
   interaction prompt, target outline), night tint and light sources' look.
   Verify: screenshots at noon, dusk and night.
