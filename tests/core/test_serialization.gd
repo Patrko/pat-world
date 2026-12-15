@@ -32,6 +32,7 @@ func _make_player() -> PlayerState:
 	p.max_stamina = 120.0
 	p.level = 4
 	p.xp = 1234
+	p.stat_points = 7
 	p.stats[&"str"] = 8
 	p.stats[&"agi"] = 11
 	p.inventory = _make_inventory()
@@ -137,6 +138,7 @@ func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
 	assert_eq(a.max_stamina, b.max_stamina, "max_stamina")
 	assert_eq(a.level, b.level, "level")
 	assert_eq(a.xp, b.xp, "xp")
+	assert_eq(a.stat_points, b.stat_points, "stat_points")
 	assert_eq(a.stats, b.stats, "stats")
 	for key: StringName in a.stats:
 		assert_eq(typeof(a.stats[key]), TYPE_INT, "stat %s is int" % key)
@@ -398,6 +400,7 @@ func test_from_empty_dict_gives_defaults() -> void:
 	assert_true(state.players.is_empty())
 	var player: PlayerState = PlayerState.from_dict({})
 	assert_eq(player.hp, 100)
+	assert_eq([player.level, player.xp, player.stat_points], [1, 0, 0])
 	assert_eq(player.inventory.slots.size(), Inventory.SIZE)
 	assert_false(player.is_sprinting)
 	assert_eq(player.last_move_tick, -1)
@@ -424,6 +427,13 @@ func test_malformed_combat_values_fall_back() -> void:
 			[Vector2.ZERO, 0, 0, false])
 	var entity: EntityState = EntityState.from_dict({"radius": -3, "ai": "junk", "forced_motion": [1]})
 	assert_eq([entity.radius, entity.ai, entity.forced_motion], [0.0, {}, Vector2.ZERO])
+
+
+func test_malformed_progression_values_fall_back() -> void:
+	var high: PlayerState = PlayerState.from_dict({"level": 99, "xp": -5, "stat_points": -3})
+	assert_eq([high.level, high.xp, high.stat_points], [Progression.MAX_LEVEL, 0, 0])
+	var low: PlayerState = PlayerState.from_dict({"level": 0, "xp": "lots", "stat_points": "many"})
+	assert_eq([low.level, low.xp, low.stat_points], [1, 0, 0])
 
 
 func test_malformed_values_fall_back() -> void:

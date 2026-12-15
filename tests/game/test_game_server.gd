@@ -193,7 +193,8 @@ func test_craft_command_through_the_server() -> void:
 	player.inventory.set_slot(0, ItemStack.new(&"fiber", 3))
 	_server.call("submit", CraftCommand.new(&"bandage"))
 	_server.call("_process", 0.05)
-	assert_eq(_signals, [["event", &"item_crafted"], ["event", &"inventory_changed"]])
+	assert_eq(_signals, [["event", &"item_crafted"], ["event", &"inventory_changed"], ["event", &"xp_gained"]],
+			"crafting XP last")
 	assert_eq(player.inventory.count_of(&"bandage"), 1)
 
 
@@ -257,4 +258,31 @@ func test_enemy_ai_signals() -> void:
 		["enemy_attacked", 5, &"bite"],
 		["enemy_despawned", 6, "dawn"],
 		["boss_defeated", &"forest_troll"],
+	])
+
+
+func test_progression_signals() -> void:
+	var got: Array = []
+	_server.connect("level_up", func(player_id: int, level: int, points: int) -> void:
+		got.append(["level_up", player_id, level, points]))
+	_server.connect("skill_unlocked", func(player_id: int, skill_id: StringName) -> void:
+		got.append(["skill_unlocked", player_id, skill_id]))
+	_server.connect("stat_spent", func(player_id: int, stat: StringName, value: int) -> void:
+		got.append(["stat_spent", player_id, stat, value]))
+	_server.connect("equipment_changed", func(player_id: int, slot: StringName, item_id: StringName) -> void:
+		got.append(["equipment_changed", player_id, slot, item_id]))
+	var events: Array[GameEvent] = [
+		GameEvent.new(&"level_up", {"level": 2, "points": 3}, 1),
+		GameEvent.new(&"skill_unlocked", {"skill_id": &"power_strike"}, 1),
+		GameEvent.new(&"stat_spent", {"stat": &"vit", "value": 6, "points": 2}, 1),
+		GameEvent.new(&"equipment_changed", {"slot": &"weapon", "item_id": &"iron_sword"}, 1),
+		GameEvent.new(&"equipment_changed", {"slot": &"armor", "item_id": &""}, 1),
+	]
+	_server.call("_dispatch", events)
+	assert_eq(got, [
+		["level_up", 1, 2, 3],
+		["skill_unlocked", 1, &"power_strike"],
+		["stat_spent", 1, &"vit", 6],
+		["equipment_changed", 1, &"weapon", &"iron_sword"],
+		["equipment_changed", 1, &"armor", &""],
 	])

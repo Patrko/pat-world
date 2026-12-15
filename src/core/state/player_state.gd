@@ -13,19 +13,26 @@ var position: Vector2 = Vector2.ZERO
 ## One of Vector2i.UP / DOWN / LEFT / RIGHT.
 var facing: Vector2i = Vector2i.DOWN
 var hp: int = 100
+## Derived from Vitality (Progression.max_hp_for); 100 at the default stats.
 var max_hp: int = 100
 ## 0..100.
 var hunger: float = 100.0
 var stamina: float = 100.0
+## Derived from Agility (Progression.max_stamina_for); 100 at the default stats.
 var max_stamina: float = 100.0
+## 1..Progression.MAX_LEVEL.
 var level: int = 1
+## XP gathered towards the next level (restarts at 0 on each level-up; see Progression).
 var xp: int = 0
+## Unspent stat points (Progression.STAT_POINTS_PER_LEVEL per level-up; SpendStatPointCommand).
+var stat_points: int = 0
 ## Stat key (STAT_KEYS) -> points.
 var stats: Dictionary[StringName, int] = {&"str": DEFAULT_STAT, &"def": DEFAULT_STAT, &"vit": DEFAULT_STAT, &"agi": DEFAULT_STAT}
 var inventory: Inventory = Inventory.new()
 ## Selected hotbar slot, 0..Inventory.HOTBAR_SIZE - 1.
 var hotbar_index: int = 0
-## Equipment slot -> item id.
+## Equipment slot (ItemDef.EQUIP_SLOTS: weapon / shield / armor) -> item id; set by
+## EquipCommand / UnequipCommand. Never dropped on fainting.
 var equipment: Dictionary[StringName, StringName] = {}
 var spawn_point: Vector2 = Vector2.ZERO
 
@@ -100,6 +107,7 @@ func to_dict() -> Dictionary:
 		"max_stamina": max_stamina,
 		"level": level,
 		"xp": xp,
+		"stat_points": stat_points,
 		"stats": stats_out,
 		"inventory": inventory.to_dict(),
 		"hotbar_index": hotbar_index,
@@ -137,8 +145,9 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	p.hunger = SerialUtil.to_float(d.get("hunger"), p.hunger)
 	p.stamina = SerialUtil.to_float(d.get("stamina"), p.stamina)
 	p.max_stamina = SerialUtil.to_float(d.get("max_stamina"), p.max_stamina)
-	p.level = SerialUtil.to_int(d.get("level"), p.level)
-	p.xp = SerialUtil.to_int(d.get("xp"), p.xp)
+	p.level = clampi(SerialUtil.to_int(d.get("level"), p.level), 1, Progression.MAX_LEVEL)
+	p.xp = maxi(SerialUtil.to_int(d.get("xp"), p.xp), 0)
+	p.stat_points = maxi(SerialUtil.to_int(d.get("stat_points"), 0), 0)
 	var saved_stats: Dictionary = SerialUtil.to_dict(d.get("stats"))
 	for key: Variant in saved_stats:
 		var stat: StringName = SerialUtil.to_string_name(key)

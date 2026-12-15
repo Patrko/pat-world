@@ -121,7 +121,7 @@ func test_node_hit_events_and_depletion() -> void:
 	var types: Array = []
 	for e: GameEvent in second:
 		types.append(e.type)
-	assert_eq(types, [&"node_hit", &"node_depleted", &"items_gained", &"inventory_changed"])
+	assert_eq(types, [&"node_hit", &"node_depleted", &"items_gained", &"inventory_changed", &"xp_gained"])
 	assert_eq(second[1].data, {"tile": NODE_TILE, "node_id": &"oak_tree", "depleted_to": &"stump"})
 	var gained: Dictionary = second[2].data["items"]
 	var wood: int = _player.inventory.count_of(&"wood")

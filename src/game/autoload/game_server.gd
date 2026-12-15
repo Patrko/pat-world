@@ -76,8 +76,16 @@ signal attack_swung(player_id: int, aim: Vector2, item: StringName, ranged: bool
 signal enemy_hit(player_id: int, entity_id: int, damage: int, crit: bool, hp_left: int)
 ## Enemy `entity_id` (`def_id`) died at `position`; `killer` (player id, 0 = none) got `xp`.
 signal enemy_killed(entity_id: int, def_id: StringName, killer: int, xp: int, position: Vector2)
-## A player gained `amount` XP (`source`, e.g. "kill").
+## A player gained `amount` XP (`source`: "kill", "gather" or "craft"; Progression).
 signal xp_gained(player_id: int, amount: int, source: String)
+## A player reached `level`; `points` = its unspent stat points now.
+signal level_up(player_id: int, level: int, points: int)
+## A player's level-up unlocked skill `skill_id` (it may also be auto-assigned to a slot).
+signal skill_unlocked(player_id: int, skill_id: StringName)
+## A player spent a stat point: `stat` (str/def/vit/agi) is now `value`.
+signal stat_spent(player_id: int, stat: StringName, value: int)
+## A player's equipment slot `slot` (weapon/shield/armor) now holds `item_id` (&"" = empty).
+signal equipment_changed(player_id: int, slot: StringName, item_id: StringName)
 ## A player took `damage` from `source` (position); `blocked` = reduced by the shield.
 signal player_hit(player_id: int, damage: int, hp_left: int, source: Vector2, blocked: bool)
 ## A player started a dodge along `direction` (normalized).
@@ -238,6 +246,16 @@ func _dispatch(events: Array[GameEvent]) -> void:
 						_vec2(e.data.get("position")))
 			&"xp_gained":
 				xp_gained.emit(e.player_id, SerialUtil.to_int(e.data.get("amount"), 0), str(e.data.get("source", "")))
+			&"level_up":
+				level_up.emit(e.player_id, SerialUtil.to_int(e.data.get("level"), 0), SerialUtil.to_int(e.data.get("points"), 0))
+			&"skill_unlocked":
+				skill_unlocked.emit(e.player_id, SerialUtil.to_string_name(e.data.get("skill_id")))
+			&"stat_spent":
+				stat_spent.emit(e.player_id, SerialUtil.to_string_name(e.data.get("stat")),
+						SerialUtil.to_int(e.data.get("value"), 0))
+			&"equipment_changed":
+				equipment_changed.emit(e.player_id, SerialUtil.to_string_name(e.data.get("slot")),
+						SerialUtil.to_string_name(e.data.get("item_id")))
 			&"player_hit":
 				player_hit.emit(e.player_id, SerialUtil.to_int(e.data.get("damage"), 0),
 						SerialUtil.to_int(e.data.get("hp_left"), 0), _vec2(e.data.get("source")),

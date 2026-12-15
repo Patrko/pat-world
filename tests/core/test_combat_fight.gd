@@ -5,7 +5,9 @@ extends TestCase
 ## state; its hash is pinned so any rule change that alters combat or AI results shows up
 ## here (update FIGHT_HASH and the fixed result deliberately then).
 
-const FIGHT_HASH: String = "4a5205d1af16ce7c"
+## Re-pinned in task 17a: only the new PlayerState.stat_points field in the end state
+## changed it (with that key removed the old hash 4a5205d1af16ce7c comes out again).
+const FIGHT_HASH: String = "18795f25191de31e"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].

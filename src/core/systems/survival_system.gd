@@ -15,7 +15,8 @@ extends System
 ## - HP <= 0 (from any source): the player faints (`player_fainted`).
 ## A fainted player ignores moves; after FAINT_TICKS it drops part of its inventory
 ## around the faint spot as ground items and respawns at its spawn point
-## (`player_respawned` {position, dropped: entity ids}).
+## (`player_respawned` {position, dropped: entity ids}). Only inventory stacks drop:
+## equipped items (PlayerState.equipment) always stay equipped.
 
 const HUNGER_MAX: float = 100.0
 ## 1.5 in-game days.

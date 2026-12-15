@@ -164,10 +164,13 @@ func test_defeated_for_good() -> void:
 	var troll: EntityState = _bosses()[0]
 	var events: Array[GameEvent] = Combat.kill_enemy(f.state, troll, 1)
 	var types: Array = events.map(func(e: GameEvent) -> StringName: return e.type)
-	assert_eq(types, [&"enemy_killed", &"xp_gained", &"boss_defeated"])
-	assert_eq(events[2].data, {"def_id": &"forest_troll", "entity_id": troll.id})
-	assert_eq(events[2].player_id, 0, "global event")
-	assert_eq(f.player.xp, 250, "big XP")
+	assert_eq(types.filter(func(t: StringName) -> bool: return t != &"level_up" and t != &"skill_unlocked" \
+			and t != &"skill_assigned"), [&"enemy_killed", &"xp_gained", &"boss_defeated"],
+			"level-ups and skill unlocks come between the XP and the boss event")
+	assert_eq(events[-1].data, {"def_id": &"forest_troll", "entity_id": troll.id})
+	assert_eq(events[-1].player_id, 0, "global event")
+	assert_eq(events[1].data["amount"], 250, "big XP")
+	assert_eq([f.player.level, f.player.xp], [5, 10], "250 XP from level 1: level 5 and 10 XP into it")
 	assert_true(events[0].data["loot"].size() >= 2, "tusks and ore")
 	assert_true(f.state.world.boss_defeated)
 	f.steps(60)

@@ -15,7 +15,8 @@ extends Command
 ## node tile as ground items, the node is marked depleted until regrowth
 ## (`node_depleted` {tile, node_id, depleted_to}), then `items_gained`
 ## {items: {item_id: count}, source: "gather"} and `inventory_changed` when anything
-## went into the inventory.
+## went into the inventory, then Progression.GATHER_XP XP (Progression.add_xp:
+## `xp_gained` {amount, source: "gather"}, level-ups).
 
 const TYPE: StringName = &"gather"
 
@@ -88,6 +89,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 	if not gained.is_empty():
 		events.append(GameEvent.new(&"items_gained", {"items": gained, "source": "gather"}, player_id))
 		events.append(GameEvent.new(&"inventory_changed", {}, player_id))
+	events.append_array(Progression.add_xp(state, player_id, Progression.GATHER_XP, Progression.SOURCE_GATHER))
 	return events
 
 

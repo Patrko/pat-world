@@ -4,12 +4,15 @@ extends RefCounted
 ## player damage and enemy death. Static. Functions that change state say so; the
 ## others are pure and may be used by views (e.g. to preview a hit arc).
 ##
-## Weapon: the item in the selected hotbar slot (Gathering.held_item). An item with an
-## ammo_item is a ranged weapon (bow): reach_px is its range. An item with damage,
-## arc_degrees and reach_px all > 0 is a melee weapon (swords, spears, and tools, which
-## work as weak weapons). Anything else, or nothing, swings the fists (FIST_*
-## constants; there is no fists item). The equipment "weapon" slot is not used for
-## attacks (only for defense: see defense_of).
+## Weapon: the item in the selected hotbar slot (Gathering.held_item) has priority. An
+## item with an ammo_item is a ranged weapon (bow): reach_px is its range. An item with
+## damage, arc_degrees and reach_px all > 0 is a melee weapon (swords, spears, and
+## tools, which work as weak weapons). When the held item is not a weapon or tool
+## (holds_weapon_or_tool: nothing, food, a shield, a placeable...), the item in the
+## equipment "weapon" slot is used instead when it is a melee weapon, or a ranged one
+## with ammo in the inventory. Otherwise (e.g. a held hoe or watering can without
+## weapon stats, or nothing usable equipped) the swing uses the fists (FIST_* constants;
+## there is no fists item).
 ##
 ## Hit test: a melee swing hits every living enemy that is not invulnerable whose body
 ## circle (Enemies.body_center, EntityState.radius) intersects the swing's sector:
@@ -72,6 +75,7 @@ const PROJECTILE_SPEED_PX: float = 160.0
 ## The player's body circle for projectile and enemy hits, around the feet centre.
 const PLAYER_BODY_RADIUS_PX: float = 5.0
 
+const WEAPON_SLOT: StringName = &"weapon"
 const SHIELD_SLOT: StringName = &"shield"
 const ARMOR_SLOT: StringName = &"armor"
 ## Equipment slots whose item's defense counts.
@@ -118,20 +122,47 @@ static func is_ranged_item(def: ItemDef) -> bool:
 	return def != null and not def.ammo_item.is_empty()
 
 
+## True when `def` (a held item) is a weapon or a tool, so it keeps priority over the
+## equipped weapon even when it has no weapon stats.
+static func holds_weapon_or_tool(def: ItemDef) -> bool:
+	return def != null and (def.category == &"weapon" or def.category == &"tool" or not def.tool_kind.is_empty()
+			or is_melee_item(def) or is_ranged_item(def))
+
+
+## The item in the equipment weapon slot (equip_slot "weapon"), or null.
+static func equipped_weapon(player: PlayerState) -> ItemDef:
+	var item_id: StringName = player.equipment.get(WEAPON_SLOT, &"")
+	if item_id.is_empty():
+		return null
+	var def: ItemDef = ContentDB.item(item_id)
+	if def == null or def.equip_slot != WEAPON_SLOT:
+		return null
+	return def
+
+
 ## What an AttackCommand of `player` swings or fires (see the class comment).
 static func weapon_of(player: PlayerState) -> Weapon:
 	var def: ItemDef = Gathering.held_item(player)
 	if is_ranged_item(def) or is_melee_item(def):
 		return _weapon_from(def)
+	if not holds_weapon_or_tool(def):
+		var equipped: ItemDef = equipped_weapon(player)
+		if is_melee_item(equipped) or (is_ranged_item(equipped) and player.inventory.has(equipped.ammo_item)):
+			return _weapon_from(equipped)
 	return fists()
 
 
-## The melee weapon skills swing: the held melee weapon, else the fists (a held bow
-## counts as fists for skills).
+## The melee weapon skills swing: the held melee weapon; else, when the held item is
+## not a weapon or tool, an equipped melee weapon; else the fists (a held bow counts as
+## fists for skills).
 static func melee_weapon(player: PlayerState) -> Weapon:
 	var def: ItemDef = Gathering.held_item(player)
 	if is_melee_item(def):
 		return _weapon_from(def)
+	if not holds_weapon_or_tool(def):
+		var equipped: ItemDef = equipped_weapon(player)
+		if is_melee_item(equipped):
+			return _weapon_from(equipped)
 	return fists()
 
 
@@ -288,9 +319,9 @@ static func hit_enemy(state: GameState, attacker_id: int, enemy: EntityState, po
 ## Removes `enemy` from the map: its loot (EnemyDef.loot, rolled like node drops from
 ## the RNG stream LOOT_STREAM) lands as ground items at its feet, and the killer (a
 ## player id; 0 = none) gets its XP. Events: `enemy_killed` {entity_id, def_id, killer,
-## xp, position, loot: ground item entity ids}, then `xp_gained` {amount, source:
-## "kill"} when a player got XP, then for the lair boss `boss_defeated`
-## (LairBoss.on_killed). Changes state.
+## xp, position, loot: ground item entity ids}, then Progression.add_xp's events
+## (`xp_gained` {amount, source: "kill"}, level-ups, skill unlocks) when a player got
+## XP, then for the lair boss `boss_defeated` (LairBoss.on_killed). Changes state.
 static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var def: EnemyDef = Enemies.def_of(enemy)
@@ -307,9 +338,7 @@ static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> 
 		"entity_id": enemy.id, "def_id": enemy.def_id, "killer": killer_id, "xp": xp,
 		"position": enemy.position, "loot": dropped,
 	}, killer_id))
-	if xp > 0 and state.players.has(killer_id):
-		state.players[killer_id].xp += xp
-		events.append(GameEvent.new(&"xp_gained", {"amount": xp, "source": "kill"}, killer_id))
+	events.append_array(Progression.add_xp(state, killer_id, xp, Progression.SOURCE_KILL))
 	events.append_array(LairBoss.on_killed(state, enemy))
 	return events
 

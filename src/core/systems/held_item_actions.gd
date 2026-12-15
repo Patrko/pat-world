@@ -14,7 +14,8 @@ extends RefCounted
 ##    can -> WaterCommand, placeable item (ItemDef.placeable) -> PlaceStructureCommand,
 ##    hammer on a tile with a structure or floor -> RemoveStructureCommand;
 ## 5. otherwise AttackCommand(aim): a held weapon or tool with weapon stats swings, a
-##    bow fires, anything else (or nothing) swings the fists (Combat.weapon_of).
+##    bow fires, anything else (or nothing) swings the equipped weapon or the fists
+##    (Combat.weapon_of).
 ## Only an unknown player gives null.
 ##
 ## interact_for() is the interact key (E), whatever is held: a structure with an

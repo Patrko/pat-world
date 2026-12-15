@@ -167,6 +167,8 @@ and `filemap.md` is updated for added or moved files.
   Core: XP curve to 20, stat points, skill unlocks, equipment stats (SPEC 4.10).
   Design: character panel, Q/R skill slots with cooldown overlay, enemy HP bars (section 8).
   Verify: level/stat tests; screenshots.
+  - [x] 17a. Core: XP curve to 20, stat points, derived HP/stamina, skill unlock + auto-assign, equip/unequip, equipped weapon rule.
+  - [ ] 17b. Design: character panel (K/C? see 4.14: stats, level, XP bar, spend points, equipment), level-up toast, skill icons for Q/R, equip from the inventory panel.
 
 ## Phase 5: rare NPCs and quests
 

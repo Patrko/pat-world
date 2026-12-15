@@ -25,6 +25,9 @@ const _SCRIPTS: Array[GDScript] = [
 	preload("res://src/core/commands/set_block_command.gd"),
 	preload("res://src/core/commands/use_skill_command.gd"),
 	preload("res://src/core/commands/assign_skill_command.gd"),
+	preload("res://src/core/commands/spend_stat_point_command.gd"),
+	preload("res://src/core/commands/equip_command.gd"),
+	preload("res://src/core/commands/unequip_command.gd"),
 ]
 
 static var _by_type: Dictionary[StringName, GDScript] = {}

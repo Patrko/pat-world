@@ -2,7 +2,8 @@ class_name UseSkillCommand
 extends Command
 ## Uses the skill in skill slot `slot` (0 = Q, 1 = R) along `aim` (normalized; zero =
 ## the facing; the player turns to its nearest cardinal direction). Shapes: see
-## SkillDef; the strikes are Combat.skill_strike with the held melee weapon or fists.
+## SkillDef; the strikes are Combat.skill_strike with Combat.melee_weapon (the held
+## melee weapon, the equipped one, or the fists).
 ##
 ## Rejected when: the player is unknown, fainted or at 0 HP; the slot is out of range
 ## or empty; the skill is unknown; the player's level is below its unlock_level; aim is
