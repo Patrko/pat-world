@@ -102,6 +102,36 @@ func render_tick() -> float:
 	return _render_tick
 
 
+## Index i of the pushed segment ticks[i - 1] -> ticks[i] the render clock is in (the
+## last one once past it); 0 when fewer than two positions are known.
+func _drawn_index() -> int:
+	var n: int = _ticks.size()
+	if _snap_pending or n < 2:
+		return 0
+	for i: int in range(1, n):
+		if _render_tick <= float(_ticks[i]):
+			return i
+	return n - 1
+
+
+## The segment drawn now: [from, to] of the pushed step the render clock is in (one
+## point twice when no step is known), for walk/idle and facing decisions.
+func drawn_segment() -> PackedVector2Array:
+	var i: int = _drawn_index()
+	if i == 0:
+		var p: Vector2 = authoritative_position()
+		return PackedVector2Array([p, p])
+	return PackedVector2Array([_points[i - 1], _points[i]])
+
+
+## Tick whose position ends the segment drawn now (-1 when nothing was pushed).
+func drawn_tick() -> int:
+	if _snap_pending or _ticks.is_empty():
+		return -1
+	var i: int = _drawn_index()
+	return _ticks[i] if i > 0 else _ticks[0]
+
+
 func _process(delta: float) -> void:
 	_advance(delta, Engine.get_process_frames())
 

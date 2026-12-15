@@ -92,8 +92,24 @@ func _update() -> void:
 	stats.set_starving(player.starving)
 	clock.set_clock(HudModel.clock_text(state.clock), HudModel.shows_moon(state.clock.phase()))
 	fainted_message.visible = player.fainted
+	for slot: int in PlayerState.SKILL_SLOT_COUNT:
+		hotbar.skills[slot].set_cooldown(skill_cooldown_fraction(player, slot, GameServer.tick_fraction()))
 	_layout()
 	_update_prompt(state, player)
+
+
+## Q/R sweep (task 16a): part of the cooldown of the skill in `slot` still to run, from
+## PlayerState.skill_cooldowns, moving smoothly between ticks (`fraction` =
+## GameServer.tick_fraction()); 0 for an empty slot or a ready skill.
+static func skill_cooldown_fraction(player: PlayerState, slot: int, fraction: float) -> float:
+	if slot < 0 or slot >= player.skill_slots.size():
+		return 0.0
+	var skill_id: StringName = player.skill_slots[slot]
+	var left: int = player.skill_cooldowns.get(skill_id, 0)
+	var skill: SkillDef = ContentDB.skill(skill_id) if not skill_id.is_empty() else null
+	if left <= 0 or skill == null or skill.cooldown_ticks <= 0:
+		return 0.0
+	return clampf((float(left) - clampf(fraction, 0.0, 1.0)) / float(skill.cooldown_ticks), 0.0, 1.0)
 
 
 func _update_prompt(state: GameState, player: PlayerState) -> void:

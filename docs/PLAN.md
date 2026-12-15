@@ -122,7 +122,7 @@ and `filemap.md` is updated for added or moved files.
   regrowth (SPEC 4.5), ground items and pickup.
   Verify: inventory and gather tests; manual gather of every node type.
 
-- [ ] **10. Inventory, hotbar and crafting panels** · game-design · after: 7, 9, 11
+- [x] **10. Inventory, hotbar and crafting panels** · game-design · after: 7, 9, 11
   Inventory + equipment panel, hotbar selection, crafting panel (SPEC 4.6), drag and drop.
   Verify: screenshots; manual move/split/craft.
 
@@ -160,6 +160,8 @@ and `filemap.md` is updated for added or moved files.
   Attack swing arcs and trails, enemy wind-up telegraphs, hit flash, knockback easing,
   floating damage numbers, screen shake, death poof, skill and dodge effects, arrows in flight.
   Verify: recorded sequence of a fight with each enemy kind.
+  - [x] 16a. Player combat controls (aim, Shift tap/hold, block, skills, bow), prediction, enemy/projectile views, damage numbers, HP bars, shake.
+  - [ ] 16b. Enemy wind-up telegraphs from `ai` state (troll smash arc / slam circle), enemy attack anims, skill icons.
 
 - [ ] **17. Levels, stats, character panel, combat UI** · game-core then game-design · after: 15
   Core: XP curve to 20, stat points, skill unlocks, equipment stats (SPEC 4.10).

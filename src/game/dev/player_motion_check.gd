@@ -10,7 +10,10 @@ extends Node
 ## player controller reads them (this node connects first): walk (BFS) to the nearest
 ## tile with OPEN_AREA free tiles right of and below it, stand, walk right, down, left,
 ## up, sprint right (LEG_TICKS each, no pause between), stand, then walk to the nearest
-## free tile below a tree, face it and hold E for GATHER_SWINGS swings.
+## free tile below a tree, face it and hold E for GATHER_SWINGS swings. Sprinting starts
+## only once Shift has been held past a tap (task 16a, SprintDodgeInput), so the sprint
+## leg is preceded by SPRINT_START: right + Shift for SPRINT_START_TICKS ticks, not
+## measured as a leg (its turn into right is).
 ##
 ## Every frame, on RenderingServer.frame_pre_draw (what is about to be drawn), it logs
 ## the PlayerView position (whole pixels), the unrounded interpolated position, the
@@ -45,17 +48,28 @@ const MAX_ROUNDED_DEVIATION: float = 0.51
 const MAX_SMOOTH_DEVIATION: float = 0.01
 const WALK_FPS_TOLERANCE: float = 0.15
 
-enum Phase { SETTLE, GO_OPEN, SETTLE_OPEN, RIGHT, DOWN, LEFT, UP, SPRINT_RIGHT, STAND, GO_TREE, FACE_TREE,
-		GATHER, DONE }
+## Shift held this long before the sprint leg: the walk ticks of a would-be tap plus
+## the first sprinting tick.
+const SPRINT_START_TICKS: int = SprintDodgeInput.TAP_TICKS + 1
 
-## Free tiles needed for the legs, from the start tile: right 6 + sprint 10, down 6.
-const OPEN_AREA: Vector2i = Vector2i(18, 8)
+enum Phase { SETTLE, GO_OPEN, SETTLE_OPEN, RIGHT, DOWN, LEFT, UP, SPRINT_START, SPRINT_RIGHT, STAND, GO_TREE,
+		FACE_TREE, GATHER, DONE }
+
+## Free tiles needed for the legs, from the start tile: right 6 + sprint start 1.2 +
+## sprint 10, down 6.
+const OPEN_AREA: Vector2i = Vector2i(19, 8)
 
 ## Legs measured: phase, direction, sprint.
 const LEGS: Array[Array] = [
 	[Phase.RIGHT, Vector2i.RIGHT, false], [Phase.DOWN, Vector2i.DOWN, false],
 	[Phase.LEFT, Vector2i.LEFT, false], [Phase.UP, Vector2i.UP, false],
 	[Phase.SPRINT_RIGHT, Vector2i.RIGHT, true],
+]
+
+## Turns measured: phase, direction (the sprint leg's turn happens in SPRINT_START).
+const TURNS: Array[Array] = [
+	[Phase.RIGHT, Vector2i.RIGHT], [Phase.DOWN, Vector2i.DOWN], [Phase.LEFT, Vector2i.LEFT],
+	[Phase.UP, Vector2i.UP], [Phase.SPRINT_START, Vector2i.RIGHT],
 ]
 
 
@@ -182,7 +196,9 @@ func _on_pre_step() -> void:
 		Phase.LEFT:
 			_timed([&"move_left"], LEG_TICKS, Phase.UP)
 		Phase.UP:
-			_timed([&"move_up"], LEG_TICKS, Phase.SPRINT_RIGHT)
+			_timed([&"move_up"], LEG_TICKS, Phase.SPRINT_START)
+		Phase.SPRINT_START:
+			_timed([&"move_right", &"sprint_dodge"], SPRINT_START_TICKS, Phase.SPRINT_RIGHT)
 		Phase.SPRINT_RIGHT:
 			_timed([&"move_right", &"sprint_dodge"], LEG_TICKS, Phase.STAND)
 		Phase.STAND:
@@ -420,9 +436,9 @@ func _analyze_leg(index: int) -> void:
 ## Turn timing at the start of leg `index`: frames from the visual turning to the drawn
 ## pixel first moving the new way (>= 0, under one tick of frames = in step).
 func _analyze_turn(index: int, frames_per_tick: float) -> void:
-	var leg: Array = LEGS[index]
-	var phase: int = leg[0]
-	var dir_i: Vector2i = leg[1]
+	var turn: Array = TURNS[index]
+	var phase: int = turn[0]
+	var dir_i: Vector2i = turn[1]
 	var first_index: int = -1
 	for i: int in _samples.size():
 		if _samples[i].phase == phase:
@@ -502,7 +518,7 @@ func _finish() -> void:
 	var frames_per_tick: float = fps / float(ClockState.TICKS_PER_SECOND)
 	for i: int in LEGS.size():
 		_analyze_leg(i)
-	for i: int in LEGS.size():
+	for i: int in TURNS.size():
 		_analyze_turn(i, frames_per_tick)
 	_analyze_stop(frames_per_tick)
 	print("motion_check: gather: %d swings at %s, swing animations %s" % [_swings, _tree_tile, _swing_anims])

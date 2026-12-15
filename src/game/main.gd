@@ -6,7 +6,7 @@ extends Node2D
 ## the temporary target outline and the temporary debug overlay (F3).
 ##
 ## Each frame (after GameServer stepped, since autoloads process first): player view,
-## then camera, ground items, outline and overlay. Resource node looks follow
+## then camera, combat views (enemies, projectiles, shake), ground items, outline and overlay. Resource node looks follow
 ## node_depleted / node_regrown; depleted nodes in the loaded state are shown once in
 ## _ready(). View only: never changes state.
 
@@ -19,6 +19,8 @@ var ground_items: GroundItemsView = null
 var target_outline: TargetOutline = null
 var camera: Camera2D = null
 var debug_overlay: DebugOverlay = null
+var panels: PanelManager = null
+var combat_views: CombatViews = null
 
 
 func _ready() -> void:
@@ -58,12 +60,22 @@ func _ready() -> void:
 	debug_overlay = DebugOverlay.new()
 	add_child(debug_overlay)
 
+	# Task 16a: enemies, projectiles, damage numbers, swing/skill effects, screen shake.
+	combat_views = CombatViews.new()
+	combat_views.setup(world_view.entities_root, self, player_view, camera)
+	add_child(combat_views)
+
 	# Task 7: clock-driven tint of the world canvas, and the HUD on its own (untinted)
 	# canvas layer; both update themselves every frame (the HUD after this node).
 	add_child(NightTint.new())
 	# Task 7b: light-source glow through the tint (follows structure_placed/removed).
 	add_child(LightLayer.new())
 	add_child(Hud.create())
+	# Task 10: inventory / crafting / chest panels above the HUD, one at a time; while
+	# one is open the controller ignores attack, interact, block and skill input.
+	panels = PanelManager.new()
+	add_child(panels)
+	panels.panel_changed.connect(_on_panel_changed)
 
 	GameServer.node_depleted.connect(_on_node_depleted)
 	GameServer.node_regrown.connect(_on_node_regrown)
@@ -80,16 +92,17 @@ func _exit_tree() -> void:
 		GameServer.event.disconnect(world_view.apply_event)
 
 
-func _process(_delta: float) -> void:
-	_update_views()
+func _process(delta: float) -> void:
+	_update_views(delta)
 
 
-func _update_views() -> void:
+func _update_views(delta: float = 0.0) -> void:
 	var state: GameState = GameServer.state
 	if state == null or world_view == null:
 		return
 	player_view.update_view()
 	camera.position = player_view.position
+	combat_views.update_views(state, delta)
 	ground_items.sync(state)
 	var target: Dictionary = Interaction.target(state, controller.player_id)
 	if target["kind"] == Interaction.KIND_NONE:
@@ -118,6 +131,10 @@ func _on_node_depleted(tile: Vector2i, _node_id: StringName, depleted_to: String
 func _on_node_regrown(tile: Vector2i, _node_id: StringName) -> void:
 	if world_view.node_sprite(tile) != null:
 		world_view.set_node_visual(tile, WorldView.NODE_NORMAL)
+
+
+func _on_panel_changed(panel: StringName) -> void:
+	controller.actions_blocked = panel != PanelRules.NONE
 
 
 ## WorldView node visual for NodeDef.depleted_to.

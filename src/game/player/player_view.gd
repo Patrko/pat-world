@@ -20,7 +20,21 @@ extends Node2D
 ## - player_fainted: the hurt pose, held while fainted, fading to FAINTED_ALPHA after
 ##   HURT_SECONDS; player_respawned (or the state no longer fainted): back to idle and
 ##   opaque at once (the controller snaps the position).
-## - play_hurt(): hurt pose + hit flash, for damage (combat, later).
+## - play_hurt(): hurt pose + hit flash (white, 2 frames).
+## Combat (task 16a):
+## - attack_swung: the attack animation on the row nearest the aim (Combat.cardinal, the
+##   facing the server sets), facing held for the swing; bow shots the same.
+## - skill_used: arc / circle skills swing like an attack; the lunge (dash) holds the
+##   attack's first frame for the dash (Motion.DASH_TICKS) and strikes when it ends,
+##   with an afterimage trail; second wind (heal) flashes green.
+## - dodged: an afterimage trail (up to TRAIL_GHOSTS fading copies of the current frame,
+##   one every TRAIL_SPACING_PX of drawn motion, during the dash) and a dust puff where it
+##   started; the body keeps its walk cycle (at the fastest rate) facing the dash.
+## - player_hit: not blocked: play_hurt(); blocked: a pale steel flash only (no hurt).
+##   The screen shake is CombatViews'.
+## - blocking (Combat.is_blocking of the state, read every frame): a steel tint
+##   (BLOCK_TINT) and, while standing, the attack's first frame held (the shield-up
+##   pose; the sheet has no block row); walking while blocking plays the walk cycle.
 
 const CHARACTER_SCENE: PackedScene = preload("res://src/game/anim/animated_character.tscn")
 const SHEET: StringName = &"player"
@@ -40,6 +54,21 @@ const FADE_SECONDS: float = 0.5
 ## Extra time the faint hurt pose is held past the state's faint_ticks_left, so it is
 ## still showing when player_respawned ends it.
 const FAINT_HOLD_MARGIN_SECONDS: float = 1.0
+## Raised-shield look.
+const BLOCK_TINT: Color = Color(0.78, 0.86, 1.0)
+## Hold time given to the block pose (released by stop_action()).
+const BLOCK_HOLD_SECONDS: float = 3600.0
+const BLOCK_FLASH_COLOR: Color = Color(0.75, 0.85, 1.0, 0.7)
+const HEAL_FLASH_COLOR: Color = Color(0.45, 0.9, 0.4, 0.6)
+const HEAL_FLASH_FRAMES: int = 6
+## Lunge: strike frames after the dash.
+const LUNGE_STRIKE_SECONDS: float = 0.15
+## Afterimages: count per dash, spacing of the drawn motion, start alpha, fade time.
+const TRAIL_GHOSTS: int = 3
+const TRAIL_SPACING_PX: float = 12.0
+const TRAIL_ALPHA: float = 0.5
+const TRAIL_FADE_SECONDS: float = 0.2
+const DODGE_FX: StringName = &"dust_puff"
 
 var controller: PlayerController = null
 var visual: AnimatedCharacter = null
@@ -48,6 +77,12 @@ var visual: AnimatedCharacter = null
 var _held_facing: Vector2i = Vector2i.ZERO
 var _fainted_shown: bool = false
 var _faint_elapsed: float = 0.0
+## True while the block pose (attack frame 0 held) is the running action.
+var _block_pose: bool = false
+## Afterimages left to spawn in the current dash, and where the last one went.
+var _trail_left: int = 0
+var _trail_last: Vector2 = Vector2.ZERO
+var _trail_seconds_left: float = 0.0
 
 
 func _init() -> void:
@@ -65,6 +100,10 @@ func _ready() -> void:
 	GameServer.item_used.connect(_on_item_used)
 	GameServer.player_fainted.connect(_on_player_fainted)
 	GameServer.player_respawned.connect(_on_player_respawned)
+	GameServer.attack_swung.connect(_on_attack_swung)
+	GameServer.skill_used.connect(_on_skill_used)
+	GameServer.dodged.connect(_on_dodged)
+	GameServer.player_hit.connect(_on_player_hit)
 
 
 func _exit_tree() -> void:
@@ -74,6 +113,10 @@ func _exit_tree() -> void:
 		GameServer.item_used.disconnect(_on_item_used)
 		GameServer.player_fainted.disconnect(_on_player_fainted)
 		GameServer.player_respawned.disconnect(_on_player_respawned)
+		GameServer.attack_swung.disconnect(_on_attack_swung)
+		GameServer.skill_used.disconnect(_on_skill_used)
+		GameServer.dodged.disconnect(_on_dodged)
+		GameServer.player_hit.disconnect(_on_player_hit)
 
 
 func update_view() -> void:
@@ -87,8 +130,32 @@ func play_hurt() -> void:
 	if _fainted_shown:
 		return
 	_held_facing = Vector2i.ZERO
+	_block_pose = false
 	visual.play_action(HURT_ACTION, HURT_SECONDS)
 	visual.flash()
+
+
+## True while the block pose is held.
+func is_block_pose() -> bool:
+	return _block_pose
+
+
+## Attack animation toward `aim` (the row nearest it), facing held for the swing.
+func play_swing(aim: Vector2) -> void:
+	if _fainted_shown:
+		return
+	_block_pose = false
+	_held_facing = CombatInput.aim_facing(aim, controller.facing if controller != null else visual.get_facing())
+	visual.set_facing(_held_facing)
+	visual.play_action(ATTACK_ACTION, ATTACK_SECONDS)
+
+
+## Starts an afterimage trail for a dash of `seconds`.
+func start_trail(seconds: float) -> void:
+	_trail_left = TRAIL_GHOSTS
+	_trail_seconds_left = seconds
+	_trail_last = position
+	_spawn_ghost()
 
 
 ## True while the fainted look (hurt pose, fade) is shown.
@@ -110,13 +177,68 @@ func _update(delta: float, fraction: float, player: PlayerState) -> void:
 		_faint_elapsed += delta
 		visual.set_faded(CharacterMotion.faint_alpha(_faint_elapsed, HURT_SECONDS, FADE_SECONDS, FAINTED_ALPHA))
 		visual.set_moving(false)
+		visual.set_tint(Color.WHITE)
 		return
 	if visual.get_action() != ATTACK_ACTION:
 		_held_facing = Vector2i.ZERO
 	var from: Vector2 = controller.previous
 	var to: Vector2 = controller.predicted
+	var moving: bool = CharacterMotion.is_moving(from, to)
 	visual.set_facing(CharacterMotion.visual_facing(controller.facing, _held_facing))
-	visual.set_moving(CharacterMotion.is_moving(from, to), CharacterMotion.walk_speed_scale(from, to))
+	visual.set_moving(moving, CharacterMotion.walk_speed_scale(from, to))
+	_update_block(player != null and Combat.is_blocking(player), moving)
+	_update_trail(delta)
+
+
+## Block look: tint while blocking; attack frame 0 held while standing and no other
+## action plays.
+func _update_block(blocking: bool, moving: bool) -> void:
+	visual.set_tint(BLOCK_TINT if blocking else Color.WHITE)
+	var want_pose: bool = blocking and not moving
+	if _block_pose and (not want_pose or visual.get_action() != ATTACK_ACTION):
+		var was_pose: bool = visual.get_action() == ATTACK_ACTION and visual.is_winding_up()
+		_block_pose = false
+		if was_pose:
+			visual.stop_action()
+	elif want_pose and not _block_pose and visual.get_action() == &"":
+		visual.hold_windup(BLOCK_HOLD_SECONDS, ATTACK_ACTION)
+		_block_pose = true
+
+
+func _update_trail(delta: float) -> void:
+	if _trail_left <= 0:
+		return
+	_trail_seconds_left -= delta
+	if position.distance_to(_trail_last) >= TRAIL_SPACING_PX:
+		_spawn_ghost()
+	if _trail_seconds_left <= 0.0:
+		_trail_left = 0
+
+
+## A fading copy of the current frame at the drawn position, in the parent (it stays
+## where it was drawn while the body moves on).
+func _spawn_ghost() -> void:
+	_trail_left -= 1
+	_trail_last = position
+	var parent: Node = get_parent()
+	var tex: Texture2D = visual.current_texture()
+	if parent == null or tex == null:
+		return
+	var ghost: Sprite2D = Sprite2D.new()
+	ghost.name = "Afterimage"
+	ghost.texture = tex
+	ghost.centered = false
+	ghost.offset = visual.frame_offset()
+	ghost.position = position
+	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ghost.modulate = Color(1.0, 1.0, 1.0, TRAIL_ALPHA)
+	parent.add_child(ghost)
+	if ghost.is_inside_tree():
+		var tween: Tween = ghost.create_tween()
+		tween.tween_property(ghost, "modulate:a", 0.0, TRAIL_FADE_SECONDS)
+		tween.tween_callback(ghost.queue_free)
+	else:
+		ghost.queue_free()
 
 
 func _player_state() -> PlayerState:
@@ -133,6 +255,7 @@ func _is_me(player_id: int) -> bool:
 func _swing(tile: Vector2i) -> void:
 	if _fainted_shown:
 		return
+	_block_pose = false
 	_held_facing = CharacterMotion.facing_toward_tile(controller.predicted, tile, controller.facing)
 	visual.set_facing(_held_facing)
 	visual.play_action(ATTACK_ACTION, ATTACK_SECONDS)
@@ -192,3 +315,44 @@ func _on_player_fainted(player_id: int) -> void:
 func _on_player_respawned(player_id: int, _position: Vector2) -> void:
 	if _is_me(player_id) and _fainted_shown:
 		_end_faint()
+
+
+func _on_attack_swung(player_id: int, aim: Vector2, _item: StringName, _ranged: bool) -> void:
+	if _is_me(player_id):
+		play_swing(aim)
+
+
+func _on_skill_used(player_id: int, skill_id: StringName, _slot: int, aim: Vector2) -> void:
+	if not _is_me(player_id) or _fainted_shown:
+		return
+	var skill: SkillDef = ContentDB.skill(skill_id)
+	if skill == null:
+		return
+	match skill.shape:
+		SkillDef.SHAPE_ARC, SkillDef.SHAPE_CIRCLE:
+			play_swing(aim)
+		SkillDef.SHAPE_DASH:
+			var dash_seconds: float = float(Motion.DASH_TICKS) / float(ClockState.TICKS_PER_SECOND)
+			_block_pose = false
+			_held_facing = CombatInput.aim_facing(aim, visual.get_facing())
+			visual.set_facing(_held_facing)
+			visual.hold_windup(dash_seconds, ATTACK_ACTION, LUNGE_STRIKE_SECONDS)
+			start_trail(dash_seconds)
+		SkillDef.SHAPE_HEAL:
+			visual.flash(HEAL_FLASH_COLOR, HEAL_FLASH_FRAMES)
+
+
+func _on_dodged(player_id: int, _direction: Vector2) -> void:
+	if not _is_me(player_id) or _fainted_shown:
+		return
+	FxStrip.spawn(get_parent(), DODGE_FX, position - Vector2(0, 2), false)
+	start_trail(float(Motion.DASH_TICKS) / float(ClockState.TICKS_PER_SECOND))
+
+
+func _on_player_hit(player_id: int, _damage: int, hp_left: int, _source: Vector2, blocked: bool) -> void:
+	if not _is_me(player_id) or hp_left <= 0:
+		return
+	if blocked:
+		visual.flash(BLOCK_FLASH_COLOR)
+	else:
+		play_hurt()

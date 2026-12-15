@@ -65,6 +65,9 @@ class Sheet:
 	var names: Dictionary[StringName, Array] = {}
 	var idle_action: StringName = &""
 	var move_action: StringName = &""
+	## Pixels from the feet (origin) up to the top row of visible art of the first idle
+	## frame on row 0; -1 = not measured yet (see art_height()).
+	var art_height: int = -1
 
 	func has_action(action: StringName) -> bool:
 		return counts.has(action)
@@ -249,6 +252,61 @@ func is_flashing() -> bool:
 ## Opacity of the whole character, 0..1 (fainting fade-out, respawn fade-in).
 func set_faded(alpha: float) -> void:
 	modulate.a = clampf(alpha, 0.0, 1.0)
+
+
+## Colour multiplied into the sprite (white = none), e.g. a raised-shield look. Kept
+## apart from set_faded() and the flash.
+func set_tint(color: Color) -> void:
+	_get_sprite().self_modulate = color
+
+
+func get_tint() -> Color:
+	return _get_sprite().self_modulate
+
+
+## Texture of the frame shown now (null before setup()), e.g. for afterimages.
+func current_texture() -> Texture2D:
+	if _sheet == null:
+		return null
+	var sprite: AnimatedSprite2D = _get_sprite()
+	return sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+
+
+## Offset of the frame's top-left corner from the origin (the feet), whole pixels.
+func frame_offset() -> Vector2:
+	return _get_sprite().offset
+
+
+## Pixels from the feet up to the top of the visible art (see Sheet.art_height): where
+## HP bars and damage numbers go. 0 before setup().
+func art_height() -> int:
+	if _sheet == null:
+		return 0
+	if _sheet.art_height < 0:
+		_sheet.art_height = _measure_art_height(_sheet)
+	return _sheet.art_height
+
+
+## Top of the visible art of the sheet's first idle frame (row 0) above the feet; the
+## whole cell above the anchor when the image cannot be read (e.g. headless).
+static func _measure_art_height(sheet: Sheet) -> int:
+	var full: int = sheet.anchor.y + 1
+	var anim: StringName = sheet.anim_name(sheet.idle_action, 0)
+	var tex: AtlasTexture = sheet.frames.get_frame_texture(anim, 0) as AtlasTexture
+	if tex == null or tex.atlas == null:
+		return full
+	var image: Image = tex.atlas.get_image()
+	if image == null or image.is_empty():
+		return full
+	if image.is_compressed():
+		image = image.duplicate() as Image
+		if image.decompress() != OK:
+			return full
+	var region: Rect2i = Rect2i(tex.region)
+	var used: Rect2i = image.get_region(region).get_used_rect()
+	if used.size.y <= 0:
+		return full
+	return full - used.position.y
 
 
 func _process(delta: float) -> void:
