@@ -6,7 +6,9 @@ extends Node2D
 ## the temporary target outline and the temporary debug overlay (F3).
 ##
 ## Each frame (after GameServer stepped, since autoloads process first): player view,
-## then camera, combat views (enemies, projectiles, shake), ground items, outline and overlay. Resource node looks follow
+## then camera, combat views (enemies, projectiles, telegraphs, boss bar, shake), ground
+## items, build preview (ghost / hammer outline, which replaces the gold outline), outline
+## and overlay. Resource node looks follow
 ## node_depleted / node_regrown; depleted nodes in the loaded state are shown once in
 ## _ready(). View only: never changes state.
 
@@ -21,6 +23,7 @@ var camera: Camera2D = null
 var debug_overlay: DebugOverlay = null
 var panels: PanelManager = null
 var combat_views: CombatViews = null
+var build_preview: BuildPreview = null
 
 
 func _ready() -> void:
@@ -45,6 +48,10 @@ func _ready() -> void:
 
 	target_outline = TargetOutline.new()
 	add_child(target_outline)
+	# Task 16b: placement ghost / hammer removal outline on the click's tile.
+	build_preview = BuildPreview.new()
+	add_child(build_preview)
+	build_preview.setup(world_view)
 
 	camera = Camera2D.new()
 	camera.name = "Camera"
@@ -104,8 +111,10 @@ func _update_views(delta: float = 0.0) -> void:
 	camera.position = player_view.position
 	combat_views.update_views(state, delta)
 	ground_items.sync(state)
+	build_preview.enabled = not controller.actions_blocked
+	var preview: StringName = build_preview.update_for(state, controller.player_id, controller.target_tile())
 	var target: Dictionary = Interaction.target(state, controller.player_id)
-	if target["kind"] == Interaction.KIND_NONE:
+	if target["kind"] == Interaction.KIND_NONE or preview == BuildPreview.MODE_REMOVE:
 		target_outline.hide()
 	else:
 		var tile: Vector2i = target["tile"]

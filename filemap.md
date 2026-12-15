@@ -86,7 +86,7 @@
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings, lair, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
-- `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay
+- `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, BuildPreview, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay
 - `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: ground, 6 dual-grid transition layers, ground overrides (tilled soil), `Floors` layer, y-sorted `Entities` (nodes, dwellings, lair, structures, crops; add character views to `entities_root`); `build_world(world)` draws a WorldState (removed nodes skipped); `apply_event(e)` redraws only changed tiles; `node_sprite`/`structure_sprite`/`crop_sprite`
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights`, picked by stable hash)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
@@ -94,8 +94,10 @@
 - `src/game/world/world_changes.gd` — `WorldChanges`: pure view logic: `connect_mask` (N=1 E=2 S=4 W=8; doors join walls), `door_runs_north_south`, `crop_frame`, `redraw_for(world, event)`
 - `src/game/world/placement_ghost.gd`, `ghost.gdshader` — `PlacementGhost`: green/red preview of the held placeable via `Building.place_check` (`update_for(state, player_id, tile)`); add as a WorldView child
 - `src/game/world/viewer_base.gd` — dev: test base written into a fresh state for the viewer's `base` shot
+- `src/game/world/build_preview.gd` — `BuildPreview`: drives PlacementGhost on the click tile (place) or a red dashed outline (hammer remove); `mode_for`, `ghost_valid`
+- `src/game/world/dashed_tile_outline.gd` — `DashedTileOutline`: unshaded 1 px dashed tile outline in any colour
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...` (spawn, coast, deep_coast, dirt, forest_rocky, base, …); `--base` builds the test base
-- `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`/`stop_action`; signal `action_finished`
+- `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`/`stop_action`/`release_windup`; signal `action_finished`
 - `src/game/anim/flash.gdshader` — hit-flash shader (`flash_color`, alpha = strength), set only while flashing
 - `src/game/anim/interpolated_body.gd` — `InterpolatedBody`: smooth whole-pixel motion between 20 Hz ticks (`push_position(p, tick)`, `snap(p)`)
 - `src/game/anim/character_motion.gd` — `CharacterMotion`: pure view decisions (moving/walk rate from the drawn step, facing, facing toward a tile, faint fade)
@@ -118,12 +120,15 @@
 - `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven world tint (`color_at(tick)`); lights add on top (`LightLayer`)
 - `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add) per `WorldState.light_sources()` entry, banded radial texture, energy × `darkness_at()` (hidden by day), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
 - `src/game/items/ground_items_view.gd` — `GroundItemsView`: y-sorted icons for ground_item entities, diffed once per tick, 1 px bob
-- `src/game/combat/combat_views.gd` — `CombatViews`: owns enemy/projectile views and damage numbers; swing/skill arcs, hurt shake, +XP (created by main.gd)
+- `src/game/combat/combat_views.gd` — `CombatViews`: owns enemy/projectile views and damage numbers; swing/skill arcs, hurt shake, +XP, telegraphs, boss bar + boss shake (created by main.gd)
 - `src/game/combat/enemies_view.gd` / `enemy_view.gd` — `EnemiesView` diffs state.entities into `EnemyView`s: interpolated sprite, walk/idle, hurt flash, death fade + poof, HP bar, `play_windup` (16b)
 - `src/game/combat/enemy_hp_bar.gd` — `EnemyHpBar`: 16×2 bar 3 px above the art, shown after the first damage
 - `src/game/combat/projectiles_view.gd` / `projectile_view.gd` — interpolated arrows/spears, nearest of 8 direction frames
 - `src/game/combat/damage_numbers.gd` — `DamageNumbers`: floating damage/crit/XP text, non-overlapping stacking
 - `src/game/combat/arc_flash.gd` / `fx_strip.gd` — code-drawn swing arcs and rings / one-shot fx sprite strips (hit_spark, death_poof, dust_puff)
+- `src/game/combat/telegraph.gd` / `telegraphs.gd` — `Telegraph`: ground telegraph of one enemy wind-up (arc / circle / aim line, `progress_at` = (ticks − windup_left + tick_fraction)/ticks), unshaded; `Telegraphs`: one per enemy on `enemy_windup`/`enemy_attacked`, ground layer under `entities_root`
+- `src/game/combat/boss_bar.gd` — `BossBar` CanvasLayer: lair boss name + 120×4 HP bar top centre with damage trail; shown while engaged or damaged within 20 tiles
+- `src/game/combat/enemy_marker.gd` / `crumble_fx.gd` — "!" pop on notice, sweat drop on flee / skeleton bone chips at dawn
 - `src/game/debug/target_outline.gd` — `TargetOutline`: dashed gold outline of the interaction target tile (unshaded: ignores tint and lights)
 - `src/game/debug/debug_overlay.gd` — `DebugOverlay`: F3 debug text (off by default)
 - `src/game/dev/player_motion_check.tscn` + `.gd` — windowed check of the player's drawn motion (even steps, camera, facing/walk timing, gather swing) at any `--max-fps`; `-- --shots` saves `task8b_gather`
@@ -135,6 +140,7 @@
 - `src/game/dev/combat_sandbox.gd` / `.tscn` — combat dev scene: `--check` scripted run (corrections, rejections, mismatches), `--shots` task16a screenshots, `--ai` keeps AI and spawning
 - `src/game/dev/dev_throw_command.gd` — `DevThrowCommand`: dev-only enemy projectile (not registered)
 - `src/game/dev/panel_input_check.gd/.tscn` — headless check: panels driven by pushed input events
+- `src/game/dev/telegraph_check.gd` — task 16b scripted run (`combat_sandbox.tscn -- --ai --telegraphs [--shots]`): telegraph tick log, slam dodge, boss bar/death, dawn crumble, build ghost/hammer
 - `src/game/dev/smoke_play.tscn` + `.gd` — scripted windowed play test (walk/sprint/chop), counts corrections/rejections, FPS, screenshots `docs/screenshots/task6b_*`
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels), `LabelWarning` (health red)
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json
@@ -184,6 +190,7 @@
 - `tests/game/test_light_layer.gd` — LightLayer per-tile updates, darkness curve, flicker bounds, banded texture
 - `tests/game/test_{slot_actions,crafting_model,item_info,panel_rules,panel_manager}.gd` — panel logic and PanelManager
 - `tests/game/test_combat_input.gd` / `test_combat_views.gd` — Shift tap/hold, click commands, controller prediction vs simulation; damage numbers, HP bar, enemy view diff, wind-up, projectiles, shake
+- `tests/game/test_telegraphs.gd` — telegraph timing vs the simulation, shapes, boss bar rule, ghost/hammer click gating, wind-up release, markers
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch

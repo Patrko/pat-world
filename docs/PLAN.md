@@ -156,12 +156,12 @@ and `filemap.md` is updated for added or moved files.
   - [x] 15a. Player combat (attack/dodge/block/skills/bow), damage, enemies as damageable entities, loot/XP.
   - [x] 15b. Enemy AI (wander/notice/chase/wind-up/attack/flee), spawning rules, troll boss with two patterns.
 
-- [ ] **16. Combat feel** · game-animation · after: 8, 15
+- [x] **16. Combat feel** · game-animation · after: 8, 15
   Attack swing arcs and trails, enemy wind-up telegraphs, hit flash, knockback easing,
   floating damage numbers, screen shake, death poof, skill and dodge effects, arrows in flight.
   Verify: recorded sequence of a fight with each enemy kind.
   - [x] 16a. Player combat controls (aim, Shift tap/hold, block, skills, bow), prediction, enemy/projectile views, damage numbers, HP bars, shake.
-  - [ ] 16b. Enemy wind-up telegraphs from `ai` state (troll smash arc / slam circle), enemy attack anims, skill icons.
+  - [x] 16b. Enemy wind-up telegraphs, notice/flee markers, dawn crumble, boss bar and death, build preview (ghost/hammer) wired.
 
 - [ ] **17. Levels, stats, character panel, combat UI** · game-core then game-design · after: 15
   Core: XP curve to 20, stat points, skill unlocks, equipment stats (SPEC 4.10).
@@ -198,7 +198,7 @@ and `filemap.md` is updated for added or moved files.
 
 - Art generator: quit with exit 1 when a module fails to compile (it hangs today).
 - Light pools tint grass greenish at night (amber light × blue tint); make them read warmer.
-- Placement ghost: the green tint is faint on grass; strengthen it when wiring the ghost. (not MVP)
+- Placement ghost: keep its dark outline pixels dark and make it unshaded so it reads at night. (not MVP)
 
 - Online co-op: host runs `GameServer`, clients send commands. Limit MoveCommands to one
   per player per tick and scale the step limit by ticks since the last accepted move.

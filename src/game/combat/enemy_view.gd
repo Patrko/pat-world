@@ -18,9 +18,16 @@ extends InterpolatedBody
 ##   from the first hit on.
 ## - die(): hurt pose + flash, held DEATH_HOLD_SECONDS, then it rises 2 px and fades
 ##   over DEATH_FADE_SECONDS with a death_poof at the body centre, then frees itself.
-## - play_windup(attack_id, ticks): the telegraph for task 16b (call it when the enemy
-##   AI of task 15b reports a wind-up start in `entity.ai`): holds the attack's first
-##   frame for the wind-up, then plays the strike.
+## - play_windup(attack_id, ticks) (enemy_windup, task 16b): holds the attack's first
+##   frame (the sheet's wind-up pose) for the wind-up plus WINDUP_SLACK_SECONDS;
+##   on_attacked() (enemy_attacked) releases it, so the strike frames start on the hit,
+##   or plays the attack at once when no pose is held. The ground shape is Telegraph's.
+## - show_notice() (entering notice): a "!" pops above the head (EnemyMarker);
+##   show_flee() (entering flee): a sweat drop and a dust puff behind it.
+## - die(big): `big` (the lair boss) holds and flashes longer, then bursts into a ring of
+##   death poofs and a gold ring (CombatViews shakes the screen on boss_defeated).
+## - crumble() (night-only kinds at dawn, enemy_despawned "dawn"): trembles, then falls
+##   apart into bone chips (CrumbleFx) with a dust puff and fades; no white flash.
 
 const CHARACTER_SCENE: PackedScene = preload("res://src/game/anim/animated_character.tscn")
 const HURT_ACTION: StringName = &"hurt"
@@ -31,6 +38,25 @@ const DEATH_FADE_SECONDS: float = 0.25
 const DEATH_FLASH_FRAMES: int = 3
 const DEATH_RISE_PX: float = 2.0
 const DEATH_FX: StringName = &"death_poof"
+const DUST_FX: StringName = &"dust_puff"
+## Extra time the wind-up pose may be held waiting for enemy_attacked (the strike event
+## normally releases it on time; this only bounds a missing event).
+const WINDUP_SLACK_SECONDS: float = 0.15
+## Strike frames after the release (AnimatedCharacter.WINDUP_STRIKE_SECONDS).
+const STRIKE_SECONDS: float = AnimatedCharacter.WINDUP_STRIKE_SECONDS
+## Boss death: longer hold with more flash frames, a longer fade, poofs around the body.
+const BOSS_DEATH_HOLD_SECONDS: float = 0.4
+const BOSS_DEATH_FADE_SECONDS: float = 0.5
+const BOSS_DEATH_FLASH_FRAMES: int = 8
+const BOSS_POOF_OFFSETS: Array[Vector2] = [Vector2(0, 0), Vector2(-10, -5), Vector2(10, -5), Vector2(-7, 6),
+		Vector2(7, 6)]
+const BOSS_POOF_STAGGER_SECONDS: float = 0.06
+const BOSS_RING_COLOR: Color = Color("f5c542")
+const BOSS_RING_SECONDS: float = 0.4
+## Dawn crumble: tremble, then fade while the chips fall.
+const CRUMBLE_TREMBLE_SECONDS: float = 0.15
+const CRUMBLE_TREMBLE_STEP_SECONDS: float = 0.04
+const CRUMBLE_FADE_SECONDS: float = 0.2
 ## Walk-cycle rate limits (as CharacterMotion).
 const MIN_WALK_SCALE: float = 0.5
 const MAX_WALK_SCALE: float = 1.6
@@ -47,8 +73,11 @@ var was_hit: bool = false
 
 var _step_px: float = 1.0
 var _dying: bool = false
+var _big_death: bool = false
+var _crumbling: bool = false
 var _death_elapsed: float = 0.0
 var _poofed: bool = false
+var _boss_poofs_left: Array[Vector2] = []
 ## Per pushed tick (aligned): tick, facing, knockback running in that step.
 var _hist_ticks: PackedInt32Array = PackedInt32Array()
 var _hist_facing: Array[Vector2i] = []
@@ -113,32 +142,96 @@ func on_hit(_damage: int, _crit: bool, hp_left: int) -> void:
 	visual.flash()
 
 
-## Starts the death look; the view frees itself when it is over.
-func die() -> void:
+## Starts the death look (`big`: the boss's); the view frees itself when it is over.
+func die(big: bool = false) -> void:
 	if _dying:
 		return
 	_dying = true
+	_big_death = big
 	_death_elapsed = 0.0
 	hp_bar.visible = false
+	_clear_markers()
 	if visual.has_action(HURT_ACTION):
-		visual.play_action(HURT_ACTION, DEATH_HOLD_SECONDS + DEATH_FADE_SECONDS + 1.0)
-	visual.flash(Color.WHITE, DEATH_FLASH_FRAMES)
+		visual.play_action(HURT_ACTION, _hold_seconds() + _fade_seconds() + 1.0)
+	visual.flash(Color.WHITE, BOSS_DEATH_FLASH_FRAMES if big else DEATH_FLASH_FRAMES)
+	if big:
+		_boss_poofs_left = BOSS_POOF_OFFSETS.duplicate()
+
+
+## Dawn crumble (night-only kinds): the view frees itself when it is over.
+func crumble() -> void:
+	if _dying:
+		return
+	_dying = true
+	_crumbling = true
+	_death_elapsed = 0.0
+	hp_bar.visible = false
+	_clear_markers()
+	if visual.has_action(HURT_ACTION):
+		visual.play_action(HURT_ACTION, CRUMBLE_TREMBLE_SECONDS + CRUMBLE_FADE_SECONDS + 1.0)
 
 
 func is_dying() -> bool:
 	return _dying
 
 
-## Wind-up telegraph (task 16b): holds the first frame of the attack animation for
-## `attack_id` (attack_action()) for `ticks` simulation ticks, then plays its strike.
-## False when the sheet has no attack animation.
+func is_crumbling() -> bool:
+	return _crumbling
+
+
+## Wind-up (task 16b): holds the first frame of the attack animation for `attack_id`
+## (attack_action()) for `ticks` simulation ticks plus WINDUP_SLACK_SECONDS; the strike
+## frames start on on_attacked(). False when the sheet has no attack animation.
 func play_windup(attack_id: StringName, ticks: int) -> bool:
 	if _dying:
 		return false
 	var action: StringName = attack_action(attack_id)
 	if action.is_empty():
 		return false
-	return visual.hold_windup(float(maxi(ticks, 0)) / float(ClockState.TICKS_PER_SECOND), action)
+	var hold: float = float(maxi(ticks, 0)) / float(ClockState.TICKS_PER_SECOND) + WINDUP_SLACK_SECONDS
+	return visual.hold_windup(hold, action, STRIKE_SECONDS)
+
+
+## The strike of `attack_id` (enemy_attacked): releases the held wind-up pose, or plays
+## the attack frames now when none is held. False when nothing could be shown.
+func on_attacked(attack_id: StringName) -> bool:
+	if _dying:
+		return false
+	if visual.release_windup():
+		return true
+	var action: StringName = attack_action(attack_id)
+	if action.is_empty():
+		return false
+	return visual.play_action(action, STRIKE_SECONDS)
+
+
+## A "!" above the head (the enemy noticed a player).
+func show_notice() -> void:
+	if _dying:
+		return
+	_clear_markers()
+	add_child(EnemyMarker.notice(marker_offset()))
+
+
+## Sweat drop by the head and a dust puff at the feet (it starts fleeing).
+func show_flee() -> void:
+	if _dying:
+		return
+	add_child(EnemyMarker.sweat(Vector2(5, -visual.art_height() + 2)))
+	var parent: Node = fx_parent if fx_parent != null else get_parent()
+	if parent != null:
+		FxStrip.spawn(parent, DUST_FX, position - Vector2(0, 3), false)
+
+
+## Feet-relative bottom centre of a marker: just above the HP bar's place.
+func marker_offset() -> Vector2:
+	return Vector2(0, EnemyHpBar.offset_for(visual.art_height()).y - 1.0)
+
+
+func _clear_markers() -> void:
+	for child: Node in get_children():
+		if child is EnemyMarker:
+			child.queue_free()
 
 
 ## Sheet action for EnemyDef attack `attack_id`: an action of that name; else
@@ -199,16 +292,55 @@ static func walk_scale(length: float, step_px: float) -> float:
 	return clampf(length / step_px, MIN_WALK_SCALE, MAX_WALK_SCALE)
 
 
+func _hold_seconds() -> float:
+	if _crumbling:
+		return CRUMBLE_TREMBLE_SECONDS
+	return BOSS_DEATH_HOLD_SECONDS if _big_death else DEATH_HOLD_SECONDS
+
+
+func _fade_seconds() -> float:
+	if _crumbling:
+		return CRUMBLE_FADE_SECONDS
+	return BOSS_DEATH_FADE_SECONDS if _big_death else DEATH_FADE_SECONDS
+
+
 func _advance_death(delta: float) -> void:
 	_death_elapsed += delta
-	if _death_elapsed <= DEATH_HOLD_SECONDS:
+	var parent: Node = fx_parent if fx_parent != null else get_parent()
+	var hold: float = _hold_seconds()
+	if _crumbling and _death_elapsed <= hold:
+		# Tremble: 1 px left / right in whole pixels.
+		var step: int = int(_death_elapsed / CRUMBLE_TREMBLE_STEP_SECONDS)
+		visual.position = Vector2(1.0 if step % 2 == 0 else -1.0, 0.0)
+		return
+	if _big_death:
+		# Flash the hold away in bursts, then the poof ring (staggered).
+		if _death_elapsed <= hold:
+			return
+		var since: float = _death_elapsed - hold
+		while not _boss_poofs_left.is_empty() \
+				and since >= BOSS_POOF_STAGGER_SECONDS * float(BOSS_POOF_OFFSETS.size() - _boss_poofs_left.size()):
+			var offset: Vector2 = _boss_poofs_left.pop_front()
+			if parent != null:
+				FxStrip.spawn(parent, DEATH_FX, body_center() + offset)
+		if not _poofed:
+			_poofed = true
+			if parent != null:
+				ArcFlash.ring(parent, body_center(), 6.0, 30.0, BOSS_RING_COLOR, 1.0, BOSS_RING_SECONDS)
+	elif _death_elapsed <= hold:
 		return
 	if not _poofed:
 		_poofed = true
-		var parent: Node = fx_parent if fx_parent != null else get_parent()
-		FxStrip.spawn(parent, DEATH_FX, body_center())
-	var t: float = clampf((_death_elapsed - DEATH_HOLD_SECONDS) / DEATH_FADE_SECONDS, 0.0, 1.0)
+		if parent != null:
+			if _crumbling:
+				visual.position = Vector2.ZERO
+				CrumbleFx.spawn(parent, position, visual.art_height(), entity_id)
+				FxStrip.spawn(parent, DUST_FX, position - Vector2(0, 4), false)
+			else:
+				FxStrip.spawn(parent, DEATH_FX, body_center())
+	var t: float = clampf((_death_elapsed - hold) / _fade_seconds(), 0.0, 1.0)
 	visual.set_faded(1.0 - t)
-	visual.position = Vector2(0.0, -floorf(DEATH_RISE_PX * t))
-	if t >= 1.0:
+	if not _crumbling:
+		visual.position = Vector2(0.0, -floorf(DEATH_RISE_PX * t))
+	if t >= 1.0 and _boss_poofs_left.is_empty():
 		queue_free()

@@ -191,6 +191,16 @@ func hold_windup(duration_s: float, action: StringName = &"attack",
 	return true
 
 
+## Ends a held wind-up pose now: the strike frames of hold_windup() start at once (an
+## event says the hit landed). Returns false when no wind-up pose is held.
+func release_windup() -> bool:
+	if not is_winding_up():
+		return false
+	_windup_left = 0.0
+	_refresh()
+	return true
+
+
 ## Ends the running one-shot action now (emits action_finished) and returns to
 ## idle/walk. Nothing happens while looping.
 func stop_action() -> void:

@@ -111,13 +111,30 @@ static func can_gather(state: GameState, player: PlayerState, feet: Vector2, til
 	return Gathering.in_reach(feet, tile)
 
 
-## True when `cmd` passes the cooldown and stamina gates now (attack, gather, farming);
+## True when a PlaceStructureCommand on `tile` would validate for a player whose feet
+## will be at `feet` when it applies (task 16b): the placement ghost is valid
+## (Building.place_check() on the state now: PlacementGhost shows the same) and, after
+## this tick's move, the tile is still in reach and a blocking structure would not
+## overlap the player's own body.
+static func can_place(state: GameState, player: PlayerState, feet: Vector2, tile: Vector2i) -> bool:
+	if not Building.place_check(state, player.id, tile).is_empty():
+		return false
+	if not Gathering.in_reach(feet, tile):
+		return false
+	var def: StructureDef = Building.held_structure(player)
+	return def != null and not (def.blocks and Collision.tiles_under(feet, Collision.PLAYER_BOX).has(tile))
+
+
+## True when `cmd` passes the cooldown and stamina gates now (attack, gather, farming)
+## or, for a placement, the ghost's validity (can_place: no rejection for a red ghost);
 ## other commands are always sent (once per press) and the server explains a rejection.
 static func is_ready(cmd: Command, state: GameState, player: PlayerState, feet: Vector2, stamina: float) -> bool:
 	if cmd is AttackCommand:
 		return can_attack(player, stamina)
 	if cmd is GatherCommand:
 		return can_gather(state, player, feet, (cmd as GatherCommand).tile, stamina)
+	if cmd is PlaceStructureCommand:
+		return can_place(state, player, feet, (cmd as PlaceStructureCommand).tile)
 	if uses_action_cooldown(cmd):
 		return can_act(player) and player.action_cooldown_ticks <= 0 and stamina >= Farming.STAMINA_COST
 	return true

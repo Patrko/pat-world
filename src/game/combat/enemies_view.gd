@@ -8,8 +8,13 @@ extends Node2D
 ## Events (GameServer, or called directly by tests):
 ## - enemy_hit: the view's hurt + flash and HP bar, a damage number above it
 ##   (DamageNumbers, if set) and a hit spark at its body centre (fx_parent, if set).
-## - enemy_killed: the view leaves the diff and plays its death (it frees itself).
-## An enemy that leaves the state without a kill (despawn) is removed at once.
+## - enemy_killed: the view leaves the diff and plays its death (it frees itself); the
+##   lair boss (EnemyDef.lair_boss) plays the big death.
+## - enemy_windup / enemy_attacked (task 16b): the wind-up pose, released into the
+##   strike on the attack event (EnemyView.play_windup / on_attacked).
+## - enemy_state_changed: entering notice pops a "!", entering flee a sweat drop and dust.
+## - enemy_despawned "dawn": the view leaves the diff and crumbles (EnemyView.crumble).
+## An enemy that leaves the state any other way ("far" despawn) is removed at once.
 
 ## Where damage numbers go (null = none).
 var numbers: DamageNumbers = null
@@ -29,12 +34,20 @@ func _init() -> void:
 func _ready() -> void:
 	GameServer.enemy_hit.connect(on_enemy_hit)
 	GameServer.enemy_killed.connect(on_enemy_killed)
+	GameServer.enemy_windup.connect(on_enemy_windup)
+	GameServer.enemy_attacked.connect(on_enemy_attacked)
+	GameServer.enemy_state_changed.connect(on_enemy_state_changed)
+	GameServer.enemy_despawned.connect(on_enemy_despawned)
 
 
 func _exit_tree() -> void:
 	if GameServer.enemy_hit.is_connected(on_enemy_hit):
 		GameServer.enemy_hit.disconnect(on_enemy_hit)
 		GameServer.enemy_killed.disconnect(on_enemy_killed)
+		GameServer.enemy_windup.disconnect(on_enemy_windup)
+		GameServer.enemy_attacked.disconnect(on_enemy_attacked)
+		GameServer.enemy_state_changed.disconnect(on_enemy_state_changed)
+		GameServer.enemy_despawned.disconnect(on_enemy_despawned)
 
 
 ## The ids to add and to remove to go from the views `shown` to the enemies `current`
@@ -111,12 +124,45 @@ func on_enemy_hit(_player_id: int, entity_id: int, damage: int, crit: bool, hp_l
 	FxStrip.spawn(_fx_parent(), &"hit_spark", view.body_center())
 
 
-func on_enemy_killed(entity_id: int, _def_id: StringName, _killer: int, _xp: int, _position: Vector2) -> void:
+func on_enemy_killed(entity_id: int, def_id: StringName, _killer: int, _xp: int, _position: Vector2) -> void:
 	var view: EnemyView = _views.get(entity_id, null)
 	if view == null:
 		return
 	_views.erase(entity_id)
-	view.die()
+	var def: EnemyDef = ContentDB.enemy(def_id)
+	view.die(def != null and def.lair_boss)
+
+
+func on_enemy_windup(entity_id: int, attack_id: StringName, ticks: int) -> void:
+	var view: EnemyView = _views.get(entity_id, null)
+	if view != null:
+		view.play_windup(attack_id, ticks)
+
+
+func on_enemy_attacked(entity_id: int, attack_id: StringName) -> void:
+	var view: EnemyView = _views.get(entity_id, null)
+	if view != null:
+		view.on_attacked(attack_id)
+
+
+func on_enemy_state_changed(entity_id: int, ai_state: StringName) -> void:
+	var view: EnemyView = _views.get(entity_id, null)
+	if view == null:
+		return
+	if ai_state == EnemyAI.STATE_NOTICE:
+		view.show_notice()
+	elif ai_state == EnemyAI.STATE_FLEE:
+		view.show_flee()
+
+
+func on_enemy_despawned(entity_id: int, reason: String) -> void:
+	if reason != Enemies.DESPAWN_DAWN:
+		return
+	var view: EnemyView = _views.get(entity_id, null)
+	if view == null:
+		return
+	_views.erase(entity_id)
+	view.crumble()
 
 
 func _fx_parent() -> Node:

@@ -5,7 +5,8 @@ extends Node
 ##   tools/godot.sh --path . --disable-vsync --max-fps 144 res://src/game/dev/combat_sandbox.tscn -- --check
 ##   tools/godot.sh --path . --max-fps 60 res://src/game/dev/combat_sandbox.tscn -- --shots
 ## `--ai` keeps the enemy AI and spawning (by default they are switched off, so the
-## enemies stand still).
+## enemies stand still). `--ai --telegraphs` runs the task 16b check instead
+## (src/game/dev/telegraph_check.gd: its own staging, AI on, spawning off).
 ##
 ## Before it instances main.tscn it stages the situation by writing GameServer.state
 ## directly (dev only: views never do this): noon; the player on a free tile of an open
@@ -94,8 +95,17 @@ var _shots_done: Dictionary[StringName, bool] = {}
 var _shot_wait_frames: int = 0
 
 
+const TELEGRAPH_CHECK: String = "res://src/game/dev/telegraph_check.gd"
+
+
 func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.has("--telegraphs"):
+		var check: Node = Node.new()
+		check.name = "TelegraphCheck"
+		check.set_script(load(TELEGRAPH_CHECK))
+		add_child(check)
+		return
 	_shots = args.has("--shots")
 	_scripted = _shots or args.has("--check")
 	var state: GameState = GameServer.state

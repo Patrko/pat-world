@@ -11,7 +11,11 @@ extends Node
 ##   its arc when the dash ends (Motion.DASH_TICKS later), at the drawn position then;
 ##   second wind (heal) a green ring growing from the body;
 ## - the screen shake (ScreenShake) on player_hit for the local player: 2 px, 0.15 s
-##   (1 px when blocked), applied as the camera's offset in whole pixels.
+##   (1 px when blocked), applied as the camera's offset in whole pixels; on
+##   boss_defeated BOSS_SHAKE_PX for BOSS_SHAKE_SECONDS;
+## - task 16b: enemy wind-up telegraphs (Telegraphs, on the ground just under
+##   entities_root, so they never cover the characters) and the boss HP bar (BossBar,
+##   top centre of the screen).
 ## Call update_views() once per frame after the camera moved. View only.
 
 const SHAKE_SECONDS: float = 0.15
@@ -24,6 +28,8 @@ const SKILL_SECONDS: float = 0.2
 const SKILL_FILL_ALPHA: float = 0.25
 const HEAL_COLOR: Color = Color("5fb84a")
 const HEAL_SECONDS: float = 0.4
+const BOSS_SHAKE_PX: int = 3
+const BOSS_SHAKE_SECONDS: float = 0.35
 
 var enemies: EnemiesView = null
 var projectiles: ProjectilesView = null
@@ -32,6 +38,8 @@ var shake: ScreenShake = ScreenShake.new()
 var player_view: PlayerView = null
 var camera: Camera2D = null
 var fx_parent: Node2D = null
+var telegraphs: Telegraphs = null
+var boss_bar: BossBar = null
 
 ## Pending lunge arcs: [seconds left, aim, arc_degrees, reach].
 var _pending_arcs: Array[Array] = []
@@ -55,6 +63,16 @@ func setup(entities_root: Node2D, world_parent: Node, p_player_view: PlayerView,
 	entities_root.add_child(enemies)
 	projectiles = ProjectilesView.new()
 	entities_root.add_child(projectiles)
+	telegraphs = Telegraphs.new()
+	telegraphs.enemies = enemies
+	var ground: Node = entities_root.get_parent()
+	if ground != null:
+		ground.add_child(telegraphs)
+		ground.move_child(telegraphs, entities_root.get_index())
+	else:
+		entities_root.add_child(telegraphs)
+	boss_bar = BossBar.new()
+	world_parent.add_child(boss_bar)
 
 
 func _ready() -> void:
@@ -62,6 +80,7 @@ func _ready() -> void:
 	GameServer.skill_used.connect(_on_skill_used)
 	GameServer.player_hit.connect(_on_player_hit)
 	GameServer.xp_gained.connect(_on_xp_gained)
+	GameServer.boss_defeated.connect(_on_boss_defeated)
 
 
 func _exit_tree() -> void:
@@ -70,6 +89,7 @@ func _exit_tree() -> void:
 		GameServer.skill_used.disconnect(_on_skill_used)
 		GameServer.player_hit.disconnect(_on_player_hit)
 		GameServer.xp_gained.disconnect(_on_xp_gained)
+		GameServer.boss_defeated.disconnect(_on_boss_defeated)
 
 
 ## One frame: syncs the entity views to `state` (once per tick) and applies the shake.
@@ -78,6 +98,10 @@ func update_views(state: GameState, delta: float) -> void:
 		return
 	enemies.sync(state)
 	projectiles.sync(state)
+	if telegraphs != null:
+		telegraphs.update(state, GameServer.tick_fraction(), delta)
+	if boss_bar != null:
+		boss_bar.update_from(state, _local_player_id(), delta)
 	if camera != null:
 		camera.offset = shake.advance(delta)
 	for i: int in range(_pending_arcs.size() - 1, -1, -1):
@@ -92,6 +116,10 @@ func update_views(state: GameState, delta: float) -> void:
 		var arc: float = pending[2]
 		var reach: float = pending[3]
 		ArcFlash.swing(fx_parent, _player_center(), aim, arc, reach, SKILL_COLOR, 2.0, SKILL_SECONDS, SKILL_FILL_ALPHA)
+
+
+func _local_player_id() -> int:
+	return player_view.controller.player_id if player_view != null and player_view.controller != null else 1
 
 
 func _is_me(player_id: int) -> bool:
@@ -154,3 +182,7 @@ func _on_xp_gained(player_id: int, amount: int, _source: String) -> void:
 		return
 	var head: float = float(player_view.visual.art_height()) if player_view.visual != null else 16.0
 	numbers.add_xp(amount, player_view.position - Vector2(0, head + 2.0))
+
+
+func _on_boss_defeated(_def_id: StringName) -> void:
+	shake.start(BOSS_SHAKE_PX, BOSS_SHAKE_SECONDS)

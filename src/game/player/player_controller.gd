@@ -41,7 +41,8 @@ extends Node
 ## - `attack` (left click / Space), on press: CombatInput.click_command on the tile in
 ##   front (HeldItemActions.command_for: harvest, eat, gather, farm, place, remove, else
 ##   AttackCommand along the aim); attacks and gathering repeat while held, on their
-##   cooldown. The aim: from the predicted body centre (Interaction.feet_center) to the
+##   cooldown. A placement is sent only while the placement ghost is valid
+##   (CombatInput.can_place; the ghost is BuildPreview's, on target_tile()). The aim: from the predicted body centre (Interaction.feet_center) to the
 ##   mouse in world coordinates (the canvas transform), or `aim_override` for scripts.
 ## - `interact` (E): CombatInput.interact_command on the tile in front (door/chest/bed,
 ##   harvest, gather) on press; gathering repeats while held.
