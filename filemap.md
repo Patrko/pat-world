@@ -70,6 +70,10 @@
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water animation, keyed transparency, variants by stable hash)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...`
+- `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`; signal `action_finished`
+- `src/game/anim/flash.gdshader` — hit-flash shader (`flash_color`, alpha = strength), set only while flashing
+- `src/game/anim/interpolated_body.gd` — `InterpolatedBody`: smooth whole-pixel motion between 20 Hz ticks (`push_position(p, tick)`, `snap(p)`)
+- `src/game/anim/anim_preview.tscn` + `.gd` — dev preview of every sheet cycling idle/walk/wind-up/attack/hurt (screenshot target)
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events); `pre_step` signal + `tick_fraction()` for client prediction/interpolation; auto-starts seed 1 until the main menu exists
 - `src/game/player/player_controller.gd` — `PlayerController`: input → one predicted MoveCommand per `GameServer.pre_step`, snap on position_corrected/player_respawned, `render_position()` interpolated by `tick_fraction()`; temporary E gather, attack → UseItem, hotbar keys/wheel
 - `src/game/player/player_view.gd` — `PlayerView`: Node2D at the interpolated feet (sort point) in entities_root; isolated `Visual` child
@@ -112,9 +116,11 @@
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
 - `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
+- `tests/game/test_interpolation.gd` / `test_animated_character.gd` — InterpolatedBody and AnimatedCharacter
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
-- `tools/capture_scene.gd` — windowed screenshot tool: `tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://… --out=docs/screenshots/x.png` (saves 480×270 + `_3x`); headless cannot render
+- `tools/capture_scene.gd` — windowed screenshot tool: `tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://… --out=docs/screenshots/x.png` (saves 480×270 + `_3x`); headless cannot render; optional `--delay=<s>`, `--frames=<n>` (saves `<out>_<i>.png`), `--interval=<s>`; add `--fixed-fps 60` for exact spacing
+- `tools/anim_bench.gd` — windowed FPS benchmark: 100 AnimatedCharacters in InterpolatedBodies
 - `tools/gen_placeholder_art.gd` — placeholder art generator (palette constant at top); deterministic; exit 1 on any save/script error
 - `tools/art/canvas.gd` — `Canvas`: pixel drawing helpers (shapes, lit ball, bevel, outline, rotate/flip, hash noise, Bayer dither)
 - `tools/art/art_module.gd`, `art_file.gd` — generator base class (palette, ramps, packing) and one output file

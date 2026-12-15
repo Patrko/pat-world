@@ -107,6 +107,10 @@ and `filemap.md` is updated for added or moved files.
   plays idle/walk/attack/hurt per direction from state, interpolates entity positions
   between 20 Hz ticks; smooth dusk/dawn transitions.
   Verify: player walks in 4 directions with correct frames; no jitter at 60 FPS.
+  - [x] 8a. `AnimatedCharacter`, `InterpolatedBody`, anim preview, FPS bench.
+  - [ ] 8b. Integrate into the player view (replace the placeholder sprite; facing in step
+    with the rendered position; walk/sprint rates; faint fade), add the day/night tint
+    with smooth dusk/dawn transitions and light sources (`WorldState.light_sources()`).
 
 ## Phase 3: survival systems
 
