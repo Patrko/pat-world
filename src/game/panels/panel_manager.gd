@@ -1,20 +1,24 @@
 class_name PanelManager
 extends CanvasLayer
 ## The panels of the local player `player_id` (task 10, SPEC 4.13): inventory,
-## crafting and chest, one open at a time (rules in PanelRules); the world keeps
-## running. On its own canvas layer above the HUD. View only: reads the state, turns
+## crafting, chest and character (task 17b), one open at a time (rules in PanelRules);
+## the world keeps running. On its own canvas layer above the HUD. View only: reads the state, turns
 ## slot input into commands (SlotActions) and submits them to GameServer.
 ##
 ## Keys (_input, before the GUI so Tab never moves focus): `inventory` (Tab / I),
-## `crafting` (C), `pause` (Esc) per PanelRules; Esc with nothing open is left alone.
-## Hotbar keys 1-8 over a slot put its stack into that hotbar slot (consumed only
-## then; otherwise PlayerController selects the hotbar slot as usual).
+## `crafting` (C), `character` (K), `pause` (Esc) per PanelRules; Esc with nothing open
+## is left alone. Hotbar keys 1-8 over a slot put its stack into that hotbar slot
+## (consumed only then; otherwise PlayerController selects the hotbar slot as usual).
+## In the character panel, Q / R (`skill_1` / `skill_2`) assign the picked or hovered
+## skill to that slot (consumed only then).
 ##
 ## Mouse (slots report through their panel): left-drag a stack (DRAG_THRESHOLD_PX) and
 ## release it over a slot (move / merge / swap), over the panel (cancel) or outside the
 ## panel (drop on the ground); during the drag the icon follows the mouse, the source
-## slot is faded and a valid target slot shows the highlight frame. Right-click splits
-## a stack. Hovering a stack shows its tooltip beside the slot. While a panel is open a
+## slot is faded and a valid target slot shows the highlight frame. A click without a
+## drag (SlotActions.click_command: unequips an equipment slot) and a right-click
+## (SlotActions.right_click_command: equip / unequip / split) send their command.
+## Hovering a stack shows its tooltip beside the slot. While a panel is open a
 ## full-screen catcher takes every other click and the wheel, so they never reach the
 ## world; panel_changed lets the main scene block the controller's actions too.
 ##
@@ -54,6 +58,7 @@ var root: Control = null
 var inventory_panel: InventoryPanel = null
 var crafting_panel: CraftingPanel = null
 var chest_panel: ChestPanel = null
+var character_panel: CharacterPanel = null
 var tooltip: ItemTooltip = null
 var toast: HudMessage = null
 ## The dragged stack under the mouse.
@@ -88,6 +93,7 @@ func _init() -> void:
 	inventory_panel = InventoryPanel.new()
 	crafting_panel = CraftingPanel.new()
 	chest_panel = ChestPanel.new()
+	character_panel = CharacterPanel.new()
 	for panel: GamePanel in _panels():
 		panel.visible = false
 		panel.slot_input.connect(_on_slot_input)
@@ -128,7 +134,7 @@ func _exit_tree() -> void:
 		GameServer.command_rejected.disconnect(_on_command_rejected)
 
 
-## The open panel (PanelRules.NONE / INVENTORY / CRAFTING / CHEST).
+## The open panel (PanelRules.NONE / INVENTORY / CRAFTING / CHEST / CHARACTER).
 func open_panel() -> StringName:
 	return _open
 
@@ -138,7 +144,7 @@ func chest_tile() -> Vector2i:
 	return _chest_tile
 
 
-## Opens the inventory or crafting panel (closing any other).
+## Opens the inventory, crafting or character panel (closing any other).
 func open(panel: StringName) -> void:
 	if panel == PanelRules.CHEST:
 		open_chest(_chest_tile)
@@ -180,6 +186,8 @@ func current_panel() -> GamePanel:
 			return crafting_panel
 		PanelRules.CHEST:
 			return chest_panel
+		PanelRules.CHARACTER:
+			return character_panel
 	return null
 
 
@@ -258,6 +266,12 @@ func _input(event: InputEvent) -> void:
 				_apply(PanelRules.after_action(_open, action))
 				get_viewport().set_input_as_handled()
 			return
+	if _open == PanelRules.CHARACTER and character_panel.wants_skill_keys():
+		for i: int in PlayerController.SKILL_ACTIONS.size():
+			if event.is_action_pressed(PlayerController.SKILL_ACTIONS[i]):
+				character_panel.assign_picked(i)
+				get_viewport().set_input_as_handled()
+				return
 	if _open == PanelRules.NONE or _hovered == null or _drag_from != null:
 		return
 	for i: int in PlayerController.HOTBAR_ACTIONS.size():
@@ -294,6 +308,7 @@ func _set_open(panel: StringName) -> void:
 		return
 	_cancel_drag()
 	_hovered = null
+	character_panel.reset_input()
 	_open = panel
 	for node: GamePanel in _panels():
 		node.visible = node == current_panel()
@@ -399,7 +414,7 @@ func _screen_size() -> Vector2i:
 
 
 func _panels() -> Array[GamePanel]:
-	return [inventory_panel, crafting_panel, chest_panel]
+	return [inventory_panel, crafting_panel, chest_panel, character_panel]
 
 
 func _on_slot_input(slot: PanelSlot, event: InputEvent) -> void:
@@ -412,9 +427,11 @@ func _on_slot_input(slot: PanelSlot, event: InputEvent) -> void:
 			elif _drag_from != null:
 				finish_drag(_mouse())
 			else:
+				if _press_slot == slot:
+					_send(SlotActions.click_command(current_state(), player_id, slot.ref))
 				_press_slot = null
 		elif mouse_button.button_index == MOUSE_BUTTON_RIGHT and mouse_button.pressed and _drag_from == null:
-			_send(SlotActions.split_command(current_state(), player_id, slot.ref))
+			_send(SlotActions.right_click_command(current_state(), player_id, slot.ref))
 		slot.accept_event()
 	elif event is InputEventMouseMotion and _press_slot != null and _drag_from == null:
 		if _mouse().distance_to(_press_point) >= DRAG_THRESHOLD_PX:

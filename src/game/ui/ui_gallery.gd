@@ -9,7 +9,7 @@ extends Control
 ## on), clock by day (sun) and by night (moon) right-aligned like in the HUD, the quest
 ## tracker below them, the target outline with the "[E] Chop" prompt above it, the
 ## fainted message, and the hotbar with key numbers, a selected slot and the Q/R skill
-## slots (Q: a stand-in icon with the cooldown sweep at COOLDOWN_SAMPLE, R: empty).
+## slots (Q: the Power Strike icon with the cooldown sweep at COOLDOWN_SAMPLE, R: empty).
 
 ## Hotbar sample: [icon key, count] per filled slot, left to right; the rest stay empty.
 const SLOT_SAMPLES: Array[Array] = [
@@ -28,8 +28,8 @@ const QUEST_SAMPLE: Dictionary = {
 		{"text": "Visit the hermit", "count": 0, "need": 1},
 	],
 }
-## Stand-in skill icon for the Q slot (skills have no icons yet).
-const SKILL_ICON_SAMPLE: StringName = &"iron_sword"
+## Skill icon of the Q slot sample (skill_icons.json key).
+const SKILL_ICON_SAMPLE: StringName = &"skill_power_strike"
 const COOLDOWN_SAMPLE: float = 0.6
 ## Top-left of the sample target tile under the prompt.
 const OUTLINE_TILE_POS: Vector2i = Vector2i(272, 184)
@@ -99,7 +99,7 @@ func _hud_samples() -> void:
 		var count: int = SLOT_SAMPLES[i][1]
 		_hotbar.set_slot(i, key, count)
 	_hotbar.set_selected(SELECTED_SLOT)
-	_hotbar.skill_q().set_icon(UiAssets.item_icon(SKILL_ICON_SAMPLE))
+	_hotbar.skill_q().set_icon(UiAssets.skill_icon(SKILL_ICON_SAMPLE))
 	_hotbar.skill_q().set_cooldown(COOLDOWN_SAMPLE)
 	_place(_hotbar, Vector2i(floori((screen.x - _hotbar.items_width()) / 2.0),
 			screen.y - MARGIN - int(_hotbar.size.y)))

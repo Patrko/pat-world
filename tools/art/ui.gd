@@ -25,6 +25,129 @@ const ICONS: Dictionary[String, String] = {
 }
 
 
+## Skill icons (task 17b), 16x16 in the item icon style (1 px INK outline on the solid
+## shapes, light from the top-left); keys = SkillDef.icon, in unlock order.
+const SKILL_ICON_KEYS: Array[String] = [
+	"skill_power_strike", "skill_lunge", "skill_spin_slash", "skill_second_wind",
+]
+
+## Power Strike: a sword driven down to the right, a gold impact burst at its tip.
+const POWER_STRIKE_SWORD: PackedStringArray = [
+	"................",
+	".pp.............",
+	"..de............",
+	"...de.g.........",
+	"....gg..........",
+	"...ghms.........",
+	"..g..hms........",
+	"......hms.......",
+	".......hms......",
+	"........hms.....",
+	".........hm.....",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+]
+const POWER_STRIKE_BURST: PackedStringArray = [
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"...........r....",
+	"...........y.r..",
+	"...........yy...",
+	"........ryywyyr.",
+	"..........yyy...",
+	".........r.y.r..",
+	"...........r....",
+	"................",
+]
+
+## Lunge: a sword thrust to the right; speed lines trail behind it.
+const LUNGE_SWORD: PackedStringArray = [
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	".....g..........",
+	".....ghhhhhhh...",
+	".pdddgmmmmmmmmh.",
+	".....gsssssss...",
+	".....g..........",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+]
+const LUNGE_LINES: PackedStringArray = [
+	"................",
+	"................",
+	"................",
+	"................",
+	".lll............",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	".lll............",
+	"................",
+	"..ll............",
+	"................",
+	"................",
+	"................",
+]
+
+## Spin Slash: a short sword in the middle of a slash ring.
+const SPIN_SLASH_SWORD: PackedStringArray = [
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"..........h.....",
+	".........hm.....",
+	"........hms.....",
+	".....g.hms......",
+	"......gms.......",
+	"......dg........",
+	".....d..g.......",
+	"................",
+	"................",
+	"................",
+	"................",
+]
+
+## Second Wind: a green cross with a wind curl under its left arm.
+const SECOND_WIND_WIND: PackedStringArray = [
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"................",
+	"..ww............",
+	".w..w...........",
+	".w.w..wwww......",
+	"..w.......ww....",
+	"...wwwwww.......",
+	"................",
+]
+
+
 func build() -> void:
 	_panel()
 	_button_states()
@@ -32,6 +155,7 @@ func build() -> void:
 	_bars()
 	_icons()
 	_cooldown()
+	_skill_icons()
 	_font()
 
 
@@ -112,6 +236,7 @@ func _slots() -> void:
 	add_png("ui/slot.png", _slot("TAN", false), {"purpose": "inventory/hotbar slot 18x18 (16x16 icon area inside), normal (muted #c9b894 border)", "content_rect": [1, 1, 16, 16]})
 	add_png("ui/slot_selected.png", _slot("GOLD", false), {"purpose": "inventory/hotbar slot 18x18, selected (GOLD #f5c542 border)", "content_rect": [1, 1, 16, 16]})
 	add_png("ui/skill_slot.png", _slot("TAN", true), {"purpose": "Q/R skill slot frame 18x18 (same style as slots, with corner studs)", "content_rect": [1, 1, 16, 16]})
+	add_png("ui/skill_slot_selected.png", _slot("GOLD", true), {"purpose": "skill slot frame 18x18, selected (GOLD #f5c542 border, corner studs): the picked skill in the character panel", "content_rect": [1, 1, 16, 16]})
 
 
 func _bars() -> void:
@@ -171,6 +296,102 @@ func _cooldown() -> void:
 	add_png("ui/cooldown_overlay.png", cv, {
 		"purpose": "skill cooldown overlay (INK at 70% alpha) for the 16x16 slot interior; use as a radial TextureProgressBar fill for the sweep",
 	})
+
+
+# --- Skill icons -------------------------------------------------------------------
+
+func _skill_icons() -> void:
+	var icons: Array[Canvas] = [_power_strike(), _lunge(), _spin_slash(), _second_wind()]
+	var coords: Dictionary = {}
+	for i: int in SKILL_ICON_KEYS.size():
+		coords[SKILL_ICON_KEYS[i]] = [i, 0]
+	add_png("ui/skill_icons.png", strip(icons), {
+		"purpose": "skill icon atlas (%d icons, 16x16, item icon style); see skill_icons.json" % icons.size(),
+		"cell": [16, 16], "columns": icons.size(),
+	})
+	add_json("ui/skill_icons.json", {
+		"image": "ui/skill_icons.png",
+		"tile_size": 16,
+		"columns": icons.size(),
+		"coords": "atlas coords in cells: [column, row]; pixel rect = column*16, row*16, 16, 16",
+		"icons": coords,
+	}, "skill icon keys (SkillDef.icon) -> atlas coords")
+
+
+## Sword legend shared by the skill icons: steel blade (h/m/s), gold guard and pommel,
+## wooden grip.
+func _sword_legend() -> Dictionary[String, Color]:
+	return legend({
+		"h": "CREAM", "m": "STEEL", "s": "STONE", "g": "GOLD", "p": "GOLD", "d": "WOOD", "e": "WOOD_LO",
+	})
+
+
+func _power_strike() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	cv.stamp(POWER_STRIKE_SWORD, 0, 0, _sword_legend())
+	cv.outline(c("INK"))
+	# The burst is light on the dark slot well; no outline, so its rays stay thin.
+	cv.stamp(POWER_STRIKE_BURST, 0, 0, legend({"r": "AMBER", "y": "GOLD", "w": "CREAM"}))
+	return cv
+
+
+func _lunge() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	cv.stamp(LUNGE_SWORD, 0, 0, _sword_legend())
+	cv.outline(c("INK"))
+	cv.stamp(LUNGE_LINES, 0, 0, legend({"l": "TAN"}))
+	return cv
+
+
+## Slash ring: about 1.5 px thick around (7.5, 8.5), 300 degrees running clockwise from
+## the tail (STONE, top-right) to the head (CREAM), with an arrow tip at the head.
+func _spin_slash() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	var center: Vector2 = Vector2(7.5, 8.5)
+	var tail: Array[Color] = ramp(PackedStringArray(["STONE", "STEEL", "PARCHMENT", "CREAM"]))
+	for y: int in range(16):
+		for x: int in range(16):
+			var d: Vector2 = Vector2(float(x) + 0.5, float(y) + 0.5) - center
+			var r: float = d.length()
+			if r < 4.8 or r > 6.2:
+				continue
+			# Angle clockwise from 12 o'clock, 0..360.
+			var a: float = fposmod(rad_to_deg(atan2(d.x, -d.y)), 360.0)
+			var t: float = fposmod(a - 60.0, 360.0) / 300.0
+			if t > 1.0:
+				continue
+			cv.px(x, y, tail[mini(int(t * float(tail.size())), tail.size() - 1)])
+	# Arrow tip at the head (12 o'clock, pointing right: clockwise).
+	for p: Vector2i in [Vector2i(8, 1), Vector2i(8, 2), Vector2i(8, 3), Vector2i(8, 4), Vector2i(9, 2), Vector2i(9, 3)]:
+		cv.px(p.x, p.y, c("CREAM"))
+	cv.stamp(SPIN_SLASH_SWORD, 0, 1, _sword_legend())
+	cv.outline(c("INK"))
+	return cv
+
+
+## Green cross (3 px arms, lit from the top-left: CREAM-tinted top/left edges, GRASS
+## shade on the bottom/right edges) with a CREAM wind curl.
+func _second_wind() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	var cross: Rect2i = Rect2i(5, 1, 9, 9)
+	var arm: int = 3
+	var solid: Dictionary[Vector2i, bool] = {}
+	for y: int in range(cross.position.y, cross.end.y):
+		for x: int in range(cross.position.x, cross.end.x):
+			var in_v: bool = x >= cross.position.x + arm and x < cross.position.x + 2 * arm
+			var in_h: bool = y >= cross.position.y + arm and y < cross.position.y + 2 * arm
+			if in_v or in_h:
+				solid[Vector2i(x, y)] = true
+	for p: Vector2i in solid:
+		var col: Color = c("GRASS_HI")
+		if not solid.has(p + Vector2i.RIGHT) or not solid.has(p + Vector2i.DOWN):
+			col = c("GRASS")
+		elif not solid.has(p + Vector2i.LEFT) or not solid.has(p + Vector2i.UP):
+			col = c("OLIVE")
+		cv.px(p.x, p.y, col)
+	cv.outline(c("INK"))
+	cv.stamp(SECOND_WIND_WIND, 0, 0, legend({"w": "CREAM"}))
+	return cv
 
 
 # --- Bitmap font -------------------------------------------------------------------

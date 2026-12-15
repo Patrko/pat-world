@@ -1,9 +1,10 @@
 class_name HudModel
 extends RefCounted
 ## Pure helpers behind the HUD (SPEC 4.13, 8): clock text and icon, the interaction
-## prompt's verb and placement, hotbar slot binding and quest objective counts. Static
-## and node-free: they read state and definitions, never change them. Tested headless
-## in tests/game/test_hud_model.gd.
+## prompt's verb and placement, hotbar slot binding, quest objective counts, and (task
+## 17b) the Q/R skill icons, the level-up toast lines and the unspent-points hint.
+## Static and node-free: they read state and definitions, never change them. Tested
+## headless in tests/game/test_hud_model.gd and test_level_feedback.gd.
 
 ## The clock shows minutes in steps of this many in-game minutes (10 in-game minutes =
 ## 5 real seconds), so the text does not change every half second.
@@ -25,6 +26,13 @@ const PROMPT_GAP: int = 2
 const PROMPT_SCREEN_MARGIN: int = 2
 
 const _TILE: int = WorldMap.TILE_SIZE
+
+## Text styles of toast lines: highlight colour, muted, normal text colour.
+const STYLE_HIGHLIGHT: StringName = &"highlight"
+const STYLE_MUTED: StringName = &"muted"
+const STYLE_NORMAL: StringName = &"normal"
+## Key of the character panel, named in the level-up toast and the points hint.
+const CHARACTER_KEY: String = "K"
 
 
 ## "Day N HH:MM" for `clock`, minutes rounded down to CLOCK_MINUTE_STEP.
@@ -145,3 +153,40 @@ static func prompt_position(tile_screen: Vector2i, size: Vector2i, facing: Vecto
 	var low: Vector2i = Vector2i(PROMPT_SCREEN_MARGIN, PROMPT_SCREEN_MARGIN)
 	var high: Vector2i = screen_size - size - low
 	return Vector2i(clampi(x, low.x, maxi(high.x, low.x)), clampi(y, low.y, maxi(high.y, low.y)))
+
+
+## Icon key (SkillDef.icon, for UiAssets.skill_icon) of the skill in a Q/R slot; &"" for
+## an empty slot or an unknown skill.
+static func skill_icon_key(skill_id: StringName) -> StringName:
+	if skill_id.is_empty():
+		return &""
+	var skill: SkillDef = ContentDB.skill(skill_id)
+	return &"" if skill == null else skill.icon
+
+
+## Lines of the level-up toast: "Level N!" (highlight) when `level` > 0, then
+## "+P stat points (K)" (muted) when `points` > 0, then "New skill: <name>" (normal
+## text) per name in `skills`. [{text, style: STYLE_*}].
+static func level_up_lines(level: int, points: int, skills: Array[String]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if level > 0:
+		out.append({"text": "Level %d!" % level, "style": STYLE_HIGHLIGHT})
+	if points > 0:
+		out.append({"text": "+%d stat point%s (%s)" % [points, "" if points == 1 else "s", CHARACTER_KEY],
+				"style": STYLE_MUTED})
+	for skill_name: String in skills:
+		out.append({"text": skill_unlocked_text(skill_name), "style": STYLE_NORMAL})
+	return out
+
+
+## "New skill: <name>".
+static func skill_unlocked_text(skill_name: String) -> String:
+	return "New skill: %s" % skill_name
+
+
+## Text after "[K]" in the unspent-points hint: "N stat points" ("1 stat point"); ""
+## for none (the hint is hidden).
+static func points_hint_text(points: int) -> String:
+	if points <= 0:
+		return ""
+	return "%d stat point%s" % [points, "" if points == 1 else "s"]

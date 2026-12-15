@@ -12,6 +12,12 @@ extends CanvasLayer
 ## centred horizontally in the upper third of the screen, above the player (who stands
 ## at the screen centre).
 ##
+## Task 17b: the Q/R slots show the icons of the skills in player.skill_slots (bound on
+## start and again on skill_assigned / skill_unlocked for this player; the cooldown
+## sweep stays on top); the LevelToast (level_up, skill_unlocked) sits centred in the
+## upper third like the fainted message; the PointsHint "[K] N stat points" sits GAP px
+## under the stats panel while points are unspent.
+##
 ## Every frame, after the main scene moved the camera (process_priority
 ## PROCESS_PRIORITY): stats, starving warning, clock, prompt and fainted message from
 ## the state. The prompt shows HudModel.interaction_verb() for Interaction.target() (the
@@ -38,6 +44,9 @@ const FAINTED_TEXT: String = "You passed out..."
 @onready var prompt: InteractionPrompt = $Prompt
 @onready var fainted_message: HudMessage = $Fainted
 
+var level_toast: LevelToast = null
+var points_hint: PointsHint = null
+
 
 ## A new HUD instance (hud.tscn).
 static func create() -> Hud:
@@ -51,10 +60,18 @@ func _ready() -> void:
 	fainted_message.set_text(FAINTED_TEXT)
 	fainted_message.hide()
 	prompt.hide()
+	points_hint = PointsHint.new()
+	add_child(points_hint)
+	level_toast = LevelToast.new()
+	add_child(level_toast)
 	GameServer.hotbar_changed.connect(_on_hotbar_changed)
 	GameServer.inventory_changed.connect(_on_inventory_changed)
 	GameServer.player_respawned.connect(_on_player_respawned)
+	GameServer.level_up.connect(_on_level_up)
+	GameServer.skill_unlocked.connect(_on_skill_unlocked)
+	GameServer.event.connect(_on_event)
 	_bind_hotbar()
+	_bind_skills()
 	_update()
 
 
@@ -63,9 +80,13 @@ func _exit_tree() -> void:
 		GameServer.hotbar_changed.disconnect(_on_hotbar_changed)
 		GameServer.inventory_changed.disconnect(_on_inventory_changed)
 		GameServer.player_respawned.disconnect(_on_player_respawned)
+		GameServer.level_up.disconnect(_on_level_up)
+		GameServer.skill_unlocked.disconnect(_on_skill_unlocked)
+		GameServer.event.disconnect(_on_event)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	level_toast.advance(delta)
 	_update()
 
 
@@ -92,6 +113,7 @@ func _update() -> void:
 	stats.set_starving(player.starving)
 	clock.set_clock(HudModel.clock_text(state.clock), HudModel.shows_moon(state.clock.phase()))
 	fainted_message.visible = player.fainted
+	points_hint.set_points(player.stat_points)
 	for slot: int in PlayerState.SKILL_SLOT_COUNT:
 		hotbar.skills[slot].set_cooldown(skill_cooldown_fraction(player, slot, GameServer.tick_fraction()))
 	_layout()
@@ -144,6 +166,13 @@ func _layout() -> void:
 		var message_size: Vector2i = _fit(fainted_message)
 		fainted_message.position = Vector2(floori((screen.x - message_size.x) / 2.0),
 				floori(screen.y / 3.0) - floori(message_size.y / 2.0))
+	if points_hint.visible:
+		_fit(points_hint)
+		points_hint.position = Vector2(MARGIN, MARGIN + int(stats.size.y) + GAP)
+	if level_toast.visible:
+		var toast_size: Vector2i = _fit(level_toast)
+		level_toast.position = Vector2(floori((screen.x - toast_size.x) / 2.0),
+				floori(screen.y / 3.0) - floori(toast_size.y / 2.0))
 
 
 ## Sizes `control` to its minimum size (whole pixels) and returns that size.
@@ -165,6 +194,17 @@ func _bind_hotbar() -> void:
 	hotbar.set_selected(player.hotbar_index)
 
 
+## Shows the icons of the skills in the player's Q/R slots (HudModel.skill_icon_key()).
+func _bind_skills() -> void:
+	var player: PlayerState = _player(GameServer.state)
+	if player == null:
+		return
+	for slot: int in hotbar.skills.size():
+		var skill_id: StringName = player.skill_slots[slot] if slot < player.skill_slots.size() else &""
+		var key: StringName = HudModel.skill_icon_key(skill_id)
+		hotbar.skills[slot].set_icon(null if key.is_empty() else UiAssets.skill_icon(key))
+
+
 func _on_hotbar_changed(changed_player_id: int, index: int) -> void:
 	if changed_player_id == player_id:
 		hotbar.set_selected(index)
@@ -178,3 +218,21 @@ func _on_inventory_changed(changed_player_id: int) -> void:
 func _on_player_respawned(changed_player_id: int, _position: Vector2) -> void:
 	if changed_player_id == player_id:
 		_bind_hotbar()
+
+
+func _on_level_up(changed_player_id: int, level: int, _points: int) -> void:
+	if changed_player_id == player_id:
+		level_toast.add_level_up(level, Progression.STAT_POINTS_PER_LEVEL)
+
+
+func _on_skill_unlocked(changed_player_id: int, skill_id: StringName) -> void:
+	if changed_player_id != player_id:
+		return
+	var skill: SkillDef = ContentDB.skill(skill_id)
+	level_toast.add_skill(skill.display_name if skill != null else String(skill_id))
+	_bind_skills()
+
+
+func _on_event(e: GameEvent) -> void:
+	if e.type == &"skill_assigned" and e.player_id == player_id:
+		_bind_skills()

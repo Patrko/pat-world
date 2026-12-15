@@ -1,7 +1,7 @@
 extends TestCase
-## SlotActions (task 10): which command a panel drag, drop, split or hotbar key
-## produces for each source/target pair, and that those commands validate on the
-## server (Command.validate() == "").
+## SlotActions (tasks 10, 17b): which command a panel drag, drop, click, right-click or
+## hotbar key produces for each source/target pair (incl. equip / unequip), and that
+## those commands validate on the server (Command.validate() == "").
 
 const START: Vector2 = Vector2(168, 168) # feet centre (168, 165) on tile (10, 10)
 ## Tile centre (184, 168): 16.3 px from the feet centre (in chest range).
@@ -79,18 +79,79 @@ func test_inventory_and_chest_moves_are_container_moves() -> void:
 			CHEST_TILE, 5, SlotRef.PLAYER, 3, -1, "chest stone onto inventory stone (merge)")
 
 
-func test_no_command_for_no_ops_and_equipment() -> void:
+func test_no_command_for_no_ops() -> void:
 	assert_null(SlotActions.drag_command(_state, 1, _p(0), _p(0)), "same slot")
 	assert_null(SlotActions.drag_command(_state, 1, _c(0), _c(0)), "same chest slot")
 	assert_null(SlotActions.drag_command(_state, 1, _p(1), _p(2)), "empty source")
 	assert_null(SlotActions.drag_command(_state, 1, _c(1), _p(2)), "empty chest source")
-	assert_null(SlotActions.drag_command(_state, 1, _p(0), _e(0)), "onto equipment")
-	assert_null(SlotActions.drag_command(_state, 1, _e(0), _p(2)), "from equipment")
+	assert_null(SlotActions.drag_command(_state, 1, _p(0), _e(0)), "wood onto the weapon slot")
 	assert_null(SlotActions.drag_command(_state, 1, _p(0), null), "no target")
 	assert_null(SlotActions.drag_command(_state, 2, _p(0), _p(5)), "unknown player")
-	assert_false(SlotActions.can_drag(_state, 1, _e(0)), "equipment never drags")
+	assert_true(SlotActions.can_drag(_state, 1, _e(0)), "an equipped item drags (task 17b)")
+	assert_false(SlotActions.can_drag(_state, 1, _e(1)), "an empty equipment slot does not")
 	assert_true(SlotActions.can_drag(_state, 1, _p(0)))
 	assert_false(SlotActions.can_drag(_state, 1, _p(1)), "empty slot")
+
+
+## Asserts `cmd` is an EquipCommand from inventory slot `slot` that validates.
+func _assert_equip(cmd: Command, slot: int, msg: String) -> void:
+	if not assert_true(cmd is EquipCommand, msg + ": EquipCommand"):
+		return
+	var equip: EquipCommand = cmd
+	assert_eq(equip.inventory_slot, slot, msg + ": inventory slot")
+	assert_eq(equip.player_id, 1, msg + ": player id")
+	assert_eq(cmd.validate(_state), "", msg + ": validates")
+
+
+## Asserts `cmd` is an UnequipCommand of equipment slot `slot` that validates.
+func _assert_unequip(cmd: Command, slot: StringName, msg: String) -> void:
+	if not assert_true(cmd is UnequipCommand, msg + ": UnequipCommand"):
+		return
+	var unequip: UnequipCommand = cmd
+	assert_eq(unequip.slot, slot, msg + ": equipment slot")
+	assert_eq(unequip.player_id, 1, msg + ": player id")
+	assert_eq(cmd.validate(_state), "", msg + ": validates")
+
+
+func test_dragging_onto_an_equipment_slot_equips() -> void:
+	_player.inventory.set_slot(5, ItemStack.new(&"wooden_shield", 1))
+	_player.inventory.set_slot(6, ItemStack.new(&"copper_sword", 1))
+	_player.inventory.set_slot(7, ItemStack.new(&"leather_armor", 1))
+	_assert_equip(SlotActions.drag_command(_state, 1, _p(5), _e(1)), 5, "shield -> shield slot")
+	_assert_equip(SlotActions.drag_command(_state, 1, _p(6), _e(0)), 6, "sword -> weapon slot (swap)")
+	_assert_equip(SlotActions.drag_command(_state, 1, _p(7), _e(2)), 7, "armor -> armor slot")
+	assert_null(SlotActions.drag_command(_state, 1, _p(5), _e(0)), "shield onto the weapon slot")
+	assert_null(SlotActions.drag_command(_state, 1, _p(7), _e(1)), "armor onto the shield slot")
+	assert_null(SlotActions.drag_command(_state, 1, _c(0), _e(0)), "never straight from a chest")
+	_chest.set_slot(3, ItemStack.new(&"iron_sword", 1))
+	assert_null(SlotActions.drag_command(_state, 1, _c(3), _e(0)), "a sword in a chest neither")
+
+
+func test_dragging_an_equipped_item_out_unequips_or_swaps() -> void:
+	_assert_unequip(SlotActions.drag_command(_state, 1, _e(0), _p(20)), &"weapon", "sword -> empty slot")
+	_assert_unequip(SlotActions.drag_command(_state, 1, _e(0), _p(0)), &"weapon",
+			"sword -> wood: unequip (wood does not fit the weapon slot)")
+	_player.inventory.set_slot(9, ItemStack.new(&"stone_sword", 1))
+	_assert_equip(SlotActions.drag_command(_state, 1, _e(0), _p(9)), 9, "sword -> another sword: swap")
+	assert_null(SlotActions.drag_command(_state, 1, _e(0), _c(2)), "never into a chest")
+	assert_null(SlotActions.drag_command(_state, 1, _e(0), _e(2)), "equipment -> equipment")
+	assert_null(SlotActions.drag_command(_state, 1, _e(1), _p(20)), "empty shield slot")
+
+
+func test_click_and_right_click_on_equipment() -> void:
+	_assert_unequip(SlotActions.click_command(_state, 1, _e(0)), &"weapon", "click the equipped sword")
+	_assert_unequip(SlotActions.right_click_command(_state, 1, _e(0)), &"weapon", "right-click it")
+	assert_null(SlotActions.click_command(_state, 1, _e(1)), "click an empty equipment slot")
+	assert_null(SlotActions.click_command(_state, 1, _p(0)), "click an inventory stack")
+	assert_null(SlotActions.click_command(_state, 1, _c(0)), "click a chest stack")
+	_player.inventory.set_slot(5, ItemStack.new(&"iron_armor", 1))
+	_assert_equip(SlotActions.right_click_command(_state, 1, _p(5)), 5, "right-click armor equips it")
+	var split: Command = SlotActions.right_click_command(_state, 1, _p(12))
+	assert_true(split is SplitStackCommand, "right-click berries still splits")
+	assert_true(SlotActions.right_click_command(_state, 1, _c(0)) is ContainerMoveCommand, "chest split")
+	_chest.set_slot(3, ItemStack.new(&"iron_sword", 1))
+	assert_null(SlotActions.right_click_command(_state, 1, _c(3)), "a single sword in a chest: no split, no equip")
+	assert_null(SlotActions.hotbar_command(_state, 1, _e(0), 2), "number keys skip equipment")
 
 
 func test_same_slot_index_in_another_container_is_a_move() -> void:

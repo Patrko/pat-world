@@ -163,12 +163,12 @@ and `filemap.md` is updated for added or moved files.
   - [x] 16a. Player combat controls (aim, Shift tap/hold, block, skills, bow), prediction, enemy/projectile views, damage numbers, HP bars, shake.
   - [x] 16b. Enemy wind-up telegraphs, notice/flee markers, dawn crumble, boss bar and death, build preview (ghost/hammer) wired.
 
-- [ ] **17. Levels, stats, character panel, combat UI** · game-core then game-design · after: 15
+- [x] **17. Levels, stats, character panel, combat UI** · game-core then game-design · after: 15
   Core: XP curve to 20, stat points, skill unlocks, equipment stats (SPEC 4.10).
   Design: character panel, Q/R skill slots with cooldown overlay, enemy HP bars (section 8).
   Verify: level/stat tests; screenshots.
   - [x] 17a. Core: XP curve to 20, stat points, derived HP/stamina, skill unlock + auto-assign, equip/unequip, equipped weapon rule.
-  - [ ] 17b. Design: character panel (K/C? see 4.14: stats, level, XP bar, spend points, equipment), level-up toast, skill icons for Q/R, equip from the inventory panel.
+  - [x] 17b. Character panel (K), equip from the inventory, skill icons on Q/R, level-up toast and points hint.
 
 ## Phase 5: rare NPCs and quests
 

@@ -4,8 +4,9 @@ extends GamePanel
 ## (weapon, shield, armor: SlotRef.EQUIP_SLOTS, each labelled in muted text) left of
 ## the player's 24 slots (SlotGrid.for_player(): backpack above the hotbar row, which
 ## carries the HUD's key numbers and selected-slot frame), and the key hint below.
-## View only. The equipment slots are read-only (no equip command exists yet): they
-## show what PlayerState.equipment holds and its tooltip, but take no drags.
+## View only. The equipment slots show PlayerState.equipment with tooltips and are live
+## (task 17b, SlotActions): drag an item onto its slot or right-click it to equip; drag
+## an equipped item into the inventory, click or right-click it to unequip.
 
 const TITLE: String = "Inventory"
 const EQUIP_LABELS: Array[String] = ["Weapon", "Shield", "Armor"]

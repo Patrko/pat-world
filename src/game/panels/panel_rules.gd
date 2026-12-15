@@ -6,6 +6,7 @@ extends RefCounted
 ## - `inventory` (Tab / I) toggles the inventory; it also closes an open chest (whose
 ##   panel already shows the inventory); from the crafting panel it switches over.
 ## - `crafting` (C) toggles the crafting panel, switching over from any other panel.
+## - `character` (K, task 17b) toggles the character panel the same way.
 ## - `pause` (Esc) closes the open panel. With nothing open it is not handled (left for
 ##   the pause menu, task 21).
 ## - A chest opened by the player (chest_opened) replaces whatever is open. The chest
@@ -19,24 +20,27 @@ const NONE: StringName = &""
 const INVENTORY: StringName = &"inventory"
 const CRAFTING: StringName = &"crafting"
 const CHEST: StringName = &"chest"
+const CHARACTER: StringName = &"character"
 
 const ACTION_INVENTORY: StringName = &"inventory"
 const ACTION_CRAFTING: StringName = &"crafting"
+const ACTION_CHARACTER: StringName = &"character"
 const ACTION_CLOSE: StringName = &"pause"
 ## Input actions the panel manager listens to, in check order.
-const ACTIONS: Array[StringName] = [ACTION_INVENTORY, ACTION_CRAFTING, ACTION_CLOSE]
+const ACTIONS: Array[StringName] = [ACTION_INVENTORY, ACTION_CRAFTING, ACTION_CHARACTER, ACTION_CLOSE]
 
 ## Command types the panels send; their rejections are shown as toasts.
 const PANEL_COMMANDS: Array[StringName] = [
 	MoveItemCommand.TYPE, SplitStackCommand.TYPE, DropItemCommand.TYPE, ContainerMoveCommand.TYPE,
-	CraftCommand.TYPE,
+	CraftCommand.TYPE, EquipCommand.TYPE, UnequipCommand.TYPE, SpendStatPointCommand.TYPE,
+	AssignSkillCommand.TYPE,
 ]
 
 
 ## True when `action` does something with panel `open` (NONE = nothing open).
 static func handles(open: StringName, action: StringName) -> bool:
 	match action:
-		ACTION_INVENTORY, ACTION_CRAFTING:
+		ACTION_INVENTORY, ACTION_CRAFTING, ACTION_CHARACTER:
 			return true
 		ACTION_CLOSE:
 			return open != NONE
@@ -50,6 +54,8 @@ static func after_action(open: StringName, action: StringName) -> StringName:
 			return NONE if open == INVENTORY or open == CHEST else INVENTORY
 		ACTION_CRAFTING:
 			return NONE if open == CRAFTING else CRAFTING
+		ACTION_CHARACTER:
+			return NONE if open == CHARACTER else CHARACTER
 		ACTION_CLOSE:
 			return NONE
 	return open

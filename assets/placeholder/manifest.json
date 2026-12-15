@@ -1276,6 +1276,21 @@
         16
       ]
     },
+    "ui/skill_icons.json": {
+      "purpose": "skill icon keys (SkillDef.icon) -> atlas coords"
+    },
+    "ui/skill_icons.png": {
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 4,
+      "purpose": "skill icon atlas (4 icons, 16x16, item icon style); see skill_icons.json",
+      "size": [
+        64,
+        16
+      ]
+    },
     "ui/skill_slot.png": {
       "content_rect": [
         1,
@@ -1284,6 +1299,19 @@
         16
       ],
       "purpose": "Q/R skill slot frame 18x18 (same style as slots, with corner studs)",
+      "size": [
+        18,
+        18
+      ]
+    },
+    "ui/skill_slot_selected.png": {
+      "content_rect": [
+        1,
+        1,
+        16,
+        16
+      ],
+      "purpose": "skill slot frame 18x18, selected (GOLD #f5c542 border, corner studs): the picked skill in the character panel",
       "size": [
         18,
         18

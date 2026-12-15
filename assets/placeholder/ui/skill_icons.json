@@ -1,0 +1,24 @@
+{
+  "columns": 4,
+  "coords": "atlas coords in cells: [column, row]; pixel rect = column*16, row*16, 16, 16",
+  "icons": {
+    "skill_lunge": [
+      1,
+      0
+    ],
+    "skill_power_strike": [
+      0,
+      0
+    ],
+    "skill_second_wind": [
+      3,
+      0
+    ],
+    "skill_spin_slash": [
+      2,
+      0
+    ]
+  },
+  "image": "ui/skill_icons.png",
+  "tile_size": 16
+}
