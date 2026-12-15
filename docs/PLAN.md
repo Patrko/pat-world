@@ -90,7 +90,7 @@ and `filemap.md` is updated for added or moved files.
   weights grass variants 2:2:1; renderer uses them.
   Verify: screenshots of coast with deep water and of dirt patches; tests pass.
 
-- [ ] **6b. Player view, camera, main game scene** · game-core · after: 5b, 6a
+- [x] **6b. Player view, camera, main game scene** · game-core · after: 5b, 6a
   Main game scene (world view from 5b + player), player controller: input → local
   prediction with `Collision.move_and_slide` at the 20 Hz tick, exactly one `MoveCommand`
   per tick, snap back on `position_corrected`, no sprint flag at 0 stamina; camera

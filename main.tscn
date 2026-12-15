@@ -4,10 +4,3 @@
 
 [node name="Main" type="Node2D" unique_id=823969372]
 script = ExtResource("1_ig7tw")
-
-[node name="ScaffoldLabel" type="Label" parent="." unique_id=494130055]
-offset_right = 480.0
-offset_bottom = 270.0
-text = "Survival RPG - scaffold"
-horizontal_alignment = 1
-vertical_alignment = 1

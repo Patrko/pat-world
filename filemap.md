@@ -13,7 +13,7 @@
 
 - `project.godot` — engine settings (480×270 viewport, integer scale, Compatibility
   renderer, nearest filter, pixel snap, GDScript warnings), input map (SPEC 4.14)
-- `main.tscn` — main scene: `Node2D` root with a centered scaffold label
+- `main.tscn` — main game scene: root `Node2D` with `src/game/main.gd` (views built in code)
 - `*.gd.uid` — Godot UID sidecars next to every script; commit them, never hand-edit
 - `.gdkeep` — empty placeholder keeping an otherwise empty folder in git; delete once
   the folder has real files
@@ -65,12 +65,19 @@
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings, lair, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
-- `src/game/main.gd` — script on the main scene root (placeholder)
+- `src/game/main.gd` — game scene root: WorldView + node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay
 - `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: draws a WorldMap (ground, 4 dual-grid transition TileMapLayers, dirt, ground overrides; y-sorted `Entities` with nodes, dwellings, lair; add character views to `entities_root`); `set_node_visual`, `set_ground_tile`
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water animation, keyed transparency, variants by stable hash)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...`
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events); `pre_step` signal + `tick_fraction()` for client prediction/interpolation; auto-starts seed 1 until the main menu exists
+- `src/game/player/player_controller.gd` — `PlayerController`: input → one predicted MoveCommand per `GameServer.pre_step`, snap on position_corrected/player_respawned, `render_position()` interpolated by `tick_fraction()`; temporary E gather, attack → UseItem, hotbar keys/wheel
+- `src/game/player/player_view.gd` — `PlayerView`: Node2D at the interpolated feet (sort point) in entities_root; isolated `Visual` child
+- `src/game/player/player_placeholder_sprite.gd` — `PlayerPlaceholderSprite`: temporary visual (frame 0 of facing row; replaced in task 8b)
+- `src/game/items/ground_items_view.gd` — `GroundItemsView`: y-sorted icons for ground_item entities, diffed once per tick, 1 px bob
+- `src/game/debug/target_outline.gd` — `TargetOutline`: temporary dashed outline of the interaction target tile
+- `src/game/debug/debug_overlay.gd` — `DebugOverlay`: temporary F3 debug text
+- `src/game/dev/smoke_play.tscn` + `.gd` — scripted windowed play test (walk/sprint/chop), counts corrections/rejections, FPS, screenshots `docs/screenshots/task6b_*`
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it)
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`
@@ -105,6 +112,7 @@
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
 - `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
+- `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
 - `tools/capture_scene.gd` — windowed screenshot tool: `tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://… --out=docs/screenshots/x.png` (saves 480×270 + `_3x`); headless cannot render
 - `tools/gen_placeholder_art.gd` — placeholder art generator (palette constant at top); deterministic; exit 1 on any save/script error
