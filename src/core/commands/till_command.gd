@@ -6,7 +6,8 @@ extends Command
 ## Rejected when: the player is unknown, fainted or at 0 HP; the tile is out of reach;
 ## the action cooldown is running; stamina < Farming.STAMINA_COST; the held item is not
 ## a hoe; the tile is already tilled, or not grass or dirt; a resource node (depleted
-## or not), structure, floor or crop is on it; it is not walkable.
+## or not), structure, floor or crop is on it; it is in a dwelling or lair footprint
+## (the roof row too) or not walkable.
 ##
 ## Applied: spends the stamina, starts the cooldown, sets the tile override to
 ## Terrain.TILLED_DRY (its idle-day count starts at 0). Emits `tile_tilled` {tile}.
@@ -43,7 +44,7 @@ func validate(state: GameState) -> String:
 		return "structure in the way"
 	if world.crops.has(tile):
 		return "crop in the way"
-	if Collision.is_tile_blocked(state, tile):
+	if world.map.is_footprint(tile) or Collision.is_tile_blocked(state, tile):
 		return "blocked"
 	return ""
 

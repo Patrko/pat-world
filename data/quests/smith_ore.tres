@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"smith_ore"
+giver = &"smith"
+title = "Ore for the Forge"
+description = "Bring the Smith 10 copper ore."
+objectives = Array[Dictionary]([{
+"type": &"deliver",
+"target": &"copper_ore",
+"count": 10
+}])
+reward_xp = 60
+reward_items = Dictionary[StringName, int]({
+&"coin": 15
+})
+reward_recipes = Array[StringName]([&"iron_shield"])
+offer_node = &"ore_offer"
+progress_node = &"ore_progress"
+complete_node = &"ore_done"

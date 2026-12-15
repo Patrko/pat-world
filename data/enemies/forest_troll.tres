@@ -40,6 +40,10 @@ loot = Array[Dictionary]([{
 "item_id": &"iron_ore",
 "max": 6,
 "min": 3
+}, {
+"item_id": &"coin",
+"max": 40,
+"min": 25
 }])
 biomes = Array[StringName]([])
 night_only = false

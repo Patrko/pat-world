@@ -14,7 +14,7 @@ extends System
 ## tested every SUBSTEP_PX pixels along the way (start point included), and stops at
 ## the first point that:
 ## - lies on a tile that blocks projectiles (blocks_projectile: outside the map, a
-##   blocking node, a blocking structure, a dwelling or lair footprint; water does not
+##   blocking node, a blocking structure, the solid part of a dwelling or the lair; water does not
 ##   block flight): removed, reason "blocked";
 ## - touches a target: team player: a living, not invulnerable enemy whose body circle
 ##   is within PROJECTILE_RADIUS_PX (nearest first, then lowest id), hit with
@@ -97,7 +97,7 @@ static func range_left_of(entity: EntityState) -> float:
 ## True when a projectile cannot fly over `tile` (see the class comment).
 static func blocks_projectile(state: GameState, tile: Vector2i) -> bool:
 	var map: WorldMap = state.world.map
-	if map == null or not map.in_bounds(tile) or map.is_footprint(tile):
+	if map == null or not map.in_bounds(tile) or map.is_solid_footprint(tile):
 		return true
 	return state.world.node_blocks(tile) or state.world.structure_blocks(tile)
 

@@ -11,3 +11,4 @@ inputs = Dictionary[StringName, int]({
 })
 output = &"health_potion"
 station = &"campfire"
+unlocked = false

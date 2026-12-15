@@ -210,6 +210,7 @@ func test_every_recipe_crafts_with_its_inputs() -> void:
 		for i: int in stations.size():
 			_place(Vector2i(9 + i, 11), String(stations[i]))
 		var recipe: RecipeDef = ContentDB.recipe(recipe_id)
+		_player.unlocked_recipes[recipe_id] = true # quest-locked recipes too
 		_give(recipe.inputs)
 		var events: Array[GameEvent] = _run(CraftCommand.new(recipe_id))
 		assert_eq(_rejection(events), "", "%s accepted" % recipe_id)
@@ -222,7 +223,8 @@ func test_every_recipe_crafts_with_its_inputs() -> void:
 func test_available_reports_missing_counts() -> void:
 	_give({&"wood": 5})
 	var list: Array = Crafting.available(_state, 1)
-	assert_eq(list.size(), ContentDB.recipe_ids().size(), "every unlocked recipe")
+	var unlocked: int = ContentDB.recipe_ids().filter(func(id: StringName) -> bool: return ContentDB.recipe(id).unlocked).size()
+	assert_eq(list.size(), unlocked, "every unlocked recipe")
 	var by_id: Dictionary = {}
 	var order: Array[StringName] = []
 	for entry: Dictionary in list:

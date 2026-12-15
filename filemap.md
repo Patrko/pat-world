@@ -20,12 +20,14 @@
 
 ## Source
 
-- `src/core/simulation.gd` — `Simulation`: owns GameState, queues commands, `step()` = commands → systems → tick++; register systems here (order: Clock, Survival, Motion, Projectile, EnemyAI, Spawn, Cooldown, Regrow, Farming, Pickup); `remove_system()` for tests only
+- `src/core/simulation.gd` — `Simulation`: owns GameState, queues commands, `step()` = commands → systems → tick++; register systems here (order: Clock, Survival, Motion, Projectile, EnemyAI, Spawn, Cooldown, Regrow, Farming, Pickup, Npc, Trader, then `QuestSystem.process` on the step's events); `remove_system()` for tests only
 - `src/core/rng_service.gd` — `RngService`: named seeded RNG streams (FNV-1a 64), serializable
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex)
 - `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`
 - `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), `enemy_spawning`, `boss_defeated`, typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
-- `src/core/state/player_state.gd` — `PlayerState`: position, level, xp (towards next level), stat_points, stats, inventory, hotbar, equipment, invulnerability, dodge cooldown, forced motion, blocking, skill slots + cooldowns
+- `src/core/state/npc_state.gd` — `NpcState`: per-NPC entity id, home tile, trader schedule day
+- `src/core/state/quest_state.gd` — `QuestState`: active progress, completed, tracked, flags (per player)
+- `src/core/state/player_state.gd` — `PlayerState`: position, quests, found_npcs, unlocked_recipes, dialogue state, level, xp (towards next level), stat_points, stats, inventory, hotbar, equipment, invulnerability, dodge cooldown, forced motion, blocking, skill slots + cooldowns
 - `src/core/state/inventory.gd` — `Inventory`: SIZE (24) for players (first 8 = hotbar), any count for containers, null = empty; add/remove/count_of/has/move/split/take
 - `src/core/state/item_stack.gd` — `ItemStack`: item_id + count + optional `data` (stacks with data never merge)
 - `src/core/state/entity_state.gd` — `EntityState`: enemies, NPCs, ground items, projectiles; radius, invulnerability, forced motion, `ai` dict
@@ -44,6 +46,7 @@
 - `src/core/commands/container_move_command.gd` — `ContainerMoveCommand`: move/merge/swap between player inventory and a chest in range
 - `src/core/commands/{attack,dodge,set_block,use_skill,assign_skill}_command.gd` — combat: attack along aim (melee/bow/fists), dodge dash, raise/lower shield, use skill slot, assign skill to slot
 - `src/core/commands/{spend_stat_point,equip,unequip}_command.gd` — spend a stat point; equip from an inventory slot (swap back); unequip to the first empty slot (`equipment_changed`)
+- `src/core/commands/{talk,dialogue_choice,close_dialogue,track_quest,trade}_command.gd` — story commands (talk to an NPC, pick a dialogue choice, close, track a quest, buy/sell)
 - `src/core/commands/craft_command.gd` — `CraftCommand(recipe_id, times)`: atomic craft; `item_crafted`
 - `src/core/commands/{till,plant,water,harvest}_command.gd` — farming: hoe → tilled soil, seed → crop, watering can water/refill, harvest mature crop
 - `src/core/commands/move_command.gd` — `MoveCommand`: client's per-tick feet position + facing + sprint; validates speed (`max_step`), cardinal facing, stamina, collision; on rejection emits `position_corrected`
@@ -61,6 +64,10 @@
 - `src/core/data/structure_def.gd` — `StructureDef`: id, item_id, blocks, layer (floor/object), connect_group, light_radius_tiles, container_slots, interact (door/chest/bed), station
 - `src/core/data/enemy_def.gd` — `EnemyDef`: hp, strength/defense/agility, speed, sight_radius_px, body_radius_px, `attacks` entries (melee/projectile, range, windup, cooldown, arc, power), xp, loot, biomes (empty = lair only), night_only, pack size + `pack_alert`, flee_below_hp_fraction, `move_style` (walk/hop/fly), keep band, `spawn_weights` per ring, `lair_boss`, attack `projectile_item`
 - `src/core/data/skill_def.gd` — `SkillDef`: shape arc/circle/dash/heal, stamina_cost, cooldown_ticks, power, arc_degrees, reach_px, dash_px, heal_fraction, unlock_level
+- `src/core/data/npc_def.gd` — `NpcDef`: id, name, sheet, home dwelling, dialogue, shop, wander radius/speed
+- `src/core/data/dialogue_def.gd` — `DialogueDef`: nodes, choices, condition/action types, validate
+- `src/core/data/quest_def.gd` — `QuestDef`: prerequisites, objectives (gather/kill/build/deliver/reach), rewards (xp, items, recipe unlocks), dialogue node ids
+- `src/core/data/shop_def.gd` — `ShopDef`: coin prices, buy/sell entries
 - `src/core/data/recipe_def.gd` — `RecipeDef`: inputs {item_id: count}, output + count, station (hand/workbench/campfire/furnace), unlocked
 - `src/core/data/crop_def.gd` — `CropDef`: seed item, stages, days_per_stage, harvest drops, reharvest_to_stage, seed_return_chance
 - `src/core/systems/building.gd` — `Building`: placement rules (`place_check`, also for the ghost preview), hammer check, container range (48 px), `give_or_drop`
@@ -76,15 +83,20 @@
 - `src/core/systems/spawn_system.gd` — `SpawnSystem`: spawn budget (day 6 / night 10 within 25 tiles), 14–20 tile band, biome/ring weights, packs, safe zones, closed rooms, despawn beyond 32 tiles; stream `spawn`; runs the boss check
 - `src/core/systems/lair_boss.gd` — `LairBoss`: troll spawns once near the lair, `on_killed` → `WorldState.boss_defeated` + `boss_defeated` event
 - `src/core/systems/progression.gd` — `Progression`: XP curve `5*(L²+L+2)` to cap 20, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
+- `src/core/systems/npcs.gd` / `npc_system.gd` — `Npcs`: create/spawn/despawn, lookups, talk reach, found flag; `NpcSystem`: wandering (stream `npc`), dialogue auto-close, found-by-distance
+- `src/core/systems/trader_system.gd` — `TraderSystem`: daily ~20% visit (stream `trader`) within 20 tiles of the bed, leaves at dusk
+- `src/core/systems/quests.gd` / `quest_system.gd` — `Quests`: status, start, turn in, rewards, progress, reach; `QuestSystem.process`: progress from a step's events
+- `src/core/systems/dialogue.gd` — `Dialogue`: conditions, offered choices, actions, `format(state, text)` direction tokens ({smith_dir} …)
+- `src/core/systems/trading.gd` — `Trading`: coin buy/sell rules and apply
 - `src/core/systems/crafting.gd` — `Crafting`: station range (48 px), missing inputs, outputs-fit, `check()`, `available()` for the crafting panel
 - `src/core/systems/farming.gd` — `Farming`: farming action checks, watering-can uses, water detection, `roll_harvest` (stream `farm`)
 - `src/core/systems/farming_system.gd` — `FarmingSystem`: once per day (via `WorldState.farm_day`): watered crops grow, soil dries, idle tilled soil reverts after 3 days
 - `src/core/systems/held_item_actions.gd` — `HeldItemActions.command_for(state, player_id, tile)`: command for held item + target (incl. place/remove); `interact_for()` for E; extension points for placing and attacking
 - `src/core/systems/collision.gd` — `Collision`: pure tile-grid collision, `PLAYER_BOX` 10×6 feet box, `move_and_slide` (x then y; `flying` ignores water), `is_tile_blocked_flying`, `is_tile_under_body`; shared by server and client prediction
-- `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: structure/crop (+stage)/node/dwelling/none, id}` in front of the feet
+- `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: structure/crop (+stage)/node/npc/dwelling/none, id}` in front of the feet
 - `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers; override-only `TILLED_DRY`/`TILLED_WET` (`COUNT` = generated ids, `ALL_COUNT` = all)
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
-- `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings, lair, spawn, rings), walkability, tile↔world; not serialized
+- `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings (bottom 3×2 solid, roof row walkable: `is_solid_footprint`), lair, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
 - `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, BuildPreview, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay
 - `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: ground, 6 dual-grid transition layers, ground overrides (tilled soil), `Floors` layer, y-sorted `Entities` (nodes, dwellings, lair, structures, crops; add character views to `entities_root`); `build_world(world)` draws a WorldState (removed nodes skipped); `apply_event(e)` redraws only changed tiles; `node_sprite`/`structure_sprite`/`crop_sprite`
@@ -156,6 +168,7 @@
 - `data/structures/` — `StructureDef` .tres (wall, fence, floor, door, chest, workbench, campfire, furnace, bed, torch)
 - `data/enemies/` — `EnemyDef` .tres (slime, wolf, skeleton, goblin, cave_bat, forest_troll)
 - `data/skills/` — `SkillDef` .tres (power_strike, lunge, spin_slash, second_wind)
+- `data/npcs/`, `data/dialogue/`, `data/quests/`, `data/shops/`, `data/items/coin.tres` — story content (Hermit chain of 6, Smith/Farmer side quests, shops)
 - `data/recipes/` — `RecipeDef` .tres (id = output item id)
 - `data/crops/` — `CropDef` .tres (wheat, carrot, berry_bush)
 - `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
@@ -181,10 +194,12 @@
 - `tests/core/test_{combat,player_defense,skills_and_bow,combat_fight}.gd` — task 15a rules; the scripted fight pins a hash
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
 - `tests/core/test_progression.gd` — task 17a rules (curve, cap, skill unlock/auto-assign, stat points, equip/unequip, equipped weapon, XP sources)
+- `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs
+- `tests/core/test_{npcs,trader,dialogue,quests,trading}.gd`, `data/test_story_content.gd` — task 18 rules and content
 - `tests/core/test_base_building.gd`, `test_sleep.gd` — task 12 rules
 - `tests/core/test_{crafting,farming,held_item_actions}.gd` — tasks 11 and 13 rules
 - `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash as before the data migration
-- `tests/fixtures/content/` — broken ContentDB fixtures
+- `tests/fixtures/content/` — broken ContentDB fixtures (items, nodes, recipes, crops, structures, enemies, skills, ammo, story)
 - `tests/core/map_fixture.gd` — `MapFixture`: small hand-made maps for movement/survival/interaction tests
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
@@ -196,6 +211,7 @@
 - `tests/game/test_combat_input.gd` / `test_combat_views.gd` — Shift tap/hold, click commands, controller prediction vs simulation; damage numbers, HP bar, enemy view diff, wind-up, projectiles, shake
 - `tests/game/test_telegraphs.gd` — telegraph timing vs the simulation, shapes, boss bar rule, ghost/hammer click gating, wind-up release, markers
 - `tests/game/test_character_model.gd`, `test_character_panel.gd`, `test_level_feedback.gd` — task 17b
+- `tests/game/test_game_server_story_signals.gd` — story signal dispatch
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch

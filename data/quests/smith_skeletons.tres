@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"smith_skeletons"
+giver = &"smith"
+title = "Rattling Bones"
+description = "Smash 3 skeletons."
+prerequisites = Array[StringName]([&"smith_ore"])
+objectives = Array[Dictionary]([{
+"type": &"kill",
+"target": &"skeleton",
+"count": 3
+}])
+reward_xp = 90
+reward_items = Dictionary[StringName, int]({
+&"coin": 20
+})
+reward_recipes = Array[StringName]([&"iron_armor"])
+offer_node = &"skeletons_offer"
+progress_node = &"skeletons_progress"
+complete_node = &"skeletons_done"

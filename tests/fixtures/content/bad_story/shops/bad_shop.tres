@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ShopDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/shop_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"bad_shop"
+currency = &"gold_bar"
+entries = Array[Dictionary]([{
+"item": &"no_such_item",
+"buy": 5,
+"sell": 1
+}, {
+"item": &"wood",
+"buy": 0,
+"sell": 0
+}, {
+"item": &"stone",
+"buy": -3,
+"sell": 1
+}, {
+"item": &"clay",
+"buy": 2,
+"sell": 9
+}])
+price_list = 3

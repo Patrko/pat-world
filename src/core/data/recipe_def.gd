@@ -20,7 +20,8 @@ const STATIONS: Array[StringName] = [STATION_HAND, STATION_WORKBENCH, STATION_CA
 @export var output_count: int = 1
 ## One of STATIONS.
 @export var station: StringName = STATION_HAND
-## False until a quest unlocks it (later); locked recipes cannot be crafted.
+## False: locked until a quest reward unlocks it for a player (QuestDef.reward_recipes,
+## PlayerState.unlocked_recipes; see Crafting.is_unlocked).
 @export var unlocked: bool = true
 
 

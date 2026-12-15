@@ -12,6 +12,8 @@ var players: Dictionary[int, PlayerState] = {}
 var entities: Dictionary[int, EntityState] = {}
 var clock: ClockState = ClockState.new()
 var rng: RngService = RngService.new()
+## NPC id (NpcDef) -> its bookkeeping (Npcs.create_all() fills it for a new game).
+var npcs: Dictionary[StringName, NpcState] = {}
 ## Id for the next entity created; ids are never reused.
 var next_entity_id: int = 1
 ## Simulation ticks run so far.
@@ -35,6 +37,9 @@ func to_dict() -> Dictionary:
 	var entities_out: Dictionary = {}
 	for entity_id: int in entities:
 		entities_out[str(entity_id)] = entities[entity_id].to_dict()
+	var npcs_out: Dictionary = {}
+	for npc_id: StringName in npcs:
+		npcs_out[String(npc_id)] = npcs[npc_id].to_dict()
 	return {
 		"version": VERSION,
 		"tick": tick,
@@ -44,6 +49,7 @@ func to_dict() -> Dictionary:
 		"rng": rng.to_dict(),
 		"players": players_out,
 		"entities": entities_out,
+		"npcs": npcs_out,
 	}
 
 
@@ -73,5 +79,11 @@ static func from_dict(d: Dictionary) -> GameState:
 		entity.id = SerialUtil.to_int(key, entity.id)
 		s.entities[entity.id] = entity
 		s.next_entity_id = maxi(s.next_entity_id, entity.id + 1)
+	var saved_npcs: Dictionary = SerialUtil.to_dict(d.get("npcs"))
+	for key: Variant in saved_npcs:
+		var npc: NpcState = NpcState.from_dict(SerialUtil.to_dict(saved_npcs[key]))
+		npc.def_id = SerialUtil.to_string_name(key, npc.def_id)
+		if not npc.def_id.is_empty():
+			s.npcs[npc.def_id] = npc
 	s.world.regenerate_map()
 	return s

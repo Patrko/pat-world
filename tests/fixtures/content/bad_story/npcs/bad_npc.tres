@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NpcDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/npc_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"bad_npc"
+display_name = "Bad"
+sheet = &"hermit"
+home_dwelling = &"castle"
+dialogue = &"no_such_dialogue"
+shop = &"no_such_shop"
+wander_radius_tiles = 20

@@ -6,8 +6,9 @@ extends RefCounted
 ##
 ## A step: apply the queued commands in submission order (a rejected command produces
 ## a `command_rejected` event {command, reason} instead, followed by the command's
-## on_rejected() events), then run the systems in their fixed order, then increment
-## state.tick.
+## on_rejected() events), then run the systems in their fixed order, then
+## QuestSystem.process() over every event of the step so far (quest progress), then
+## increment state.tick.
 
 var state: GameState
 var _systems: Array[System] = []
@@ -31,17 +32,21 @@ func _init(p_state: GameState = null) -> void:
 		RegrowSystem.new(),
 		FarmingSystem.new(),
 		PickupSystem.new(),
+		NpcSystem.new(),
+		TraderSystem.new(),
 	]
 
 
 ## A new game for `world_seed`: world map generated, player 1 at the centre of the map's
-## spawn tile with new-character stats, clock at day 1 07:00.
+## spawn tile with new-character stats, clock at day 1 07:00, the NPCs at their
+## dwellings (Npcs.create_all).
 static func new_game(world_seed: int) -> Simulation:
 	var s: GameState = GameState.create(world_seed)
 	var player: PlayerState = PlayerState.new(1)
 	player.spawn_point = WorldMap.tile_to_world(s.world.map.spawn_tile)
 	player.position = player.spawn_point
 	s.players[player.id] = player
+	Npcs.create_all(s)
 	return Simulation.new(s)
 
 
@@ -83,5 +88,6 @@ func step() -> Array[GameEvent]:
 			events.append_array(cmd.on_rejected(state))
 	for system: System in _systems:
 		events.append_array(system.tick(state))
+	events.append_array(QuestSystem.process(state, events))
 	state.tick += 1
 	return events

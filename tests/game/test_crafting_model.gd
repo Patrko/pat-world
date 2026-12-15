@@ -46,7 +46,8 @@ func test_groups_follow_the_station_order() -> void:
 		total += recipes.size()
 		for recipe: Dictionary in recipes:
 			assert_eq(ContentDB.recipe(recipe["recipe_id"]).station, group["station"], "%s in its station's group" % recipe["recipe_id"])
-	assert_eq(total, ContentDB.recipe_ids().size(), "every unlocked recipe once")
+	var unlocked: int = ContentDB.recipe_ids().filter(func(id: StringName) -> bool: return ContentDB.recipe(id).unlocked).size()
+	assert_eq(total, unlocked, "every unlocked recipe once")
 
 
 func test_craftable_recipes_first_then_by_name() -> void:

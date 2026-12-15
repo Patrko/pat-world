@@ -10,8 +10,10 @@ const ITEM_IDS: Array[StringName] = [
 	&"wooden_pickaxe", &"stone_pickaxe", &"copper_pickaxe", &"iron_pickaxe", &"hoe", &"watering_can",
 	&"watering_can_full", &"hammer", &"wooden_shield", &"iron_shield", &"leather_armor", &"iron_armor",
 	&"torch", &"slime_gel", &"wolf_pelt", &"bone", &"goblin_spear", &"troll_tusk", &"leather",
-	&"wall", &"fence", &"floor", &"door", &"chest", &"workbench", &"campfire", &"furnace", &"bed",
+	&"wall", &"fence", &"floor", &"door", &"chest", &"workbench", &"campfire", &"furnace", &"bed", &"coin",
 ]
+## Recipes a quest reward unlocks (task 18); every other recipe is unlocked from the start.
+const LOCKED_RECIPES: Array[StringName] = [&"health_potion", &"iron_armor", &"iron_shield"]
 const NODE_IDS: Array[StringName] = [
 	&"berry_bush", &"clay", &"copper_rock", &"fiber_grass", &"iron_rock", &"oak_tree", &"pine_tree", &"rock",
 ]
@@ -44,7 +46,7 @@ func test_recipes() -> void:
 	var stations: Dictionary = {}
 	for id: StringName in ContentDB.recipe_ids():
 		var recipe: RecipeDef = ContentDB.recipe(id)
-		assert_true(recipe.unlocked, "%s unlocked" % id)
+		assert_eq(recipe.unlocked, not LOCKED_RECIPES.has(id), "%s unlocked unless a quest unlocks it" % id)
 		assert_not_null(ContentDB.item(recipe.output), "%s output exists" % id)
 		for input: StringName in recipe.inputs:
 			assert_not_null(ContentDB.item(input), "%s input %s exists" % [id, input])

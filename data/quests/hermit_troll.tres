@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit_troll"
+giver = &"hermit"
+title = "The Forest Troll"
+description = "Defeat the forest troll."
+prerequisites = Array[StringName]([&"hermit_lair"])
+objectives = Array[Dictionary]([{
+"type": &"kill",
+"target": &"forest_troll",
+"count": 1
+}])
+reward_xp = 300
+reward_items = Dictionary[StringName, int]({
+&"iron_sword": 1,
+&"coin": 50
+})
+offer_node = &"troll_offer"
+progress_node = &"troll_progress"
+complete_node = &"troll_done"

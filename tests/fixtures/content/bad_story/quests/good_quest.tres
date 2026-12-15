@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"good_quest"
+giver = &"good_npc"
+title = "Good"
+description = "A good quest."
+objectives = Array[Dictionary]([{
+"type": &"deliver",
+"target": &"wood",
+"count": 2
+}])
+reward_xp = 5
+offer_node = &"offer"
+progress_node = &"offer"
+complete_node = &"hi"

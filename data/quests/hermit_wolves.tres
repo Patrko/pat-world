@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit_wolves"
+giver = &"hermit"
+title = "Wolves at Dusk"
+description = "Hunt 4 wolves and bring the Hermit 2 wolf pelts."
+prerequisites = Array[StringName]([&"hermit_shelter"])
+objectives = Array[Dictionary]([{
+"type": &"kill",
+"target": &"wolf",
+"count": 4
+}, {
+"type": &"deliver",
+"target": &"wolf_pelt",
+"count": 2
+}])
+reward_xp = 80
+reward_items = Dictionary[StringName, int]({
+&"health_potion": 3,
+&"coin": 15
+})
+offer_node = &"wolves_offer"
+progress_node = &"wolves_progress"
+complete_node = &"wolves_done"

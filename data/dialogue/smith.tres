@@ -1,0 +1,141 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/dialogue_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"smith"
+start = &"greet"
+nodes = Array[Dictionary]([{
+"id": &"greet",
+"speaker": &"smith",
+"text": "Hm? A customer? Don't see many of those.",
+"choices": [{
+"text": "Let's trade.",
+"next": &"",
+"actions": [{
+"type": &"open_shop"
+}]
+}, {
+"text": "Here is the copper ore.",
+"next": &"ore_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"smith_ore",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"smith_ore"
+}]
+}, {
+"text": "The skeletons are smashed.",
+"next": &"skeletons_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"smith_skeletons",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"smith_skeletons"
+}]
+}, {
+"text": "About the ore...",
+"next": &"ore_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"smith_ore",
+"state": &"active"
+}]
+}, {
+"text": "About the skeletons...",
+"next": &"skeletons_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"smith_skeletons",
+"state": &"active"
+}]
+}, {
+"text": "Need any work done?",
+"next": &"ore_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"smith_ore",
+"state": &"available"
+}]
+}, {
+"text": "Got any other work?",
+"next": &"skeletons_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"smith_skeletons",
+"state": &"available"
+}]
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"ore_offer",
+"speaker": &"smith",
+"text": "My forge is hungry. Bring me 10 copper ore and I'll show you how to make an iron shield.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"smith_ore"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"ore_progress",
+"speaker": &"smith",
+"text": "Copper sits in green-streaked rocks in the hills, away from the middle of the island. You'll need a stone pickaxe.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"ore_done",
+"speaker": &"smith",
+"text": "Fine ore! Here's how to hammer out an iron shield. Mind the rivets.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"skeletons_offer",
+"speaker": &"smith",
+"text": "Skeletons rattle around at night and scare my customers off. Smash three and I'll teach you to make iron armor.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"smith_skeletons"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"skeletons_progress",
+"speaker": &"smith",
+"text": "They only come out at night. Bring a good weapon.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"skeletons_done",
+"speaker": &"smith",
+"text": "Quiet nights again! Here's my iron armor pattern. Wear it well.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}])

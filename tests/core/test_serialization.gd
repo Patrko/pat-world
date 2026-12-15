@@ -58,6 +58,16 @@ func _make_player() -> PlayerState:
 	p.skill_slots[1] = &"spin_slash"
 	p.skill_cooldowns[&"power_strike"] = 33
 	p.skill_cooldowns[&"second_wind"] = 450
+	p.quests.active[&"hermit_wolves"] = PackedInt32Array([3, 1])
+	p.quests.active[&"smith_ore"] = PackedInt32Array([0])
+	p.quests.completed[&"hermit_firewood"] = true
+	p.quests.tracked = &"hermit_wolves"
+	p.quests.flags[&"farmer_gift"] = true
+	p.found_npcs[&"hermit"] = true
+	p.found_npcs[&"trader"] = true
+	p.unlocked_recipes[&"health_potion"] = true
+	p.dialogue_npc = 42
+	p.dialogue_node = &"wolves_offer"
 	return p
 
 
@@ -167,6 +177,19 @@ func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
 	assert_eq(a.skill_cooldowns, b.skill_cooldowns, "skill_cooldowns")
 	for skill_id: StringName in a.skill_cooldowns:
 		assert_eq(typeof(a.skill_cooldowns[skill_id]), TYPE_INT, "skill cooldown is int")
+	assert_eq(a.quests.active, b.quests.active, "active quests")
+	for quest_id: StringName in a.quests.active:
+		assert_eq(typeof(quest_id), TYPE_STRING_NAME, "quest id type")
+		assert_eq(typeof(a.quests.active[quest_id]), TYPE_PACKED_INT32_ARRAY, "progress type")
+	assert_eq(a.quests.completed, b.quests.completed, "completed quests")
+	assert_eq(a.quests.tracked, b.quests.tracked, "tracked quest")
+	assert_eq(typeof(a.quests.tracked), TYPE_STRING_NAME, "tracked type")
+	assert_eq(a.quests.flags, b.quests.flags, "dialogue flags")
+	assert_eq(a.found_npcs, b.found_npcs, "found_npcs")
+	assert_eq(a.unlocked_recipes, b.unlocked_recipes, "unlocked_recipes")
+	assert_eq(a.dialogue_npc, b.dialogue_npc, "dialogue_npc")
+	assert_eq(a.dialogue_node, b.dialogue_node, "dialogue_node")
+	assert_eq(typeof(a.dialogue_node), TYPE_STRING_NAME, "dialogue_node type")
 	for key: String in ["last_move_tick", "faint_ticks_left", "stamina_regen_delay_ticks", "starvation_ticks",
 			"hp_regen_ticks", "action_cooldown_ticks", "invulnerable_ticks", "dodge_cooldown_ticks",
 			"forced_ticks_left"]:
@@ -337,6 +360,13 @@ func test_game_state_round_trip() -> void:
 	second.position = Vector2(1.5, 2.5)
 	state.players[2] = second
 	state.entities[42] = _make_entity(42)
+	var hermit: NpcState = NpcState.new(&"hermit")
+	hermit.entity_id = 7
+	hermit.home_tile = Vector2i(160, 48)
+	state.npcs[&"hermit"] = hermit
+	var trader: NpcState = NpcState.new(&"trader")
+	trader.schedule_day = 3
+	state.npcs[&"trader"] = trader
 	state.entities[7] = _make_entity(7)
 	state.next_entity_id = 43
 	state.tick = 987654
@@ -376,6 +406,13 @@ func test_game_state_round_trip() -> void:
 		if assert_true(restored.entities.has(entity_id), "entity %d restored" % entity_id):
 			_assert_entity_eq(restored.entities[entity_id], state.entities[entity_id])
 	assert_eq(restored.rng.stream(&"worldgen").randi(), state.rng.stream(&"worldgen").randi(), "rng continues")
+	assert_eq(restored.npcs.keys(), state.npcs.keys(), "npc states")
+	for npc_id: StringName in state.npcs:
+		var a: NpcState = restored.npcs[npc_id]
+		var b: NpcState = state.npcs[npc_id]
+		assert_eq([a.def_id, a.entity_id, a.home_tile, a.schedule_day], [b.def_id, b.entity_id, b.home_tile,
+				b.schedule_day], "npc state %s" % npc_id)
+		assert_eq(typeof(a.def_id), TYPE_STRING_NAME, "npc def id type")
 	# Whole-state check: a second save is identical to the first.
 	assert_eq(restored.to_dict(), state.to_dict(), "to_dict identical after round trip")
 
@@ -411,6 +448,10 @@ func test_from_empty_dict_gives_defaults() -> void:
 	assert_eq(player.skill_slots, [&"", &""] as Array[StringName], "empty skill slots")
 	assert_true(player.skill_cooldowns.is_empty())
 	assert_eq([player.invulnerable_ticks, player.forced_ticks_left, player.blocking], [0, 0, false])
+	assert_true(player.quests.active.is_empty() and player.quests.completed.is_empty(), "no quests")
+	assert_eq([player.quests.tracked, player.dialogue_npc, player.dialogue_node], [&"", 0, &""], "no dialogue")
+	assert_true(player.found_npcs.is_empty() and player.unlocked_recipes.is_empty(), "nothing found or unlocked")
+	assert_true(state.npcs.is_empty(), "no npc states")
 	var entity: EntityState = EntityState.from_dict({})
 	assert_eq([entity.radius, entity.invulnerable_ticks, entity.forced_ticks_left], [0.0, 0, 0])
 	assert_true(entity.ai.is_empty())

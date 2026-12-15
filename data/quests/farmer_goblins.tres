@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"farmer_goblins"
+giver = &"farmer"
+title = "Goblin Thieves"
+description = "Chase off 3 goblins."
+prerequisites = Array[StringName]([&"farmer_harvest"])
+objectives = Array[Dictionary]([{
+"type": &"kill",
+"target": &"goblin",
+"count": 3
+}])
+reward_xp = 80
+reward_items = Dictionary[StringName, int]({
+&"bread": 5,
+&"coin": 20
+})
+offer_node = &"goblins_offer"
+progress_node = &"goblins_progress"
+complete_node = &"goblins_done"

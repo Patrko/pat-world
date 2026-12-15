@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit_shelter"
+giver = &"hermit"
+title = "A Safe Bed"
+description = "Build a bed and a door."
+prerequisites = Array[StringName]([&"hermit_slimes"])
+objectives = Array[Dictionary]([{
+"type": &"build",
+"target": &"bed",
+"count": 1
+}, {
+"type": &"build",
+"target": &"door",
+"count": 1
+}])
+reward_xp = 50
+reward_items = Dictionary[StringName, int]({
+&"coin": 10
+})
+reward_recipes = Array[StringName]([&"health_potion"])
+offer_node = &"shelter_offer"
+progress_node = &"shelter_progress"
+complete_node = &"shelter_done"

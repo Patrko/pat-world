@@ -3,7 +3,9 @@ extends RefCounted
 ## Rules for crafting (SPEC 4.6), shared by CraftCommand and the crafting panel. Static
 ## and pure: never changes state.
 ##
-## A recipe can be crafted `times` times when it is unlocked, its station is in range
+## A recipe can be crafted `times` times when it is unlocked for the player
+## (is_unlocked: RecipeDef.unlocked, or a quest reward put it in
+## PlayerState.unlocked_recipes), its station is in range
 ## (hand needs none; any other station needs a structure whose StructureDef.station is
 ## that station and whose tile centre is within STATION_RANGE_PX of the player's feet
 ## centre), the
@@ -14,6 +16,12 @@ extends RefCounted
 const STATION_RANGE_PX: float = 48.0
 ## Largest `times` one CraftCommand accepts.
 const MAX_TIMES: int = 999
+
+
+## True when `player` may craft `recipe`: unlocked for everyone (RecipeDef.unlocked) or
+## for this player (PlayerState.unlocked_recipes, from quest rewards).
+static func is_unlocked(player: PlayerState, recipe: RecipeDef) -> bool:
+	return recipe.unlocked or player.unlocked_recipes.has(recipe.id)
 
 
 ## True when the player at `player_position` can use station `station`.
@@ -70,7 +78,7 @@ static func check(state: GameState, player_id: int, recipe_id: StringName, times
 	var recipe: RecipeDef = ContentDB.recipe(recipe_id)
 	if recipe == null:
 		return "unknown recipe"
-	if not recipe.unlocked:
+	if not is_unlocked(player, recipe):
 		return "recipe locked"
 	if times < 1 or times > MAX_TIMES:
 		return "bad times"
@@ -83,7 +91,7 @@ static func check(state: GameState, player_id: int, recipe_id: StringName, times
 	return ""
 
 
-## Every unlocked recipe for the crafting panel, ordered by station
+## Every recipe unlocked for the player (is_unlocked) for the crafting panel, ordered by station
 ## (RecipeDef.STATIONS order) then recipe id:
 ## {recipe_id: StringName, craftable: bool (CraftCommand for 1 craft would be
 ## accepted), missing: {item_id: count} (inputs short for 1 craft), station_ok: bool}.
@@ -101,7 +109,7 @@ static func available(state: GameState, player_id: int) -> Array:
 				by_station.append(recipe_id)
 	for recipe_id: StringName in by_station:
 		var recipe: RecipeDef = ContentDB.recipe(recipe_id)
-		if not recipe.unlocked:
+		if not is_unlocked(player, recipe):
 			continue
 		out.append({
 			"recipe_id": recipe_id,

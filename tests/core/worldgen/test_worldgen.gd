@@ -215,7 +215,11 @@ func test_walkability() -> void:
 	for t: Vector2i in map.nodes:
 		assert_eq(map.is_walkable(t), not NodeTypes.blocks_movement(map.nodes[t]), "node %s at %s" % [map.nodes[t], t])
 	for npc: StringName in map.dwellings:
-		assert_false(map.is_walkable(map.dwellings[npc].position), "%s footprint blocks" % npc)
+		var rect: Rect2i = map.dwellings[npc]
+		for x: int in range(rect.position.x, rect.end.x):
+			assert_true(map.is_walkable(Vector2i(x, rect.position.y)), "%s roof row walkable" % npc)
+			for y: int in range(rect.position.y + 1, rect.end.y):
+				assert_false(map.is_walkable(Vector2i(x, y)), "%s bottom 3x2 blocks" % npc)
 	assert_false(map.is_walkable(map.lair.end - Vector2i.ONE), "lair footprint blocks")
 
 

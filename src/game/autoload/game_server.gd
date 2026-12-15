@@ -76,7 +76,7 @@ signal attack_swung(player_id: int, aim: Vector2, item: StringName, ranged: bool
 signal enemy_hit(player_id: int, entity_id: int, damage: int, crit: bool, hp_left: int)
 ## Enemy `entity_id` (`def_id`) died at `position`; `killer` (player id, 0 = none) got `xp`.
 signal enemy_killed(entity_id: int, def_id: StringName, killer: int, xp: int, position: Vector2)
-## A player gained `amount` XP (`source`: "kill", "gather" or "craft"; Progression).
+## A player gained `amount` XP (`source`: "kill", "gather", "craft" or "quest"; Progression).
 signal xp_gained(player_id: int, amount: int, source: String)
 ## A player reached `level`; `points` = its unspent stat points now.
 signal level_up(player_id: int, level: int, points: int)
@@ -112,6 +112,33 @@ signal enemy_attacked(entity_id: int, attack_id: StringName)
 signal enemy_state_changed(entity_id: int, state: StringName)
 ## The lair boss `def_id` was killed; it never respawns.
 signal boss_defeated(def_id: StringName)
+## A player found NPC `npc_id` (entity `entity_id`, home tile `home_tile`): mark it on the map.
+signal npc_found(player_id: int, npc_id: StringName, entity_id: int, home_tile: Vector2i)
+## The wandering trader (entity `entity_id`) arrived on `tile` for the day.
+signal trader_arrived(entity_id: int, tile: Vector2i)
+## The wandering trader (entity `entity_id`) left at dusk.
+signal trader_left(entity_id: int)
+## A player started talking to NPC entity `npc` (`npc_id`), at dialogue node `node`
+## (Dialogue.current() gives the text and the offered choices).
+signal dialogue_opened(player_id: int, npc: int, npc_id: StringName, node: StringName)
+## A player's dialogue with NPC entity `npc` moved to node `node`.
+signal dialogue_node(player_id: int, npc: int, npc_id: StringName, node: StringName)
+## A player's dialogue with NPC entity `npc` ended.
+signal dialogue_closed(player_id: int, npc: int)
+## A dialogue choice opened the trade window for NPC entity `npc` with shop `shop`.
+signal shop_opened(player_id: int, npc: int, shop: StringName)
+## A player bought (`buy`) or sold `count` x `item` for `price` coins in total.
+signal traded(player_id: int, npc: int, item: StringName, count: int, buy: bool, price: int)
+## A player started quest `quest`.
+signal quest_started(player_id: int, quest: StringName)
+## Objective `objective` (index) of a player's quest `quest` is now `value` of `count`.
+signal quest_progress(player_id: int, quest: StringName, objective: int, value: int, count: int)
+## Every objective of a player's quest `quest` is done: it can be turned in.
+signal quest_ready(player_id: int, quest: StringName)
+## A player turned in quest `quest`; rewards: `xp`, `items` {item_id: count}, `recipes`.
+signal quest_completed(player_id: int, quest: StringName, xp: int, items: Dictionary, recipes: Array)
+## A player's tracked quest is now `quest` (&"" = none).
+signal quest_tracked(player_id: int, quest: StringName)
 
 const STEP_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME: int = 5
@@ -289,6 +316,42 @@ func _dispatch(events: Array[GameEvent]) -> void:
 						SerialUtil.to_string_name(e.data.get("state")))
 			&"boss_defeated":
 				boss_defeated.emit(SerialUtil.to_string_name(e.data.get("def_id")))
+			&"npc_found":
+				npc_found.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_int(e.data.get("entity_id"), 0), _vec2i(e.data.get("home_tile")))
+			&"trader_arrived":
+				trader_arrived.emit(SerialUtil.to_int(e.data.get("entity_id"), 0), _vec2i(e.data.get("tile")))
+			&"trader_left":
+				trader_left.emit(SerialUtil.to_int(e.data.get("entity_id"), 0))
+			&"dialogue_opened":
+				dialogue_opened.emit(e.player_id, SerialUtil.to_int(e.data.get("npc"), 0),
+						SerialUtil.to_string_name(e.data.get("npc_id")), SerialUtil.to_string_name(e.data.get("node")))
+			&"dialogue_node":
+				dialogue_node.emit(e.player_id, SerialUtil.to_int(e.data.get("npc"), 0),
+						SerialUtil.to_string_name(e.data.get("npc_id")), SerialUtil.to_string_name(e.data.get("node")))
+			&"dialogue_closed":
+				dialogue_closed.emit(e.player_id, SerialUtil.to_int(e.data.get("npc"), 0))
+			&"shop_opened":
+				shop_opened.emit(e.player_id, SerialUtil.to_int(e.data.get("npc"), 0),
+						SerialUtil.to_string_name(e.data.get("shop")))
+			&"traded":
+				traded.emit(e.player_id, SerialUtil.to_int(e.data.get("npc"), 0), SerialUtil.to_string_name(e.data.get("item")),
+						SerialUtil.to_int(e.data.get("count"), 0), SerialUtil.to_bool(e.data.get("buy"), false),
+						SerialUtil.to_int(e.data.get("price"), 0))
+			&"quest_started":
+				quest_started.emit(e.player_id, SerialUtil.to_string_name(e.data.get("quest")))
+			&"quest_progress":
+				quest_progress.emit(e.player_id, SerialUtil.to_string_name(e.data.get("quest")),
+						SerialUtil.to_int(e.data.get("objective"), 0), SerialUtil.to_int(e.data.get("value"), 0),
+						SerialUtil.to_int(e.data.get("count"), 0))
+			&"quest_ready":
+				quest_ready.emit(e.player_id, SerialUtil.to_string_name(e.data.get("quest")))
+			&"quest_completed":
+				quest_completed.emit(e.player_id, SerialUtil.to_string_name(e.data.get("quest")),
+						SerialUtil.to_int(e.data.get("xp"), 0), SerialUtil.to_dict(e.data.get("items")),
+						SerialUtil.to_array(e.data.get("recipes")))
+			&"quest_tracked":
+				quest_tracked.emit(e.player_id, SerialUtil.to_string_name(e.data.get("quest")))
 
 
 static func _vec2i(value: Variant) -> Vector2i:

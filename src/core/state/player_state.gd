@@ -78,6 +78,18 @@ var skill_slots: Array[StringName] = [&"", &""]
 ## decremented by CooldownSystem.
 var skill_cooldowns: Dictionary[StringName, int] = {}
 
+# NPCs, dialogue and quests (task 18; rules in Npcs, Dialogue, Quests, Trading).
+## Quests, objective progress, tracked quest and dialogue flags.
+var quests: QuestState = QuestState.new()
+## NPC ids (NpcDef) this player has found (came near or talked to); the map marks them.
+var found_npcs: Dictionary[StringName, bool] = {}
+## Recipes unlocked for this player by quest rewards (on top of RecipeDef.unlocked).
+var unlocked_recipes: Dictionary[StringName, bool] = {}
+## Entity id of the NPC this player is talking to; 0 = not in a dialogue.
+var dialogue_npc: int = 0
+## Dialogue node shown (in that NPC's DialogueDef) while dialogue_npc != 0.
+var dialogue_node: StringName = &""
+
 
 func _init(p_id: int = 0) -> void:
 	id = p_id
@@ -130,6 +142,11 @@ func to_dict() -> Dictionary:
 		"blocking": blocking,
 		"skill_slots": skill_slots_out,
 		"skill_cooldowns": skill_cooldowns_out,
+		"quests": quests.to_dict(),
+		"found_npcs": _sorted_strings(found_npcs.keys()),
+		"unlocked_recipes": _sorted_strings(unlocked_recipes.keys()),
+		"dialogue_npc": dialogue_npc,
+		"dialogue_node": String(dialogue_node),
 	}
 
 
@@ -188,4 +205,25 @@ static func from_dict(d: Dictionary) -> PlayerState:
 		var ticks: int = SerialUtil.to_int(saved_cooldowns[key], 0)
 		if not skill_id.is_empty() and ticks > 0:
 			p.skill_cooldowns[skill_id] = ticks
+	p.quests = QuestState.from_dict(SerialUtil.to_dict(d.get("quests")))
+	for value: Variant in SerialUtil.to_array(d.get("found_npcs")):
+		var npc_id: StringName = SerialUtil.to_string_name(value)
+		if not npc_id.is_empty():
+			p.found_npcs[npc_id] = true
+	for value: Variant in SerialUtil.to_array(d.get("unlocked_recipes")):
+		var recipe_id: StringName = SerialUtil.to_string_name(value)
+		if not recipe_id.is_empty():
+			p.unlocked_recipes[recipe_id] = true
+	p.dialogue_npc = maxi(SerialUtil.to_int(d.get("dialogue_npc"), 0), 0)
+	p.dialogue_node = SerialUtil.to_string_name(d.get("dialogue_node"))
+	if p.dialogue_npc == 0:
+		p.dialogue_node = &""
 	return p
+
+
+static func _sorted_strings(keys: Array) -> Array:
+	var out: Array = []
+	for key: Variant in keys:
+		out.append(str(key))
+	out.sort()
+	return out

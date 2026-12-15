@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"farmer_harvest"
+giver = &"farmer"
+title = "A Helping Hand"
+description = "Grow and harvest 10 wheat."
+objectives = Array[Dictionary]([{
+"type": &"gather",
+"target": &"wheat",
+"count": 10
+}])
+reward_xp = 40
+reward_items = Dictionary[StringName, int]({
+&"carrot_seeds": 5,
+&"coin": 10
+})
+offer_node = &"harvest_offer"
+progress_node = &"harvest_progress"
+complete_node = &"harvest_done"

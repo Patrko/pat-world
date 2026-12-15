@@ -1,0 +1,424 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/dialogue_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit"
+start = &"greet"
+nodes = Array[Dictionary]([{
+"id": &"greet",
+"speaker": &"hermit",
+"text": "Oh! A visitor. Not many find their way out here.",
+"choices": [{
+"text": "Here is your wood.",
+"next": &"firewood_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_firewood",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"hermit_firewood"
+}]
+}, {
+"text": "The slimes are gone.",
+"next": &"slimes_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_slimes",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"hermit_slimes"
+}]
+}, {
+"text": "I built a bed and a door.",
+"next": &"shelter_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_shelter",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"hermit_shelter"
+}]
+}, {
+"text": "Here are the pelts.",
+"next": &"wolves_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_wolves",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"hermit_wolves"
+}]
+}, {
+"text": "I found the lair.",
+"next": &"lair_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_lair",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"hermit_lair"
+}]
+}, {
+"text": "The troll is defeated.",
+"next": &"troll_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_troll",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"hermit_troll"
+}]
+}, {
+"text": "About the firewood...",
+"next": &"firewood_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_firewood",
+"state": &"active"
+}]
+}, {
+"text": "About the slimes...",
+"next": &"slimes_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_slimes",
+"state": &"active"
+}]
+}, {
+"text": "About that shelter...",
+"next": &"shelter_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_shelter",
+"state": &"active"
+}]
+}, {
+"text": "About the wolves...",
+"next": &"wolves_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_wolves",
+"state": &"active"
+}]
+}, {
+"text": "About the troll's lair...",
+"next": &"lair_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_lair",
+"state": &"active"
+}]
+}, {
+"text": "About the troll...",
+"next": &"troll_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_troll",
+"state": &"active"
+}]
+}, {
+"text": "Do you need a hand?",
+"next": &"firewood_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_firewood",
+"state": &"available"
+}]
+}, {
+"text": "Anything else I can do?",
+"next": &"slimes_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_slimes",
+"state": &"available"
+}]
+}, {
+"text": "Any advice for the nights?",
+"next": &"shelter_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_shelter",
+"state": &"available"
+}]
+}, {
+"text": "Is something troubling you?",
+"next": &"wolves_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_wolves",
+"state": &"available"
+}]
+}, {
+"text": "What else lives in these woods?",
+"next": &"lair_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_lair",
+"state": &"available"
+}]
+}, {
+"text": "Are we ready for the troll?",
+"next": &"troll_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_troll",
+"state": &"available"
+}]
+}, {
+"text": "Where are the others?",
+"next": &"directions",
+"conditions": [{
+"type": &"quest",
+"quest": &"hermit_firewood",
+"state": &"done"
+}]
+}, {
+"text": "I met the Smith.",
+"next": &"met_smith",
+"conditions": [{
+"type": &"npc_found",
+"npc": &"smith"
+}, {
+"type": &"flag",
+"flag": &"hermit_heard_smith",
+"set": false
+}],
+"actions": [{
+"type": &"set_flag",
+"flag": &"hermit_heard_smith"
+}]
+}, {
+"text": "How are the woods?",
+"next": &"peace",
+"conditions": [{
+"type": &"boss_defeated"
+}]
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"directions",
+"speaker": &"hermit",
+"text": "The Smith works the hills to the {smith_dir}. The Farmer lives to the {farmer_dir}. A trader passes by now and then, too.",
+"choices": [{
+"text": "Thanks.",
+"next": &"greet"
+}]
+}, {
+"id": &"met_smith",
+"speaker": &"hermit",
+"text": "Gruff old fellow, but honest. Tell him I said hello.",
+"choices": [{
+"text": "I will.",
+"next": &"greet"
+}]
+}, {
+"id": &"peace",
+"speaker": &"hermit",
+"text": "Peaceful, now that the troll is gone. I even sleep with the door open.",
+"choices": [{
+"text": "Glad to hear it.",
+"next": &"greet"
+}]
+}, {
+"id": &"firewood_offer",
+"speaker": &"hermit",
+"text": "My old arms can't swing an axe like they used to. Could you bring me 10 wood? And you're not alone out here: the Smith works the hills to the {smith_dir}, and the Farmer keeps a homestead to the {farmer_dir}.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"hermit_firewood"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"firewood_progress",
+"speaker": &"hermit",
+"text": "Ten pieces of wood will keep my fire going for a good while.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"firewood_done",
+"speaker": &"hermit",
+"text": "Wonderful, thank you! Take this food for the road.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"slimes_offer",
+"speaker": &"hermit",
+"text": "Slimes keep crawling into my garden. Could you squash five of them?",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"hermit_slimes"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"slimes_progress",
+"speaker": &"hermit",
+"text": "Slimes like the grass and the forest edge. Five should teach them.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"slimes_done",
+"speaker": &"hermit",
+"text": "Ha! My garden thanks you. These bandages should help you.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"shelter_offer",
+"speaker": &"hermit",
+"text": "Nights out here are dangerous. Build yourself a bed and a door, and you'll sleep safe.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"hermit_shelter"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"shelter_progress",
+"speaker": &"hermit",
+"text": "A bed lets you sleep through the night, and a door keeps the night outside.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"shelter_done",
+"speaker": &"hermit",
+"text": "A proper home! Now let me show you how I brew healing potions: berries and a bit of slime gel, over a fire.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"wolves_offer",
+"speaker": &"hermit",
+"text": "Wolves have been howling near my cabin. Hunt four of them and bring me two pelts for a warm blanket.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"hermit_wolves"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"wolves_progress",
+"speaker": &"hermit",
+"text": "Wolves roam the grass and the forest. Mind their bite, they come in packs.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"wolves_done",
+"speaker": &"hermit",
+"text": "That blanket will keep me warm all winter. Take these potions, you will need them soon.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"lair_offer",
+"speaker": &"hermit",
+"text": "A forest troll lives in these woods. Its lair lies deep in the forest to the {lair_dir}. Find it, but don't fight it yet. Just look.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"hermit_lair"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"lair_progress",
+"speaker": &"hermit",
+"text": "The lair is deep in the forest to the {lair_dir}, far from where you started.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"lair_done",
+"speaker": &"hermit",
+"text": "You found it and came back in one piece! Now you know where it lives.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"troll_offer",
+"speaker": &"hermit",
+"text": "Now it is time. Defeat the forest troll and these woods will be safe again. Prepare well: armor, potions and a strong weapon.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"hermit_troll"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"troll_progress",
+"speaker": &"hermit",
+"text": "The troll hits hard but slowly. Watch it wind up, then get out of the way.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"troll_done",
+"speaker": &"hermit",
+"text": "You did it! The forest is safe, thanks to you. Take my old sword, you have earned it.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}])

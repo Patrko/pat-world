@@ -16,14 +16,23 @@ extends RefCounted
 ## - a ranged weapon's ammo_item is a known item of category &"ammo";
 ## - every enemy loot item and attack projectile_item exists;
 ## - the .tres text sets no property the class does not have (Godot would silently
-##   ignore it, so a typo in a field name would go unnoticed).
+##   ignore it, so a typo in a field name would go unnoticed);
+## - story content (load_story(): NpcDef in data/npcs/, DialogueDef in data/dialogue/,
+##   QuestDef in data/quests/, ShopDef in data/shops/): every NPC's dialogue and shop
+##   exist and there is one NPC per home dwelling; dialogue speakers and every quest,
+##   item, NPC and shop a condition or action names exist, and quest actions only name
+##   quests the dialogue's NPC gives; a quest's giver, prerequisites (no cycles),
+##   objective targets (items, enemies, structures), reward items and recipes exist and
+##   its offer/progress/complete nodes are in the giver's dialogue; a shop's currency
+##   and entry items exist.
 ## Problems are logged with push_error once, when the default registry loads.
 ##
 ## Read with the static helpers: ContentDB.item(id), ContentDB.node(id),
 ## ContentDB.recipe(id), ContentDB.crop(id), ContentDB.crop_for_seed(item_id),
-## ContentDB.structure(id), ContentDB.enemy(id), ContentDB.skill(id). Tests
+## ContentDB.structure(id), ContentDB.enemy(id), ContentDB.skill(id), ContentDB.npc(id),
+## ContentDB.dialogue(id), ContentDB.quest(id), ContentDB.shop(id). Tests
 ## can build a separate registry from other folders with load_from(), which reports
-## problems in `errors` without logging them.
+## problems in `errors` without logging them (then load_story() for story content).
 
 const ITEMS_DIR: String = "res://data/items"
 const NODES_DIR: String = "res://data/nodes"
@@ -32,6 +41,10 @@ const CROPS_DIR: String = "res://data/crops"
 const STRUCTURES_DIR: String = "res://data/structures"
 const ENEMIES_DIR: String = "res://data/enemies"
 const SKILLS_DIR: String = "res://data/skills"
+const NPCS_DIR: String = "res://data/npcs"
+const DIALOGUE_DIR: String = "res://data/dialogue"
+const QUESTS_DIR: String = "res://data/quests"
+const SHOPS_DIR: String = "res://data/shops"
 
 ## Properties a .tres may set besides the class's own script variables.
 const _BUILTIN_FIELDS: Array[String] = ["script", "resource_name", "resource_local_to_scene"]
@@ -43,6 +56,10 @@ var crops: Dictionary[StringName, CropDef] = {}
 var structures: Dictionary[StringName, StructureDef] = {}
 var enemies: Dictionary[StringName, EnemyDef] = {}
 var skills: Dictionary[StringName, SkillDef] = {}
+var npcs: Dictionary[StringName, NpcDef] = {}
+var dialogues: Dictionary[StringName, DialogueDef] = {}
+var quests: Dictionary[StringName, QuestDef] = {}
+var shops: Dictionary[StringName, ShopDef] = {}
 ## Seed item id -> crop id.
 var crop_by_seed: Dictionary[StringName, StringName] = {}
 ## Validation problems found by load_from(), "<path>: <problem>".
@@ -55,6 +72,7 @@ static var _default: ContentDB = null
 static func get_default() -> ContentDB:
 	if _default == null:
 		_default = load_from(ITEMS_DIR, NODES_DIR, RECIPES_DIR, CROPS_DIR, STRUCTURES_DIR, ENEMIES_DIR, SKILLS_DIR)
+		_default.load_story(NPCS_DIR, DIALOGUE_DIR, QUESTS_DIR, SHOPS_DIR)
 		for problem: String in _default.errors:
 			push_error("ContentDB: %s" % problem)
 	return _default
@@ -98,6 +116,46 @@ static func enemy(id: StringName) -> EnemyDef:
 ## Skill definition `id`, or null when unknown.
 static func skill(id: StringName) -> SkillDef:
 	return get_default().skill_def(id)
+
+
+## NPC definition `id`, or null when unknown.
+static func npc(id: StringName) -> NpcDef:
+	return get_default().npcs.get(id, null)
+
+
+## Dialogue definition `id`, or null when unknown.
+static func dialogue(id: StringName) -> DialogueDef:
+	return get_default().dialogues.get(id, null)
+
+
+## Quest definition `id`, or null when unknown.
+static func quest(id: StringName) -> QuestDef:
+	return get_default().quests.get(id, null)
+
+
+## Shop definition `id`, or null when unknown.
+static func shop(id: StringName) -> ShopDef:
+	return get_default().shops.get(id, null)
+
+
+## All NPC ids, sorted.
+static func npc_ids() -> Array[StringName]:
+	return _sorted_ids(get_default().npcs.keys())
+
+
+## All quest ids, sorted.
+static func quest_ids() -> Array[StringName]:
+	return _sorted_ids(get_default().quests.keys())
+
+
+## All dialogue ids, sorted.
+static func dialogue_ids() -> Array[StringName]:
+	return _sorted_ids(get_default().dialogues.keys())
+
+
+## All shop ids, sorted.
+static func shop_ids() -> Array[StringName]:
+	return _sorted_ids(get_default().shops.keys())
 
 
 ## All item ids, sorted.
@@ -221,6 +279,163 @@ static func load_from(items_dir: String, nodes_dir: String, recipes_dir: String 
 	if not skills_dir.is_empty():
 		_load_skills(db, skills_dir)
 	return db
+
+
+## Loads and validates the story content in `npcs_dir`, `dialogue_dir`, `quests_dir` and
+## `shops_dir` into this registry (after load_from(), whose items, recipes, structures
+## and enemies the references are checked against). Never logs: problems go to `errors`.
+func load_story(npcs_dir: String, dialogue_dir: String, quests_dir: String, shops_dir: String) -> void:
+	for path: String in _tres_paths(shops_dir, errors):
+		var def: ShopDef = _load_def(path, errors) as ShopDef
+		if def == null:
+			errors.append("%s: not a ShopDef" % path)
+			continue
+		_check_definition(path, def, def.id, def.validate(), errors)
+		if not def.currency.is_empty() and not items.has(def.currency):
+			errors.append("%s: currency: unknown item \"%s\"" % [path, def.currency])
+		for i: int in def.entries.size():
+			var item_id: StringName = ShopDef.entry_item(def.entries[i])
+			if not item_id.is_empty() and not items.has(item_id):
+				errors.append("%s: entry %d: unknown item \"%s\"" % [path, i, item_id])
+		if shops.has(def.id):
+			errors.append("%s: duplicate shop id \"%s\"" % [path, def.id])
+			continue
+		shops[def.id] = def
+	for path: String in _tres_paths(dialogue_dir, errors):
+		var def: DialogueDef = _load_def(path, errors) as DialogueDef
+		if def == null:
+			errors.append("%s: not a DialogueDef" % path)
+			continue
+		_check_definition(path, def, def.id, def.validate(), errors)
+		if dialogues.has(def.id):
+			errors.append("%s: duplicate dialogue id \"%s\"" % [path, def.id])
+			continue
+		dialogues[def.id] = def
+	var homes: Dictionary[StringName, StringName] = {}
+	for path: String in _tres_paths(npcs_dir, errors):
+		var def: NpcDef = _load_def(path, errors) as NpcDef
+		if def == null:
+			errors.append("%s: not an NpcDef" % path)
+			continue
+		_check_definition(path, def, def.id, def.validate(), errors)
+		if not def.dialogue.is_empty() and not dialogues.has(def.dialogue):
+			errors.append("%s: dialogue: unknown dialogue \"%s\"" % [path, def.dialogue])
+		if not def.shop.is_empty() and not shops.has(def.shop):
+			errors.append("%s: shop: unknown shop \"%s\"" % [path, def.shop])
+		if not def.home_dwelling.is_empty():
+			if homes.has(def.home_dwelling):
+				errors.append("%s: home_dwelling \"%s\" already taken by \"%s\"" % [path, def.home_dwelling,
+						homes[def.home_dwelling]])
+			homes[def.home_dwelling] = def.id
+		if npcs.has(def.id):
+			errors.append("%s: duplicate npc id \"%s\"" % [path, def.id])
+			continue
+		npcs[def.id] = def
+	for path: String in _tres_paths(quests_dir, errors):
+		var def: QuestDef = _load_def(path, errors) as QuestDef
+		if def == null:
+			errors.append("%s: not a QuestDef" % path)
+			continue
+		_check_definition(path, def, def.id, def.validate(), errors)
+		if quests.has(def.id):
+			errors.append("%s: duplicate quest id \"%s\"" % [path, def.id])
+			continue
+		quests[def.id] = def
+	for quest_id: StringName in _sorted_ids(quests.keys()):
+		_check_quest_refs(quests_dir.path_join(String(quest_id) + ".tres"), quests[quest_id])
+	for dialogue_id: StringName in _sorted_ids(dialogues.keys()):
+		_check_dialogue_refs(dialogue_dir.path_join(String(dialogue_id) + ".tres"), dialogues[dialogue_id])
+
+
+## NPC whose `dialogue` is `dialogue_id` (first by id), or null.
+func npc_with_dialogue(dialogue_id: StringName) -> NpcDef:
+	for npc_id: StringName in _sorted_ids(npcs.keys()):
+		if npcs[npc_id].dialogue == dialogue_id:
+			return npcs[npc_id]
+	return null
+
+
+func _check_quest_refs(path: String, def: QuestDef) -> void:
+	var giver: NpcDef = npcs.get(def.giver, null)
+	if not def.giver.is_empty() and giver == null:
+		errors.append("%s: giver: unknown npc \"%s\"" % [path, def.giver])
+	for prerequisite: StringName in def.prerequisites:
+		if not quests.has(prerequisite):
+			errors.append("%s: prerequisite: unknown quest \"%s\"" % [path, prerequisite])
+	if _prerequisite_cycle(def.id):
+		errors.append("%s: prerequisites form a cycle" % path)
+	for i: int in def.objectives.size():
+		var o: Dictionary = def.objectives[i]
+		var target: StringName = QuestDef.objective_target(o)
+		var known: bool = true
+		match QuestDef.objective_type(o):
+			QuestDef.OBJ_GATHER, QuestDef.OBJ_DELIVER:
+				known = items.has(target)
+			QuestDef.OBJ_KILL:
+				known = enemies.has(target)
+			QuestDef.OBJ_BUILD:
+				known = structures.has(target)
+		if not target.is_empty() and not known:
+			errors.append("%s: objective %d: unknown target \"%s\"" % [path, i, target])
+	for item_id: StringName in def.reward_items:
+		if not items.has(item_id):
+			errors.append("%s: reward: unknown item \"%s\"" % [path, item_id])
+	for recipe_id: StringName in def.reward_recipes:
+		if not recipes.has(recipe_id):
+			errors.append("%s: reward: unknown recipe \"%s\"" % [path, recipe_id])
+	if giver == null:
+		return
+	var dialogue_def: DialogueDef = dialogues.get(giver.dialogue, null)
+	for key: String in ["offer_node", "progress_node", "complete_node"]:
+		var node_id: StringName = def.get(key)
+		if not node_id.is_empty() and (dialogue_def == null or not dialogue_def.has_node(node_id)):
+			errors.append("%s: %s \"%s\" not in the %s dialogue" % [path, key, node_id, def.giver])
+
+
+## True when following prerequisites from `quest_id` leads back to it.
+func _prerequisite_cycle(quest_id: StringName) -> bool:
+	var stack: Array[StringName] = []
+	var seen: Dictionary[StringName, bool] = {}
+	stack.append_array(quests[quest_id].prerequisites)
+	while not stack.is_empty():
+		var current: StringName = stack.pop_back()
+		if current == quest_id:
+			return true
+		if seen.has(current) or not quests.has(current):
+			continue
+		seen[current] = true
+		stack.append_array(quests[current].prerequisites)
+	return false
+
+
+func _check_dialogue_refs(path: String, def: DialogueDef) -> void:
+	var refs: Dictionary = def.references()
+	var owner: NpcDef = npc_with_dialogue(def.id)
+	for npc_id: StringName in refs["npcs"]:
+		if not npcs.has(npc_id):
+			errors.append("%s: unknown npc \"%s\"" % [path, npc_id])
+	for item_id: StringName in refs["items"]:
+		if not items.has(item_id):
+			errors.append("%s: unknown item \"%s\"" % [path, item_id])
+	for shop_id: StringName in refs["shops"]:
+		if not shops.has(shop_id):
+			errors.append("%s: unknown shop \"%s\"" % [path, shop_id])
+	for quest_id: StringName in refs["quests"]:
+		if not quests.has(quest_id):
+			errors.append("%s: unknown quest \"%s\"" % [path, quest_id])
+	for n: Dictionary in def.nodes:
+		for choice: Dictionary in DialogueDef.choices_of(n):
+			for action: Dictionary in DialogueDef.actions_of(choice):
+				var type: StringName = DialogueDef.type_of(action)
+				if type == DialogueDef.ACTION_START_QUEST or type == DialogueDef.ACTION_TURN_IN_QUEST:
+					var quest_def: QuestDef = quests.get(SerialUtil.to_string_name(action.get("quest")), null)
+					if quest_def != null and (owner == null or quest_def.giver != owner.id):
+						errors.append("%s: node \"%s\": %s \"%s\" is not given by this dialogue's npc" % [path,
+								DialogueDef.node_id_of(n), type, quest_def.id])
+				elif type == DialogueDef.ACTION_OPEN_SHOP and not action.has("shop"):
+					if owner == null or owner.shop.is_empty():
+						errors.append("%s: node \"%s\": open_shop but the npc has no shop" % [path,
+								DialogueDef.node_id_of(n)])
 
 
 ## Every ranged weapon's ammo_item must be a known item of category &"ammo".

@@ -18,9 +18,10 @@ extends RefCounted
 ##    (Combat.weapon_of).
 ## Only an unknown player gives null.
 ##
-## interact_for() is the interact key (E), whatever is held: a structure with an
-## interaction (door, chest, bed) -> InteractCommand; a mature crop -> HarvestCommand;
-## a live resource node -> GatherCommand; else null.
+## interact_for() is the interact key (E), whatever is held: an NPC on the tile ->
+## TalkCommand; a structure with an interaction (door, chest, bed) -> InteractCommand; a
+## mature crop -> HarvestCommand; a live resource node -> GatherCommand; else the
+## nearest NPC within Npcs.TALK_REACH_PX -> TalkCommand; else null.
 
 
 ## The command for player `player_id` using its held item on `tile`, or null.
@@ -53,12 +54,19 @@ static func interact_for(state: GameState, player_id: int, tile: Vector2i) -> Co
 		return null
 	var cmd: Command = null
 	var structure: StructureDef = state.world.structure_def_at(tile)
-	if structure != null and structure.interact != StructureDef.INTERACT_NONE:
+	var npc: EntityState = Npcs.at_tile(state, tile)
+	if npc != null:
+		cmd = TalkCommand.new(npc.id)
+	elif structure != null and structure.interact != StructureDef.INTERACT_NONE:
 		cmd = InteractCommand.new(tile)
 	elif Farming.is_mature(state, tile):
 		cmd = HarvestCommand.new(tile)
 	elif not state.world.live_node_at(tile).is_empty():
 		cmd = GatherCommand.new(tile)
+	else:
+		var nearest: EntityState = Npcs.nearest_in_reach(state, state.players[player_id])
+		if nearest != null:
+			cmd = TalkCommand.new(nearest.id)
 	if cmd != null:
 		cmd.player_id = player_id
 	return cmd

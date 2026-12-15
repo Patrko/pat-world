@@ -7,7 +7,10 @@ extends TestCase
 
 ## Re-pinned in task 17a: only the new PlayerState.stat_points field in the end state
 ## changed it (with that key removed the old hash 4a5205d1af16ce7c comes out again).
-const FIGHT_HASH: String = "18795f25191de31e"
+## Re-pinned in task 18: only the new keys changed it (GameState "npcs"; PlayerState
+## "quests", "found_npcs", "unlocked_recipes", "dialogue_npc", "dialogue_node"); with
+## them removed the 17a hash 18795f25191de31e comes out again.
+const FIGHT_HASH: String = "7b47824539fcf1ec"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].

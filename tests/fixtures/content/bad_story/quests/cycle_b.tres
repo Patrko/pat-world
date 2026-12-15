@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"cycle_b"
+giver = &"good_npc"
+title = "B"
+description = "Loops."
+prerequisites = Array[StringName]([&"cycle_a"])
+objectives = Array[Dictionary]([{
+"type": &"build",
+"target": &"wall",
+"count": 1
+}])
+offer_node = &"offer"
+progress_node = &"offer"
+complete_node = &"hi"

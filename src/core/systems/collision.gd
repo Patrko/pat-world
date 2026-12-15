@@ -9,8 +9,8 @@ extends RefCounted
 ## half-open rectangle [x - w/2, x + w/2) x [y - h, y), so a box whose edge lies exactly
 ## on a tile border does not touch the tile beyond it.
 ##
-## A tile is blocked when it is outside the map, not land, inside a dwelling or the lair
-## footprint, holds a resource node that blocks in its current state
+## A tile is blocked when it is outside the map, not land, in the solid part of a dwelling
+## (not its roof row: WorldMap.is_solid_footprint) or the lair footprint, holds a resource node that blocks in its current state
 ## (WorldState.node_blocks(): a live tree/rock/bush, a picked bush; not a stump or a
 ## gathered rock), or holds an object-layer structure that blocks
 ## (WorldState.structure_blocks(): its StructureDef blocks; an open door does not).
@@ -38,8 +38,8 @@ static func is_tile_blocked(state: GameState, tile: Vector2i) -> bool:
 	return _blocked_by_things(state, map, tile)
 
 
-## True when a flying body cannot be over `tile`: outside the map, a dwelling or the lair
-## footprint, a blocking node or a blocking structure. Water does not block. The same
+## True when a flying body cannot be over `tile`: outside the map, the solid part of a
+## dwelling or the lair footprint, a blocking node or a blocking structure. Water does not block. The same
 ## tiles block sight (EnemyAI.has_line_of_sight) and projectiles.
 static func is_tile_blocked_flying(state: GameState, tile: Vector2i) -> bool:
 	var map: WorldMap = state.world.map
@@ -50,7 +50,7 @@ static func is_tile_blocked_flying(state: GameState, tile: Vector2i) -> bool:
 
 ## Footprints, blocking nodes and blocking structures on an in-bounds `tile`.
 static func _blocked_by_things(state: GameState, map: WorldMap, tile: Vector2i) -> bool:
-	if map.is_footprint(tile):
+	if map.is_solid_footprint(tile):
 		return true
 	if map.nodes.has(tile) and state.world.node_blocks(tile):
 		return true

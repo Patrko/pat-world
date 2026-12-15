@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="ShopDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/shop_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"smith"
+entries = Array[Dictionary]([{
+"item": &"copper_ore",
+"buy": 4,
+"sell": 1
+}, {
+"item": &"iron_ore",
+"buy": 8,
+"sell": 3
+}, {
+"item": &"coal",
+"buy": 3,
+"sell": 1
+}, {
+"item": &"copper_bar",
+"buy": 10,
+"sell": 4
+}, {
+"item": &"iron_bar",
+"buy": 18,
+"sell": 7
+}, {
+"item": &"copper_pickaxe",
+"buy": 40,
+"sell": 10
+}, {
+"item": &"iron_pickaxe",
+"buy": 90,
+"sell": 25
+}, {
+"item": &"copper_axe",
+"buy": 40,
+"sell": 10
+}, {
+"item": &"iron_axe",
+"buy": 90,
+"sell": 25
+}, {
+"item": &"copper_sword",
+"buy": 45,
+"sell": 12
+}, {
+"item": &"iron_sword",
+"buy": 110,
+"sell": 30
+}, {
+"item": &"iron_shield",
+"buy": 120,
+"sell": 30
+}, {
+"item": &"leather_armor",
+"buy": 50,
+"sell": 12
+}, {
+"item": &"iron_armor",
+"buy": 0,
+"sell": 50
+}, {
+"item": &"bone",
+"buy": 0,
+"sell": 1
+}, {
+"item": &"troll_tusk",
+"buy": 0,
+"sell": 30
+}])

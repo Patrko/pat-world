@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## The feet centre is the centre of the player's collision box (Collision.PLAYER_BOX);
 ## the target tile is the tile next to the one under the feet centre, in the facing
-## direction. Contents are checked in this order: a structure, a crop, a resource node
+## direction. Contents are checked in this order: an NPC whose feet centre is on the
+## tile (Npcs.at_tile), a structure, a crop, a resource node
 ## that is not depleted, an NPC dwelling footprint, else nothing. A depleted node
 ## (stump, picked bush, gathered rock) counts as nothing until it regrows. Tilled soil
 ## without a crop is plain ground (nothing). The troll lair footprint counts as nothing
@@ -15,6 +16,7 @@ const KIND_NODE: StringName = &"node"
 const KIND_STRUCTURE: StringName = &"structure"
 const KIND_CROP: StringName = &"crop"
 const KIND_DWELLING: StringName = &"dwelling"
+const KIND_NPC: StringName = &"npc"
 const KIND_NONE: StringName = &"none"
 
 
@@ -25,7 +27,8 @@ static func feet_center(pos: Vector2) -> Vector2:
 
 ## {tile: Vector2i, kind: KIND_*, id: StringName} for the player's target tile.
 ## `id` is the node id, the structure's "id" value, the crop id, or the dwelling's NPC
-## id; &"" for KIND_NONE. KIND_CROP results also have "stage": int (growth stage).
+## id, or the NPC id; &"" for KIND_NONE. KIND_CROP results also have "stage": int
+## (growth stage); KIND_NPC results also have "entity_id": int.
 ## An unknown player gives {tile: Vector2i.ZERO, kind: KIND_NONE, id: &""}.
 static func target(state: GameState, player_id: int) -> Dictionary:
 	if not state.players.has(player_id):
@@ -37,6 +40,11 @@ static func target(state: GameState, player_id: int) -> Dictionary:
 
 ## {tile, kind, id} describing what `tile` holds (see target()).
 static func contents(state: GameState, tile: Vector2i) -> Dictionary:
+	var npc_body: EntityState = Npcs.at_tile(state, tile)
+	if npc_body != null:
+		var npc_result: Dictionary = _result(tile, KIND_NPC, npc_body.def_id)
+		npc_result["entity_id"] = npc_body.id
+		return npc_result
 	if state.world.structures.has(tile):
 		var structure: Dictionary = state.world.structures[tile]
 		return _result(tile, KIND_STRUCTURE, SerialUtil.to_string_name(structure.get("id")))

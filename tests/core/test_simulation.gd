@@ -10,7 +10,14 @@ func test_new_game_setup() -> void:
 	assert_eq(state.rng.world_seed, 31337)
 	assert_eq(state.world.width, 256)
 	assert_eq(state.world.height, 256)
-	assert_true(state.entities.is_empty())
+	# Only the dwelling NPCs (task 18); the trader comes later.
+	var npc_ids: Array[StringName] = []
+	for entity_id: int in state.entities:
+		var e: EntityState = state.entities[entity_id]
+		assert_eq(e.kind, EntityState.KIND_NPC, "only NPCs at the start")
+		npc_ids.append(e.def_id)
+	npc_ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	assert_eq(npc_ids, [&"farmer", &"hermit", &"smith"] as Array[StringName], "the three dwelling NPCs")
 	if not assert_true(state.players.has(1), "player 1 exists"):
 		return
 	var p: PlayerState = state.players[1]

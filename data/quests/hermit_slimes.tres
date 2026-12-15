@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit_slimes"
+giver = &"hermit"
+title = "Slime Trouble"
+description = "Squash 5 slimes for the Hermit."
+prerequisites = Array[StringName]([&"hermit_firewood"])
+objectives = Array[Dictionary]([{
+"type": &"kill",
+"target": &"slime",
+"count": 5
+}])
+reward_xp = 40
+reward_items = Dictionary[StringName, int]({
+&"bandage": 5,
+&"coin": 10
+})
+offer_node = &"slimes_offer"
+progress_node = &"slimes_progress"
+complete_node = &"slimes_done"

@@ -9,6 +9,8 @@ extends RefCounted
 ## tile (0, 0) is the top-left corner of the map.
 
 const TILE_SIZE: int = 16
+## Top rows of a dwelling footprint that are roof overhang: walkable, not solid.
+const DWELLING_ROOF_ROWS: int = 1
 
 ## Size in tiles.
 var width: int = 0
@@ -17,8 +19,10 @@ var height: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 ## Tile -> resource node id (NodeTypes.*). Tiles without a node are absent.
 var nodes: Dictionary[Vector2i, StringName] = {}
-## NPC id (&"hermit", &"smith", &"farmer") -> footprint in tiles. The door is on the
-## south side; see entrance_tile().
+## NPC id (&"hermit", &"smith", &"farmer") -> footprint in tiles (3 x 3). The door is
+## on the south side; see entrance_tile(). Only the bottom rows block (see
+## dwelling_solid_rect()): the top DWELLING_ROOF_ROWS rows are roof overhang that bodies
+## walk under (the view draws the dwelling over them).
 var dwellings: Dictionary[StringName, Rect2i] = {}
 ## Troll lair footprint in tiles (size zero when it could not be placed).
 var lair: Rect2i = Rect2i()
@@ -73,7 +77,8 @@ func ring_at(t: Vector2i) -> int:
 	return ring[t.y * width + t.x]
 
 
-## True when `t` is inside a dwelling or the lair footprint.
+## True when `t` is inside a dwelling (roof row included) or the lair footprint. Nothing
+## can be built there; for what blocks movement see is_solid_footprint().
 func is_footprint(t: Vector2i) -> bool:
 	if lair.has_point(t):
 		return true
@@ -83,14 +88,32 @@ func is_footprint(t: Vector2i) -> bool:
 	return false
 
 
-## Land, no movement-blocking node, and not inside a dwelling or the lair.
+## True when `t` is in the solid part of a dwelling (dwelling_solid_rect()) or in the lair
+## footprint: blocks bodies, sight and projectiles.
+func is_solid_footprint(t: Vector2i) -> bool:
+	if lair.has_point(t):
+		return true
+	for npc: StringName in dwellings:
+		if dwelling_solid_rect(dwellings[npc]).has_point(t):
+			return true
+	return false
+
+
+## The part of dwelling `footprint` that blocks: all of it but the top DWELLING_ROOF_ROWS
+## rows (3 x 3 -> the bottom 3 x 2).
+static func dwelling_solid_rect(footprint: Rect2i) -> Rect2i:
+	var roof: int = mini(DWELLING_ROOF_ROWS, footprint.size.y)
+	return Rect2i(footprint.position + Vector2i(0, roof), footprint.size - Vector2i(0, roof))
+
+
+## Land, no movement-blocking node, and not in a solid footprint (is_solid_footprint()).
 ## Base layer only: ignores WorldState tile overrides and structures.
 func is_walkable(t: Vector2i) -> bool:
 	if not Terrain.is_land(terrain_at(t)):
 		return false
 	if nodes.has(t) and NodeTypes.blocks_movement(nodes[t]):
 		return false
-	return not is_footprint(t)
+	return not is_solid_footprint(t)
 
 
 ## is_walkable() for every tile as a row-major byte array (1 = walkable), for flood
@@ -105,7 +128,8 @@ func walkable_mask() -> PackedByteArray:
 		if NodeTypes.blocks_movement(nodes[t]) and in_bounds(t):
 			mask[t.y * width + t.x] = 0
 	var rects: Array[Rect2i] = []
-	rects.assign(dwellings.values())
+	for npc: StringName in dwellings:
+		rects.append(dwelling_solid_rect(dwellings[npc]))
 	rects.append(lair)
 	for rect: Rect2i in rects:
 		for y: int in range(maxi(rect.position.y, 0), mini(rect.end.y, height)):

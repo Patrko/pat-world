@@ -1,0 +1,165 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/dialogue_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"farmer"
+start = &"greet"
+nodes = Array[Dictionary]([{
+"id": &"greet",
+"speaker": &"farmer",
+"text": "Well, hello there! Fresh air, good soil. What brings you by?",
+"choices": [{
+"text": "Let's trade.",
+"next": &"",
+"actions": [{
+"type": &"open_shop"
+}]
+}, {
+"text": "I harvested the wheat.",
+"next": &"harvest_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_harvest",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"farmer_harvest"
+}]
+}, {
+"text": "The goblins are gone.",
+"next": &"goblins_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_goblins",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"farmer_goblins"
+}]
+}, {
+"text": "About the wheat...",
+"next": &"harvest_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_harvest",
+"state": &"active"
+}]
+}, {
+"text": "About the goblins...",
+"next": &"goblins_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_goblins",
+"state": &"active"
+}]
+}, {
+"text": "Can I help around the farm?",
+"next": &"harvest_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_harvest",
+"state": &"available"
+}]
+}, {
+"text": "Anything else bothering you?",
+"next": &"goblins_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_goblins",
+"state": &"available"
+}]
+}, {
+"text": "Any tips for a new farmer?",
+"next": &"tips",
+"conditions": [{
+"type": &"flag",
+"flag": &"farmer_gift",
+"set": false
+}],
+"actions": [{
+"type": &"give_item",
+"item": &"wheat_seeds",
+"count": 5
+}, {
+"type": &"set_flag",
+"flag": &"farmer_gift"
+}]
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"tips",
+"speaker": &"farmer",
+"text": "Till the soil with a hoe, plant your seeds and water them every day. Here, take some wheat seeds to start!",
+"choices": [{
+"text": "Thank you!",
+"next": &"greet"
+}]
+}, {
+"id": &"harvest_offer",
+"speaker": &"farmer",
+"text": "Show me you can grow your own food: harvest 10 wheat from your own field.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"farmer_harvest"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"harvest_progress",
+"speaker": &"farmer",
+"text": "Till the soil with a hoe, plant wheat seeds and water them every day. Harvest when it turns golden.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"harvest_done",
+"speaker": &"farmer",
+"text": "Now that's a fine harvest! Here are some carrot seeds to grow next.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"goblins_offer",
+"speaker": &"farmer",
+"text": "Goblins keep stealing from my fields. Could you chase off three of them?",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"farmer_goblins"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"goblins_progress",
+"speaker": &"farmer",
+"text": "Goblins throw spears from afar. Close in quickly, or raise a shield.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"goblins_done",
+"speaker": &"farmer",
+"text": "My fields are safe again. Take some bread, baked this morning!",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}])

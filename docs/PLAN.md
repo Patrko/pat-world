@@ -172,7 +172,7 @@ and `filemap.md` is updated for added or moved files.
 
 ## Phase 5: rare NPCs and quests
 
-- [ ] **18. NPCs, dialogue, quests, trading** · game-core · after: 5, 11, 15, 17
+- [x] **18. NPCs, dialogue, quests, trading** · game-core · after: 5, 11, 15, 17
   SPEC 4.11: three NPC dwellings with NPCs, wandering trader schedule, map markers when
   found, data-driven dialogue, `QuestDef` objectives, quest tracking from events,
   rewards, trades. Content: Hermit chain (~6) and side quests.
@@ -197,6 +197,7 @@ and `filemap.md` is updated for added or moved files.
 ## Later
 
 - Art generator: quit with exit 1 when a module fails to compile (it hangs today).
+- `coin` item has no icon yet (add to the items atlas).
 - Light pools tint grass greenish at night (amber light × blue tint); make them read warmer.
 - Placement ghost: keep its dark outline pixels dark and make it unshaded so it reads at night. (not MVP)
 

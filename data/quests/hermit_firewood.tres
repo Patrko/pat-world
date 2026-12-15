@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit_firewood"
+giver = &"hermit"
+title = "Firewood"
+description = "Bring the Hermit 10 wood for his fire."
+objectives = Array[Dictionary]([{
+"type": &"deliver",
+"target": &"wood",
+"count": 10
+}])
+reward_xp = 30
+reward_items = Dictionary[StringName, int]({
+&"cooked_meat": 3,
+&"coin": 5
+})
+offer_node = &"firewood_offer"
+progress_node = &"firewood_progress"
+complete_node = &"firewood_done"
