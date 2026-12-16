@@ -1,17 +1,22 @@
 class_name UiAssets
 extends RefCounted
 ## Shared loader for UI art. Reads the icon atlas sidecars once
-## (assets/placeholder/items/items.json, assets/placeholder/ui/skill_icons.json) and
-## hands out cached AtlasTextures by icon key, so every UI view uses the same textures.
-## Static only; never instanced.
+## (assets/placeholder/items/items.json, assets/placeholder/ui/skill_icons.json,
+## assets/placeholder/ui/map_markers.json) and hands out cached AtlasTextures by key,
+## so every UI view uses the same textures. Static only; never instanced.
 
 const ITEMS_JSON: String = "res://assets/placeholder/items/items.json"
 const ITEMS_PNG: String = "res://assets/placeholder/items/items.png"
 const SKILLS_JSON: String = "res://assets/placeholder/ui/skill_icons.json"
 const SKILLS_PNG: String = "res://assets/placeholder/ui/skill_icons.png"
+const MARKERS_JSON: String = "res://assets/placeholder/ui/map_markers.json"
+const MARKERS_PNG: String = "res://assets/placeholder/ui/map_markers.png"
+## Map marker cell size (map_markers.json tile_size).
+const MARKERS_CELL: int = 11
 
 static var _items: IconAtlas = null
 static var _skills: IconAtlas = null
+static var _markers: IconAtlas = null
 
 
 ## One icon atlas: a PNG of square cells and its JSON sidecar {tile_size, icons: {key:
@@ -63,6 +68,28 @@ static func skill_icon(key: StringName) -> AtlasTexture:
 	if _skills == null:
 		_skills = IconAtlas.new(SKILLS_PNG, SKILLS_JSON)
 	return _skills.icon(key, "skill")
+
+
+## World map marker (task 19a; a key from map_markers.json: player_down/left/up/right,
+## home, hermit, smith, farmer, trader, lair), or null if the key is unknown.
+static func map_marker(key: StringName) -> AtlasTexture:
+	if _markers == null:
+		_markers = IconAtlas.new(MARKERS_PNG, MARKERS_JSON)
+	return _markers.icon(key, "map marker")
+
+
+## True when items.json has `key`.
+static func has_item_icon(key: StringName) -> bool:
+	if _items == null:
+		_items = IconAtlas.new(ITEMS_PNG, ITEMS_JSON)
+	return _items.has(key)
+
+
+## True when map_markers.json has `key`.
+static func has_map_marker(key: StringName) -> bool:
+	if _markers == null:
+		_markers = IconAtlas.new(MARKERS_PNG, MARKERS_JSON)
+	return _markers.has(key)
 
 
 ## True when skill_icons.json has `key`.

@@ -1,14 +1,25 @@
 class_name PanelManager
 extends CanvasLayer
 ## The panels of the local player `player_id` (task 10, SPEC 4.13): inventory,
-## crafting, chest and character (task 17b), one open at a time (rules in PanelRules);
-## the world keeps running. On its own canvas layer above the HUD. View only: reads the state, turns
-## slot input into commands (SlotActions) and submits them to GameServer.
+## crafting, chest and character (task 17b), and (task 19a) the dialogue box, the trade
+## window, the quest log and the world map, one open at a time (rules in PanelRules);
+## the world keeps running. On its own canvas layer above the HUD. View only: reads the
+## state, turns slot input into commands (SlotActions) and submits them to GameServer.
 ##
 ## Keys (_input, before the GUI so Tab never moves focus): `inventory` (Tab / I),
-## `crafting` (C), `character` (K), `pause` (Esc) per PanelRules; Esc with nothing open
-## is left alone. Hotbar keys 1-8 over a slot put its stack into that hotbar slot
-## (consumed only then; otherwise PlayerController selects the hotbar slot as usual).
+## `crafting` (C), `character` (K), `quests` (J), `map` (M), `pause` (Esc) per
+## PanelRules; Esc with nothing open is left alone. Hotbar keys 1-8 over a slot put its
+## stack into that hotbar slot (consumed only then; otherwise PlayerController selects
+## the hotbar slot as usual).
+##
+## Dialogue (task 19a): dialogue_opened for this player opens the dialogue box (over
+## the HUD hotbar), dialogue_node restarts its text, dialogue_closed (or the state's
+## dialogue ending) closes it. While it is open, E and Space (keys only; a click goes to
+## the box) complete the typing text, and the hotbar keys 1-8 pick a choice (both
+## consumed, so the controller never sees them). Esc, or another panel replacing it,
+## ends the conversation with a CloseDialogueCommand (PanelRules.ends_dialogue()).
+## shop_opened opens the trade window for that NPC; it closes by itself when the NPC is
+## gone or out of trade range (PanelRules.shop_should_close()).
 ## In the character panel, Q / R (`skill_1` / `skill_2`) assign the picked or hovered
 ## skill to that slot (consumed only then).
 ##
@@ -24,7 +35,8 @@ extends CanvasLayer
 ##
 ## A chest opens on chest_opened for this player and closes by itself when the chest
 ## is gone or out of range. command_rejected reasons of panel commands show as a toast
-## (HudMessage, SmallPanel) above the HUD hotbar for TOAST_SECONDS.
+## (HudMessage, SmallPanel) above the HUD hotbar (above the dialogue box while it is
+## open) for TOAST_SECONDS.
 ##
 ## The open panel is re-bound once per simulation tick. `state_override` (the gallery)
 ## shows a sample state instead of GameServer.state; commands are then only emitted
@@ -59,6 +71,10 @@ var inventory_panel: InventoryPanel = null
 var crafting_panel: CraftingPanel = null
 var chest_panel: ChestPanel = null
 var character_panel: CharacterPanel = null
+var dialogue_box: DialogueBox = null
+var shop_panel: ShopPanel = null
+var quest_panel: QuestLogPanel = null
+var map_panel: MapPanel = null
 var tooltip: ItemTooltip = null
 var toast: HudMessage = null
 ## The dragged stack under the mouse.
@@ -94,6 +110,10 @@ func _init() -> void:
 	crafting_panel = CraftingPanel.new()
 	chest_panel = ChestPanel.new()
 	character_panel = CharacterPanel.new()
+	dialogue_box = DialogueBox.new()
+	shop_panel = ShopPanel.new()
+	quest_panel = QuestLogPanel.new()
+	map_panel = MapPanel.new()
 	for panel: GamePanel in _panels():
 		panel.visible = false
 		panel.slot_input.connect(_on_slot_input)
@@ -126,15 +146,24 @@ func _ready() -> void:
 		panel.player_id = player_id
 	GameServer.chest_opened.connect(_on_chest_opened)
 	GameServer.command_rejected.connect(_on_command_rejected)
+	GameServer.dialogue_opened.connect(_on_dialogue_opened)
+	GameServer.dialogue_node.connect(_on_dialogue_node)
+	GameServer.dialogue_closed.connect(_on_dialogue_closed)
+	GameServer.shop_opened.connect(_on_shop_opened)
 
 
 func _exit_tree() -> void:
 	if GameServer.chest_opened.is_connected(_on_chest_opened):
 		GameServer.chest_opened.disconnect(_on_chest_opened)
 		GameServer.command_rejected.disconnect(_on_command_rejected)
+		GameServer.dialogue_opened.disconnect(_on_dialogue_opened)
+		GameServer.dialogue_node.disconnect(_on_dialogue_node)
+		GameServer.dialogue_closed.disconnect(_on_dialogue_closed)
+		GameServer.shop_opened.disconnect(_on_shop_opened)
 
 
-## The open panel (PanelRules.NONE / INVENTORY / CRAFTING / CHEST / CHARACTER).
+## The open panel (PanelRules.NONE / INVENTORY / CRAFTING / CHEST / CHARACTER /
+## DIALOGUE / SHOP / QUESTS / MAP).
 func open_panel() -> StringName:
 	return _open
 
@@ -144,12 +173,43 @@ func chest_tile() -> Vector2i:
 	return _chest_tile
 
 
-## Opens the inventory, crafting or character panel (closing any other).
+## Opens the inventory, crafting, character, quest log or map panel (closing any
+## other); CHEST / SHOP reopen the last chest / shop, DIALOGUE the player's dialogue.
 func open(panel: StringName) -> void:
-	if panel == PanelRules.CHEST:
-		open_chest(_chest_tile)
+	match panel:
+		PanelRules.CHEST:
+			open_chest(_chest_tile)
+		PanelRules.SHOP:
+			open_shop(shop_panel.npc())
+		PanelRules.DIALOGUE:
+			open_dialogue()
+		_:
+			_set_open(panel)
+
+
+## Opens the dialogue box for the player's open dialogue (closing any other panel);
+## ignored when the player talks to nobody.
+func open_dialogue() -> void:
+	var state: GameState = current_state()
+	if PanelRules.dialogue_should_close(state, player_id):
 		return
-	_set_open(panel)
+	if _open == PanelRules.DIALOGUE:
+		_bind(state)
+	else:
+		_set_open(PanelRules.DIALOGUE)
+
+
+## Opens the trade window for NPC entity `npc_entity_id` (closing any other panel);
+## ignored when it has no shop or is out of range.
+func open_shop(npc_entity_id: int) -> void:
+	var state: GameState = current_state()
+	if PanelRules.shop_should_close(state, player_id, npc_entity_id):
+		return
+	shop_panel.set_npc(npc_entity_id)
+	if _open == PanelRules.SHOP:
+		_bind(state)
+	else:
+		_set_open(PanelRules.SHOP)
 
 
 ## Opens the chest panel for the chest on `tile` (closing any other); ignored when
@@ -188,6 +248,14 @@ func current_panel() -> GamePanel:
 			return chest_panel
 		PanelRules.CHARACTER:
 			return character_panel
+		PanelRules.DIALOGUE:
+			return dialogue_box
+		PanelRules.SHOP:
+			return shop_panel
+		PanelRules.QUESTS:
+			return quest_panel
+		PanelRules.MAP:
+			return map_panel
 	return null
 
 
@@ -266,6 +334,9 @@ func _input(event: InputEvent) -> void:
 				_apply(PanelRules.after_action(_open, action))
 				get_viewport().set_input_as_handled()
 			return
+	if _open == PanelRules.DIALOGUE:
+		_dialogue_input(event)
+		return
 	if _open == PanelRules.CHARACTER and character_panel.wants_skill_keys():
 		for i: int in PlayerController.SKILL_ACTIONS.size():
 			if event.is_action_pressed(PlayerController.SKILL_ACTIONS[i]):
@@ -281,16 +352,31 @@ func _input(event: InputEvent) -> void:
 			return
 
 
+## While the dialogue box is open: E / Space keys complete the text, 1-8 pick a choice.
+func _dialogue_input(event: InputEvent) -> void:
+	if event is InputEventKey and (event.is_action_pressed(&"interact") or event.is_action_pressed(&"attack")):
+		dialogue_box.skip_reveal()
+		get_viewport().set_input_as_handled()
+		return
+	for i: int in PlayerController.HOTBAR_ACTIONS.size():
+		if event.is_action_pressed(PlayerController.HOTBAR_ACTIONS[i]):
+			dialogue_box.press_key(i)
+			get_viewport().set_input_as_handled()
+			return
+
+
 func _process(delta: float) -> void:
 	_update_toast(delta)
 	var state: GameState = current_state()
 	if _open == PanelRules.NONE or state == null:
 		return
-	if _open == PanelRules.CHEST and PanelRules.chest_should_close(state, player_id, _chest_tile):
+	if _should_close(state):
 		close()
 		return
 	if state.tick != _last_tick:
 		_bind(state)
+	if _open == PanelRules.DIALOGUE:
+		dialogue_box.advance(delta)
 	if _drag_from != null:
 		_update_drag(_mouse())
 	_update_tooltip()
@@ -303,9 +389,25 @@ func _apply(panel: StringName) -> void:
 		open(panel)
 
 
+## True when the open chest / dialogue / shop must close (PanelRules).
+func _should_close(state: GameState) -> bool:
+	match _open:
+		PanelRules.CHEST:
+			return PanelRules.chest_should_close(state, player_id, _chest_tile)
+		PanelRules.DIALOGUE:
+			return PanelRules.dialogue_should_close(state, player_id)
+		PanelRules.SHOP:
+			return PanelRules.shop_should_close(state, player_id, shop_panel.npc())
+	return false
+
+
 func _set_open(panel: StringName) -> void:
 	if panel == _open:
 		return
+	if PanelRules.ends_dialogue(_open, panel) and not PanelRules.dialogue_should_close(current_state(), player_id):
+		var leave: CloseDialogueCommand = CloseDialogueCommand.new()
+		leave.player_id = player_id
+		_send(leave)
 	_cancel_drag()
 	_hovered = null
 	character_panel.reset_input()
@@ -320,18 +422,17 @@ func _set_open(panel: StringName) -> void:
 	panel_changed.emit(panel)
 
 
-## Binds the open panel to `state` and centres it above the HUD hotbar.
+## Binds the open panel to `state` and places it (PanelRules.panel_position(): centred
+## above the HUD hotbar; the dialogue box over it, the map on the whole screen).
 func _bind(state: GameState) -> void:
 	_last_tick = state.tick
 	var panel: GamePanel = current_panel()
 	if panel == null:
 		return
 	panel.bind(state)
-	var screen: Vector2i = _screen_size()
 	var fitted: Vector2i = Vector2i(panel.get_combined_minimum_size())
 	panel.size = Vector2(fitted)
-	panel.position = Vector2(maxi(floori((screen.x - fitted.x) / 2.0), GAP),
-			maxi(floori((screen.y - BOTTOM_RESERVE - fitted.y) / 2.0), GAP))
+	panel.position = Vector2(PanelRules.panel_position(_open, _screen_size(), fitted, BOTTOM_RESERVE, GAP))
 
 
 func _update_drag(point: Vector2) -> void:
@@ -385,7 +486,10 @@ func _layout_toast() -> void:
 	var screen: Vector2i = _screen_size()
 	var fitted: Vector2i = Vector2i(toast.get_combined_minimum_size())
 	toast.size = Vector2(fitted)
-	toast.position = Vector2(floori((screen.x - fitted.x) / 2.0), screen.y - BOTTOM_RESERVE - fitted.y)
+	var y: int = screen.y - BOTTOM_RESERVE - fitted.y
+	if _open == PanelRules.DIALOGUE:
+		y = mini(y, int(dialogue_box.position.y) - GAP - fitted.y)
+	toast.position = Vector2(floori((screen.x - fitted.x) / 2.0), y)
 
 
 func _send(cmd: Command) -> void:
@@ -414,7 +518,8 @@ func _screen_size() -> Vector2i:
 
 
 func _panels() -> Array[GamePanel]:
-	return [inventory_panel, crafting_panel, chest_panel, character_panel]
+	return [inventory_panel, crafting_panel, chest_panel, character_panel, dialogue_box, shop_panel, quest_panel,
+			map_panel]
 
 
 func _on_slot_input(slot: PanelSlot, event: InputEvent) -> void:
@@ -448,6 +553,28 @@ func _on_hover_changed(slot: PanelSlot, inside: bool) -> void:
 func _on_chest_opened(opened_player_id: int, tile: Vector2i) -> void:
 	if opened_player_id == player_id:
 		open_chest(tile)
+
+
+func _on_dialogue_opened(opened_player_id: int, _npc: int, _npc_id: StringName, _node: StringName) -> void:
+	if opened_player_id == player_id:
+		open_dialogue()
+
+
+func _on_dialogue_node(changed_player_id: int, _npc: int, _npc_id: StringName, _node: StringName) -> void:
+	if changed_player_id != player_id or _open != PanelRules.DIALOGUE:
+		return
+	_bind(current_state())
+	dialogue_box.restart()
+
+
+func _on_dialogue_closed(closed_player_id: int, _npc: int) -> void:
+	if closed_player_id == player_id and _open == PanelRules.DIALOGUE:
+		close()
+
+
+func _on_shop_opened(opened_player_id: int, npc: int, _shop: StringName) -> void:
+	if opened_player_id == player_id:
+		open_shop(npc)
 
 
 func _on_command_rejected(rejected_player_id: int, command: StringName, reason: String) -> void:

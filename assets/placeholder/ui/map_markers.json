@@ -1,0 +1,48 @@
+{
+  "columns": 10,
+  "coords": "atlas coords in cells: [column, row]",
+  "icons": {
+    "farmer": [
+      7,
+      0
+    ],
+    "hermit": [
+      5,
+      0
+    ],
+    "home": [
+      4,
+      0
+    ],
+    "lair": [
+      9,
+      0
+    ],
+    "player_down": [
+      0,
+      0
+    ],
+    "player_left": [
+      1,
+      0
+    ],
+    "player_right": [
+      3,
+      0
+    ],
+    "player_up": [
+      2,
+      0
+    ],
+    "smith": [
+      6,
+      0
+    ],
+    "trader": [
+      8,
+      0
+    ]
+  },
+  "image": "ui/map_markers.png",
+  "tile_size": 11
+}

@@ -1,6 +1,7 @@
 extends TestCase
 ## HudModel (task 7): clock text and icon, interaction verbs, hotbar binding, quest
-## objective counts and the interaction prompt's placement. Pure helpers, no rendering.
+## objective counts, the interaction prompt's placement and (task 19a) the NPC "Talk" verb.
+## Pure helpers, no rendering.
 
 const SCREEN: Vector2i = Vector2i(480, 270)
 const PROMPT: Vector2i = Vector2i(40, 16)
@@ -94,6 +95,22 @@ func test_structure_verbs_follow_the_interaction() -> void:
 		assert_eq(HudModel.interaction_verb(_target(Interaction.KIND_STRUCTURE, id)), "",
 				"%s: E does nothing, no prompt" % id)
 	assert_eq(HudModel.interaction_verb(_target(Interaction.KIND_STRUCTURE, &"no_such_thing")), "")
+
+
+func test_npcs_say_talk_and_the_prompt_hides_in_a_dialogue() -> void:
+	var fx: NpcFixture = NpcFixture.new()
+	fx.freeze_npcs()
+	var target: Dictionary = Interaction.target(fx.state, 1)
+	assert_eq(target["kind"], Interaction.KIND_NPC, "facing the Hermit")
+	assert_eq(HudModel.interaction_verb(target), HudModel.VERB_TALK)
+	assert_eq(HudModel.VERB_TALK, "Talk")
+	assert_true(HudModel.shows_prompt(fx.player))
+	fx.talk(&"hermit")
+	assert_false(HudModel.shows_prompt(fx.player), "hidden in a dialogue")
+	fx.run(CloseDialogueCommand.new())
+	assert_true(HudModel.shows_prompt(fx.player))
+	fx.player.fainted = true
+	assert_false(HudModel.shows_prompt(fx.player), "hidden while fainted")
 
 
 func test_dwelling_and_nothing() -> void:

@@ -2,7 +2,8 @@ class_name HudModel
 extends RefCounted
 ## Pure helpers behind the HUD (SPEC 4.13, 8): clock text and icon, the interaction
 ## prompt's verb and placement, hotbar slot binding, quest objective counts, and (task
-## 17b) the Q/R skill icons, the level-up toast lines and the unspent-points hint.
+## 17b) the Q/R skill icons, the level-up toast lines and the unspent-points hint;
+## (task 19a) the "Talk" verb for NPCs and hiding the prompt during a dialogue.
 ## Static and node-free: they read state and definitions, never change them. Tested
 ## headless in tests/game/test_hud_model.gd and test_level_feedback.gd.
 
@@ -19,6 +20,7 @@ const VERB_OPEN: String = "Open"
 const VERB_CLOSE: String = "Close"
 const VERB_SLEEP: String = "Sleep"
 const VERB_ENTER: String = "Enter"
+const VERB_TALK: String = "Talk"
 
 ## Pixels between the interaction prompt and its tile.
 const PROMPT_GAP: int = 2
@@ -51,8 +53,9 @@ static func shows_moon(phase: StringName) -> bool:
 ## HeldItemActions.interact_for(): a resource node is gathered (verb by the node's
 ## tool, see node_verb()); a crop only when mature ("Harvest"); a structure by its
 ## StructureDef.interact (door "Open" / "Close" by `door_open`, chest "Open", bed
-## "Sleep"; walls, fences, stations and other structures without one: no prompt). NPC
-## dwellings show "Enter" (placeholder until NPCs exist, task 18).
+## "Sleep"; walls, fences, stations and other structures without one: no prompt); an
+## NPC "Talk" (TalkCommand, task 19a). NPC dwellings show "Enter" (placeholder from
+## before NPCs existed; E does nothing on a dwelling yet).
 static func interaction_verb(target: Dictionary, door_open: bool = false) -> String:
 	var kind: StringName = SerialUtil.to_string_name(target.get("kind"))
 	var id: StringName = SerialUtil.to_string_name(target.get("id"))
@@ -65,9 +68,17 @@ static func interaction_verb(target: Dictionary, door_open: bool = false) -> Str
 				return VERB_HARVEST
 		Interaction.KIND_STRUCTURE:
 			return structure_verb(ContentDB.structure(id), door_open)
+		Interaction.KIND_NPC:
+			return VERB_TALK
 		Interaction.KIND_DWELLING:
 			return VERB_ENTER
 	return ""
+
+
+## True when the interaction prompt may show for `player`: not while fainted, nor while
+## in a dialogue (the dialogue box covers the HUD hotbar and E completes its text).
+static func shows_prompt(player: PlayerState) -> bool:
+	return not player.fainted and player.dialogue_npc == 0
 
 
 ## Gathering verb for a resource node. NodeDef has no verb field, so it follows the

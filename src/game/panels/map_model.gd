@@ -1,0 +1,185 @@
+class_name MapModel
+extends RefCounted
+## Pure helpers behind the world map panel (task 19a, SPEC 4.11, 4.14: M). Static and
+## node-free: reads the generated WorldMap and the player's state, never changes it.
+##
+## terrain_image(): the generated island at 1 px per tile in the art palette's terrain
+## colours (TERRAIN_COLORS), with tree nodes (gathered with an axe) and rock nodes
+## (pickaxe) as darker dots; dwellings and the lair are not drawn (they only appear as
+## markers). Rendered once per map: it follows the generated layer, not later changes.
+##
+## markers(), in draw order (the player on top):
+## - the troll lair, once the player has reached it: a reach-lair quest objective is
+##   done (its quest completed, or its progress at 1) or the boss is already defeated.
+##   (Deliberately not while the "find the lair" quest is only active: finding it is
+##   the quest; the Hermit's directions point the way.)
+## - every found NPC (PlayerState.found_npcs): a dwelling NPC at the centre of its
+##   dwelling; the wandering trader at its feet while it is on the map, never otherwise;
+## - home: the player's spawn point, "Bed" once it moved there by sleeping, else "Start";
+## - the player at its feet, as an arrow in its facing direction.
+## Marker tiles are map tiles (= map pixels); keys are UiAssets.map_marker() keys.
+
+const KIND_PLAYER: StringName = &"player"
+const KIND_HOME: StringName = &"home"
+const KIND_NPC: StringName = &"npc"
+const KIND_LAIR: StringName = &"lair"
+const LABEL_PLAYER: String = "You"
+const LABEL_BED: String = "Bed"
+const LABEL_START: String = "Start"
+const LABEL_LAIR: String = "Troll lair"
+
+## Terrain id -> colour (the art palette: WATER_DEEP, WATER, SAND, GRASS, FOREST, WOOD,
+## STONE).
+const TERRAIN_COLORS: Dictionary[int, Color] = {
+	Terrain.WATER_DEEP: Color("2b5487"),
+	Terrain.WATER_SHALLOW: Color("3a6ea5"),
+	Terrain.SAND: Color("d8c27a"),
+	Terrain.GRASS: Color("5a9a42"),
+	Terrain.FOREST: Color("2f5e2a"),
+	Terrain.DIRT: Color("a07a4e"),
+	Terrain.ROCKY: Color("7d7873"),
+}
+## Unknown terrain (palette INK).
+const UNKNOWN_COLOR: Color = Color("1e140d")
+## Trees (FOREST_LO) and rocks (STONE_LO).
+const TREE_COLOR: Color = Color("1f4224")
+const ROCK_COLOR: Color = Color("4e4a48")
+
+
+## The map as an RGB8 image, width x height px (class comment).
+static func terrain_image(map: WorldMap) -> Image:
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(map.width * map.height * 3)
+	var dots: Dictionary[StringName, Color] = node_colors()
+	var i: int = 0
+	for y: int in map.height:
+		for x: int in map.width:
+			var tile: Vector2i = Vector2i(x, y)
+			var color: Color = TERRAIN_COLORS.get(map.terrain_at(tile), UNKNOWN_COLOR)
+			var node_id: StringName = map.nodes.get(tile, &"")
+			if not node_id.is_empty() and dots.has(node_id):
+				color = dots[node_id]
+			bytes[i] = color.r8
+			bytes[i + 1] = color.g8
+			bytes[i + 2] = color.b8
+			i += 3
+	return Image.create_from_data(map.width, map.height, false, Image.FORMAT_RGB8, bytes)
+
+
+## Node id -> dot colour: nodes gathered with an axe are trees, with a pickaxe rocks;
+## other nodes are not drawn.
+static func node_colors() -> Dictionary[StringName, Color]:
+	var out: Dictionary[StringName, Color] = {}
+	for node_id: StringName in ContentDB.node_ids():
+		var def: NodeDef = ContentDB.node(node_id)
+		if def.tool_kind == &"axe":
+			out[node_id] = TREE_COLOR
+		elif def.tool_kind == &"pickaxe":
+			out[node_id] = ROCK_COLOR
+	return out
+
+
+## [{kind: KIND_*, key: StringName (marker icon), tile: Vector2i, label: String}] for
+## `player_id`, in draw order (class comment); empty for an unknown player or no map.
+static func markers(state: GameState, player_id: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var player: PlayerState = state.players.get(player_id, null)
+	var map: WorldMap = state.world.map
+	if player == null or map == null:
+		return out
+	if map.lair.has_area() and lair_known(state, player):
+		out.append(_marker(KIND_LAIR, &"lair", rect_tile(map.lair), LABEL_LAIR))
+	for npc_id: StringName in ContentDB.npc_ids():
+		if not player.found_npcs.has(npc_id):
+			continue
+		var def: NpcDef = ContentDB.npc(npc_id)
+		var tile: Vector2i = Vector2i(-1, -1)
+		var home: Rect2i = map.dwellings.get(def.home_dwelling, Rect2i()) if not def.is_visitor() else Rect2i()
+		if home.has_area():
+			tile = rect_tile(home)
+		else:
+			var entity: EntityState = Npcs.entity_of(state, npc_id)
+			if entity == null:
+				continue
+			tile = feet_tile(entity.position)
+		out.append(_marker(KIND_NPC, npc_id, tile, def.display_name))
+	out.append(_marker(KIND_HOME, &"home", feet_tile(player.spawn_point), home_label(state, player)))
+	out.append(_marker(KIND_PLAYER, player_key(player.facing), feet_tile(player.position), LABEL_PLAYER))
+	return out
+
+
+## True when the player has reached the troll lair (class comment).
+static func lair_known(state: GameState, player: PlayerState) -> bool:
+	if state.world.boss_defeated:
+		return true
+	for quest_id: StringName in ContentDB.quest_ids():
+		var def: QuestDef = ContentDB.quest(quest_id)
+		for i: int in def.objectives.size():
+			var objective: Dictionary = def.objectives[i]
+			if QuestDef.objective_type(objective) != QuestDef.OBJ_REACH \
+					or QuestDef.objective_target(objective) != QuestDef.REACH_LAIR:
+				continue
+			if player.quests.completed.has(quest_id):
+				return true
+			var progress: PackedInt32Array = Quests.progress_of(player, quest_id)
+			if i < progress.size() and progress[i] >= 1:
+				return true
+	return false
+
+
+## "Bed" when the spawn point moved away from the map's spawn tile (slept in a bed),
+## else "Start".
+static func home_label(state: GameState, player: PlayerState) -> String:
+	var map: WorldMap = state.world.map
+	if map != null and feet_tile(player.spawn_point) != map.spawn_tile:
+		return LABEL_BED
+	return LABEL_START
+
+
+## Marker key of the player arrow for `facing`.
+static func player_key(facing: Vector2i) -> StringName:
+	match facing:
+		Vector2i.LEFT:
+			return &"player_left"
+		Vector2i.RIGHT:
+			return &"player_right"
+		Vector2i.UP:
+			return &"player_up"
+	return &"player_down"
+
+
+## Legend rows for `marker_list`: [{key, label}], the player first, then home, the NPCs
+## and the lair; one row per label.
+static func legend(marker_list: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var seen: Dictionary[String, bool] = {}
+	for kind: StringName in [KIND_PLAYER, KIND_HOME, KIND_NPC, KIND_LAIR]:
+		for m: Dictionary in marker_list:
+			var label: String = m["label"]
+			if m["kind"] != kind or seen.has(label):
+				continue
+			seen[label] = true
+			out.append({"key": m["key"], "label": label})
+	return out
+
+
+## Tile under the feet centre of a body at `position`.
+static func feet_tile(position: Vector2) -> Vector2i:
+	return WorldMap.world_to_tile(Interaction.feet_center(position))
+
+
+## Centre tile of a footprint.
+static func rect_tile(rect: Rect2i) -> Vector2i:
+	return rect.position + rect.size / 2
+
+
+## Top-left pixel of a `cell` px marker centred on `tile` on a map of `map_size` px,
+## kept inside the map.
+static func marker_position(tile: Vector2i, cell: int, map_size: Vector2i) -> Vector2i:
+	var half: int = cell / 2
+	return Vector2i(clampi(tile.x - half, 0, maxi(map_size.x - cell, 0)),
+			clampi(tile.y - half, 0, maxi(map_size.y - cell, 0)))
+
+
+static func _marker(kind: StringName, key: StringName, tile: Vector2i, label: String) -> Dictionary:
+	return {"kind": kind, "key": key, "tile": tile, "label": label}

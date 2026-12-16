@@ -102,7 +102,7 @@
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings (bottom 3×2 solid, roof row walkable: `is_solid_footprint`), lair, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
-- `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, BuildPreview, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay, WorldFeedback (task 14), `ground_items.animate` per frame
+- `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, BuildPreview, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay, WorldFeedback (task 14), `ground_items.animate` per frame, NpcsView in entities_root
 - `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: ground, 6 dual-grid transition layers, ground overrides (tilled soil), `Floors` layer, y-sorted `Entities` (nodes, dwellings, lair, structures, crops; add character views to `entities_root`); `build_world(world)` draws a WorldState (removed nodes skipped); `apply_event(e)` redraws only changed tiles; `node_sprite`/`structure_sprite`/`crop_sprite`
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights`, picked by stable hash)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
@@ -123,6 +123,10 @@
 - `src/game/panels/panel_manager.gd` — `PanelManager` CanvasLayer (layer 6): inventory/crafting/chest panels, one at a time (Tab/I, C, Esc), custom drag/drop, tooltip, rejection toast, chest auto-close, `state_override` + staging API
 - `src/game/panels/character_panel.gd` — `CharacterPanel` (K): level/XP, stats with [+], derived values, equipment slots, skills with Q/R assignment
 - `src/game/panels/character_model.gd` — `CharacterModel`: pure model (core Progression/Combat statics); [+] and skill-assign commands
+- `src/game/panels/dialogue_model.gd` / `dialogue_box.gd` — `DialogueModel` (offered choices, keys 1-8, formatting, typewriter); `DialogueBox`: bottom box over the hotbar (portrait, typewriter, numbered choices)
+- `src/game/panels/shop_model.gd` / `shop_panel.gd` — `ShopModel` (rows, prices, button states and reasons, TradeCommand); `ShopPanel`: Buy/Sell columns, coin prices, x1/x5
+- `src/game/panels/quest_log_model.gd` / `quest_log_panel.gd` — `QuestLogModel` (sorting, objective texts, return marker, rewards, tracker quest, toast/ping lines); `QuestLogPanel` (J): list + details + Track
+- `src/game/panels/map_model.gd` / `map_view.gd` / `map_panel.gd` — `MapModel` (1 px/tile terrain image, marker rules: found NPCs, trader while present, lair once reached); `MapView`; `MapPanel` (M) with legend
 - `src/game/panels/panel_rules.gd` — `PanelRules`: panel ids (incl. CHARACTER/K), key→panel rules, chest close rule, toast text
 - `src/game/panels/slot_actions.gd` / `slot_ref.gd` — slot-to-command mapping (move/container move/split/drop/hotbar key, equip/unequip, click, right-click) and slot addresses (player/chest/equipment)
 - `src/game/panels/item_info.gd` — tooltip lines and placement
@@ -136,6 +140,10 @@
 - `src/game/hud/hud_model.gd` — `HudModel`: pure HUD helpers (clock text in 10-minute steps, sun/moon, interaction verbs, hotbar binding, objective counts, prompt placement)
 - `src/game/hud/{stats_panel,clock_panel,quest_tracker,hotbar,skill_slot,interaction_prompt,hud_message}.gd` — HUD components built in code (`SkillSlot.set_cooldown(fraction)` radial sweep)
 - `src/game/hud/level_toast.gd` / `points_hint.gd` — "Level N!" / "New skill" toast; "[K] N stat points" hint with a short pulse
+- `src/game/hud/quest_toast.gd` / `quest_ping.gd` — "Quest complete!" toast with rewards; quiet progress note under the tracker
+- `src/game/npcs/npcs_view.gd` / `npc_view.gd` — `NpcsView` diffs NPC entities into `NpcView`s in entities_root: interpolated, walk/idle (desynced breathing), faces the player and loops `talk` while dialogue text reveals, bubble, name label, trader arrive fade-in / leave ghost
+- `src/game/npcs/npc_rules.gd` — `NpcRules`: bubble ("!" offer / "?" turn-in), label distance with hysteresis and fade, idle phase, talk rule, trader fades
+- `src/game/npcs/npc_bubble.gd` / `npc_name_label.gd` — code-drawn "!"/"?" bubble and outlined name label
 - `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven world tint (`color_at(tick)`); lights add on top (`LightLayer`)
 - `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add) per `WorldState.light_sources()` entry, banded radial texture, energy × `darkness_at()` (hidden by day), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
 - `src/game/feedback/feedback_rules.gd` — `FeedbackRules`: pure task 14 decisions: chip kinds per NodeDef tool/drops, depletion style, whole-pixel wobble/pop/squash/fell/crumble poses, crop ripple `stagger_delay`, hop, `magnet_offset`, `fly_point`, `gain_lines`, `inventory_fits`
@@ -167,11 +175,15 @@
 - `src/game/dev/telegraph_check.gd` — task 16b scripted run (`combat_sandbox.tscn -- --ai --telegraphs [--shots]`): telegraph tick log, slam dodge, boss bar/death, dawn crumble, build ghost/hammer
 - `src/game/dev/progression_preview.gd` + `progression_{character,levelup,hud_skills}.tscn` — task 17b screenshot scenes
 - `src/game/dev/feedback_demo.gd` + `feedback_demo.tscn` / `feedback_demo_dawn.tscn` / `feedback_bench.tscn` — task 14: scripted sequence of every effect (`task14_*` captures), dawn crop ripple, 10-campfire FPS bench (windowed)
+- `src/game/dev/story_preview.gd` + `story_{dialogue,shop,questlog,map,tracker}.tscn` — task 19a screenshot scenes
+- `src/game/dev/story_input_check.gd/.tscn` — headless check: talk, choose, accept, shop, buy, J, M via pushed input
+- `src/game/dev/npc_demo.gd` + `npc_demo.tscn` — task 19b NPC scene; `-- --shots` saves `task19b_*`
 - `src/game/dev/smoke_play.tscn` + `.gd` — scripted windowed play test (walk/sprint/chop), counts corrections/rejections, FPS, screenshots `docs/screenshots/task6b_*`
 - `src/game/save/save_store.gd` — `SaveStore`: user://worlds/<slug>/save.json, atomic write (tmp → rename, one .bak), read with backup fallback, list_worlds, delete_world
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels), `LabelWarning` (health red), `SmallButton`
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json; `skill_icon(key)` from ui/skill_icons
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`, `faded`, `framed`
+- `src/game/ui/text_wrap.gd` — `TextWrap`: word wrap at a pixel width for the 5×7 font
 - `src/game/ui/panel_gallery.gd/.tscn` — panels in sample states (keys 1-4, 4 = character)
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
 - `data/items/` — `ItemDef` .tres, one per item (id = file name)
@@ -189,7 +201,7 @@
 - `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)
 - `assets/placeholder/chars/` — character/enemy sheets + `<id>.json` sidecars (cell, rows, actions, anchor)
 - `assets/placeholder/fx/` — projectiles (8 dirs: E, SE, S, SW, W, NW, N, NE), effect strips, 2×2 particle chips
-- `assets/placeholder/ui/` — panel 9-slice + `button_hover`/`panel_inset`/`button_disabled`/`focus_ring` variants, slots, bars, 8×8 icons, cooldown overlay, `skill_icons.png/.json` (16×16), `skill_slot_selected`, `font_5x7.fnt` pixel FontFile (1 px outline in the red channel; `outline_size` ≥ 1 draws it)
+- `assets/placeholder/ui/` — panel 9-slice + `button_hover`/`panel_inset`/`button_disabled`/`focus_ring` variants, slots, bars, 8×8 icons, cooldown overlay, `skill_icons.png/.json` (16×16), `skill_slot_selected`, `icon_coin`, `icon_track`, `map_markers.png/.json` (11 px), `font_5x7.fnt` pixel FontFile (1 px outline in the red channel; `outline_size` ≥ 1 draws it)
 
 ## Tests and tools
 
@@ -226,6 +238,8 @@
 - `tests/game/test_game_server_story_signals.gd` — story signal dispatch
 - `tests/game/test_save_store.gd`, `test_game_server_save.gd` — SaveStore on a temp folder; GameServer new/load/save/autosave
 - `tests/game/test_world_feedback.gd` — task 14: effect selection, curves, stagger, magnet/hop/fly, gain lines, pool reuse
+- `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
+- `tests/game/test_npcs_view.gd` — task 19b: view sync, bubble rule, label fade, talk loop, trader ghost
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch

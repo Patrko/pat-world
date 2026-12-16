@@ -82,6 +82,8 @@ static var _cache: Dictionary[StringName, Sheet] = {}
 
 ## Sheet id given to setup(); &"" before.
 var sheet_id: StringName = &""
+## Idle loop speed of this character (frames per second); NPCs breathe slower.
+var idle_fps: float = IDLE_FPS
 
 var _sheet: Sheet = null
 var _sprite: AnimatedSprite2D = null
@@ -211,6 +213,22 @@ func stop_action() -> void:
 	_windup_left = 0.0
 	_refresh()
 	action_finished.emit(done)
+
+
+## Starts the loop animation at `phase` frames (wrapped to its frame count), e.g. to
+## desynchronise the idle cycles of characters set up together. Cosmetic only.
+func set_loop_phase(phase: float) -> void:
+	if _sheet == null:
+		return
+	_loop_phase = fposmod(phase, float(_sheet.counts[_loop_action]))
+	_refresh()
+
+
+## Frames of `action` per row (0 when the sheet has no such action or before setup()).
+func action_frame_count(action: StringName) -> int:
+	if _sheet == null or not _sheet.has_action(action):
+		return 0
+	return _sheet.counts[action]
 
 
 ## Current one-shot action, or &"" while looping.
@@ -392,7 +410,7 @@ func _set_loop(moving: bool) -> void:
 func _loop_fps() -> float:
 	if _moving:
 		return WALK_FPS * _speed_scale
-	return IDLE_FPS if _loop_action == IDLE_ACTION else WALK_FPS
+	return idle_fps if _loop_action == IDLE_ACTION else WALK_FPS
 
 
 ## Shows the animation and frame the current state calls for.

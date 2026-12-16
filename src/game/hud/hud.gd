@@ -6,8 +6,8 @@ extends CanvasLayer
 ## listens to its signals, never changes state.
 ##
 ## Layout at 480x270, whole pixels, MARGIN px from the screen edges: StatsPanel top
-## left; ClockPanel top right with the QuestTracker GAP px below it (hidden until a
-## quest system exists: set_quest()); Hotbar centred at the bottom with the Q/R panel
+## left; ClockPanel top right with the QuestTracker GAP px below it (hidden with no
+## active quest) and the QuestPing below that; Hotbar centred at the bottom with the Q/R panel
 ## right of it; the InteractionPrompt beside the target tile; the fainted message
 ## centred horizontally in the upper third of the screen, above the player (who stands
 ## at the screen centre).
@@ -17,6 +17,13 @@ extends CanvasLayer
 ## sweep stays on top); the LevelToast (level_up, skill_unlocked) sits centred in the
 ## upper third like the fainted message; the PointsHint "[K] N stat points" sits GAP px
 ## under the stats panel while points are unspent.
+##
+## Task 19a: the QuestTracker shows QuestLogModel.tracker_quest() (the tracked quest,
+## else the first active one) live from the state; the QuestToast ("Quest complete!"
+## with the rewards, quest_completed) sits in the upper third like the level-up toast
+## (above it when both show); the QuestPing notes quest_progress and quest_ready quietly
+## under the tracker. The interaction prompt says "Talk" for an NPC and hides while the
+## player is in a dialogue (the dialogue box covers the hotbar then).
 ##
 ## Every frame, after the main scene moved the camera (process_priority
 ## PROCESS_PRIORITY): stats, starving warning, clock, prompt and fainted message from
@@ -46,6 +53,10 @@ const FAINTED_TEXT: String = "You passed out..."
 
 var level_toast: LevelToast = null
 var points_hint: PointsHint = null
+var quest_toast: QuestToast = null
+var quest_ping: QuestPing = null
+## Feeds the tracker from the state every frame; off for the UI gallery's samples.
+var track_quests: bool = true
 
 
 ## A new HUD instance (hud.tscn).
@@ -64,12 +75,19 @@ func _ready() -> void:
 	add_child(points_hint)
 	level_toast = LevelToast.new()
 	add_child(level_toast)
+	quest_toast = QuestToast.new()
+	add_child(quest_toast)
+	quest_ping = QuestPing.new()
+	add_child(quest_ping)
 	GameServer.hotbar_changed.connect(_on_hotbar_changed)
 	GameServer.inventory_changed.connect(_on_inventory_changed)
 	GameServer.player_respawned.connect(_on_player_respawned)
 	GameServer.level_up.connect(_on_level_up)
 	GameServer.skill_unlocked.connect(_on_skill_unlocked)
 	GameServer.event.connect(_on_event)
+	GameServer.quest_progress.connect(_on_quest_progress)
+	GameServer.quest_ready.connect(_on_quest_ready)
+	GameServer.quest_completed.connect(_on_quest_completed)
 	_bind_hotbar()
 	_bind_skills()
 	_update()
@@ -83,16 +101,22 @@ func _exit_tree() -> void:
 		GameServer.level_up.disconnect(_on_level_up)
 		GameServer.skill_unlocked.disconnect(_on_skill_unlocked)
 		GameServer.event.disconnect(_on_event)
+		GameServer.quest_progress.disconnect(_on_quest_progress)
+		GameServer.quest_ready.disconnect(_on_quest_ready)
+		GameServer.quest_completed.disconnect(_on_quest_completed)
 
 
 func _process(delta: float) -> void:
 	level_toast.advance(delta)
+	quest_toast.advance(delta)
+	quest_ping.advance(delta)
 	_update()
 
 
 ## Shows `quest` in the quest tracker ({title, objectives: [{text, count, need}]});
-## {} hides it.
+## {} hides it. Stops the live tracking from the state (samples, the UI gallery).
 func set_quest(quest: Dictionary) -> void:
+	track_quests = false
 	quest_tracker.set_quest(quest)
 	_layout()
 
@@ -116,6 +140,8 @@ func _update() -> void:
 	points_hint.set_points(player.stat_points)
 	for slot: int in PlayerState.SKILL_SLOT_COUNT:
 		hotbar.skills[slot].set_cooldown(skill_cooldown_fraction(player, slot, GameServer.tick_fraction()))
+	if track_quests:
+		quest_tracker.set_quest(QuestLogModel.tracker_quest(state, player_id))
 	_layout()
 	_update_prompt(state, player)
 
@@ -137,7 +163,8 @@ static func skill_cooldown_fraction(player: PlayerState, slot: int, fraction: fl
 func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var target: Dictionary = Interaction.target(state, player_id)
 	var tile: Vector2i = target["tile"]
-	var verb: String = "" if player.fainted else HudModel.interaction_verb(target, state.world.is_door_open(tile))
+	var verb: String = "" if not HudModel.shows_prompt(player) \
+			else HudModel.interaction_verb(target, state.world.is_door_open(tile))
 	if verb.is_empty():
 		prompt.hide()
 		return
@@ -155,11 +182,16 @@ func _layout() -> void:
 	_fit(stats)
 	var clock_size: Vector2i = _fit(clock)
 	clock.position = Vector2(screen.x - MARGIN - clock_size.x, MARGIN)
+	var right_bottom: int = MARGIN + clock_size.y
 	if quest_tracker.visible:
 		var quest_size: Vector2i = Vector2i(quest_tracker.get_combined_minimum_size())
 		quest_size.x = maxi(quest_size.x, clock_size.x)
 		quest_tracker.size = Vector2(quest_size)
-		quest_tracker.position = Vector2(screen.x - MARGIN - quest_size.x, MARGIN + clock_size.y + GAP)
+		quest_tracker.position = Vector2(screen.x - MARGIN - quest_size.x, right_bottom + GAP)
+		right_bottom += GAP + quest_size.y
+	if quest_ping.visible:
+		var ping_size: Vector2i = _fit(quest_ping)
+		quest_ping.position = Vector2(screen.x - MARGIN - ping_size.x, right_bottom + GAP)
 	hotbar.position = Vector2(floori((screen.x - hotbar.items_width()) / 2.0),
 			screen.y - MARGIN - int(hotbar.size.y))
 	if fainted_message.visible:
@@ -169,10 +201,22 @@ func _layout() -> void:
 	if points_hint.visible:
 		_fit(points_hint)
 		points_hint.position = Vector2(MARGIN, MARGIN + int(stats.size.y) + GAP)
-	if level_toast.visible:
-		var toast_size: Vector2i = _fit(level_toast)
-		level_toast.position = Vector2(floori((screen.x - toast_size.x) / 2.0),
-				floori(screen.y / 3.0) - floori(toast_size.y / 2.0))
+	_layout_toasts(screen)
+
+
+## The quest and level-up toasts, centred horizontally: the lower one centred on the
+## upper third line (where one toast alone sits, clear of the player at the screen
+## centre), the quest toast GAP px above the level-up toast when both show.
+func _layout_toasts(screen: Vector2i) -> void:
+	var y: int = floori(screen.y / 3.0)
+	var below: Control = null
+	for toast: Control in [level_toast, quest_toast]:
+		if not toast.visible:
+			continue
+		var fitted: Vector2i = _fit(toast)
+		var top: int = y - floori(fitted.y / 2.0) if below == null else int(below.position.y) - GAP - fitted.y
+		toast.position = Vector2(floori((screen.x - fitted.x) / 2.0), maxi(top, MARGIN))
+		below = toast
 
 
 ## Sizes `control` to its minimum size (whole pixels) and returns that size.
@@ -236,3 +280,19 @@ func _on_skill_unlocked(changed_player_id: int, skill_id: StringName) -> void:
 func _on_event(e: GameEvent) -> void:
 	if e.type == &"skill_assigned" and e.player_id == player_id:
 		_bind_skills()
+
+
+func _on_quest_progress(changed_player_id: int, quest: StringName, objective: int, value: int, count: int) -> void:
+	if changed_player_id == player_id:
+		quest_ping.ping(QuestLogModel.progress_ping(quest, objective, value, count))
+
+
+func _on_quest_ready(changed_player_id: int, quest: StringName) -> void:
+	if changed_player_id == player_id:
+		quest_ping.ping(QuestLogModel.ready_ping(quest))
+
+
+func _on_quest_completed(changed_player_id: int, quest: StringName, xp: int, items: Dictionary,
+		recipes: Array) -> void:
+	if changed_player_id == player_id:
+		quest_toast.show_quest(quest, xp, items, recipes)

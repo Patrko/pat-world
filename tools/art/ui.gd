@@ -1,9 +1,10 @@
 extends "res://tools/art/art_module.gd"
 ## UI pieces (ui/) in the docs/SPEC.md section 8 palette: 9-slice panel and its button /
 ## inset / focus variants, slots, bars, 8x8 icons, cursor, skill slot, cooldown overlay,
-## and the 5x7 bitmap font (font_5x7.png + BMFont text font_5x7.fnt, imported by Godot
-## as a FontFile). The font page carries a baked 1 px outline in its red channel so
-## Label/Button `outline_size` >= 1 draws it (outline color from the theme).
+## world map markers, and the 5x7 bitmap font (font_5x7.png + BMFont text
+## font_5x7.fnt, imported by Godot as a FontFile). The font page carries a baked 1 px
+## outline in its red channel so Label/Button `outline_size` >= 1 draws it (outline
+## color from the theme).
 
 const Font5x7 := preload("res://tools/art/font_5x7.gd")
 
@@ -22,6 +23,53 @@ const ICONS: Dictionary[String, String] = {
 	"quest": ".kkk.,.kgk.,.kgk.,.kgk.,.kkk.,.kgk.,.kkk.",
 	"npc_marker": ".kkkk.,krrrrk,krwwrk,krrrrk,.krrk.,..kk..",
 	"cursor": "kk......,kwk.....,kwwk....,kwwwk...,kwwwwk..,kwkkkk..,kk......",
+	"coin": "..kkk..,.kwyyk.,kwyyyak,kyyayak,kyyyaak,.kaaak.,..kkk..",
+	"track": "kk...,kyk..,kyyk.,kyyyk,kyyk.,kyk..,kk...",
+}
+
+## Map markers (task 19a), 11x11 cells in ui/map_markers.png: the player arrow per facing
+## (CREAM, INK outline), home (red roof), one letter badge per NPC (bright fill, INK
+## border and letter; the trader's letter CREAM) and the troll lair skull.
+const MARKER_CELL: int = 11
+const PLAYER_ARROW: PackedStringArray = [
+	".........",
+	".........",
+	"kkkkkkkkk",
+	"kwwwwwwwk",
+	".kwwwwwk.",
+	"..kwwwk..",
+	"...kwk...",
+	"....k....",
+	".........",
+]
+const HOME_MARKER: PackedStringArray = [
+	"....k....",
+	"...krk...",
+	"..krrrk..",
+	".krrrrrk.",
+	"kkkkkkkkk",
+	".kpppppk.",
+	".kppWppk.",
+	".kppWppk.",
+	".kkkkkkk.",
+]
+const LAIR_MARKER: PackedStringArray = [
+	"..kkkkk..",
+	".kpppppk.",
+	"kpppppppk",
+	"kpkkpkkpk",
+	"kpkkpkkpk",
+	"kppppkppk",
+	".kpppppk.",
+	"..kpkpk..",
+	"...kkk...",
+]
+## Badge key -> [letter, fill color, letter color].
+const NPC_BADGES: Dictionary[String, Array] = {
+	"hermit": ["H", "GRASS_HI", "INK"],
+	"smith": ["S", "STEEL", "INK"],
+	"farmer": ["F", "GOLD", "INK"],
+	"trader": ["T", "PURPLE", "CREAM"],
 }
 
 
@@ -156,6 +204,7 @@ func build() -> void:
 	_icons()
 	_cooldown()
 	_skill_icons()
+	_map_markers()
 	_font()
 
 
@@ -262,13 +311,15 @@ func _bars() -> void:
 func _icons() -> void:
 	var lg: Dictionary[String, Color] = legend({
 		"k": "INK", "r": "RED", "R": "RED_LO", "w": "CREAM", "a": "AMBER", "W": "WOOD",
-		"c": "CREAM", "g": "GRASS_HI", "p": "PARCHMENT",
+		"c": "CREAM", "g": "GRASS_HI", "p": "PARCHMENT", "y": "GOLD",
 	})
 	var purposes: Dictionary[String, String] = {
 		"heart": "health label icon", "hunger": "hunger label icon (drumstick)",
 		"stamina": "stamina label icon (lightning)", "sun": "clock icon, day", "moon": "clock icon, night",
 		"quest": "quest marker (above NPCs with a quest, quest tracker)", "npc_marker": "map marker for a found NPC",
 		"cursor": "mouse cursor, hotspot at (0, 0)",
+		"coin": "coin next to prices and the coin count (trade window)",
+		"track": "tracked-quest marker (quest log list)",
 	}
 	for icon_name: String in ICONS:
 		var rows: PackedStringArray = ICONS[icon_name].split(",")
@@ -286,6 +337,57 @@ func _icons() -> void:
 		cv.stamp(rows, ox, oy, map_lg)
 		var file_name: String = "cursor" if icon_name == "cursor" else "icon_" + icon_name
 		add_png("ui/%s.png" % file_name, cv, {"purpose": purposes[icon_name]})
+
+
+## ui/map_markers.png (strip of MARKER_CELL cells) + ui/map_markers.json (key -> cell).
+func _map_markers() -> void:
+	var lg: Dictionary[String, Color] = legend({"k": "INK", "w": "CREAM", "r": "RED", "p": "PARCHMENT", "W": "WOOD_LO"})
+	var icons: Array[Array] = []
+	var arrow: Canvas = canvas(MARKER_CELL, MARKER_CELL)
+	arrow.stamp(PLAYER_ARROW, 1, 1, lg)
+	# Down, then each quarter turn clockwise: left, up, right.
+	for key: String in ["player_down", "player_left", "player_up", "player_right"]:
+		var frame: Canvas = canvas(MARKER_CELL, MARKER_CELL)
+		frame.blit_image(arrow.img, 0, 0)
+		icons.append([key, frame])
+		arrow.rotate_cw()
+	var home: Canvas = canvas(MARKER_CELL, MARKER_CELL)
+	home.stamp(HOME_MARKER, 1, 1, lg)
+	icons.append(["home", home])
+	for key: String in NPC_BADGES:
+		icons.append([key, _badge(NPC_BADGES[key])])
+	var lair: Canvas = canvas(MARKER_CELL, MARKER_CELL)
+	lair.stamp(LAIR_MARKER, 1, 1, lg)
+	icons.append(["lair", lair])
+	var frames: Array[Canvas] = []
+	var coords: Dictionary = {}
+	for i: int in icons.size():
+		frames.append(icons[i][1])
+		coords[icons[i][0]] = [i, 0]
+	add_png("ui/map_markers.png", strip(frames), {
+		"purpose": "world map markers (%d, %dx%d): player arrow per facing, home, NPC letter badges, lair; see map_markers.json"
+				% [frames.size(), MARKER_CELL, MARKER_CELL],
+		"cell": [MARKER_CELL, MARKER_CELL], "columns": frames.size(),
+	})
+	add_json("ui/map_markers.json", {
+		"image": "ui/map_markers.png",
+		"tile_size": MARKER_CELL,
+		"columns": frames.size(),
+		"coords": "atlas coords in cells: [column, row]",
+		"icons": coords,
+	}, "map marker keys -> atlas coords")
+
+
+## A 9x11 letter badge centred in a marker cell: INK border, `badge` = [letter, fill,
+## letter color] (palette names), the 5x7 glyph inside.
+func _badge(badge: Array) -> Canvas:
+	var cv: Canvas = canvas(MARKER_CELL, MARKER_CELL)
+	var letter: String = badge[0]
+	cv.rect(1, 0, 9, 11, c("INK"))
+	cv.rect(2, 1, 7, 9, c(badge[1]))
+	var ox: int = 3 + (5 - Font5x7.width(letter)) / 2
+	Font5x7.draw_text(cv, ox, 2, letter, c(badge[2]))
+	return cv
 
 
 func _cooldown() -> void:

@@ -239,6 +239,8 @@ func build() -> void:
 		["campfire", st.campfire_tile(true, 0)],
 		["furnace", _furnace_icon()],
 		["bed", st.bed_tile()],
+		# Task 19a: the trade currency (appended so every other icon keeps its cell).
+		["coin", _coin()],
 	])
 	for e: String in st.errors:
 		errors.append(e)
@@ -734,6 +736,37 @@ func _leather() -> Canvas:
 
 
 # --- Placeable icons ---------------------------------------------------------------
+
+## Gold coin seen slightly from above: an amber rim around a gold face (lit from the
+## top-left: bright rim and a cream glint upper left, shaded rim lower right), a
+## stamped bar in the middle and the coin's wood-brown edge showing below the face.
+func _coin() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	var cx: float = 7.5
+	var cy: float = 7.5
+	cv.ellipse(cx, cy + 1.0, 5.6, 5.6, c("WOOD"))
+	for y: int in range(16):
+		for x: int in range(16):
+			if not Canvas.in_ellipse(x, y, cx, cy, 5.6, 5.6):
+				continue
+			var nx: float = (float(x) + 0.5 - cx) / 5.6
+			var ny: float = (float(y) + 0.5 - cy) / 5.6
+			var lit: float = nx + ny
+			if Canvas.in_ellipse(x, y, cx, cy, 4.1, 4.1):
+				# Face, with its inner rim shaded on the lower right.
+				var inner: bool = not Canvas.in_ellipse(x, y, cx, cy, 3.1, 3.1)
+				cv.px(x, y, c("AMBER") if inner and lit > 0.45 else c("GOLD"))
+			else:
+				cv.px(x, y, c("GOLD") if lit < -0.35 else c("AMBER"))
+	cv.px(5, 5, c("CREAM"))
+	cv.px(6, 5, c("CREAM"))
+	cv.px(5, 6, c("CREAM"))
+	cv.vline(7, 6, 9, c("AMBER"))
+	cv.vline(8, 6, 9, c("AMBER"))
+	cv.px(7, 6, c("CREAM"))
+	cv.outline(c("INK"))
+	return cv
+
 
 func _floor_icon(st: StructureArt) -> Canvas:
 	var tile: Canvas = st.floor_tile()

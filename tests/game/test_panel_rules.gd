@@ -1,6 +1,7 @@
 extends TestCase
-## PanelRules (tasks 10, 17b): one panel at a time, the toggle keys (incl. K), Esc, the
-## chest's auto-close and which rejections become toasts.
+## PanelRules (tasks 10, 17b, 19a): one panel at a time, the toggle keys (incl. K, J, M),
+## Esc (ending a dialogue), the chest's, dialogue's and shop's auto-close, placement and
+## which rejections become toasts.
 
 const NONE: StringName = PanelRules.NONE
 const INVENTORY: StringName = PanelRules.INVENTORY
@@ -84,3 +85,63 @@ func test_toasts_only_for_panel_commands() -> void:
 	assert_eq(PanelRules.toast_text(UnequipCommand.TYPE, "inventory full"), "Inventory full")
 	assert_eq(PanelRules.toast_text(SpendStatPointCommand.TYPE, "no stat points"), "No stat points")
 	assert_eq(PanelRules.toast_text(AssignSkillCommand.TYPE, "skill locked"), "Skill locked")
+	assert_eq(PanelRules.toast_text(TradeCommand.TYPE, "not enough coins"), "Not enough coins", "task 19a")
+	assert_eq(PanelRules.toast_text(DialogueChoiceCommand.TYPE, "out of reach"), "Out of reach")
+	assert_eq(PanelRules.toast_text(TrackQuestCommand.TYPE, "quest not active"), "Quest not active")
+	assert_eq(PanelRules.toast_text(TalkCommand.TYPE, "out of reach"), "", "E in the world is not a panel command")
+
+
+func test_quest_log_and_map_keys_toggle_and_switch() -> void:
+	for pair: Array in [[PanelRules.ACTION_QUESTS, PanelRules.QUESTS], [PanelRules.ACTION_MAP, PanelRules.MAP]]:
+		var action: StringName = pair[0]
+		var panel: StringName = pair[1]
+		assert_eq(PanelRules.after_action(NONE, action), panel, "%s opens" % action)
+		assert_eq(PanelRules.after_action(panel, action), NONE, "%s closes" % action)
+		for open: StringName in [INVENTORY, CRAFTING, CHEST, CHARACTER, PanelRules.DIALOGUE, PanelRules.SHOP]:
+			assert_eq(PanelRules.after_action(open, action), panel, "%s switches from %s" % [action, open])
+		assert_true(PanelRules.handles(NONE, action))
+		assert_true(PanelRules.ACTIONS.has(action), "the manager listens to %s" % action)
+		assert_true(InputMap.has_action(action), "input action %s exists" % action)
+	assert_eq(PanelRules.after_action(PanelRules.QUESTS, PanelRules.ACTION_MAP), PanelRules.MAP, "J -> M")
+
+
+func test_escape_closes_the_story_panels_and_ends_the_dialogue() -> void:
+	for open: StringName in [PanelRules.DIALOGUE, PanelRules.SHOP, PanelRules.QUESTS, PanelRules.MAP]:
+		assert_true(PanelRules.handles(open, ESC), "Esc handled with %s open" % open)
+		assert_eq(PanelRules.after_action(open, ESC), NONE)
+	assert_true(PanelRules.ends_dialogue(PanelRules.DIALOGUE, NONE), "Esc")
+	assert_true(PanelRules.ends_dialogue(PanelRules.DIALOGUE, INVENTORY), "another panel replaces the box")
+	assert_false(PanelRules.ends_dialogue(PanelRules.DIALOGUE, PanelRules.DIALOGUE))
+	assert_false(PanelRules.ends_dialogue(INVENTORY, NONE), "no dialogue open")
+
+
+func test_dialogue_and_shop_close_by_themselves() -> void:
+	var fx: NpcFixture = NpcFixture.new()
+	fx.freeze_npcs()
+	assert_true(PanelRules.dialogue_should_close(fx.state, 1), "talking to nobody")
+	fx.talk(&"hermit")
+	assert_false(PanelRules.dialogue_should_close(fx.state, 1), "in a dialogue")
+	assert_true(PanelRules.dialogue_should_close(fx.state, 2), "unknown player")
+	var trader: EntityState = Npcs.spawn(fx.state, Npcs.TRADER, Vector2i(12, 10))
+	assert_false(PanelRules.shop_should_close(fx.state, 1, trader.id), "in range")
+	assert_true(PanelRules.shop_should_close(fx.state, 1, fx.npc(&"hermit").id), "the Hermit has no shop")
+	fx.player.position += Vector2(Npcs.DIALOGUE_RANGE_PX + 20.0, 0.0)
+	assert_true(PanelRules.shop_should_close(fx.state, 1, trader.id), "walked off")
+	fx.player.position -= Vector2(Npcs.DIALOGUE_RANGE_PX + 20.0, 0.0)
+	fx.player.fainted = true
+	assert_true(PanelRules.shop_should_close(fx.state, 1, trader.id), "fainted")
+	fx.player.fainted = false
+	Npcs.despawn(fx.state, Npcs.TRADER)
+	assert_true(PanelRules.shop_should_close(fx.state, 1, trader.id), "the trader left")
+
+
+func test_panel_positions() -> void:
+	var screen: Vector2i = Vector2i(480, 270)
+	var dialogue: Vector2i = PanelRules.panel_position(PanelRules.DIALOGUE, screen, Vector2i(400, 60), 42, 2)
+	assert_eq(dialogue, Vector2i(40, 270 - PanelRules.DIALOGUE_BOTTOM - 60), "bottom, over the hotbar")
+	var map: Vector2i = PanelRules.panel_position(PanelRules.MAP, screen, Vector2i(368, 266), 42, 2)
+	assert_eq(map, Vector2i(56, 2), "centred on the whole screen")
+	var shop: Vector2i = PanelRules.panel_position(PanelRules.SHOP, screen, Vector2i(390, 182), 42, 2)
+	assert_eq(shop, Vector2i(45, 23), "centred above the hotbar")
+	var huge: Vector2i = PanelRules.panel_position(PanelRules.QUESTS, screen, Vector2i(600, 400), 42, 2)
+	assert_eq(huge, Vector2i(2, 2), "never past the top-left gap")

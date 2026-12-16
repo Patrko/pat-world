@@ -28,6 +28,7 @@ var panels: PanelManager = null
 var combat_views: CombatViews = null
 var build_preview: BuildPreview = null
 var feedback: WorldFeedback = null
+var npcs_view: NpcsView = null
 
 
 func _ready() -> void:
@@ -75,6 +76,10 @@ func _ready() -> void:
 	combat_views = CombatViews.new()
 	combat_views.setup(world_view.entities_root, self, player_view, camera)
 	add_child(combat_views)
+	# Task 19b: NPCs (walk/idle, talk, quest bubble, name label, trader puffs) in entities_root.
+	npcs_view = NpcsView.new()
+	npcs_view.fx_parent = world_view.entities_root
+	world_view.entities_root.add_child(npcs_view)
 
 	# Task 7: clock-driven tint of the world canvas, and the HUD on its own (untinted)
 	# canvas layer; both update themselves every frame (the HUD after this node).
@@ -87,6 +92,7 @@ func _ready() -> void:
 	panels = PanelManager.new()
 	add_child(panels)
 	panels.panel_changed.connect(_on_panel_changed)
+	npcs_view.reveal_probe = _dialogue_revealing
 	# Task 14: world feedback animation (pooled effects; reacts to events only).
 	feedback = WorldFeedback.new()
 	feedback.setup(world_view, player_view, ground_items, combat_views.numbers, panels, camera)
@@ -119,6 +125,7 @@ func _update_views(delta: float = 0.0) -> void:
 	camera.position = player_view.position
 	combat_views.update_views(state, delta)
 	ground_items.sync(state)
+	npcs_view.update_views(state, delta, player_view.position)
 	ground_items.animate(delta, Interaction.feet_center(player_view.position))
 	build_preview.enabled = not controller.actions_blocked
 	var preview: StringName = build_preview.update_for(state, controller.player_id, controller.target_tile())
@@ -149,6 +156,12 @@ func _on_node_depleted(tile: Vector2i, _node_id: StringName, depleted_to: String
 func _on_node_regrown(tile: Vector2i, _node_id: StringName) -> void:
 	if world_view.node_sprite(tile) != null:
 		world_view.set_node_visual(tile, WorldView.NODE_NORMAL)
+
+
+## True while the dialogue box is open and its text is still revealing (NPC talk loop).
+func _dialogue_revealing() -> bool:
+	var box: DialogueBox = panels.dialogue_box
+	return box != null and box.visible and not box.is_revealed()
 
 
 func _on_panel_changed(panel: StringName) -> void:

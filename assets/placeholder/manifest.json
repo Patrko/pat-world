@@ -620,7 +620,7 @@
         16
       ],
       "columns": 8,
-      "purpose": "item icon atlas (59 icons); see items.json",
+      "purpose": "item icon atlas (60 icons); see items.json",
       "size": [
         128,
         128
@@ -1201,6 +1201,13 @@
         72
       ]
     },
+    "ui/icon_coin.png": {
+      "purpose": "coin next to prices and the coin count (trade window)",
+      "size": [
+        8,
+        8
+      ]
+    },
     "ui/icon_heart.png": {
       "purpose": "health label icon",
       "size": [
@@ -1248,6 +1255,28 @@
       "size": [
         8,
         8
+      ]
+    },
+    "ui/icon_track.png": {
+      "purpose": "tracked-quest marker (quest log list)",
+      "size": [
+        8,
+        8
+      ]
+    },
+    "ui/map_markers.json": {
+      "purpose": "map marker keys -> atlas coords"
+    },
+    "ui/map_markers.png": {
+      "cell": [
+        11,
+        11
+      ],
+      "columns": 10,
+      "purpose": "world map markers (10, 11x11): player arrow per facing, home, NPC letter badges, lair; see map_markers.json",
+      "size": [
+        110,
+        11
       ]
     },
     "ui/panel.png": {

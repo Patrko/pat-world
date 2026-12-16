@@ -178,7 +178,7 @@ and `filemap.md` is updated for added or moved files.
   rewards, trades. Content: Hermit chain (~6) and side quests.
   Verify: quest tests per objective type, trader appearance odds over 100 simulated days.
 
-- [ ] **19. Dialogue, quest log, map and trade UI; NPC idle animation** · game-design + game-animation · after: 18
+- [x] **19. Dialogue, quest log, map and trade UI; NPC idle animation** · game-design + game-animation · after: 18
   Dialogue box, quest log, world map panel with found-NPC markers, trade window (design);
   NPC idle and talk animation (animation).
   Verify: screenshots and manual talk/trade.
@@ -198,7 +198,8 @@ and `filemap.md` is updated for added or moved files.
 
 - Art generator: quit with exit 1 when a module fails to compile (it hangs today).
 - Loading takes ~300 ms, almost all regenerating the map from the seed; cache the map if it matters.
-- `coin` item has no icon yet (add to the items atlas).
+- HUD "[E] Talk" prompt covers the NPC quest bubble; dwellings show "Enter" but E does nothing there.
+- Map: the trader marker can cover the bed/player markers.
 - Light pools tint grass greenish at night (amber light × blue tint); make them read warmer.
 - Placement ghost: keep its dark outline pixels dark and make it unshaded so it reads at night. (not MVP)
 
