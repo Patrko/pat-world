@@ -6,6 +6,18 @@ extends Node
 ## accumulator, catching up at most MAX_STEPS_PER_FRAME steps per frame (older backlog
 ## is dropped). Every event is emitted on `event`; events with a typed signal are also
 ## emitted on it, after `event`.
+##
+## Worlds (SPEC 4.12, task 20): new_game(name, seed) starts a world with its own save
+## slot (SaveStore, user://worlds/<slug>/save.json), load_world(slug) replaces the
+## running game with a saved one, save_now() saves it (pause menu). The game autosaves
+## at dawn (`phase_changed` to dawn) and when a player sleeps (`slept`), always after
+## the step that produced the event, never in the middle of one. A game without a slot
+## (an empty world name, the dev auto-start) is never saved.
+##
+## Dev auto-start: while `autostart` is true and no game was started or loaded, the
+## first read of `state` (or submit, or the first frame) starts an unsaved game with
+## DEFAULT_SEED, so main.tscn and the dev scenes run directly. The main menu sets
+## `GameServer.autostart = false` in its _ready (before anything reads `state`).
 
 ## Emitted right before each simulation step: clients submit their per-tick commands
 ## (one MoveCommand) here, so they are applied in that step.
@@ -140,35 +152,158 @@ signal quest_completed(player_id: int, quest: StringName, xp: int, items: Dictio
 ## A player's tracked quest is now `quest` (&"" = none).
 signal quest_tracked(player_id: int, quest: StringName)
 
+## A game was started (new_game) or loaded (load_world): `state` is a new object and
+## the tick counter may have jumped. Views rebuild everything from `state` here.
+## `slug` is the world's save slot ("" for an unsaved game).
+signal world_loaded(slug: String)
+## A save finished (manual or autosave): `ok`, else `reason` says why it failed.
+signal world_saved(ok: bool, reason: String)
+
 const STEP_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME: int = 5
-## Seed of the game started automatically until the main menu exists (task 21).
+## Seed of the unsaved dev game started by the auto-start (see the class comment).
 const DEFAULT_SEED: int = 1
 
 ## Current game state, for reading only. Null before a game exists.
 var state: GameState:
 	get:
+		_autostart_if_pending()
 		return null if _sim == null else _sim.state
 	set(_value):
 		push_error("GameServer.state is read-only; submit a Command instead.")
 
+## Dev auto-start (class comment). Read in _ready and on the first use after it.
+var autostart: bool = true
+## Where worlds are saved; tests replace it with a store on a temporary folder.
+var store: SaveStore = SaveStore.new()
+## Save slot of the running world ("" = unsaved game). Read-only.
+var current_world_slug: String:
+	get:
+		return _slug
+	set(_value):
+		push_error("GameServer.current_world_slug is read-only; use new_game() or load_world().")
+## Name of the running world ("" = unsaved game).
+var current_world_name: String:
+	get:
+		return _info.world_name
+	set(_value):
+		push_error("GameServer.current_world_name is read-only.")
+## Why the last load_world() failed ("" after a successful one).
+var last_load_error: String = ""
+## `save_content_dropped` events of the last load (content ids the save names but
+## data/ no longer has; they were dropped). Also emitted on `event` after world_loaded.
+var load_warnings: Array[GameEvent] = []
+
 var _sim: Simulation = null
 var _accumulator: float = 0.0
+var _slug: String = ""
+var _info: SaveInfo = SaveInfo.new()
+var _autostart_pending: bool = false
+## True while _sim.step() runs: a save requested then waits for the step's end.
+var _in_step: bool = false
+## A save is due after the current step (autosave event, or save_now() mid-step).
+var _save_pending: bool = false
 
 
 func _ready() -> void:
+	if autostart and _sim == null:
+		_autostart_pending = true
+		_autostart_if_pending.call_deferred()
+
+
+func _autostart_if_pending() -> void:
+	if not _autostart_pending:
+		return
+	_autostart_pending = false
+	if autostart and _sim == null:
+		new_game("", DEFAULT_SEED)
+
+
+## Starts a new world from `world_seed`, replacing the current game. A non-empty
+## `world_name` gets its own save slot (a new unique slug) and is saved at once; the
+## result of that save is returned (and emitted on world_saved). An empty name starts
+## an unsaved game (returns true). Emits world_loaded.
+func new_game(world_name: String, world_seed: int) -> bool:
+	_autostart_pending = false
+	var trimmed: String = world_name.strip_edges()
+	_install(Simulation.new_game(world_seed), "" if trimmed.is_empty() else store.unique_slug(trimmed))
+	_info = SaveInfo.new()
+	_info.world_name = trimmed
+	_info.created_unix = _now()
+	load_warnings = []
+	world_loaded.emit(_slug)
+	if _slug.is_empty():
+		return true
+	return save_now()
+
+
+## Replaces the current game with the saved world `slug`. On failure the current game
+## keeps running, `last_load_error` says why (world not found, corrupt file, newer
+## save format...) and false is returned. On success emits world_loaded, then each
+## load warning on `event`.
+func load_world(slug: String) -> bool:
+	last_load_error = ""
+	var text: String = store.read(slug)
+	if not store.last_error.is_empty():
+		last_load_error = store.last_error
+		return false
+	var result: SaveFormat.LoadResult = SaveFormat.decode(text)
+	if not result.ok():
+		last_load_error = result.error
+		return false
+	_autostart_pending = false
+	_install(Simulation.new(result.state), slug)
+	_info = result.info
+	load_warnings = result.warnings
+	world_loaded.emit(_slug)
+	for warning: GameEvent in load_warnings:
+		push_warning("GameServer.load_world(%s): dropped unknown %s \"%s\" (%s)" % [slug,
+				warning.data.get("kind"), warning.data.get("id"), warning.data.get("where")])
+		event.emit(warning)
+	return true
+
+
+## Saves the running world to its slot now (pause menu). Returns false (and emits
+## world_saved(false, reason)) when there is no game, the game has no slot, or the
+## write failed. A call while a step runs only marks the save as due: it happens right
+## after the step (a save never sees a half-applied step).
+func save_now() -> bool:
 	if _sim == null:
-		new_game(DEFAULT_SEED)
+		world_saved.emit(false, "no game running")
+		return false
+	if _slug.is_empty():
+		world_saved.emit(false, "this game has no save slot")
+		return false
+	if _in_step:
+		_save_pending = true
+		return true
+	_save_pending = false
+	_info.saved_unix = _now()
+	var reason: String = store.write(_slug, SaveFormat.encode(_sim.state, _info))
+	world_saved.emit(reason.is_empty(), reason)
+	return reason.is_empty()
 
 
-## Starts a new game for `world_seed`, replacing the current one.
-func new_game(world_seed: int) -> void:
-	_sim = Simulation.new_game(world_seed)
+func _install(sim: Simulation, slug: String) -> void:
+	_sim = sim
+	_slug = slug
 	_accumulator = 0.0
+	_save_pending = false
+
+
+## Autosave request (dawn, sleeping): a no-op for an unsaved game.
+func _request_autosave() -> void:
+	if not _slug.is_empty():
+		_save_pending = true
+
+
+static func _now() -> int:
+	return int(Time.get_unix_time_from_system())
 
 
 ## Queues `cmd` for the next tick. Ignored when no game is running.
 func submit(cmd: Command) -> void:
+	_autostart_if_pending()
 	if _sim == null:
 		push_warning("GameServer.submit: no game running; command ignored.")
 		return
@@ -182,6 +317,7 @@ func tick_fraction() -> float:
 
 
 func _process(delta: float) -> void:
+	_autostart_if_pending()
 	if _sim == null:
 		return
 	_accumulator += delta
@@ -190,7 +326,14 @@ func _process(delta: float) -> void:
 		_accumulator -= STEP_SECONDS
 		steps += 1
 		pre_step.emit()
-		_dispatch(_sim.step())
+		var sim: Simulation = _sim
+		_in_step = true
+		var events: Array[GameEvent] = sim.step()
+		_in_step = false
+		_dispatch(events)
+		# Between steps: the step is fully applied and its events dispatched.
+		if _save_pending and _sim == sim:
+			save_now()
 	if _accumulator >= STEP_SECONDS:
 		_accumulator = 0.0
 
@@ -202,7 +345,10 @@ func _dispatch(events: Array[GameEvent]) -> void:
 			&"hotbar_changed":
 				hotbar_changed.emit(e.player_id, SerialUtil.to_int(e.data.get("index"), 0))
 			&"phase_changed":
-				phase_changed.emit(SerialUtil.to_string_name(e.data.get("phase")))
+				var phase: StringName = SerialUtil.to_string_name(e.data.get("phase"))
+				if phase == ClockState.PHASE_DAWN:
+					_request_autosave()
+				phase_changed.emit(phase)
 			&"day_started":
 				day_started.emit(SerialUtil.to_int(e.data.get("day"), 0))
 			&"command_rejected":
@@ -259,6 +405,7 @@ func _dispatch(events: Array[GameEvent]) -> void:
 			&"chest_opened":
 				chest_opened.emit(e.player_id, _vec2i(e.data.get("tile")))
 			&"slept":
+				_request_autosave()
 				slept.emit(e.player_id, SerialUtil.to_int(e.data.get("day"), 0))
 			&"attack_swung":
 				attack_swung.emit(e.player_id, _vec2(e.data.get("aim")), SerialUtil.to_string_name(e.data.get("item")),

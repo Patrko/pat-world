@@ -1,0 +1,54 @@
+class_name SaveMigrations
+extends RefCounted
+## Upgrades a parsed save Dictionary from an older format version to GameState.VERSION,
+## one version step at a time (SPEC 4.12: the save format is versioned).
+##
+## Format history:
+##   1  GameState.to_dict() only (tasks 3..18).
+##   2  adds the save envelope (SaveFormat): "seed" (hex, = world.seed), "world_name",
+##      "created" / "saved" (unix seconds, 0 = unknown) and "played_ticks".
+##
+## To change the format: bump GameState.VERSION, write `_vN_to_vN+1()` below and call it
+## from migrate(), and add a test that a v(N)-shaped dict still loads
+## (tests/core/test_save_load.gd).
+
+## Oldest version migrate() can read. A save without a "version" key is treated as this.
+const OLDEST_VERSION: int = 1
+
+
+## Format version of a parsed save (OLDEST_VERSION when missing or malformed).
+static func version_of(d: Dictionary) -> int:
+	return SerialUtil.to_int(d.get("version"), OLDEST_VERSION)
+
+
+## The save `d` in the current format. A save already at GameState.VERSION is returned
+## as is; an older one is copied and upgraded step by step (the input is not changed).
+## A save newer than GameState.VERSION, or older than OLDEST_VERSION, is returned
+## unchanged: callers refuse those first (SaveFormat.from_dict).
+static func migrate(d: Dictionary) -> Dictionary:
+	var version: int = version_of(d)
+	if version == GameState.VERSION or version > GameState.VERSION or version < OLDEST_VERSION:
+		return d
+	var out: Dictionary = d.duplicate(true)
+	if version < 2:
+		out = _v1_to_v2(out)
+	out["version"] = GameState.VERSION
+	return out
+
+
+## v1 -> v2: the envelope did not exist. The seed comes from the world, the play time
+## from the tick counter, the name and timestamps are unknown.
+static func _v1_to_v2(d: Dictionary) -> Dictionary:
+	var world: Dictionary = SerialUtil.to_dict(d.get("world"))
+	if not d.has("seed"):
+		d["seed"] = world.get("seed", SerialUtil.int64_to_hex(0))
+	if not d.has("world_name"):
+		d["world_name"] = ""
+	if not d.has("created"):
+		d["created"] = 0
+	if not d.has("saved"):
+		d["saved"] = 0
+	if not d.has("played_ticks"):
+		d["played_ticks"] = SerialUtil.to_int(d.get("tick"), 0)
+	d["version"] = 2
+	return d

@@ -9,7 +9,7 @@ var _server: Node
 
 func before_each() -> void:
 	_server = GameServerScript.new()
-	_server.call("new_game", 1)
+	_server.call("new_game", "", 1)
 
 
 func after_each() -> void:

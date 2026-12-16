@@ -10,7 +10,7 @@ var _signals: Array = []
 
 func before_each() -> void:
 	_server = GameServerScript.new()
-	_server.call("new_game", 1)
+	_server.call("new_game", "", 1)
 	_signals = []
 	_server.connect("event", func(e: GameEvent) -> void: _signals.append(["event", e.type]))
 	_server.connect("hotbar_changed", func(player_id: int, index: int) -> void:
@@ -99,7 +99,7 @@ func test_survival_signals() -> void:
 
 func test_new_game_replaces_state() -> void:
 	_server.call("_process", 0.05)
-	_server.call("new_game", 77)
+	_server.call("new_game", "", 77)
 	assert_eq(_state().tick, 0)
 	assert_eq(_state().world.seed, 77)
 

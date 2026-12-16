@@ -9,12 +9,17 @@ extends RefCounted
 ## - JSON parses every number as float, so ints are converted back explicitly.
 ## - 64-bit values (seeds, RNG states) do not fit a double exactly, so they are stored
 ##   as 16-digit hex strings.
-## - Floats need JSON.stringify(data, "", true, true) (full precision) to round-trip
-##   exactly; the save code must pass full_precision.
+## - Floats: Godot's JSON number parser is not exactly rounded (about 1 in 8 doubles
+##   written with full precision comes back 1 ulp off), so save text goes through
+##   json_safe() / from_json_safe() (SaveFormat does): a float whose text does not
+##   parse back exactly is stored as "#f" + its 16 IEEE-754 hex digits.
 ## The from_* readers never fail: a missing or malformed value gives the fallback.
 
 const _TWO_32: int = 0x100000000
 const _MASK_32: int = 0xFFFFFFFF
+## Prefix of a float stored as hex bits by json_safe(); strings starting with "#" are
+## escaped by doubling the "#".
+const FLOAT_TAG: String = "#f"
 
 
 ## Reads an int from a JSON value (int, whole float or numeric string).
@@ -131,3 +136,61 @@ static func int64_from_halves(hi: int, lo: int) -> int:
 
 static func _is_number(value: Variant) -> bool:
 	return value is int or value is float
+
+
+## A copy of the JSON-native `value` (Dictionary, Array, String, number, bool, null,
+## nested) that survives JSON text exactly: each float whose JSON text would not parse
+## back to the same float becomes FLOAT_TAG + 16 hex digits of its bits; each string
+## (values and keys) starting with "#" gets one more "#". from_json_safe() undoes it.
+static func json_safe(value: Variant) -> Variant:
+	if value is Dictionary:
+		var d: Dictionary = value
+		var out: Dictionary = {}
+		for key: Variant in d:
+			out[json_safe(key)] = json_safe(d[key])
+		return out
+	if value is Array:
+		var a: Array = value
+		var out_array: Array = []
+		out_array.resize(a.size())
+		for i: int in a.size():
+			out_array[i] = json_safe(a[i])
+		return out_array
+	if value is float:
+		var f: float = value
+		if is_finite(f) and JSON.stringify(f, "", false, true).to_float() == f:
+			return f
+		var bytes: PackedByteArray = PackedByteArray()
+		bytes.resize(8)
+		bytes.encode_double(0, f)
+		return FLOAT_TAG + bytes.hex_encode()
+	if value is String or value is StringName:
+		var text: String = str(value)
+		return "#" + text if text.begins_with("#") else text
+	return value
+
+
+## Inverse of json_safe() on parsed JSON.
+static func from_json_safe(value: Variant) -> Variant:
+	if value is Dictionary:
+		var d: Dictionary = value
+		var out: Dictionary = {}
+		for key: Variant in d:
+			out[from_json_safe(key)] = from_json_safe(d[key])
+		return out
+	if value is Array:
+		var a: Array = value
+		var out_array: Array = []
+		out_array.resize(a.size())
+		for i: int in a.size():
+			out_array[i] = from_json_safe(a[i])
+		return out_array
+	if value is String:
+		var text: String = value
+		if text.begins_with("##"):
+			return text.substr(1)
+		if text.length() == FLOAT_TAG.length() + 16 and text.begins_with(FLOAT_TAG):
+			var digits: String = text.substr(FLOAT_TAG.length())
+			if digits.is_valid_hex_number(false):
+				return digits.hex_decode().decode_double(0)
+	return value
