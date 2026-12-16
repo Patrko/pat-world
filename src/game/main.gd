@@ -10,7 +10,10 @@ extends Node2D
 ## items, build preview (ghost / hammer outline, which replaces the gold outline), outline
 ## and overlay. Resource node looks follow
 ## node_depleted / node_regrown; depleted nodes in the loaded state are shown once in
-## _ready(). View only: never changes state.
+## _ready(). Task 14: WorldFeedback (gathering chips and wobble, felling, item hop /
+## magnet / fly-in, structure puffs, door and chest nudges, farming effects, campfire
+## embers) after the panels; ground items animate (hop, magnet) every frame after their
+## per-tick sync. View only: never changes state.
 
 const WORLD_VIEW_SCENE: PackedScene = preload("res://src/game/world/world_view.tscn")
 
@@ -24,6 +27,7 @@ var debug_overlay: DebugOverlay = null
 var panels: PanelManager = null
 var combat_views: CombatViews = null
 var build_preview: BuildPreview = null
+var feedback: WorldFeedback = null
 
 
 func _ready() -> void:
@@ -83,6 +87,10 @@ func _ready() -> void:
 	panels = PanelManager.new()
 	add_child(panels)
 	panels.panel_changed.connect(_on_panel_changed)
+	# Task 14: world feedback animation (pooled effects; reacts to events only).
+	feedback = WorldFeedback.new()
+	feedback.setup(world_view, player_view, ground_items, combat_views.numbers, panels, camera)
+	add_child(feedback)
 
 	GameServer.node_depleted.connect(_on_node_depleted)
 	GameServer.node_regrown.connect(_on_node_regrown)
@@ -111,6 +119,7 @@ func _update_views(delta: float = 0.0) -> void:
 	camera.position = player_view.position
 	combat_views.update_views(state, delta)
 	ground_items.sync(state)
+	ground_items.animate(delta, Interaction.feet_center(player_view.position))
 	build_preview.enabled = not controller.actions_blocked
 	var preview: StringName = build_preview.update_for(state, controller.player_id, controller.target_tile())
 	var target: Dictionary = Interaction.target(state, controller.player_id)

@@ -1,0 +1,606 @@
+class_name WorldFeedback
+extends Node
+## Task 14: world feedback animation, built by main.gd (setup()). Listens to GameServer
+## events and animates what WorldView, GroundItemsView and the player view already
+## draw; never changes state or rule timing.
+##
+## - Gathering: node_hit wobbles the node 2 px (FeedbackRules.wobble_px, 0.2 s; 1 px on
+##   gather_failed) and throws chips away from the player (FeedbackRules.hit_chips: wood +
+##   leaf for axe nodes, stone (+ ore) for pickaxe nodes, leaf + berry / grass / clay
+##   by drops). node_depleted: a felled tree's ghost squashes down, leans away and fades
+##   over the stump, shedding leaves; a mined rock's ghost crumbles flat into stone
+##   chips; a picked bush shakes out leaves and berries; anything else poofs into chips
+##   (all with a dust puff). node_regrown: grow pop (0.6 -> 1.1 -> 1.0) and a few
+##   rising sparkles. Gathered items only show as text (their icons flying from a rock
+##   read as the rock sliding away).
+## - Items: GroundItemsView hops new items and pulls pickable ones toward the player;
+##   its picked_up icons fly into the player and sparkle. Items gained from harvesting
+##   fly from the crop. "+N <item>" lines (FeedbackRules.gain_lines)
+##   float above the player in the muted "+N XP" style (DamageNumbers stacking).
+## - Structures: structure_placed: dust puff + squash-stretch; structure_removed: puff +
+##   the old look shrinking out (ghost); door_toggled: 1 px squash (the door art has
+##   only closed/open frames); chest_opened (local player): the chest's "open" frame
+##   with a 1 px lid pop, held while the chest panel is open, closed again (1 px squash)
+##   when PanelManager.panel_changed leaves it.
+## - Farming: tile_tilled: dirt puff + clods; crop_planted: a seed drops, then the crop
+##   pops; crop_watered: 4 droplets; can_refilled: splash; crop_grew: grow pop, delayed
+##   by FeedbackRules.stagger_delay() rings from the player (a day start ripples),
+##   holding the old frame until it pops; off-screen crops skip it; crop_harvested: the
+##   ripe crop's ghost pops up and fades (a reharvestable crop also pops).
+## - Campfires at night (LightLayer.darkness_at >= EMBER_MIN_DARKNESS): 1 px embers
+##   rising from on-screen campfires, at most EMBER_CAP alive.
+## Everything is pooled (ChipParticles, FxSprites, SpriteEffects): nothing allocates per
+## frame in steady state. `process_usec` / `ember_usec` hold the last frame's cost
+## (the particle pools are advanced from here, so it includes them).
+
+const MAX_CHIPS: int = 256
+const EMBER_CAP: int = 40
+const GHOSTS: int = 8
+const FX_SPRITES: int = 24
+const EMBER_MIN_DARKNESS: float = 0.35
+const EMBER_INTERVAL: Vector2 = Vector2(0.22, 0.5)
+const CHIP_GRAVITY: float = 320.0
+const HIT_CHIPS: int = 5
+const DUST_FX: StringName = &"dust_puff"
+const SPLASH_FX: StringName = &"water_splash"
+const FLY_STAGGER_SECONDS: float = 0.06
+const MAX_FLYERS_PER_GAIN: int = 3
+const TEXT_LIFE_SECONDS: float = 1.0
+const TEXT_RISE_PX: float = 10.0
+const TILE: int = WorldMap.TILE_SIZE
+
+## Palette (tools/gen_placeholder_art.gd) per chip kind.
+const CHIP_COLORS: Dictionary = {
+	FeedbackRules.CHIP_WOOD: [Color("a07a4e"), Color("c99a62"), Color("6b4a2b")],
+	FeedbackRules.CHIP_LEAF: [Color("5fb84a"), Color("5a9a42"), Color("2f5e2a")],
+	FeedbackRules.CHIP_STONE: [Color("7d7873"), Color("ada69c"), Color("4e4a48")],
+	FeedbackRules.CHIP_BERRY: [Color("d9473f"), Color("8e2f2f")],
+	FeedbackRules.CHIP_GRASS: [Color("a5ae48"), Color("5fb84a"), Color("4f8a3a")],
+	FeedbackRules.CHIP_CLAY: [Color("b97a58"), Color("a07a4e")],
+	FeedbackRules.CHIP_COPPER: [Color("c4683a"), Color("7d7873")],
+	FeedbackRules.CHIP_IRON: [Color("9db0c4"), Color("7d7873")],
+	FeedbackRules.CHIP_DIRT: [Color("6b4a2b"), Color("3b2a1e"), Color("a07a4e")],
+	FeedbackRules.CHIP_SEED: [Color("d8c27a"), Color("c9b894")],
+	FeedbackRules.CHIP_WATER: [Color("6fa3cc"), Color("3a6ea5")],
+	FeedbackRules.CHIP_EMBER: [Color("f5c542"), Color("e0a030"), Color("f3e6c8")],
+	FeedbackRules.CHIP_SPARK: [Color("f3e6c8"), Color("f5c542")],
+}
+## 2x2 chip art (assets/placeholder/fx/chip_<kind>.png) used for some chips.
+const CHIP_ART: Dictionary = {
+	FeedbackRules.CHIP_WOOD: "res://assets/placeholder/fx/chip_wood.png",
+	FeedbackRules.CHIP_LEAF: "res://assets/placeholder/fx/chip_leaf.png",
+	FeedbackRules.CHIP_STONE: "res://assets/placeholder/fx/chip_stone.png",
+}
+
+var world_view: WorldView = null
+var player_view: PlayerView = null
+var ground_items: GroundItemsView = null
+var numbers: DamageNumbers = null
+var panels: PanelManager = null
+var camera: Camera2D = null
+var player_id: int = 1
+
+var chips: ChipParticles = null
+var embers: ChipParticles = null
+var ghosts: FxSprites = null
+var fx: FxSprites = null
+var effects: SpriteEffects = null
+var fx_layer: Node2D = null
+## Last frame's cost in microseconds (whole _process / embers part).
+var process_usec: int = 0
+var ember_usec: int = 0
+
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _chip_tex: Dictionary[StringName, int] = {}
+var _node_textures: Dictionary[StringName, Texture2D] = {}
+var _campfires: Array[Vector2i] = []
+var _ember_timers: PackedFloat32Array = PackedFloat32Array()
+var _chest_open: bool = false
+var _chest_tile: Vector2i = Vector2i.ZERO
+## Where items gained this tick come from (node / crop tile centre), per source.
+var _gain_origin: Vector2 = Vector2.ZERO
+var _gain_origin_tick: int = -1
+var _connected: bool = false
+
+
+func _init() -> void:
+	name = "WorldFeedback"
+	_rng.seed = 14
+
+
+## Builds the pools under `p_world_view` and wires the views. Call once, before or
+## after adding this node to the tree.
+func setup(p_world_view: WorldView, p_player_view: PlayerView, p_ground_items: GroundItemsView,
+		p_numbers: DamageNumbers, p_panels: PanelManager, p_camera: Camera2D) -> void:
+	world_view = p_world_view
+	player_view = p_player_view
+	ground_items = p_ground_items
+	numbers = p_numbers
+	panels = p_panels
+	camera = p_camera
+	if player_view != null and player_view.controller != null:
+		player_id = player_view.controller.player_id
+	fx_layer = Node2D.new()
+	fx_layer.name = "FeedbackFx"
+	fx_layer.z_index = 1
+	world_view.add_child(fx_layer)
+	chips = ChipParticles.new(MAX_CHIPS, false)
+	chips.set_process(false)
+	fx_layer.add_child(chips)
+	for kind: StringName in CHIP_ART:
+		var tex: Texture2D = load(str(CHIP_ART[kind])) as Texture2D
+		if tex != null:
+			_chip_tex[kind] = chips.add_texture(tex)
+	embers = ChipParticles.new(EMBER_CAP, true)
+	embers.name = "Embers"
+	embers.set_process(false)
+	fx_layer.add_child(embers)
+	ghosts = FxSprites.new(world_view.entities_root, GHOSTS)
+	fx = FxSprites.new(fx_layer, FX_SPRITES)
+	fx.target_point = _player_chest
+	effects = SpriteEffects.new(_lookup)
+	if ground_items != null:
+		ground_items.player_id = player_id
+		ground_items.picked_up.connect(_on_picked_up)
+	if panels != null:
+		panels.panel_changed.connect(_on_panel_changed)
+	rebuild_campfires()
+	if is_inside_tree():
+		_connect()
+
+
+func _ready() -> void:
+	_connect()
+
+
+func _exit_tree() -> void:
+	if not _connected:
+		return
+	_connected = false
+	GameServer.node_hit.disconnect(_on_node_hit)
+	GameServer.node_depleted.disconnect(_on_node_depleted)
+	GameServer.node_regrown.disconnect(_on_node_regrown)
+	GameServer.gather_failed.disconnect(_on_gather_failed)
+	GameServer.event.disconnect(_on_event)
+	GameServer.structure_placed.disconnect(_on_structure_placed)
+	GameServer.structure_removed.disconnect(_on_structure_removed)
+	GameServer.door_toggled.disconnect(_on_door_toggled)
+	GameServer.chest_opened.disconnect(_on_chest_opened)
+	GameServer.tile_tilled.disconnect(_on_tile_tilled)
+	GameServer.crop_planted.disconnect(_on_crop_planted)
+	GameServer.crop_watered.disconnect(_on_crop_watered)
+	GameServer.crop_grew.disconnect(_on_crop_grew)
+	GameServer.crop_harvested.disconnect(_on_crop_harvested)
+	GameServer.can_refilled.disconnect(_on_can_refilled)
+
+
+func _connect() -> void:
+	if _connected or world_view == null:
+		return
+	_connected = true
+	GameServer.node_hit.connect(_on_node_hit)
+	GameServer.node_depleted.connect(_on_node_depleted)
+	GameServer.node_regrown.connect(_on_node_regrown)
+	GameServer.gather_failed.connect(_on_gather_failed)
+	GameServer.event.connect(_on_event)
+	GameServer.structure_placed.connect(_on_structure_placed)
+	GameServer.structure_removed.connect(_on_structure_removed)
+	GameServer.door_toggled.connect(_on_door_toggled)
+	GameServer.chest_opened.connect(_on_chest_opened)
+	GameServer.tile_tilled.connect(_on_tile_tilled)
+	GameServer.crop_planted.connect(_on_crop_planted)
+	GameServer.crop_watered.connect(_on_crop_watered)
+	GameServer.crop_grew.connect(_on_crop_grew)
+	GameServer.crop_harvested.connect(_on_crop_harvested)
+	GameServer.can_refilled.connect(_on_can_refilled)
+
+
+func _process(delta: float) -> void:
+	var start: int = Time.get_ticks_usec()
+	effects.advance(delta)
+	chips.advance(delta)
+	ghosts.advance(delta)
+	fx.advance(delta)
+	if _chest_open:
+		var chest: Sprite2D = world_view.structure_sprite(_chest_tile)
+		if chest != null and chest.hframes > 1 and chest.frame != 1:
+			chest.frame = 1
+	var ember_start: int = Time.get_ticks_usec()
+	embers.advance(delta)
+	_update_embers(delta)
+	ember_usec = Time.get_ticks_usec() - ember_start
+	process_usec = Time.get_ticks_usec() - start
+
+
+## Campfire tiles from the world's structures (call after loading; events keep it).
+func rebuild_campfires() -> void:
+	_campfires.clear()
+	if world_view == null or world_view.world == null:
+		_ember_timers.resize(0)
+		return
+	for tile: Vector2i in world_view.world.structures:
+		if world_view.world.structure_id_at(tile) == &"campfire":
+			_campfires.append(tile)
+	_ember_timers.resize(_campfires.size())
+	for i: int in _campfires.size():
+		_ember_timers[i] = _rng.randf_range(0.0, EMBER_INTERVAL.y)
+
+
+func campfire_count() -> int:
+	return _campfires.size()
+
+
+## World rect the camera shows.
+func view_rect() -> Rect2:
+	var size: Vector2 = world_view.get_viewport_rect().size if world_view.is_inside_tree() else Vector2(480, 270)
+	var center: Vector2 = camera.get_screen_center_position() if camera != null and camera.is_inside_tree() \
+			else _player_feet()
+	return Rect2(center - size * 0.5, size)
+
+
+# --- Particles ---
+
+## Throws `count` chips of `kinds` (first = 3 of 4) from `at`, mostly toward `dir`,
+## landing around `floor_y`.
+func burst(kinds: Array[StringName], at: Vector2, dir: int, count: int, floor_y: float,
+		speed: float = 1.0, both_sides: bool = false, gravity: float = CHIP_GRAVITY) -> void:
+	if kinds.is_empty():
+		return
+	for i: int in count:
+		var kind: StringName = kinds[0] if kinds.size() == 1 or i % 4 != 3 else kinds[1 + i % (kinds.size() - 1)]
+		var side: int = dir
+		if both_sides:
+			side = 1 if i % 2 == 0 else -1
+		elif _rng.randf() < 0.2:
+			side = -dir
+		var vx: float = side * _rng.randf_range(20.0, 60.0) * speed
+		if side != dir and not both_sides:
+			vx *= 0.35
+		var vel: Vector2 = Vector2(vx, -_rng.randf_range(40.0, 78.0) * speed)
+		var start: Vector2 = at + Vector2(_rng.randf_range(-2.0, 2.0), _rng.randf_range(-2.0, 2.0))
+		var landing: float = floor_y - _rng.randf_range(0.0, 4.0)
+		_chip(kind, start, vel, _rng.randf_range(0.3, 0.42), gravity, landing)
+
+
+func _chip(kind: StringName, at: Vector2, vel: Vector2, life: float, gravity: float, floor_y: float) -> void:
+	var colors: Array = CHIP_COLORS.get(kind, CHIP_COLORS[FeedbackRules.CHIP_LEAF])
+	var color: Color = colors[_rng.randi_range(0, colors.size() - 1)]
+	var tex: int = -1
+	if _chip_tex.has(kind) and _rng.randf() < 0.35:
+		tex = _chip_tex[kind]
+	var size: Vector2 = Vector2(2, 1) if _rng.randf() < 0.3 else Vector2.ONE
+	chips.spawn(at, vel, life, gravity, floor_y, color, size, tex)
+
+
+## A few sparkles of `kind` rising around `at`.
+func sparkles(kind: StringName, at: Vector2, count: int) -> void:
+	var colors: Array = CHIP_COLORS.get(kind, CHIP_COLORS[FeedbackRules.CHIP_SPARK])
+	for i: int in count:
+		var p: Vector2 = at + Vector2(_rng.randf_range(-6.0, 6.0), _rng.randf_range(-6.0, 2.0))
+		var vel: Vector2 = Vector2(_rng.randf_range(-4.0, 4.0), -_rng.randf_range(10.0, 20.0))
+		chips.spawn(p, vel, _rng.randf_range(0.35, 0.5), 0.0, ChipParticles.NO_FLOOR,
+				colors[i % colors.size()], Vector2.ONE)
+
+
+func _update_embers(delta: float) -> void:
+	if _campfires.is_empty() or embers == null:
+		return
+	var state: GameState = GameServer.state
+	if state == null:
+		return
+	if LightLayer.darkness_at(float(state.clock.tick_in_day)) < EMBER_MIN_DARKNESS:
+		return
+	var view: Rect2 = view_rect()
+	var colors: Array = CHIP_COLORS[FeedbackRules.CHIP_EMBER]
+	for i: int in _campfires.size():
+		var left: float = _ember_timers[i] - delta
+		if left > 0.0:
+			_ember_timers[i] = left
+			continue
+		_ember_timers[i] = _rng.randf_range(EMBER_INTERVAL.x, EMBER_INTERVAL.y)
+		var tile: Vector2i = _campfires[i]
+		if embers.alive >= EMBER_CAP or not FeedbackRules.tile_on_screen(tile, view):
+			continue
+		var at: Vector2 = Vector2(tile.x * TILE + 8 + _rng.randi_range(-3, 3), (tile.y + 1) * TILE - 8)
+		var vel: Vector2 = Vector2(_rng.randf_range(-5.0, 5.0), -_rng.randf_range(12.0, 22.0))
+		embers.spawn(at, vel, _rng.randf_range(0.6, 1.0), -6.0, ChipParticles.NO_FLOOR,
+				colors[_rng.randi_range(0, colors.size() - 1)], Vector2.ONE)
+
+
+# --- Helpers ---
+
+func _lookup(target: int, tile: Vector2i) -> Sprite2D:
+	match target:
+		SpriteEffects.TARGET_NODE:
+			return world_view.node_sprite(tile)
+		SpriteEffects.TARGET_STRUCTURE:
+			return world_view.structure_sprite(tile)
+		SpriteEffects.TARGET_CROP:
+			return world_view.crop_sprite(tile)
+	return null
+
+
+func _player_feet() -> Vector2:
+	return Interaction.feet_center(player_view.position) if player_view != null else Vector2.ZERO
+
+
+## Where flying icons go: the drawn player's chest.
+func _player_chest() -> Vector2:
+	if player_view == null:
+		return Vector2.ZERO
+	return player_view.position - Vector2(0, 8)
+
+
+func _is_me(id: int) -> bool:
+	return id == player_id
+
+
+static func tile_center(tile: Vector2i) -> Vector2:
+	return Vector2(tile * TILE) + Vector2(8, 8)
+
+
+func _node_texture(node_id: StringName) -> Texture2D:
+	if not _node_textures.has(node_id):
+		var path: String = WorldView.NODE_ART.get(node_id, "")
+		_node_textures[node_id] = load(path) as Texture2D if not path.is_empty() else null
+	return _node_textures[node_id]
+
+
+## Sort point and offset of a WorldView sprite of `size` standing bottom-centre on
+## `tile` (sorting at the top edge when `walkable`).
+static func placement(tile: Vector2i, size: Vector2i, walkable: bool) -> Array[Vector2]:
+	var center_x: int = tile.x * TILE + (TILE >> 1)
+	var top_left: Vector2i = Vector2i(center_x - (size.x >> 1), (tile.y + 1) * TILE - size.y)
+	var sort_point: Vector2i = Vector2i(center_x, (tile.y if walkable else tile.y + 1) * TILE)
+	var out: Array[Vector2] = [Vector2(sort_point), Vector2(top_left - sort_point)]
+	return out
+
+
+func _texts(items: Dictionary) -> void:
+	if numbers == null or player_view == null:
+		return
+	var head: float = float(player_view.visual.art_height()) if player_view.visual != null else 16.0
+	var anchor: Vector2 = player_view.position - Vector2(0, head + 2.0)
+	for line: String in FeedbackRules.gain_lines(items):
+		numbers.add_text(line, DamageNumbers.MUTED, false, anchor, TEXT_LIFE_SECONDS, TEXT_RISE_PX)
+
+
+func _fly_items(items: Dictionary, from: Vector2) -> void:
+	var n: int = 0
+	for key: Variant in items:
+		if n >= MAX_FLYERS_PER_GAIN:
+			break
+		var def: ItemDef = ContentDB.item(StringName(str(key)))
+		if def == null:
+			continue
+		fx.fly(UiAssets.item_icon(def.icon), from, n * FLY_STAGGER_SECONDS)
+		n += 1
+
+
+# --- Gathering ---
+
+func _on_node_hit(_player_id: int, tile: Vector2i, node_id: StringName, _hits_taken: int, _hits_needed: int) -> void:
+	node_hit_fx(tile, node_id)
+
+
+## Wobble + chips of a hit on node `node_id` on `tile` (also the bench's entry point).
+func node_hit_fx(tile: Vector2i, node_id: StringName) -> void:
+	var def: NodeDef = ContentDB.node(node_id)
+	var center: Vector2 = tile_center(tile)
+	var dir: int = FeedbackRules.away_sign(center.x, _player_feet().x)
+	effects.start(SpriteEffects.TARGET_NODE, tile, SpriteEffects.FX_WOBBLE, 0.0, dir)
+	var at: Vector2 = center + Vector2(dir * 3, -2 if NodeTypes.is_tree(node_id) else 0)
+	burst(FeedbackRules.hit_chips(def), at, dir, HIT_CHIPS, float((tile.y + 1) * TILE))
+
+
+func _on_gather_failed(_player_id: int, tile: Vector2i, _reason: String) -> void:
+	var dir: int = FeedbackRules.away_sign(tile_center(tile).x, _player_feet().x)
+	effects.start(SpriteEffects.TARGET_NODE, tile, SpriteEffects.FX_WOBBLE_WEAK, 0.0, dir)
+
+
+func _on_node_depleted(tile: Vector2i, node_id: StringName, _depleted_to: StringName) -> void:
+	node_depleted_fx(tile, node_id)
+
+
+## Fell / crumble / pick / poof of node `node_id` on `tile`.
+func node_depleted_fx(tile: Vector2i, node_id: StringName) -> void:
+	effects.stop(SpriteEffects.TARGET_NODE, tile)
+	var def: NodeDef = ContentDB.node(node_id)
+	var center: Vector2 = tile_center(tile)
+	var dir: int = FeedbackRules.away_sign(center.x, _player_feet().x)
+	var floor_y: float = float((tile.y + 1) * TILE)
+	var kinds: Array[StringName] = FeedbackRules.deplete_chips(def)
+	var tex: Texture2D = _node_texture(node_id)
+	var walkable: bool = def != null and not def.blocks_movement
+	var place: Array[Vector2] = []
+	if tex != null:
+		place = placement(tile, Vector2i(tex.get_size()), walkable)
+	match FeedbackRules.deplete_style(def):
+		FeedbackRules.DEPLETE_FELL:
+			if tex != null:
+				ghosts.ghost(FxSprites.GHOST_FALL, tex, 1, 0, place[0], place[1], dir)
+			burst(kinds, center + Vector2(dir * 2, -18), dir, 10, floor_y, 0.7, true, 220.0)
+			fx.strip(DUST_FX, center + Vector2(0, 4))
+		FeedbackRules.DEPLETE_CRUMBLE:
+			if tex != null:
+				ghosts.ghost(FxSprites.GHOST_CRUMBLE, tex, 1, 0, place[0], place[1], dir)
+			burst(kinds, center + Vector2(0, 2), dir, 12, floor_y, 1.0, true)
+			fx.strip(DUST_FX, center + Vector2(0, 3))
+		FeedbackRules.DEPLETE_PICK:
+			effects.start(SpriteEffects.TARGET_NODE, tile, SpriteEffects.FX_WOBBLE, 0.0, dir)
+			burst(kinds, center, dir, 8, floor_y, 0.9, true)
+		_:
+			if tex != null:
+				ghosts.ghost(FxSprites.GHOST_CRUMBLE, tex, 1, 0, place[0], place[1], dir)
+			burst(kinds, center + Vector2(0, 2), dir, 6, floor_y, 0.8, true)
+			fx.strip(DUST_FX, center + Vector2(0, 3))
+
+
+func _on_node_regrown(tile: Vector2i, node_id: StringName) -> void:
+	effects.start(SpriteEffects.TARGET_NODE, tile, SpriteEffects.FX_POP)
+	var def: NodeDef = ContentDB.node(node_id)
+	var kind: StringName = FeedbackRules.CHIP_SPARK if def != null and def.tool_kind == &"pickaxe" \
+			else FeedbackRules.CHIP_LEAF
+	var top: float = -14.0 if NodeTypes.is_tree(node_id) else -2.0
+	sparkles(kind, tile_center(tile) + Vector2(0, top), 4)
+
+
+# --- Items ---
+
+func _on_event(e: GameEvent) -> void:
+	if e.type != &"items_gained" or not _is_me(e.player_id):
+		return
+	var items: Dictionary = SerialUtil.to_dict(e.data.get("items"))
+	var source: String = str(e.data.get("source", ""))
+	match source:
+		"pickup":
+			if ground_items != null:
+				ground_items.note_pickup(items)
+			_texts(items)
+		"gather":
+			_texts(items)
+		"harvest":
+			_texts(items)
+			if _gain_origin_tick == _tick():
+				_fly_items(items, _gain_origin)
+
+
+func _on_picked_up(_item_id: StringName, at: Vector2, texture: Texture2D) -> void:
+	fx.fly(texture, at)
+
+
+func _tick() -> int:
+	return GameServer.state.tick if GameServer.state != null else -1
+
+
+# --- Structures ---
+
+func _on_structure_placed(_player_id: int, tile: Vector2i, id: StringName) -> void:
+	fx.strip(DUST_FX, tile_center(tile) + Vector2(0, 4))
+	if StructureLooks.has_look(id):
+		effects.start(SpriteEffects.TARGET_STRUCTURE, tile, SpriteEffects.FX_PLACE)
+	if id == &"campfire":
+		rebuild_campfires()
+
+
+func _on_structure_removed(_player_id: int, tile: Vector2i, id: StringName) -> void:
+	effects.stop(SpriteEffects.TARGET_STRUCTURE, tile)
+	fx.strip(DUST_FX, tile_center(tile) + Vector2(0, 4))
+	if StructureLooks.has_look(id) and world_view.world != null:
+		var look: Dictionary = StructureLooks.LOOKS[id]
+		var def: StructureDef = ContentDB.structure(id)
+		var group: StringName = &"" if def == null else def.connect_group
+		var mask: int = WorldChanges.connect_mask(world_view.world, tile, group)
+		var frame: int = StructureLooks.frame_for(id, mask, false, 0, tile)
+		var tex: Texture2D = StructureLooks.texture_at(str(look["path"]))
+		var frames: int = maxi(int(look["frames"]), 1)
+		@warning_ignore("integer_division")
+		var cell: Vector2i = Vector2i(tex.get_width() / frames, tex.get_height())
+		var sort_point: Vector2 = Vector2(tile.x * TILE + (TILE >> 1), (tile.y + 1) * TILE)
+		ghosts.ghost(FxSprites.GHOST_SHRINK, tex, frames, frame, sort_point, Vector2(-(cell.x >> 1), -cell.y))
+	if _chest_open and tile == _chest_tile:
+		_chest_open = false
+	if id == &"campfire":
+		rebuild_campfires()
+
+
+func _on_door_toggled(tile: Vector2i, _open: bool) -> void:
+	effects.start(SpriteEffects.TARGET_STRUCTURE, tile, SpriteEffects.FX_SQUASH)
+
+
+func _on_chest_opened(opened_by: int, tile: Vector2i) -> void:
+	if not _is_me(opened_by):
+		return
+	_chest_open = true
+	_chest_tile = tile
+	var chest: Sprite2D = world_view.structure_sprite(tile)
+	if chest != null and chest.hframes > 1:
+		chest.frame = 1
+	effects.start(SpriteEffects.TARGET_STRUCTURE, tile, SpriteEffects.FX_STRETCH)
+
+
+func _on_panel_changed(panel: StringName) -> void:
+	if not _chest_open or panel == PanelRules.CHEST:
+		return
+	close_chest()
+
+
+## Shows the open chest closed again (1 px squash).
+func close_chest() -> void:
+	if not _chest_open:
+		return
+	_chest_open = false
+	var chest: Sprite2D = world_view.structure_sprite(_chest_tile)
+	if chest != null:
+		chest.frame = 0
+	effects.start(SpriteEffects.TARGET_STRUCTURE, _chest_tile, SpriteEffects.FX_SQUASH)
+
+
+func is_chest_open() -> bool:
+	return _chest_open
+
+
+# --- Farming ---
+
+func _on_tile_tilled(_player_id: int, tile: Vector2i) -> void:
+	var center: Vector2 = tile_center(tile)
+	fx.strip(DUST_FX, center + Vector2(0, 2))
+	var kinds: Array[StringName] = [FeedbackRules.CHIP_DIRT]
+	burst(kinds, center + Vector2(0, 2), FeedbackRules.away_sign(center.x, _player_feet().x), 5,
+			center.y + 6.0, 0.7, true)
+
+
+func _on_crop_planted(_player_id: int, tile: Vector2i, _crop_id: StringName) -> void:
+	var center: Vector2 = tile_center(tile)
+	var colors: Array = CHIP_COLORS[FeedbackRules.CHIP_SEED]
+	chips.spawn(center + Vector2(0, -9), Vector2(0, 10), 0.32, 420.0, center.y + 2.0, colors[0], Vector2.ONE)
+	chips.spawn(center + Vector2(1, -11), Vector2(0, 10), 0.3, 420.0, center.y + 3.0, colors[1], Vector2.ONE)
+	# The seed lands after ~0.15 s, then the sprout pops.
+	effects.start(SpriteEffects.TARGET_CROP, tile, SpriteEffects.FX_POP, 0.15)
+
+
+func _on_crop_watered(_player_id: int, tile: Vector2i, _crop_id: StringName, _uses_left: int) -> void:
+	var center: Vector2 = tile_center(tile)
+	var colors: Array = CHIP_COLORS[FeedbackRules.CHIP_WATER]
+	var from_x: float = signf(_player_feet().x - center.x) * 3.0
+	for i: int in 4:
+		var at: Vector2 = center + Vector2(from_x + _rng.randf_range(-3.0, 3.0), -10.0 - _rng.randf_range(0.0, 3.0))
+		var vel: Vector2 = Vector2(_rng.randf_range(-12.0, 12.0), _rng.randf_range(-15.0, 0.0))
+		chips.spawn(at, vel, 0.4, 360.0, center.y + _rng.randf_range(-2.0, 4.0), colors[i % colors.size()],
+				Vector2(1, 2) if i % 2 == 0 else Vector2.ONE)
+
+
+func _on_can_refilled(_player_id: int, tile: Vector2i) -> void:
+	fx.strip(SPLASH_FX, tile_center(tile))
+
+
+func _on_crop_grew(tile: Vector2i, crop_id: StringName, stage: int) -> void:
+	var sprite: Sprite2D = world_view.crop_sprite(tile)
+	if sprite == null or not FeedbackRules.tile_on_screen(tile, view_rect()):
+		return
+	var def: CropDef = ContentDB.crop(crop_id)
+	var hold: int = -1
+	if def != null and stage > 0:
+		hold = WorldChanges.crop_frame(stage - 1, def.stages, sprite.hframes)
+	var delay: float = FeedbackRules.stagger_delay(tile, WorldMap.world_to_tile(_player_feet()))
+	effects.start(SpriteEffects.TARGET_CROP, tile, SpriteEffects.FX_POP, delay, 1, hold, sprite.frame)
+	if delay > 0.0 and hold >= 0:
+		sprite.frame = hold
+
+
+func _on_crop_harvested(_player_id: int, tile: Vector2i, crop_id: StringName, removed: bool) -> void:
+	_gain_origin = tile_center(tile)
+	_gain_origin_tick = _tick()
+	var def: CropDef = ContentDB.crop(crop_id)
+	if def != null and WorldView.CROP_ART.has(crop_id):
+		var tex: Texture2D = load(str(WorldView.CROP_ART[crop_id])) as Texture2D
+		if tex != null:
+			@warning_ignore("integer_division")
+			var frames: int = maxi(tex.get_width() / TILE, 1)
+			var place: Array[Vector2] = placement(tile, Vector2i(TILE, tex.get_height()), true)
+			ghosts.ghost(FxSprites.GHOST_HARVEST, tex, frames,
+					WorldChanges.crop_frame(def.stages - 1, def.stages, frames), place[0], place[1])
+	if not removed:
+		effects.start(SpriteEffects.TARGET_CROP, tile, SpriteEffects.FX_POP, 0.1)
+	var kinds: Array[StringName] = [FeedbackRules.CHIP_LEAF]
+	burst(kinds, tile_center(tile), 1, 3, float((tile.y + 1) * TILE) - 2.0, 0.6, true)

@@ -138,7 +138,7 @@ and `filemap.md` is updated for added or moved files.
 - [x] **13. Farming** · game-core · after: 9
   SPEC 4.8 with `CropDef` data. Verify: crop growth tests over simulated days.
 
-- [ ] **14. World feedback animation** · game-animation · after: 8, 9, 12, 13
+- [x] **14. World feedback animation** · game-animation · after: 8, 9, 12, 13
   Node shake and chips when gathering, item pickup pop and magnet, structure place puff,
   door open/close, crop growth pop, campfire flicker.
   Verify: short recorded or screenshot sequence of each.
