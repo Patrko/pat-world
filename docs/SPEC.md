@@ -302,12 +302,15 @@ Pines: `PINE_LO #16684e`, `PINE #239a5e`, `PINE_HI #5fd27a`. `OLIVE #b8c84a`.
 Water: `WATER_DEEP #1d58b8`, `WATER #2a82e0`, `WATER_MID #47a8f0`, `WATER_HI #5cc4f5`,
 `RIPPLE #3d98ea`, `FOAM #ffffff`. Sand: `SAND_LO #e0b058`, `SAND #f7d98a`, `SAND_HI #fff2be`.
 Dirt: `DIRT_LO #9a5a30`, `DIRT #d08848`, `DIRT_HI #eaa864`.
-Stone: `STONE_LO #5a6a96`, `STONE #8c9cc8`, `STONE_HI #cdd8f5`; `STEEL #b8c8e0`,
+Stone: `STONE_LO #5a6a96`, `STONE #8c9cc8`, `STONE_HI #cdd8f5`; rocky ground `ROCK_LO #5e6a86`,
+`ROCK #7d88a0`, `ROCK_HI #a3adc2`; `STEEL #b8c8e0`,
 `COPPER #e0703a`. Skin: `SKIN #ffd2a8`, `SKIN_LO #e8a078`, `BLUSH #ff8fa8`.
 Accents: `CREAM #fff6e0`, `PARCHMENT #f2e2c0`, `TAN #d9b98a`, `GOLD #ffd23f`,
 `AMBER #ffa62b`, `ORANGE #ff8a1f`, `RED #ff4d4d`, `RED_LO #c02a3a`, `BERRY #ff3d5a`,
 `PINK #ff5fa0`, `PINK_LO #d83a7a`, `BLUE #2f7de0`, `BLUE_HI #5aa8ff`, `SKY #6fd0ff`,
 `PURPLE_LO #4a3a6a`, `PURPLE #8a5ad0`, `WHITE #ffffff`.
+Bar ramps: `RED_HI #ff9a8a`, `AMBER_HI #ffd27a`, `AMBER_LO #c87010`, `GREEN #5de05a`,
+`GREEN_HI #b8ff90`, `GREEN_LO #2fa03a`.
 UI: `UI_EDGE #0e0a1c`, `UI_INK #241a3a`, `UI_INK_HI #43356a`, `UI_SELECT #3a2c5e`,
 `UI_TRACK #2a1e40`, `UI_MUTED #b8a8e8`. Bars: health `RED`/hi `#ff9a8a`/lo `RED_LO`;
 hunger `AMBER`/hi `#ffd27a`/lo `#c87010`; stamina `#5de05a`/hi `#b8ff90`/lo `#2fa03a`.

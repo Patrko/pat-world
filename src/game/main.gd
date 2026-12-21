@@ -7,7 +7,7 @@ extends Node2D
 ##
 ## Each frame (after GameServer stepped, since autoloads process first): player view,
 ## then camera, combat views (enemies, projectiles, telegraphs, boss bar, shake), ground
-## items, build preview (ghost / hammer outline, which replaces the gold outline), outline
+## items, build preview (ghost / hammer outline, which replaces the target brackets), brackets
 ## and overlay. Resource node looks follow
 ## node_depleted / node_regrown; depleted nodes in the loaded state are shown once in
 ## _ready(). Task 14: WorldFeedback (gathering chips and wobble, felling, item hop /
@@ -91,7 +91,10 @@ func _ready() -> void:
 	# canvas layer; both update themselves every frame (the HUD after this node).
 	add_child(NightTint.new())
 	# Task 7b: light-source glow through the tint (follows structure_placed/removed).
-	add_child(LightLayer.new())
+	# Task 23c: its orange ground pools go just under the y-sorted entities.
+	var light_layer: LightLayer = LightLayer.new()
+	light_layer.place_glows_under(world_view, world_view.entities_root)
+	add_child(light_layer)
 	add_child(Hud.create())
 	# Task 10: inventory / crafting / chest panels above the HUD, one at a time; while
 	# one is open the controller ignores attack, interact, block and skill input.
@@ -144,8 +147,8 @@ func _update_views(delta: float = 0.0) -> void:
 	if not HudModel.shows_outline(target) or preview == BuildPreview.MODE_REMOVE:
 		target_outline.hide()
 	else:
-		var tile: Vector2i = target["tile"]
-		target_outline.show_tile(tile)
+		# Task 23c: corner brackets around the target's sprite (a whole tree, an NPC).
+		target_outline.show_rect(TargetOutline.target_bounds(target, world_view, npcs_view))
 	debug_overlay.refresh(state, controller.player_id)
 
 

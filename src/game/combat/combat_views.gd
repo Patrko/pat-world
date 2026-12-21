@@ -21,12 +21,12 @@ extends Node
 const SHAKE_SECONDS: float = 0.15
 const SHAKE_PX: int = 2
 const SHAKE_BLOCKED_PX: int = 1
-const SWING_COLOR: Color = Color(1.0, 0.97, 0.88, 0.8)
+const SWING_COLOR: Color = Color(Color("fff6e0"), 0.8)
 const SWING_SECONDS: float = 0.12
-const SKILL_COLOR: Color = Color("f5c542")
+const SKILL_COLOR: Color = Color("ffd23f")
 const SKILL_SECONDS: float = 0.2
 const SKILL_FILL_ALPHA: float = 0.25
-const HEAL_COLOR: Color = Color("5fb84a")
+const HEAL_COLOR: Color = Color("5de05a")
 const HEAL_SECONDS: float = 0.4
 const BOSS_SHAKE_PX: int = 3
 const BOSS_SHAKE_SECONDS: float = 0.35

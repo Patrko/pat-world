@@ -9,9 +9,9 @@ extends Node2D
 
 const FONT: FontFile = preload("res://assets/placeholder/ui/font_5x7.fnt")
 const FONT_SIZE: int = 8
-## SPEC 8 highlight and bar track (ink outline).
-const HIGHLIGHT: Color = Color("f5c542")
-const INK: Color = Color("1e140d")
+## SPEC 9.1: GOLD highlight, UI_EDGE outline.
+const HIGHLIGHT: Color = Color("ffd23f") # GOLD (SPEC 9.1)
+const INK: Color = Color("0e0a1c") # UI_EDGE
 const Z_INDEX: int = 15
 
 ## NpcRules.BUBBLE_*; BUBBLE_NONE hides it.

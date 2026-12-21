@@ -2,7 +2,8 @@ class_name EnemyView
 extends InterpolatedBody
 ## One enemy entity (EntityState kind enemy) on the map: an InterpolatedBody (smooth
 ## whole-pixel motion between ticks, one tick behind the newest state) whose `Visual`
-## is an AnimatedCharacter with the EnemyDef's sheet, plus its EnemyHpBar. EnemiesView
+## is an AnimatedCharacter with the EnemyDef's sheet over a DropShadow sized from the
+## def (DropShadow.enemy_size, task 23c), plus its EnemyHpBar. EnemiesView
 ## creates it, feeds it every tick (push_state) and forwards hits and the death. The
 ## node origin is the feet (the y-sort point). View only: shows state and events, never
 ## changes them; timings come from the core constants.
@@ -51,7 +52,7 @@ const BOSS_DEATH_FLASH_FRAMES: int = 8
 const BOSS_POOF_OFFSETS: Array[Vector2] = [Vector2(0, 0), Vector2(-10, -5), Vector2(10, -5), Vector2(-7, 6),
 		Vector2(7, 6)]
 const BOSS_POOF_STAGGER_SECONDS: float = 0.06
-const BOSS_RING_COLOR: Color = Color("f5c542")
+const BOSS_RING_COLOR: Color = Color("ffd23f") # GOLD (SPEC 9.1)
 const BOSS_RING_SECONDS: float = 0.4
 ## Dawn crumble: tremble, then fade while the chips fall.
 const CRUMBLE_TREMBLE_SECONDS: float = 0.15
@@ -63,6 +64,10 @@ const MAX_WALK_SCALE: float = 1.6
 
 var entity_id: int = 0
 var def_id: StringName = &""
+## Ground shadow (task 23c), sized from the def's body radius (smaller when flying),
+## drawn under `visual` and fading with it; it stays put while the visual rises or
+## trembles.
+var shadow: DropShadow = null
 var visual: AnimatedCharacter = null
 var hp_bar: EnemyHpBar = null
 ## Where the death poof goes (null = the parent).
@@ -86,6 +91,8 @@ var _hist_forced: Array[bool] = []
 
 func _init() -> void:
 	name = "Enemy"
+	shadow = DropShadow.create(DropShadow.CHARACTER_SIZE)
+	add_child(shadow)
 	visual = CHARACTER_SCENE.instantiate() as AnimatedCharacter
 	visual.name = "Visual"
 	add_child(visual)
@@ -105,6 +112,7 @@ func setup(entity: EntityState, tick: int) -> bool:
 		_step_px = maxf(def.speed / float(ClockState.TICKS_PER_SECOND), 0.01)
 		if not def.sprite.is_empty():
 			sheet = def.sprite
+		shadow.set_size(DropShadow.enemy_size(def.body_radius_px, def.move_style == EnemyDef.MOVE_FLY))
 	else:
 		max_hp = maxi(entity.hp, 1)
 	var ok: bool = visual.setup(sheet)
@@ -274,6 +282,7 @@ func _process(delta: float) -> void:
 func update_visual(delta: float) -> void:
 	if _dying:
 		_advance_death(delta)
+		shadow.follow_alpha(visual.modulate.a)
 		return
 	var segment: PackedVector2Array = drawn_segment()
 	var index: int = _hist_ticks.find(drawn_tick())

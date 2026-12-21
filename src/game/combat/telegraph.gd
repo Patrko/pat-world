@@ -14,7 +14,7 @@ extends Node2D
 ## - SHAPE_CIRCLE (melee, arc >= 360, the troll slam): the same as a disc;
 ## - SHAPE_AIM (projectile): a short dashed aim line along ai.aim (with a dark shadow
 ##   pixel under each) that fills solid, with a cross-bar tip.
-## Colours: SPEC 8 health red, palette CREAM for the pulse, INK for the rim. The node is unshaded (the night tint and lights leave it
+## Colours (SPEC 9.1): RED, CREAM for the pulse, INK for the rim. The node is unshaded (the night tint and lights leave it
 ## at full colour) and sits on the ground layer under the characters (Telegraphs), so
 ## it never covers the player.
 ##
@@ -29,11 +29,11 @@ extends Node2D
 const SHAPE_ARC: StringName = &"arc"
 const SHAPE_CIRCLE: StringName = &"circle"
 const SHAPE_AIM: StringName = &"aim"
-## SPEC 8 health red.
-const RED: Color = Color("d9473f")
+## SPEC 9.1 health red.
+const RED: Color = Color("ff4d4d") # RED (SPEC 9.1)
 ## Palette CREAM (pulse highlight) and INK (rim, aim shadow).
-const PULSE_COLOR: Color = Color("f3e6c8")
-const INK: Color = Color("1e140d")
+const PULSE_COLOR: Color = Color("fff6e0") # CREAM
+const INK: Color = Color("1a1230") # INK
 ## Alpha of the whole danger area from the start.
 const AREA_ALPHA: float = 0.14
 ## Alpha of the growing fill (drawn over the area) and of its edge line.

@@ -68,6 +68,8 @@ class Sheet:
 	## Pixels from the feet (origin) up to the top row of visible art of the first idle
 	## frame on row 0; -1 = not measured yet (see art_height()).
 	var art_height: int = -1
+	## Visible art of that frame relative to the feet; measured with art_height.
+	var art_rect: Rect2i = Rect2i()
 
 	func has_action(action: StringName) -> bool:
 		return counts.has(action)
@@ -310,15 +312,31 @@ func frame_offset() -> Vector2:
 func art_height() -> int:
 	if _sheet == null:
 		return 0
-	if _sheet.art_height < 0:
-		_sheet.art_height = _measure_art_height(_sheet)
+	_measure(_sheet)
 	return _sheet.art_height
 
 
-## Top of the visible art of the sheet's first idle frame (row 0) above the feet; the
-## whole cell above the anchor when the image cannot be read (e.g. headless).
-static func _measure_art_height(sheet: Sheet) -> int:
-	var full: int = sheet.anchor.y + 1
+## Box of the visible art of the sheet's first idle frame (row 0) relative to the feet
+## (origin), whole pixels: where target brackets go (task 23c). Empty before setup().
+func art_rect() -> Rect2i:
+	if _sheet == null:
+		return Rect2i()
+	_measure(_sheet)
+	return _sheet.art_rect
+
+
+static func _measure(sheet: Sheet) -> void:
+	if sheet.art_height >= 0:
+		return
+	sheet.art_rect = _measure_art_rect(sheet)
+	sheet.art_height = -sheet.art_rect.position.y
+
+
+## Visible art of the sheet's first idle frame (row 0) relative to the feet; the whole
+## cell when the image cannot be read (e.g. headless).
+static func _measure_art_rect(sheet: Sheet) -> Rect2i:
+	var cell_origin: Vector2i = -(sheet.anchor + Vector2i(0, 1))
+	var full: Rect2i = Rect2i(cell_origin, sheet.cell)
 	var anim: StringName = sheet.anim_name(sheet.idle_action, 0)
 	var tex: AtlasTexture = sheet.frames.get_frame_texture(anim, 0) as AtlasTexture
 	if tex == null or tex.atlas == null:
@@ -334,7 +352,7 @@ static func _measure_art_height(sheet: Sheet) -> int:
 	var used: Rect2i = image.get_region(region).get_used_rect()
 	if used.size.y <= 0:
 		return full
-	return full - used.position.y
+	return Rect2i(cell_origin + used.position, used.size)
 
 
 func _process(delta: float) -> void:

@@ -12,12 +12,12 @@ const KIND_NOTICE: StringName = &"notice"
 const KIND_SWEAT: StringName = &"sweat"
 const FONT: FontFile = preload("res://assets/placeholder/ui/font_5x7.fnt")
 const FONT_SIZE: int = 8
-## SPEC 8 highlight, bar track (INK).
-const HIGHLIGHT: Color = Color("f5c542")
-const INK: Color = Color("1e140d")
+## SPEC 9.1: GOLD highlight, UI_EDGE outline, SKY sweat.
+const HIGHLIGHT: Color = Color("ffd23f") # GOLD (SPEC 9.1)
+const INK: Color = Color("0e0a1c") # UI_EDGE
 ## Palette WATER_HI and CREAM.
-const SWEAT: Color = Color("6fa3cc")
-const SWEAT_SHINE: Color = Color("f3e6c8")
+const SWEAT: Color = Color("6fd0ff") # SKY
+const SWEAT_SHINE: Color = Color("ffffff") # WHITE
 const NOTICE_LIFE_SECONDS: float = 0.7
 const NOTICE_FADE_SECONDS: float = 0.2
 ## Pop: starts POP_FROM_PX below, overshoots 1 px above, settles (seconds per step).

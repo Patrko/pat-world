@@ -1,7 +1,8 @@
 class_name GroundItemsView
 extends Node2D
 ## Draws every ground item entity (EntityState.KIND_GROUND_ITEM) as its 16x16 item icon
-## at 1x, centred on the entity position, bobbing 1 px. Sprites are created and removed
+## at 1x, centred on the entity position, bobbing 1 px, over a DropShadow that stays on
+## the ground (task 23c). Sprites are created and removed
 ## by diffing GameState.entities once per tick (sync()). Add this node to
 ## WorldView.entities_root: it is y-sort enabled, so its sprites sort with the world
 ## (sort point = entity position). View only.
@@ -165,6 +166,9 @@ func _new_item(entity: EntityState) -> Item:
 		push_warning("GroundItemsView: unknown item %s" % entity.def_id)
 	else:
 		sprite.texture = UiAssets.item_icon(def.icon)
+	# Task 23c: a small ground shadow behind the icon, on the sprite's position (not its
+	# offset), so it stays on the ground while the icon bobs and hops.
+	sprite.add_child(DropShadow.create_behind(DropShadow.ITEM_SIZE, DropShadow.ITEM_OFFSET_Y))
 	add_child(sprite)
 	item.sprite = sprite
 	_place(item)

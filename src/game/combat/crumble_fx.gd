@@ -14,7 +14,8 @@ const LIFE_SECONDS: float = 1.0
 const FADE_FROM_SECONDS: float = 0.7
 const BOUNCE: float = 0.3
 ## Palette (tools/gen_placeholder_art.gd): PARCHMENT (bone), CREAM, TAN, INK.
-const COLORS: Array[Color] = [Color("e8d5b0"), Color("e8d5b0"), Color("f3e6c8"), Color("c9b894"), Color("1e140d")]
+## PARCHMENT (bone) x2, CREAM, TAN, INK (SPEC 9.1).
+const COLORS: Array[Color] = [Color("f2e2c0"), Color("f2e2c0"), Color("fff6e0"), Color("d9b98a"), Color("1a1230")]
 
 
 class Chip:

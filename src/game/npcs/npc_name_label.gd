@@ -9,9 +9,9 @@ extends Node2D
 
 const FONT: FontFile = preload("res://assets/placeholder/ui/font_5x7.fnt")
 const FONT_SIZE: int = 8
-## SPEC 8 text colour and bar track (ink outline).
-const TEXT: Color = Color("f3e6c8")
-const INK: Color = Color("1e140d")
+## SPEC 9.1: CREAM text, UI_EDGE outline.
+const TEXT: Color = Color("fff6e0") # CREAM (SPEC 9.1)
+const INK: Color = Color("0e0a1c") # UI_EDGE
 const Z_INDEX: int = 15
 
 var text: String = ""

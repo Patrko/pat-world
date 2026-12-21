@@ -24,11 +24,13 @@ const TRAIL_HOLD_SECONDS: float = 0.25
 const TRAIL_DRAIN_PER_SECOND: float = 0.6
 const FONT: FontFile = preload("res://assets/placeholder/ui/font_5x7.fnt")
 const FONT_SIZE: int = 8
-## SPEC 8 palette: bar track, health, text; PARCHMENT for the trail.
-const TRACK_COLOR: Color = Color("1e140d")
-const FILL_COLOR: Color = Color("d9473f")
-const TEXT_COLOR: Color = Color("f3e6c8")
-const TRAIL_COLOR: Color = Color("e8d5b0")
+## SPEC 9.1 palette: UI_EDGE frame and text outline, UI_TRACK track, RED health, CREAM
+## text, PARCHMENT trail.
+const EDGE_COLOR: Color = Color("0e0a1c")
+const TRACK_COLOR: Color = Color("2a1e40")
+const FILL_COLOR: Color = Color("ff4d4d")
+const TEXT_COLOR: Color = Color("fff6e0")
+const TRAIL_COLOR: Color = Color("f2e2c0")
 
 ## Entity id of the boss shown (0 = none).
 var boss_id: int = 0
@@ -137,10 +139,11 @@ func _on_draw() -> void:
 	@warning_ignore("integer_division")
 	var left: float = origin.x + float(WIDTH / 2) - roundf(ceilf(size.x) * 0.5)
 	var baseline: Vector2 = Vector2(left, float(MARGIN) + 1.0 + FONT.get_ascent(FONT_SIZE))
-	_canvas.draw_string_outline(FONT, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 1, TRACK_COLOR)
+	_canvas.draw_string_outline(FONT, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 1, EDGE_COLOR)
 	_canvas.draw_string(FONT, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT_COLOR)
 	# Frame, track, trail, fill.
-	_canvas.draw_rect(Rect2(origin - Vector2.ONE, Vector2(WIDTH + 2, HEIGHT + 2)), TRACK_COLOR)
+	_canvas.draw_rect(Rect2(origin - Vector2.ONE, Vector2(WIDTH + 2, HEIGHT + 2)), EDGE_COLOR)
+	_canvas.draw_rect(Rect2(origin, Vector2(WIDTH, HEIGHT)), TRACK_COLOR)
 	var trail: int = fill_width(trail_hp, max_hp)
 	if trail > 0:
 		_canvas.draw_rect(Rect2(origin, Vector2(trail, HEIGHT)), TRAIL_COLOR)

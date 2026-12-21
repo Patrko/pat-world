@@ -203,7 +203,7 @@ and `filemap.md` is updated for added or moved files.
 - [ ] **23b. Big head characters and creatures** · game-design · after: 23a
   Every character and creature sheet redrawn (SPEC 9.2), same cells, rows, frames, anchors.
   Verify: generator, anim_preview capture, all tests.
-- [ ] **23c. Shadows, night colours, target brackets** · game-animation · after: 22 (parallel with 23a)
+- [x] **23c. Shadows, night colours, target brackets** · game-animation · after: 22 (parallel with 23a)
   View-drawn shadows, night tint and light colours, corner-bracket target (SPEC 9.2).
   Verify: tests, hud_night / light_night / combat_sandbox captures.
 - [ ] **23d. UI restyle, logo, rename to Pat World** · game-design · after: 23b

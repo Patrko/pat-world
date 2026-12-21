@@ -113,7 +113,8 @@
 - `src/game/world/build_preview.gd` — `BuildPreview`: drives PlacementGhost on the click tile (place) or a red dashed outline (hammer remove); `mode_for`, `ghost_valid`
 - `src/game/world/dashed_tile_outline.gd` — `DashedTileOutline`: unshaded 1 px dashed tile outline in any colour
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...` (spawn, coast, deep_coast, dirt, forest_rocky, base, …); `--base` builds the test base
-- `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`/`stop_action`/`release_windup`; signal `action_finished`
+- `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `art_rect()`/`set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`/`stop_action`/`release_windup`; signal `action_finished`
+- `src/game/anim/drop_shadow.gd` — `DropShadow`: view-drawn ground shadow (INK 35 % pixel ellipse, one cached texture per size), `create`/`create_behind`, `enemy_size(radius, flying)`, `follow_alpha`; first child of player/NPC/enemy views, behind ground item icons
 - `src/game/anim/flash.gdshader` — hit-flash shader (`flash_color`, alpha = strength), set only while flashing
 - `src/game/anim/interpolated_body.gd` — `InterpolatedBody`: smooth whole-pixel motion between 20 Hz ticks (`push_position(p, tick)`, `snap(p)`)
 - `src/game/anim/character_motion.gd` — `CharacterMotion`: pure view decisions (moving/walk rate from the drawn step, facing, facing toward a tile, faint fade)
@@ -145,13 +146,13 @@
 - `src/game/npcs/npcs_view.gd` / `npc_view.gd` — `NpcsView` diffs NPC entities into `NpcView`s in entities_root: interpolated, walk/idle (desynced breathing), faces the player and loops `talk` while dialogue text reveals, bubble, name label, trader arrive fade-in / leave ghost
 - `src/game/npcs/npc_rules.gd` — `NpcRules`: bubble ("!" offer / "?" turn-in), label distance with hysteresis and fade, idle phase, talk rule, trader fades
 - `src/game/npcs/npc_bubble.gd` / `npc_name_label.gd` — code-drawn "!"/"?" bubble and outlined name label
-- `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven world tint (`color_at(tick)`); lights add on top (`LightLayer`)
-- `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add) per `WorldState.light_sources()` entry, banded radial texture, energy × `darkness_at()` (hidden by day), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
+- `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven tint, white day, rose dusk, blue-violet night `#5464b8`, lilac dawn (`color_at(tick)`); lights add on top (`LightLayer`)
+- `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add, `LIGHT_BANDS` falloff) per `WorldState.light_sources()` entry plus an orange `Glow` (dithered `GLOW_BANDS` image from `make_glow_image`, reach `glow_tiles`, Mix + unshaded so overlaps cap at orange, alpha `glow_alpha × glow_strength` = darkness²) placed under the entities (`place_glows_under`; unplaced glows attach under a parent WorldView on entering the tree), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
 - `src/game/feedback/feedback_rules.gd` — `FeedbackRules`: pure task 14 decisions: chip kinds per NodeDef tool/drops, depletion style, whole-pixel wobble/pop/squash/fell/crumble poses, crop ripple `stagger_delay`, hop, `magnet_offset`, `fly_point`, `gain_lines`, `inventory_fits`
 - `src/game/feedback/chip_particles.gd` — `ChipParticles`: fixed pool of code-drawn 1-2 px particles (no allocation), gravity, bounce, fade; unshaded option (embers)
 - `src/game/feedback/sprite_effects.gd` — `SpriteEffects`: pooled wobble/pop/squash on WorldView sprites by (target, tile), restored when done
 - `src/game/feedback/fx_sprites.gd` — `FxSprites`: pooled ghosts (fell/crumble/shrink/harvest), one-shot fx strips, item icons flying into the player
-- `src/game/feedback/world_feedback.gd` — `WorldFeedback`: world feedback wired to GameServer events, PanelManager.panel_changed and GroundItemsView.picked_up (gathering, depletion, regrowth, pickups and "+N item", structures, door, chest lid, farming, crop ripple, campfire embers); created by main.gd
+- `src/game/feedback/world_feedback.gd` — `WorldFeedback`: world feedback wired to GameServer events, PanelManager.panel_changed and GroundItemsView.picked_up (gathering, depletion, regrowth, pickups and "+N item", structures, door, chest lid, farming, crop ripple, campfire embers); created by main.gd; `CHIP_COLORS` in the SPEC 9.1 palette; `canopy_y()` for tree leaf bursts
 - `src/game/items/ground_items_view.gd` — `GroundItemsView`: y-sorted icons for ground_item entities, diffed once per tick, 1 px bob; `animate(delta, feet)` per frame: spawn hop, cosmetic magnet; `note_pickup()` and `picked_up` signal (fly-in)
 - `src/game/combat/combat_views.gd` — `CombatViews`: owns enemy/projectile views and damage numbers; swing/skill arcs, hurt shake, +XP, telegraphs, boss bar + boss shake (created by main.gd)
 - `src/game/combat/enemies_view.gd` / `enemy_view.gd` — `EnemiesView` diffs state.entities into `EnemyView`s: interpolated sprite, walk/idle, hurt flash, death fade + poof, HP bar, `play_windup` (16b)
@@ -162,7 +163,7 @@
 - `src/game/combat/telegraph.gd` / `telegraphs.gd` — `Telegraph`: ground telegraph of one enemy wind-up (arc / circle / aim line, `progress_at` = (ticks − windup_left + tick_fraction)/ticks), unshaded; `Telegraphs`: one per enemy on `enemy_windup`/`enemy_attacked`, ground layer under `entities_root`
 - `src/game/combat/boss_bar.gd` — `BossBar` CanvasLayer: lair boss name + 120×4 HP bar top centre with damage trail; shown while engaged or damaged within 20 tiles
 - `src/game/combat/enemy_marker.gd` / `crumble_fx.gd` — "!" pop on notice, sweat drop on flee / skeleton bone chips at dawn
-- `src/game/debug/target_outline.gd` — `TargetOutline`: dashed gold outline of the interaction target tile (unshaded: ignores tint and lights)
+- `src/game/debug/target_outline.gd` — `TargetOutline`: CREAM corner brackets with a UI_EDGE shadow around the target's sprite bounds (`target_bounds`, `bracket_rects`), 1 px pulse, unshaded, z 5
 - `src/game/debug/debug_overlay.gd` — `DebugOverlay`: F3 debug text (off by default)
 - `src/game/dev/player_motion_check.tscn` + `.gd` — windowed check of the player's drawn motion (even steps, camera, facing/walk timing, gather swing) at any `--max-fps`; `-- --shots` saves `task8b_gather`
 - `src/game/dev/player_walk_demo.tscn` + `.gd` — capture target: player walks a square in the game scene
@@ -245,6 +246,7 @@
 - `tests/game/test_interpolation.gd` / `test_animated_character.gd` / `test_character_motion.gd` / `test_player_view.gd` — InterpolatedBody, AnimatedCharacter, player view logic
 - `tests/game/test_world_changes.gd` — autotile masks, door runs, crop frames, event redraw sets, redraw without rebuild, placement ghost
 - `tests/game/test_light_layer.gd` — LightLayer per-tile updates, darkness curve, flicker bounds, banded texture
+- `tests/game/test_drop_shadow.gd` / `test_target_outline.gd` — task 23c: shadow shape, sizes, placement and fades; bracket geometry, pulse and target bounds
 - `tests/game/test_{slot_actions,crafting_model,item_info,panel_rules,panel_manager}.gd` — panel logic and PanelManager
 - `tests/game/test_combat_input.gd` / `test_combat_views.gd` — Shift tap/hold, click commands, controller prediction vs simulation; damage numbers, HP bar, enemy view diff, wind-up, projectiles, shake
 - `tests/game/test_telegraphs.gd` — telegraph timing vs the simulation, shapes, boss bar rule, ghost/hammer click gating, wind-up release, markers

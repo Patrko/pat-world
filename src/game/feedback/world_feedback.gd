@@ -51,19 +51,20 @@ const TILE: int = WorldMap.TILE_SIZE
 
 ## Palette (tools/gen_placeholder_art.gd) per chip kind.
 const CHIP_COLORS: Dictionary = {
-	FeedbackRules.CHIP_WOOD: [Color("a07a4e"), Color("c99a62"), Color("6b4a2b")],
-	FeedbackRules.CHIP_LEAF: [Color("5fb84a"), Color("5a9a42"), Color("2f5e2a")],
-	FeedbackRules.CHIP_STONE: [Color("7d7873"), Color("ada69c"), Color("4e4a48")],
-	FeedbackRules.CHIP_BERRY: [Color("d9473f"), Color("8e2f2f")],
-	FeedbackRules.CHIP_GRASS: [Color("a5ae48"), Color("5fb84a"), Color("4f8a3a")],
-	FeedbackRules.CHIP_CLAY: [Color("b97a58"), Color("a07a4e")],
-	FeedbackRules.CHIP_COPPER: [Color("c4683a"), Color("7d7873")],
-	FeedbackRules.CHIP_IRON: [Color("9db0c4"), Color("7d7873")],
-	FeedbackRules.CHIP_DIRT: [Color("6b4a2b"), Color("3b2a1e"), Color("a07a4e")],
-	FeedbackRules.CHIP_SEED: [Color("d8c27a"), Color("c9b894")],
-	FeedbackRules.CHIP_WATER: [Color("6fa3cc"), Color("3a6ea5")],
-	FeedbackRules.CHIP_EMBER: [Color("f5c542"), Color("e0a030"), Color("f3e6c8")],
-	FeedbackRules.CHIP_SPARK: [Color("f3e6c8"), Color("f5c542")],
+	# Pat World palette (SPEC 9.1), names in the comments.
+	FeedbackRules.CHIP_WOOD: [Color("b8703a"), Color("e0954a"), Color("8a4a26")], # WOOD, WOOD_HI, WOOD_LO
+	FeedbackRules.CHIP_LEAF: [Color("4cc04a"), Color("96e650"), Color("24883e")], # LEAF, LEAF_HI, LEAF_LO
+	FeedbackRules.CHIP_STONE: [Color("8c9cc8"), Color("cdd8f5"), Color("7d88a0")], # STONE, STONE_HI, ROCK
+	FeedbackRules.CHIP_BERRY: [Color("ff3d5a"), Color("c02a3a")], # BERRY, RED_LO
+	FeedbackRules.CHIP_GRASS: [Color("b8c84a"), Color("58b848"), Color("46a040")], # OLIVE, GRASS, GRASS_LO
+	FeedbackRules.CHIP_CLAY: [Color("e8a078"), Color("d08848")], # SKIN_LO (clay), DIRT
+	FeedbackRules.CHIP_COPPER: [Color("e0703a"), Color("8c9cc8")], # COPPER, STONE
+	FeedbackRules.CHIP_IRON: [Color("b8c8e0"), Color("8c9cc8")], # STEEL, STONE
+	FeedbackRules.CHIP_DIRT: [Color("d08848"), Color("9a5a30"), Color("5a2e1a")], # DIRT, DIRT_LO, UMBER
+	FeedbackRules.CHIP_SEED: [Color("e0b058"), Color("d9b98a")], # SAND_LO, TAN
+	FeedbackRules.CHIP_WATER: [Color("5cc4f5"), Color("2a82e0")], # WATER_HI, WATER
+	FeedbackRules.CHIP_EMBER: [Color("ffd23f"), Color("ff8a1f"), Color("ffa62b")], # GOLD, ORANGE, AMBER
+	FeedbackRules.CHIP_SPARK: [Color("fff6e0"), Color("ffd23f")], # CREAM, GOLD
 }
 ## 2x2 chip art (assets/placeholder/fx/chip_<kind>.png) used for some chips.
 const CHIP_ART: Dictionary = {
@@ -339,6 +340,15 @@ static func tile_center(tile: Vector2i) -> Vector2:
 	return Vector2(tile * TILE) + Vector2(8, 8)
 
 
+## Offset (px, whole) from the tile centre up to the middle of a tree's canopy for a
+## sprite `height` px tall standing on the tile's bottom edge: the canopy fills about
+## the top 70 %, so its middle sits 35 % down from the sprite top (oak 32x37: -16,
+## pine 24x34: -14).
+static func canopy_y(height: int) -> int:
+	var top: int = (TILE >> 1) - height
+	return top + roundi(0.35 * float(height))
+
+
 func _node_texture(node_id: StringName) -> Texture2D:
 	if not _node_textures.has(node_id):
 		var path: String = WorldView.NODE_ART.get(node_id, "")
@@ -419,7 +429,8 @@ func node_depleted_fx(tile: Vector2i, node_id: StringName) -> void:
 		FeedbackRules.DEPLETE_FELL:
 			if tex != null:
 				ghosts.ghost(FxSprites.GHOST_FALL, tex, 1, 0, place[0], place[1], dir)
-			burst(kinds, center + Vector2(dir * 2, -18), dir, 10, floor_y, 0.7, true, 220.0)
+			var canopy: float = float(canopy_y(tex.get_height() if tex != null else 2 * TILE))
+			burst(kinds, center + Vector2(dir * 2, canopy), dir, 10, floor_y, 0.7, true, 220.0)
 			fx.strip(DUST_FX, center + Vector2(0, 4))
 		FeedbackRules.DEPLETE_CRUMBLE:
 			if tex != null:
@@ -441,7 +452,10 @@ func _on_node_regrown(tile: Vector2i, node_id: StringName) -> void:
 	var def: NodeDef = ContentDB.node(node_id)
 	var kind: StringName = FeedbackRules.CHIP_SPARK if def != null and def.tool_kind == &"pickaxe" \
 			else FeedbackRules.CHIP_LEAF
-	var top: float = -14.0 if NodeTypes.is_tree(node_id) else -2.0
+	var top: float = -2.0
+	if NodeTypes.is_tree(node_id):
+		var tex: Texture2D = _node_texture(node_id)
+		top = float(canopy_y(tex.get_height() if tex != null else 2 * TILE))
 	sparkles(kind, tile_center(tile) + Vector2(0, top), 4)
 
 

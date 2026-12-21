@@ -25,11 +25,11 @@ const HOLD_PART: float = 0.5
 const XP_LIFE_SECONDS: float = 1.0
 const XP_RISE_PX: float = 10.0
 const Z_INDEX: int = 20
-## SPEC 8 palette.
+## SPEC 9.1 palette: WHITE, GOLD, UI_MUTED, UI_EDGE (outline).
 const WHITE: Color = Color(1.0, 1.0, 1.0)
-const HIGHLIGHT: Color = Color("f5c542")
-const MUTED: Color = Color("c9b894")
-const INK: Color = Color("1e140d")
+const HIGHLIGHT: Color = Color("ffd23f")
+const MUTED: Color = Color("b8a8e8")
+const INK: Color = Color("0e0a1c")
 ## Start offsets tried in order (px from the anchor).
 ## Stacking candidates in box units (x: box width + STACK_GAP_PX, y: box height),
 ## tried in order.

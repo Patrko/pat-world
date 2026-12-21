@@ -3,7 +3,8 @@ extends Node2D
 ## Draws the local player at the controller's interpolated feet position (whole pixels).
 ## Add it to WorldView.entities_root so it y-sorts with trees and buildings (the node
 ## origin is the feet, i.e. the sort point). The look is one isolated child, `Visual`:
-## an AnimatedCharacter with sheet `player`. Call update_view() once per frame after
+## an AnimatedCharacter with sheet `player`, over a DropShadow (`Shadow`, task 23c) that
+## fades with it. Call update_view() once per frame after
 ## GameServer has stepped (main.gd does, before moving the camera to `position`).
 ## View only: reads the controller and GameServer.state, never changes state.
 ##
@@ -71,6 +72,8 @@ const TRAIL_FADE_SECONDS: float = 0.2
 const DODGE_FX: StringName = &"dust_puff"
 
 var controller: PlayerController = null
+## Ground shadow (task 23c), drawn under `visual`; fades with it.
+var shadow: DropShadow = null
 var visual: AnimatedCharacter = null
 
 ## Facing held while a swing plays (zero = none).
@@ -87,6 +90,8 @@ var _trail_seconds_left: float = 0.0
 
 func _init() -> void:
 	name = "PlayerView"
+	shadow = DropShadow.create(DropShadow.CHARACTER_SIZE)
+	add_child(shadow)
 	visual = CHARACTER_SCENE.instantiate() as AnimatedCharacter
 	visual.name = "Visual"
 	visual.setup(SHEET)
@@ -176,9 +181,11 @@ func _update(delta: float, fraction: float, player: PlayerState) -> void:
 	if _fainted_shown:
 		_faint_elapsed += delta
 		visual.set_faded(CharacterMotion.faint_alpha(_faint_elapsed, HURT_SECONDS, FADE_SECONDS, FAINTED_ALPHA))
+		shadow.follow_alpha(visual.modulate.a)
 		visual.set_moving(false)
 		visual.set_tint(Color.WHITE)
 		return
+	shadow.follow_alpha(visual.modulate.a)
 	if visual.get_action() != ATTACK_ACTION:
 		_held_facing = Vector2i.ZERO
 	var from: Vector2 = controller.previous

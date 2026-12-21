@@ -2,7 +2,8 @@ class_name NpcView
 extends InterpolatedBody
 ## One NPC entity (EntityState kind npc) on the map (task 19b): an InterpolatedBody
 ## (smooth whole-pixel motion between ticks, one tick behind the newest state, as
-## EnemyView) whose `Visual` is an AnimatedCharacter with the NpcDef's sheet, plus its
+## EnemyView) whose `Visual` is an AnimatedCharacter with the NpcDef's sheet over a
+## DropShadow (task 23c, fades with it), plus its
 ## quest bubble (NpcBubble) and name label (NpcNameLabel). NpcsView creates it, feeds it
 ## every tick (push_state, set_bubble, set_dialogue) and every frame (set_label_wanted,
 ## set_talking). The node origin is the feet (the y-sort point). View only.
@@ -38,6 +39,9 @@ const LABEL_ABOVE_BUBBLE_PX: int = 13
 
 var entity_id: int = 0
 var def_id: StringName = &""
+## Ground shadow (task 23c), drawn under `visual` (not moved by its bob or nod) and
+## fading with it (trader arrive / leave).
+var shadow: DropShadow = null
 var visual: AnimatedCharacter = null
 var bubble: NpcBubble = null
 var label: NpcNameLabel = null
@@ -62,6 +66,8 @@ var _hist_facing: Array[Vector2i] = []
 
 func _init() -> void:
 	name = "Npc"
+	shadow = DropShadow.create(DropShadow.CHARACTER_SIZE)
+	add_child(shadow)
 	visual = CHARACTER_SCENE.instantiate() as AnimatedCharacter
 	visual.name = "Visual"
 	add_child(visual)
@@ -160,6 +166,7 @@ func arrive() -> void:
 	_arriving = true
 	_fade_elapsed = 0.0
 	visual.set_faded(0.0)
+	shadow.follow_alpha(0.0)
 	_puff()
 
 
@@ -201,6 +208,7 @@ func update_visual(delta: float) -> void:
 		visual.set_faded(NpcRules.arrive_alpha(_fade_elapsed))
 		if _fade_elapsed >= NpcRules.ARRIVE_FADE_SECONDS:
 			_arriving = false
+	shadow.follow_alpha(visual.modulate.a)
 	var segment: PackedVector2Array = drawn_segment()
 	var moving: bool = CharacterMotion.is_moving(segment[0], segment[1])
 	if _in_dialogue and not _leaving:

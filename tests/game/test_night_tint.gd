@@ -1,6 +1,6 @@
 extends TestCase
-## NightTint.color_at() (task 7): the day/night tint as a function of the clock. Pure,
-## no rendering.
+## NightTint.color_at() (task 7; Pat World colours, task 23c): the day/night tint as a
+## function of the clock. Pure, no rendering.
 
 const EPS: float = 0.0001
 
@@ -23,18 +23,32 @@ func test_night_colour_all_night() -> void:
 		assert_true(_same(_at(hour), NightTint.NIGHT), "%02d:00" % hour)
 
 
-func test_dusk_orange_and_dawn_pink_at_their_middles() -> void:
+func test_dusk_rose_and_dawn_lilac_at_their_middles() -> void:
 	assert_true(_same(_at(20, 30), NightTint.DUSK), "20:30")
 	assert_true(_same(_at(5, 30), NightTint.DAWN), "05:30")
-	assert_true(NightTint.DUSK.r > NightTint.DUSK.g and NightTint.DUSK.g > NightTint.DUSK.b, "dusk is warm orange")
-	assert_true(NightTint.DAWN.r > NightTint.DAWN.b and NightTint.DAWN.b > NightTint.DAWN.g, "dawn is pink")
+	var dusk: Color = NightTint.DUSK
+	assert_true(dusk.r > dusk.g and dusk.g > dusk.b, "dusk is warm (red over green over blue)")
+	assert_true(dusk.g - dusk.b < 0.15, "rose, not orange: blue close to green")
+	var dawn: Color = NightTint.DAWN
+	assert_true(dawn.b > dawn.r and dawn.r > dawn.g, "dawn is lilac (blue, then red, over green)")
+	assert_true(dawn.get_luminance() > NightTint.NIGHT.get_luminance(), "dawn lighter than night")
 
 
-func test_night_is_dark_blue_but_readable() -> void:
+func test_night_is_blue_violet_and_readable() -> void:
 	var night: Color = NightTint.NIGHT
-	assert_true(night.b > night.g and night.b > night.r, "blue-ish")
+	assert_eq(night.to_html(false), "5464b8", "SPEC 9.2 darkest tint")
+	assert_true(night.b > night.g and night.b > night.r, "blue-violet")
+	assert_true(night.b - night.r > 0.3, "saturated, not grey")
 	assert_true(night.get_luminance() < 0.6, "darker than day")
-	assert_true(night.get_luminance() > 0.4, "still readable without lights")
+	assert_true(night.get_luminance() > 0.38, "still readable without lights")
+	assert_true(_same(NightTint.DAY, Color.WHITE), "white by day")
+
+
+func test_night_is_the_darkest_tint_of_the_day() -> void:
+	var lowest: float = INF
+	for t: int in range(0, ClockState.TICKS_PER_DAY, 10):
+		lowest = minf(lowest, NightTint.color_at(float(t)).get_luminance())
+	assert_almost_eq(lowest, NightTint.NIGHT.get_luminance(), 0.0001)
 
 
 func test_smooth_over_the_whole_day() -> void:

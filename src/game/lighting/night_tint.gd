@@ -6,25 +6,27 @@ extends CanvasModulate
 ## CanvasItemMaterial (the target outline) are not tinted.
 ##
 ## The colour is a smooth function of the time of day (color_at(); no steps at phase
-## boundaries): neutral all day, warming to orange through the first half of dusk and
-## fading to a dark, still readable blue by night; at dawn the night blue fades through
-## pink back to neutral. Keyframes sit on ClockState's phase boundaries, so they follow
-## its tuning. Read every frame from GameServer.state.clock plus tick_fraction(), so it
+## boundaries): white all day, warming to rose through the first half of dusk and
+## fading to a blue-violet night (SPEC 9.2, darkest #5464b8, still readable); at dawn
+## the night fades through lilac back to white. Keyframes sit on ClockState's phase
+## boundaries, so they follow its tuning. Read every frame from GameServer.state.clock plus tick_fraction(), so it
 ## moves continuously between the 20 Hz ticks. View only.
 ##
-## Lights (task 7b) go on top as PointLight2D nodes in the world (blend mode Add): the
-## CanvasModulate colour is the ambient light of the canvas and 2D lights add to it.
+## Lights (task 7b, LightLayer) go on top: PointLight2D nodes (blend mode Add) brighten
+## the art through the tint (the CanvasModulate colour is the ambient light of the
+## canvas and 2D lights add to it), and an additive unshaded glow paints the warm orange
+## pool (a light alone only scales the art's own colours: green on grass).
 ## Checked in the Compatibility renderer (Godot 4.7.2): a PointLight2D brightens through
 ## the tint, while CanvasLayers and unshaded materials ignore both tint and lights.
 
 const DAY: Color = Color(1.0, 1.0, 1.0)
-## Middle of dusk: warm orange.
-const DUSK: Color = Color(1.0, 0.78, 0.6)
-## Night: dark blue, bright enough that the player and nearby tiles stay readable at
-## 480x270 without lights.
-const NIGHT: Color = Color(0.4, 0.47, 0.72)
-## Middle of dawn: pink.
-const DAWN: Color = Color(0.92, 0.72, 0.8)
+## Middle of dusk: warm rose (#ffb0a0).
+const DUSK: Color = Color(1.0, 0.690196, 0.627451)
+## Night: blue-violet (#5464b8), the darkest tint, bright enough that the player and
+## nearby tiles stay readable at 480x270 without lights.
+const NIGHT: Color = Color(0.329412, 0.392157, 0.721569)
+## Middle of dawn: lilac (#d4bcf0).
+const DAWN: Color = Color(0.831373, 0.737255, 0.941176)
 
 
 func _init() -> void:
@@ -65,9 +67,9 @@ static func color_at(tick_in_day: float) -> Color:
 
 
 ## Keyframes [tick_in_day (float), Color], ascending from 0 (05:00, start of dawn) to
-## TICKS_PER_DAY (05:00 next day): night until dawn starts, pink halfway through dawn,
-## neutral from the start of the day until dusk, orange halfway through dusk, night
-## from the start of the night.
+## TICKS_PER_DAY (05:00 next day): night until dawn starts, lilac halfway through dawn,
+## white from the start of the day until dusk, rose halfway through dusk, night from
+## the start of the night.
 static func keyframes() -> Array[Array]:
 	var dawn: float = float(ClockState.ticks_at(ClockState.DAWN_HOUR))
 	var day: float = float(ClockState.ticks_at(ClockState.DAY_HOUR))

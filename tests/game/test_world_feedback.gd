@@ -374,3 +374,14 @@ func test_ground_items_magnet_and_pickup_hand_off() -> void:
 	assert_eq(got[0], &"wood", "the picked-up one; the despawned far item just goes")
 	assert_eq(view.count(), 1)
 	view.free()
+
+
+func test_tree_leaf_bursts_start_inside_the_canopy() -> void:
+	assert_eq(WorldFeedback.canopy_y(37), -16, "oak 32x37")
+	assert_eq(WorldFeedback.canopy_y(34), -14, "pine 24x34")
+	for id: StringName in [&"oak_tree", &"pine_tree"]:
+		var tex: Texture2D = load(str(WorldView.NODE_ART[id])) as Texture2D
+		var h: int = int(tex.get_height())
+		var y: int = WorldFeedback.canopy_y(h)
+		# Sprite spans tile-centre-relative 8 - h .. 8; the canopy is its upper part.
+		assert_true(y > 8 - h and y < 8 - (h >> 1), "%s burst inside the upper half: %d (height %d)" % [id, y, h])
