@@ -3,7 +3,8 @@ extends RefCounted
 ## Pure helpers behind the HUD (SPEC 4.13, 8): clock text and icon, the interaction
 ## prompt's verb and placement, hotbar slot binding, quest objective counts, and (task
 ## 17b) the Q/R skill icons, the level-up toast lines and the unspent-points hint;
-## (task 19a) the "Talk" verb for NPCs and hiding the prompt during a dialogue.
+## (task 19a) the "Talk" verb for NPCs and hiding the prompt during a dialogue; (task
+## 21) no prompt on dwellings, the NPC prompt kept clear of the bubble and name label.
 ## Static and node-free: they read state and definitions, never change them. Tested
 ## headless in tests/game/test_hud_model.gd and test_level_feedback.gd.
 
@@ -19,7 +20,6 @@ const VERB_HARVEST: String = "Harvest"
 const VERB_OPEN: String = "Open"
 const VERB_CLOSE: String = "Close"
 const VERB_SLEEP: String = "Sleep"
-const VERB_ENTER: String = "Enter"
 const VERB_TALK: String = "Talk"
 
 ## Pixels between the interaction prompt and its tile.
@@ -54,8 +54,8 @@ static func shows_moon(phase: StringName) -> bool:
 ## tool, see node_verb()); a crop only when mature ("Harvest"); a structure by its
 ## StructureDef.interact (door "Open" / "Close" by `door_open`, chest "Open", bed
 ## "Sleep"; walls, fences, stations and other structures without one: no prompt); an
-## NPC "Talk" (TalkCommand, task 19a). NPC dwellings show "Enter" (placeholder from
-## before NPCs existed; E does nothing on a dwelling yet).
+## NPC "Talk" (TalkCommand, task 19a). An NPC dwelling has no prompt (task 21: E does
+## nothing there).
 static func interaction_verb(target: Dictionary, door_open: bool = false) -> String:
 	var kind: StringName = SerialUtil.to_string_name(target.get("kind"))
 	var id: StringName = SerialUtil.to_string_name(target.get("id"))
@@ -70,8 +70,6 @@ static func interaction_verb(target: Dictionary, door_open: bool = false) -> Str
 			return structure_verb(ContentDB.structure(id), door_open)
 		Interaction.KIND_NPC:
 			return VERB_TALK
-		Interaction.KIND_DWELLING:
-			return VERB_ENTER
 	return ""
 
 
@@ -150,17 +148,25 @@ static func objective_done(count: int, need: int) -> bool:
 ## px away; it moves aside so it never covers the player: below the tile when the
 ## player faces down (the player stands above it), and when facing left/right it
 ## hangs away from the player (right-aligned to the tile facing left, left-aligned
-## facing right). Clamped PROMPT_SCREEN_MARGIN px inside the screen. Whole pixels.
+## facing right). `clear_above` (an NPC target, task 21): the space above the tile
+## holds the NPC's head, quest bubble and name label, so the prompt never goes there:
+## below the tile facing down, left or right (aligned as above), and facing up (the
+## player stands below the NPC) beside the tile on the right, PROMPT_GAP px away and
+## vertically centred on it. Clamped PROMPT_SCREEN_MARGIN px inside the screen. Whole
+## pixels.
 static func prompt_position(tile_screen: Vector2i, size: Vector2i, facing: Vector2i,
-		screen_size: Vector2i) -> Vector2i:
+		screen_size: Vector2i, clear_above: bool = false) -> Vector2i:
 	var x: int = tile_screen.x + floori((_TILE - size.x) / 2.0)
 	if facing == Vector2i.RIGHT:
 		x = tile_screen.x
 	elif facing == Vector2i.LEFT:
 		x = tile_screen.x + _TILE - size.x
 	var y: int = tile_screen.y - PROMPT_GAP - size.y
-	if facing == Vector2i.DOWN:
+	if facing == Vector2i.DOWN or (clear_above and facing != Vector2i.UP):
 		y = tile_screen.y + _TILE + PROMPT_GAP
+	elif clear_above:
+		x = tile_screen.x + _TILE + PROMPT_GAP
+		y = tile_screen.y + floori((_TILE - size.y) / 2.0)
 	var low: Vector2i = Vector2i(PROMPT_SCREEN_MARGIN, PROMPT_SCREEN_MARGIN)
 	var high: Vector2i = screen_size - size - low
 	return Vector2i(clampi(x, low.x, maxi(high.x, low.x)), clampi(y, low.y, maxi(high.y, low.y)))

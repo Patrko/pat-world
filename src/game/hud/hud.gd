@@ -23,7 +23,12 @@ extends CanvasLayer
 ## with the rewards, quest_completed) sits in the upper third like the level-up toast
 ## (above it when both show); the QuestPing notes quest_progress and quest_ready quietly
 ## under the tracker. The interaction prompt says "Talk" for an NPC and hides while the
-## player is in a dialogue (the dialogue box covers the hotbar then).
+## player is in a dialogue (the dialogue box covers the hotbar then). Task 21: the NPC
+## prompt never sits above the NPC (HudModel.prompt_position() `clear_above`), where its
+## quest bubble and name label are. The save toast ("Saved", or "Autosave failed" in
+## the warning colour) sits GAP px left of the clock for SAVE_TOAST_SECONDS after
+## world_saved while the game is not paused (an autosave: the pause menu shows the
+## result of its own saves).
 ##
 ## Every frame, after the main scene moved the camera (process_priority
 ## PROCESS_PRIORITY): stats, starving warning, clock, prompt and fainted message from
@@ -41,6 +46,9 @@ const PROCESS_PRIORITY: int = 10
 const MARGIN: int = 4
 const GAP: int = 2
 const FAINTED_TEXT: String = "You passed out..."
+const SAVED_TEXT: String = "Saved"
+const SAVE_FAILED_TEXT: String = "Autosave failed"
+const SAVE_TOAST_SECONDS: float = 2.0
 
 @export var player_id: int = 1
 
@@ -55,8 +63,11 @@ var level_toast: LevelToast = null
 var points_hint: PointsHint = null
 var quest_toast: QuestToast = null
 var quest_ping: QuestPing = null
+var save_toast: HudMessage = null
 ## Feeds the tracker from the state every frame; off for the UI gallery's samples.
 var track_quests: bool = true
+
+var _save_toast_left: float = 0.0
 
 
 ## A new HUD instance (hud.tscn).
@@ -79,6 +90,10 @@ func _ready() -> void:
 	add_child(quest_toast)
 	quest_ping = QuestPing.new()
 	add_child(quest_ping)
+	save_toast = HudMessage.new()
+	save_toast.name = "SaveToast"
+	save_toast.hide()
+	add_child(save_toast)
 	GameServer.hotbar_changed.connect(_on_hotbar_changed)
 	GameServer.inventory_changed.connect(_on_inventory_changed)
 	GameServer.player_respawned.connect(_on_player_respawned)
@@ -88,6 +103,7 @@ func _ready() -> void:
 	GameServer.quest_progress.connect(_on_quest_progress)
 	GameServer.quest_ready.connect(_on_quest_ready)
 	GameServer.quest_completed.connect(_on_quest_completed)
+	GameServer.world_saved.connect(_on_world_saved)
 	_bind_hotbar()
 	_bind_skills()
 	_update()
@@ -104,12 +120,17 @@ func _exit_tree() -> void:
 		GameServer.quest_progress.disconnect(_on_quest_progress)
 		GameServer.quest_ready.disconnect(_on_quest_ready)
 		GameServer.quest_completed.disconnect(_on_quest_completed)
+		GameServer.world_saved.disconnect(_on_world_saved)
 
 
 func _process(delta: float) -> void:
 	level_toast.advance(delta)
 	quest_toast.advance(delta)
 	quest_ping.advance(delta)
+	if save_toast.visible:
+		_save_toast_left -= delta
+		if _save_toast_left <= 0.0:
+			save_toast.hide()
 	_update()
 
 
@@ -172,7 +193,7 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var prompt_size: Vector2i = _fit(prompt)
 	var screen: Vector2 = get_viewport().get_canvas_transform() * Vector2(tile * WorldMap.TILE_SIZE)
 	prompt.position = Vector2(HudModel.prompt_position(Vector2i(screen.round()), prompt_size,
-			player.facing, _screen_size()))
+			player.facing, _screen_size(), target["kind"] == Interaction.KIND_NPC))
 	prompt.show()
 
 
@@ -189,6 +210,9 @@ func _layout() -> void:
 		quest_tracker.size = Vector2(quest_size)
 		quest_tracker.position = Vector2(screen.x - MARGIN - quest_size.x, right_bottom + GAP)
 		right_bottom += GAP + quest_size.y
+	if save_toast.visible:
+		var toast_size: Vector2i = _fit(save_toast)
+		save_toast.position = Vector2(int(clock.position.x) - GAP - toast_size.x, MARGIN)
 	if quest_ping.visible:
 		var ping_size: Vector2i = _fit(quest_ping)
 		quest_ping.position = Vector2(screen.x - MARGIN - ping_size.x, right_bottom + GAP)
@@ -275,6 +299,20 @@ func _on_skill_unlocked(changed_player_id: int, skill_id: StringName) -> void:
 	var skill: SkillDef = ContentDB.skill(skill_id)
 	level_toast.add_skill(skill.display_name if skill != null else String(skill_id))
 	_bind_skills()
+
+
+## Shows the save toast for `ok` (class comment).
+func show_save_toast(ok: bool) -> void:
+	save_toast.set_text(SAVED_TEXT if ok else SAVE_FAILED_TEXT)
+	save_toast.label.theme_type_variation = &"" if ok else &"LabelWarning"
+	save_toast.show()
+	_save_toast_left = SAVE_TOAST_SECONDS
+	_layout()
+
+
+func _on_world_saved(ok: bool, _reason: String) -> void:
+	if not GameServer.paused:
+		show_save_toast(ok)
 
 
 func _on_event(e: GameEvent) -> void:

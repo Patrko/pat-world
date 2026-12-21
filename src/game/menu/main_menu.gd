@@ -1,0 +1,290 @@
+class_name MainMenu
+extends Node
+## Main menu (task 21, SPEC 4.12, 4.13): the project's main scene. The camp backdrop
+## (MenuBackdrop) on the world canvas, and on a canvas layer above it the title "Survival
+## RPG" (the 5x7 font at TITLE_SCALE x, whole pixels) and one screen at a time, centred
+## under the title:
+## - main: MainMenuPanel (Continue = the newest loadable world, hidden with none; New
+##   World; Load World; Settings; Quit) and a warning line for a failed Continue;
+## - new_world: NewWorldPanel; Create -> GameServer.new_game(name, seed) -> the game;
+## - load: LoadWorldPanel over SaveStore.list_worlds() (WorldListModel rows); Load ->
+##   GameServer.load_world(slug) -> the game, or the error in the panel; Delete asks
+##   (ConfirmDialog "Delete <name>? This cannot be undone.") -> SaveStore.delete_world;
+## - settings: SettingsPanel (GameSettings).
+## Esc (`pause`, or ui_cancel) answers the confirm dialog with no, else goes back to
+## the main screen. Each screen focuses its first control, so the keyboard works too.
+##
+## Sets GameServer.autostart = false on entering the tree (before any child's _ready),
+## so the dev auto-start never runs behind the menu. A game left paused by the pause
+## menu's "quit to menu" keeps its state until new_game()/load_world() replaces it; the
+## menu never reads GameServer.state. Entering the game changes the scene to main.tscn,
+## which builds its views from GameServer.state.
+
+const GAME_SCENE: String = "res://main.tscn"
+const SCREEN_MAIN: StringName = &"main"
+const SCREEN_NEW_WORLD: StringName = &"new_world"
+const SCREEN_LOAD: StringName = &"load"
+const SCREEN_SETTINGS: StringName = &"settings"
+const TITLE: String = "Survival RPG"
+const TITLE_SCALE: int = 3
+## Top of the title glyphs and of the screens below it.
+const TITLE_TOP: int = 20
+const SCREEN_TOP: int = 56
+const UI_LAYER: int = 1
+const STATUS_GAP: int = 3
+
+var backdrop: MenuBackdrop = null
+var ui: CanvasLayer = null
+var root: Control = null
+var title_holder: Control = null
+var title_label: Label = null
+var main_panel: MainMenuPanel = null
+var new_world_panel: NewWorldPanel = null
+var load_panel: LoadWorldPanel = null
+var settings_panel: SettingsPanel = null
+var confirm: ConfirmDialog = null
+## Warning under the main screen (a failed Continue).
+var status: HudMessage = null
+## SaveStore.list_worlds() at the last refresh, and its rows.
+var worlds: Array[Dictionary] = []
+var rows: Array[Dictionary] = []
+var screen: StringName = SCREEN_MAIN
+
+var _delete_slug: String = ""
+var _entering: bool = false
+
+
+func _enter_tree() -> void:
+	GameServer.autostart = false
+
+
+func _ready() -> void:
+	backdrop = MenuBackdrop.new()
+	add_child(backdrop)
+	ui = CanvasLayer.new()
+	ui.name = "UI"
+	ui.layer = UI_LAYER
+	add_child(ui)
+	root = Control.new()
+	root.name = "Root"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(root)
+	_build_title()
+	main_panel = MainMenuPanel.new()
+	main_panel.action_pressed.connect(_on_main_action)
+	root.add_child(main_panel)
+	status = HudMessage.new()
+	status.name = "Status"
+	status.label.theme_type_variation = &"LabelWarning"
+	status.visible = false
+	root.add_child(status)
+	new_world_panel = NewWorldPanel.new()
+	new_world_panel.create_requested.connect(_on_create)
+	new_world_panel.back_requested.connect(show_screen.bind(SCREEN_MAIN))
+	root.add_child(new_world_panel)
+	load_panel = LoadWorldPanel.new()
+	load_panel.load_requested.connect(_on_load)
+	load_panel.delete_requested.connect(_on_delete)
+	load_panel.back_requested.connect(show_screen.bind(SCREEN_MAIN))
+	root.add_child(load_panel)
+	settings_panel = SettingsPanel.new()
+	settings_panel.back_requested.connect(show_screen.bind(SCREEN_MAIN))
+	root.add_child(settings_panel)
+	confirm = ConfirmDialog.new()
+	confirm.confirmed.connect(_on_delete_confirmed)
+	confirm.cancelled.connect(_on_delete_cancelled)
+	root.add_child(confirm)
+	refresh_worlds()
+	show_screen(SCREEN_MAIN)
+
+
+## Re-reads the saved worlds and updates Continue and the Load list.
+func refresh_worlds() -> void:
+	worlds = GameServer.store.list_worlds()
+	rows = WorldListModel.rows(worlds, WorldListModel.local_bias_minutes())
+	main_panel.set_continue(continue_caption(WorldListModel.continue_row(rows)))
+	load_panel.set_rows(rows)
+
+
+## "<name>, Day N" for a Continue row; "" for none.
+static func continue_caption(row: Dictionary) -> String:
+	if row.is_empty():
+		return ""
+	return "%s, %s" % [row["name"], row["day"]]
+
+
+## Shows screen `which` (SCREEN_*), hides the others and focuses its first control.
+func show_screen(which: StringName) -> void:
+	screen = which
+	confirm.hide()
+	if which != SCREEN_MAIN:
+		status.hide()
+	main_panel.visible = which == SCREEN_MAIN
+	new_world_panel.visible = which == SCREEN_NEW_WORLD
+	load_panel.visible = which == SCREEN_LOAD
+	settings_panel.visible = which == SCREEN_SETTINGS
+	match which:
+		SCREEN_NEW_WORLD:
+			new_world_panel.open(worlds, NewWorldModel.roll_seed())
+		SCREEN_LOAD:
+			load_panel.set_error("")
+			refresh_worlds()
+		SCREEN_SETTINGS:
+			settings_panel.refresh()
+	_layout()
+	var focus: Control = _focus_target()
+	if focus != null and focus.is_inside_tree():
+		focus.grab_focus()
+	if which == SCREEN_NEW_WORLD:
+		new_world_panel.focus_name()
+
+
+## The panel of the shown screen.
+func current_panel() -> Control:
+	match screen:
+		SCREEN_NEW_WORLD:
+			return new_world_panel
+		SCREEN_LOAD:
+			return load_panel
+		SCREEN_SETTINGS:
+			return settings_panel
+	return main_panel
+
+
+func _input(event: InputEvent) -> void:
+	if not (event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel")):
+		return
+	if confirm.is_asking():
+		confirm.answer(false)
+	elif screen != SCREEN_MAIN:
+		show_screen(SCREEN_MAIN)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _process(_delta: float) -> void:
+	# Panels change size with their contents (errors, rows): keep them placed.
+	_layout()
+
+
+func _layout() -> void:
+	var screen_size: Vector2i = MenuUi.screen_of(root)
+	if title_holder != null:
+		var text_size: Vector2i = MenuUi.fit(title_label)
+		title_holder.size = Vector2(text_size)
+		title_holder.position = Vector2(floori((screen_size.x - text_size.x * TITLE_SCALE) / 2.0), TITLE_TOP)
+	var panel: Control = current_panel()
+	MenuUi.place(panel, screen_size, SCREEN_TOP)
+	if status.visible:
+		var fitted: Vector2i = MenuUi.fit(status)
+		status.position = Vector2(floori((screen_size.x - fitted.x) / 2.0),
+				int(panel.position.y + panel.size.y) + STATUS_GAP)
+
+
+func _build_title() -> void:
+	title_holder = Control.new()
+	title_holder.name = "Title"
+	title_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_holder.scale = Vector2(TITLE_SCALE, TITLE_SCALE)
+	root.add_child(title_holder)
+	title_label = MenuUi.label(TITLE, &"LabelTitle")
+	title_label.name = "Text"
+	title_label.add_theme_constant_override(&"outline_size", 1)
+	title_holder.add_child(title_label)
+
+
+func _focus_target() -> Control:
+	match screen:
+		SCREEN_LOAD:
+			return load_panel.focus_target()
+		SCREEN_SETTINGS:
+			return settings_panel.focus_target()
+		SCREEN_NEW_WORLD:
+			return new_world_panel.name_field
+	return main_panel.first_button()
+
+
+func _show_status(text: String) -> void:
+	status.set_text(text)
+	status.show()
+	_layout()
+
+
+func _on_main_action(action: StringName) -> void:
+	match action:
+		MainMenuPanel.ACTION_CONTINUE:
+			var row: Dictionary = WorldListModel.continue_row(rows)
+			if not row.is_empty():
+				_load_world(str(row["slug"]), str(row["name"]))
+		MainMenuPanel.ACTION_NEW_WORLD:
+			show_screen(SCREEN_NEW_WORLD)
+		MainMenuPanel.ACTION_LOAD:
+			show_screen(SCREEN_LOAD)
+		MainMenuPanel.ACTION_SETTINGS:
+			show_screen(SCREEN_SETTINGS)
+		MainMenuPanel.ACTION_QUIT:
+			get_tree().quit()
+
+
+func _on_create(world_name: String, world_seed: int) -> void:
+	if _entering:
+		return
+	if GameServer.new_game(world_name, world_seed):
+		_enter_game()
+		return
+	new_world_panel.set_error("Could not save the new world")
+	refresh_worlds()
+
+
+func _on_load(slug: String) -> void:
+	var row_name: String = slug
+	var row: WorldRow = load_panel.row_button(slug)
+	if row != null:
+		row_name = str(row.row["name"])
+	_load_world(slug, row_name)
+
+
+func _load_world(slug: String, world_name: String) -> void:
+	if _entering:
+		return
+	if GameServer.load_world(slug):
+		_enter_game()
+		return
+	var text: String = "Cannot load %s: %s" % [world_name, GameServer.last_load_error]
+	if screen == SCREEN_LOAD:
+		load_panel.set_error(text)
+	else:
+		_show_status(text)
+	refresh_worlds()
+
+
+func _enter_game() -> void:
+	_entering = true
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+func _on_delete(slug: String, world_name: String) -> void:
+	_delete_slug = slug
+	confirm.ask("Delete %s? This cannot be undone." % world_name, "Delete")
+
+
+func _on_delete_confirmed() -> void:
+	var slug: String = _delete_slug
+	_delete_slug = ""
+	if not GameServer.store.delete_world(slug):
+		load_panel.set_error("Could not delete the world")
+	else:
+		load_panel.set_error("")
+	refresh_worlds()
+	var focus: Control = load_panel.focus_target()
+	if focus.is_inside_tree():
+		focus.grab_focus()
+
+
+func _on_delete_cancelled() -> void:
+	_delete_slug = ""
+	var row: WorldRow = load_panel.row_button(load_panel.selected_slug)
+	if row != null and row.is_inside_tree():
+		row.grab_focus()

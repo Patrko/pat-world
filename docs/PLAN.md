@@ -188,7 +188,7 @@ and `filemap.md` is updated for added or moved files.
 - [x] **20. Save/load** · game-core · after: 12, 13, 15, 17, 18
   SPEC 4.12. Verify: populated save round-trip test; manual save, quit, load.
 
-- [ ] **21. Main menu and pause menu** · game-design · after: 20
+- [x] **21. Main menu and pause menu** · game-design · after: 20
   SPEC 4.13 menus, new world with name and seed, settings (window mode, volume placeholder).
 
 - [ ] **22. Balance and integration pass** · savvy-medium · after: 21
@@ -198,8 +198,9 @@ and `filemap.md` is updated for added or moved files.
 
 - Art generator: quit with exit 1 when a module fails to compile (it hangs today).
 - Loading takes ~300 ms, almost all regenerating the map from the seed; cache the map if it matters.
-- HUD "[E] Talk" prompt covers the NPC quest bubble; dwellings show "Enter" but E does nothing there.
-- Map: the trader marker can cover the bed/player markers.
+- No `GameServer.close_game()`: after quitting to the menu the old simulation stays in memory (paused) until the next new/load.
+- Closing the window (X) does not save; add a NOTIFICATION_WM_CLOSE_REQUEST hook.
+- Dwellings still show the gold target outline although E does nothing there.
 - Light pools tint grass greenish at night (amber light × blue tint); make them read warmer.
 - Placement ghost: keep its dark outline pixels dark and make it unshaded so it reads at night. (not MVP)
 

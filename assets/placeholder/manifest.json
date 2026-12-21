@@ -1346,6 +1346,20 @@
         18
       ]
     },
+    "ui/slider_grabber.png": {
+      "purpose": "volume slider knob 5x9 (INK outline, CREAM lit from the top-left)",
+      "size": [
+        5,
+        9
+      ]
+    },
+    "ui/slider_grabber_hover.png": {
+      "purpose": "volume slider knob 5x9, hovered or focused (GOLD)",
+      "size": [
+        5,
+        9
+      ]
+    },
     "ui/slot.png": {
       "content_rect": [
         1,

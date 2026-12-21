@@ -13,11 +13,18 @@ extends RefCounted
 ##   done (its quest completed, or its progress at 1) or the boss is already defeated.
 ##   (Deliberately not while the "find the lair" quest is only active: finding it is
 ##   the quest; the Hermit's directions point the way.)
-## - every found NPC (PlayerState.found_npcs): a dwelling NPC at the centre of its
-##   dwelling; the wandering trader at its feet while it is on the map, never otherwise;
+## - every found NPC (PlayerState.found_npcs): the wandering trader at its feet while
+##   it is on the map (never otherwise), then the dwelling NPCs at the centre of their
+##   dwellings;
 ## - home: the player's spawn point, "Bed" once it moved there by sleeping, else "Start";
 ## - the player at its feet, as an arrow in its facing direction.
 ## Marker tiles are map tiles (= map pixels); keys are UiAssets.map_marker() keys.
+##
+## layout() (task 21) places the markers so none covers another: in reverse draw order
+## (the player first, at its exact place; then home, the dwelling NPCs, the trader, the
+## lair), a marker that would overlap one already placed (less than 1 px apart) moves
+## one cell + 1 px aside, to the first free spot of NUDGES (right, left, down, up, then
+## the diagonals), kept inside the map; with no free spot it stays (drawn under).
 
 const KIND_PLAYER: StringName = &"player"
 const KIND_HOME: StringName = &"home"
@@ -44,6 +51,11 @@ const UNKNOWN_COLOR: Color = Color("1e140d")
 ## Trees (FOREST_LO) and rocks (STONE_LO).
 const TREE_COLOR: Color = Color("1f4224")
 const ROCK_COLOR: Color = Color("4e4a48")
+## Where layout() tries an overlapping marker, in cells (times cell + 1 px), in order.
+const NUDGES: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+	Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1),
+]
 
 
 ## The map as an RGB8 image, width x height px (class comment).
@@ -89,20 +101,19 @@ static func markers(state: GameState, player_id: int) -> Array[Dictionary]:
 		return out
 	if map.lair.has_area() and lair_known(state, player):
 		out.append(_marker(KIND_LAIR, &"lair", rect_tile(map.lair), LABEL_LAIR))
+	var at_home: Array[Dictionary] = []
 	for npc_id: StringName in ContentDB.npc_ids():
 		if not player.found_npcs.has(npc_id):
 			continue
 		var def: NpcDef = ContentDB.npc(npc_id)
-		var tile: Vector2i = Vector2i(-1, -1)
 		var home: Rect2i = map.dwellings.get(def.home_dwelling, Rect2i()) if not def.is_visitor() else Rect2i()
 		if home.has_area():
-			tile = rect_tile(home)
-		else:
-			var entity: EntityState = Npcs.entity_of(state, npc_id)
-			if entity == null:
-				continue
-			tile = feet_tile(entity.position)
-		out.append(_marker(KIND_NPC, npc_id, tile, def.display_name))
+			at_home.append(_marker(KIND_NPC, npc_id, rect_tile(home), def.display_name))
+			continue
+		var entity: EntityState = Npcs.entity_of(state, npc_id)
+		if entity != null:
+			out.append(_marker(KIND_NPC, npc_id, feet_tile(entity.position), def.display_name))
+	out.append_array(at_home)
 	out.append(_marker(KIND_HOME, &"home", feet_tile(player.spawn_point), home_label(state, player)))
 	out.append(_marker(KIND_PLAYER, player_key(player.facing), feet_tile(player.position), LABEL_PLAYER))
 	return out
@@ -149,14 +160,24 @@ static func player_key(facing: Vector2i) -> StringName:
 
 
 ## Legend rows for `marker_list`: [{key, label}], the player first, then home, the NPCs
-## and the lair; one row per label.
+## (in ContentDB order, whatever their draw order) and the lair; one row per label.
 static func legend(marker_list: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen: Dictionary[String, bool] = {}
+	var npc_rank: Dictionary[StringName, int] = {}
+	for npc_id: StringName in ContentDB.npc_ids():
+		npc_rank[npc_id] = npc_rank.size()
 	for kind: StringName in [KIND_PLAYER, KIND_HOME, KIND_NPC, KIND_LAIR]:
+		var rows: Array[Dictionary] = []
 		for m: Dictionary in marker_list:
+			if m["kind"] == kind:
+				rows.append(m)
+		if kind == KIND_NPC:
+			rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				return npc_rank.get(a["key"], npc_rank.size()) < npc_rank.get(b["key"], npc_rank.size()))
+		for m: Dictionary in rows:
 			var label: String = m["label"]
-			if m["kind"] != kind or seen.has(label):
+			if seen.has(label):
 				continue
 			seen[label] = true
 			out.append({"key": m["key"], "label": label})
@@ -179,6 +200,38 @@ static func marker_position(tile: Vector2i, cell: int, map_size: Vector2i) -> Ve
 	var half: int = cell / 2
 	return Vector2i(clampi(tile.x - half, 0, maxi(map_size.x - cell, 0)),
 			clampi(tile.y - half, 0, maxi(map_size.y - cell, 0)))
+
+
+## Top-left pixel of each marker of `marker_list` (same order), `cell` px markers on a
+## map of `map_size` px, so that none covers another (class comment).
+static func layout(marker_list: Array[Dictionary], cell: int, map_size: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	out.resize(marker_list.size())
+	var placed: Array[Rect2i] = []
+	for i: int in range(marker_list.size() - 1, -1, -1):
+		var base: Vector2i = marker_position(marker_list[i]["tile"], cell, map_size)
+		var spot: Vector2i = base
+		if _overlaps(Rect2i(base, Vector2i(cell, cell)), placed):
+			for nudge: Vector2i in NUDGES:
+				var moved: Vector2i = _clamp_marker(base + nudge * (cell + 1), cell, map_size)
+				if not _overlaps(Rect2i(moved, Vector2i(cell, cell)), placed):
+					spot = moved
+					break
+		placed.append(Rect2i(spot, Vector2i(cell, cell)))
+		out[i] = spot
+	return out
+
+
+## True when `rect` overlaps one of `placed` or comes closer than 1 px to it.
+static func _overlaps(rect: Rect2i, placed: Array[Rect2i]) -> bool:
+	for other: Rect2i in placed:
+		if rect.grow(1).intersects(other):
+			return true
+	return false
+
+
+static func _clamp_marker(top_left: Vector2i, cell: int, map_size: Vector2i) -> Vector2i:
+	return Vector2i(clampi(top_left.x, 0, maxi(map_size.x - cell, 0)), clampi(top_left.y, 0, maxi(map_size.y - cell, 0)))
 
 
 static func _marker(kind: StringName, key: StringName, tile: Vector2i, label: String) -> Dictionary:

@@ -114,7 +114,8 @@ func test_npcs_say_talk_and_the_prompt_hides_in_a_dialogue() -> void:
 
 
 func test_dwelling_and_nothing() -> void:
-	assert_eq(HudModel.interaction_verb(_target(Interaction.KIND_DWELLING, &"hermit")), "Enter")
+	assert_eq(HudModel.interaction_verb(_target(Interaction.KIND_DWELLING, &"hermit")), "",
+			"no prompt: E does nothing on a dwelling")
 	assert_eq(HudModel.interaction_verb(_target(Interaction.KIND_NONE, &"")), "")
 	assert_eq(HudModel.interaction_verb({}), "", "empty target")
 
@@ -168,6 +169,22 @@ func test_prompt_moves_away_from_the_player() -> void:
 			Vector2i(232, 120 - HudModel.PROMPT_GAP - PROMPT.y), "facing right: left-aligned to the tile")
 	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.LEFT, SCREEN),
 			Vector2i(232 + 16 - PROMPT.x, 120 - HudModel.PROMPT_GAP - PROMPT.y), "facing left: right-aligned")
+
+
+func test_npc_prompt_keeps_clear_of_the_bubble_and_label() -> void:
+	var tile: Vector2i = Vector2i(232, 120)
+	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.RIGHT, SCREEN, true),
+			Vector2i(232, 120 + 16 + HudModel.PROMPT_GAP), "facing right: below, left-aligned")
+	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.LEFT, SCREEN, true),
+			Vector2i(232 + 16 - PROMPT.x, 120 + 16 + HudModel.PROMPT_GAP), "facing left: below, right-aligned")
+	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.DOWN, SCREEN, true),
+			Vector2i(232 + 8 - 20, 120 + 16 + HudModel.PROMPT_GAP), "facing down: below, centred")
+	var up: Vector2i = HudModel.prompt_position(tile, PROMPT, Vector2i.UP, SCREEN, true)
+	assert_eq(up, Vector2i(232 + 16 + HudModel.PROMPT_GAP, 120 + floori((16 - PROMPT.y) / 2.0)),
+			"facing up: beside the tile on the right (the player stands below)")
+	for facing: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var pos: Vector2i = HudModel.prompt_position(tile, PROMPT, facing, SCREEN, true)
+		assert_true(pos.y + PROMPT.y > 120, "never above the NPC's tile (facing %s)" % facing)
 
 
 func test_prompt_stays_on_screen() -> void:

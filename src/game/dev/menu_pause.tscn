@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/dev/menu_preview.gd" id="1_preview"]
+
+[node name="MenuPausePreview" type="Node"]
+script = ExtResource("1_preview")
+shot = "pause"

@@ -13,7 +13,12 @@ extends Node2D
 ## _ready(). Task 14: WorldFeedback (gathering chips and wobble, felling, item hop /
 ## magnet / fly-in, structure puffs, door and chest nudges, farming effects, campfire
 ## embers) after the panels; ground items animate (hop, magnet) every frame after their
-## per-tick sync. View only: never changes state.
+## per-tick sync. Task 21: the PauseMenu is added last, so it sees input first (Esc
+## with no panel open pauses; while paused it takes every key); while paused the
+## controller's actions are blocked like with a panel open. The scene is entered from
+## the main menu after GameServer.new_game() / load_world(), or run directly with the
+## dev auto-start; leaving it (back to the menu) frees every view, and each view
+## disconnects its GameServer signals in _exit_tree. View only: never changes state.
 
 const WORLD_VIEW_SCENE: PackedScene = preload("res://src/game/world/world_view.tscn")
 
@@ -29,6 +34,7 @@ var combat_views: CombatViews = null
 var build_preview: BuildPreview = null
 var feedback: WorldFeedback = null
 var npcs_view: NpcsView = null
+var pause_menu: PauseMenu = null
 
 
 func _ready() -> void:
@@ -97,6 +103,11 @@ func _ready() -> void:
 	feedback = WorldFeedback.new()
 	feedback.setup(world_view, player_view, ground_items, combat_views.numbers, panels, camera)
 	add_child(feedback)
+	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
+	pause_menu = PauseMenu.new()
+	pause_menu.panel_manager = panels
+	add_child(pause_menu)
+	pause_menu.pause_changed.connect(_on_pause_changed)
 
 	GameServer.node_depleted.connect(_on_node_depleted)
 	GameServer.node_regrown.connect(_on_node_regrown)
@@ -164,8 +175,18 @@ func _dialogue_revealing() -> bool:
 	return box != null and box.visible and not box.is_revealed()
 
 
-func _on_panel_changed(panel: StringName) -> void:
-	controller.actions_blocked = panel != PanelRules.NONE
+func _on_panel_changed(_panel: StringName) -> void:
+	_update_blocking()
+
+
+func _on_pause_changed(_paused: bool) -> void:
+	_update_blocking()
+
+
+## The controller ignores attack, interact, block and skills while a panel is open or
+## the game is paused.
+func _update_blocking() -> void:
+	controller.actions_blocked = panels.open_panel() != PanelRules.NONE or (pause_menu != null and pause_menu.is_open())
 
 
 ## WorldView node visual for NodeDef.depleted_to.

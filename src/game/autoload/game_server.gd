@@ -14,6 +14,12 @@ extends Node
 ## the step that produced the event, never in the middle of one. A game without a slot
 ## (an empty world name, the dev auto-start) is never saved.
 ##
+## Pause (task 21): while `paused` is true the simulation does not step. _process then
+## neither adds to the accumulator nor emits pre_step, so no time builds up (resuming
+## never catches up a burst of steps) and tick_fraction() holds still (interpolated
+## views stay where they are). Commands submitted while paused wait for the next step.
+## new_game() and load_world() start the new game unpaused.
+##
 ## Dev auto-start: while `autostart` is true and no game was started or loaded, the
 ## first read of `state` (or submit, or the first frame) starts an unsaved game with
 ## DEFAULT_SEED, so main.tscn and the dev scenes run directly. The main menu sets
@@ -174,6 +180,8 @@ var state: GameState:
 
 ## Dev auto-start (class comment). Read in _ready and on the first use after it.
 var autostart: bool = true
+## The pause menu is open: the simulation does not step (class comment).
+var paused: bool = false
 ## Where worlds are saved; tests replace it with a store on a temporary folder.
 var store: SaveStore = SaveStore.new()
 ## Save slot of the running world ("" = unsaved game). Read-only.
@@ -289,6 +297,7 @@ func _install(sim: Simulation, slug: String) -> void:
 	_slug = slug
 	_accumulator = 0.0
 	_save_pending = false
+	paused = false
 
 
 ## Autosave request (dawn, sleeping): a no-op for an unsaved game.
@@ -318,7 +327,7 @@ func tick_fraction() -> float:
 
 func _process(delta: float) -> void:
 	_autostart_if_pending()
-	if _sim == null:
+	if _sim == null or paused:
 		return
 	_accumulator += delta
 	var steps: int = 0

@@ -1,7 +1,7 @@
 extends "res://tools/art/art_module.gd"
 ## UI pieces (ui/) in the docs/SPEC.md section 8 palette: 9-slice panel and its button /
-## inset / focus variants, slots, bars, 8x8 icons, cursor, skill slot, cooldown overlay,
-## world map markers, and the 5x7 bitmap font (font_5x7.png + BMFont text
+## inset / focus variants, slots, bars, slider knob (task 21), 8x8 icons, cursor, skill
+## slot, cooldown overlay, world map markers, and the 5x7 bitmap font (font_5x7.png + BMFont text
 ## font_5x7.fnt, imported by Godot as a FontFile). The font page carries a baked 1 px
 ## outline in its red channel so Label/Button `outline_size` >= 1 draws it (outline
 ## color from the theme).
@@ -52,6 +52,19 @@ const HOME_MARKER: PackedStringArray = [
 	".kppWppk.",
 	".kppWppk.",
 	".kkkkkkk.",
+]
+## Slider knob (task 21, the settings' volume slider): 5x9, INK outline, lit from the
+## top-left (light column left, shade right and bottom). `l` light, `m` mid, `s` shade.
+const SLIDER_KNOB: PackedStringArray = [
+	".kkk.",
+	"kllmk",
+	"klmsk",
+	"klmsk",
+	"klmsk",
+	"klmsk",
+	"klmsk",
+	"kmssk",
+	".kkk.",
 ]
 const LAIR_MARKER: PackedStringArray = [
 	"..kkkkk..",
@@ -201,6 +214,7 @@ func build() -> void:
 	_button_states()
 	_slots()
 	_bars()
+	_slider()
 	_icons()
 	_cooldown()
 	_skill_icons()
@@ -306,6 +320,21 @@ func _bars() -> void:
 			"purpose": "%s bar fill (%s), stretch horizontally inside the track" % [f[0], "#" + c(f[1]).to_html(false)],
 			"nine_slice_margins": [1, 1, 1, 1],
 		})
+
+
+## Volume slider knob, normal (CREAM / PARCHMENT / TAN) and highlighted (hover or
+## keyboard focus: GOLD / AMBER / COPPER). The track is bar_track.png; the filled part
+## is a flat style in the theme.
+func _slider() -> void:
+	var looks: Array[Array] = [
+		["slider_grabber", ["CREAM", "PARCHMENT", "TAN"], "volume slider knob 5x9 (INK outline, CREAM lit from the top-left)"],
+		["slider_grabber_hover", ["GOLD", "AMBER", "COPPER"], "volume slider knob 5x9, hovered or focused (GOLD)"],
+	]
+	for look: Array in looks:
+		var names: Array = look[1]
+		var cv: Canvas = canvas(5, 9)
+		cv.stamp(SLIDER_KNOB, 0, 0, legend({"k": "INK", "l": names[0], "m": names[1], "s": names[2]}))
+		add_png("ui/%s.png" % look[0], cv, {"purpose": look[2]})
 
 
 func _icons() -> void:

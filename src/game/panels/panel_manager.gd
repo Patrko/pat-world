@@ -8,7 +8,8 @@ extends CanvasLayer
 ##
 ## Keys (_input, before the GUI so Tab never moves focus): `inventory` (Tab / I),
 ## `crafting` (C), `character` (K), `quests` (J), `map` (M), `pause` (Esc) per
-## PanelRules; Esc with nothing open is left alone. Hotbar keys 1-8 over a slot put its
+## PanelRules; Esc with nothing open is left alone (the pause menu takes it, task 21;
+## while it is open `suspended` makes the manager ignore all input). Hotbar keys 1-8 over a slot put its
 ## stack into that hotbar slot (consumed only then; otherwise PlayerController selects
 ## the hotbar slot as usual).
 ##
@@ -65,6 +66,9 @@ const ITEM_SLOT_SCENE: PackedScene = preload("res://src/game/ui/item_slot.tscn")
 @export var player_id: int = 1
 ## State to show instead of GameServer.state (gallery); commands are not submitted.
 var state_override: GameState = null
+## While true (the pause menu is open, task 21) every input event is left alone: no
+## panel opens, closes or takes keys.
+var suspended: bool = false
 
 var root: Control = null
 var inventory_panel: InventoryPanel = null
@@ -324,6 +328,8 @@ func is_dragging() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if suspended:
+		return
 	var mouse_event: InputEventMouse = event as InputEventMouse
 	if mouse_event != null:
 		_pointer = mouse_event.position

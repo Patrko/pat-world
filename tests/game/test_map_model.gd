@@ -2,7 +2,8 @@ extends TestCase
 ## World map (task 19a): MapModel's terrain image (1 px per tile, palette colours, tree
 ## and rock dots) and its marker rules (player last with its facing, home Start/Bed,
 ## found NPCs only, the trader only while present, the lair once reached), marker
-## placement, the legend, and that every marker key has art.
+## placement and (task 21) the overlap layout, the legend, and that every marker key
+## has art.
 
 var _fx: NpcFixture
 
@@ -134,6 +135,48 @@ func test_marker_position_and_legend() -> void:
 	assert_eq(labels, ["You", "Start", "Hermit", "Troll lair"] as Array[String], "player, home, NPCs, lair")
 	assert_eq(MapModel.player_key(Vector2i.DOWN), &"player_down")
 	assert_eq(MapModel.player_key(Vector2i.RIGHT), &"player_right")
+
+
+func test_layout_moves_overlapping_markers_aside() -> void:
+	var cell: int = UiAssets.MARKERS_CELL
+	var size: Vector2i = Vector2i(256, 256)
+	var at: Vector2i = Vector2i(100, 100)
+	var marker_list: Array[Dictionary] = [
+		{"kind": MapModel.KIND_NPC, "key": &"trader", "tile": at + Vector2i(1, 0), "label": "Wandering Trader"},
+		{"kind": MapModel.KIND_HOME, "key": &"home", "tile": at + Vector2i(0, 2), "label": "Bed"},
+		{"kind": MapModel.KIND_PLAYER, "key": &"player_down", "tile": at, "label": "You"},
+		{"kind": MapModel.KIND_NPC, "key": &"smith", "tile": Vector2i(30, 200), "label": "Smith"},
+	]
+	var pixels: Array[Vector2i] = MapModel.layout(marker_list, cell, size)
+	assert_eq(pixels.size(), marker_list.size())
+	assert_eq(pixels[2], MapModel.marker_position(at, cell, size), "the player keeps its exact place")
+	assert_eq(pixels[3], MapModel.marker_position(Vector2i(30, 200), cell, size), "a lone marker stays")
+	assert_eq(pixels[1], MapModel.marker_position(at + Vector2i(0, 2), cell, size) + Vector2i(cell + 1, 0),
+			"home moves one cell + 1 px to the right of the player")
+	for i: int in pixels.size():
+		for j: int in range(i + 1, pixels.size()):
+			var a: Rect2i = Rect2i(pixels[i], Vector2i(cell, cell))
+			var b: Rect2i = Rect2i(pixels[j], Vector2i(cell, cell))
+			assert_false(a.intersects(b), "markers %d and %d do not overlap" % [i, j])
+	# At the right edge the first nudge (right) is clamped back onto the others: the
+	# next free spot is used.
+	var edge: Array[Dictionary] = [
+		{"kind": MapModel.KIND_HOME, "key": &"home", "tile": Vector2i(255, 128), "label": "Bed"},
+		{"kind": MapModel.KIND_PLAYER, "key": &"player_down", "tile": Vector2i(255, 128), "label": "You"},
+	]
+	var edge_pixels: Array[Vector2i] = MapModel.layout(edge, cell, size)
+	assert_eq(edge_pixels[1], Vector2i(256 - cell, 128 - cell / 2))
+	assert_eq(edge_pixels[0], edge_pixels[1] - Vector2i(cell + 1, 0), "moved left instead")
+
+
+func test_trader_draws_under_the_others() -> void:
+	_fx.player.found_npcs[&"hermit"] = true
+	_fx.player.found_npcs[&"trader"] = true
+	Npcs.spawn(_fx.state, Npcs.TRADER, Vector2i(20, 20))
+	var keys: Array[StringName] = _keys(MapModel.markers(_fx.state, 1))
+	assert_true(keys.has(&"trader") and keys.find(&"trader") < keys.find(&"hermit"),
+			"trader drawn before (under) the dwelling NPCs: %s" % [keys])
+	assert_eq(keys[keys.size() - 1], MapModel.player_key(_fx.player.facing), "the player last (on top)")
 
 
 func test_every_marker_key_and_item_icon_has_art() -> void:
