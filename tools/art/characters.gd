@@ -1,26 +1,77 @@
 extends "res://tools/art/art_module.gd"
-## Humanoid sheets (chars/): player, hermit, smith, farmer, trader, skeleton, goblin.
+## Humanoid sheets (chars/): player, hermit, smith, farmer, trader, skeleton, goblin, in
+## the Pat World "Big head" style (docs/SPEC.md 9.2): about 17 px tall in the 16x24 cell,
+## a head of 11 rows (hair cap, big 2x2 eyes with a WHITE highlight, BLUSH cheeks, small
+## mouth) over a body of 6 rows, 1 px INK outline, lit from the top-left.
 ## Cell 16x24, rows = down, left, right, up (right is the mirrored left row). Columns:
 ## idle 2, walk 4, then attack 3 + hurt 1 (fighters) or talk 2 (NPCs).
 ##
-## Every frame is composed from parts: legs (rows 19-22), torso (15-18), arms, head
-## (8x7 at x 4, y 8, or 12 wide at x 2, y 6 for hats), and per-character overlays.
-## Role letters in the templates map to palette colors per character:
-##   H h i hair/hood mid, shade, light   S s L skin mid, shade, light   E eye   N ink detail
-##   C c k torso mid, shade, light        V v sleeve mid, shade          A a belt / apron
-##   P p legs mid, shade   B boots   T t Y hat mid, shade, light   O hat band   W w beard/bone
-##   R glint (red)
+## Frames are composed from ASCII templates in "art" coordinates: a 14x17 box whose
+## top-left is cell pixel (ART_X, ART_Y), so art row 16 (the bottom outline) is the
+## cell's last row and the art is centred on the anchor (8, 23). Templates hold fills
+## only: 'o' and '.' are transparent ('o' marks where the outline will go). The INK
+## outline is added last (4-neighbour, plus square corners under the feet), which
+## reproduces the approved player frame exactly (_check_approved()).
+##
+## Parts, back to front: back layer (backpack, weapons held behind), legs (art rows
+## 14-15), torso (rows 11-13, a 4th row covers the top of the legs), arms, head (rows 0-10,
+## hats reach above row 0) with its chest part (beards), near arm (side view), weapon.
+## Pose offsets: the body (torso, arms, head) moves by (dx, dy); dy = -1 lifts it and
+## the legs grow a row; the head alone can sink a row (idle breath).
+##
+## Template letters (colours per character in _specs()):
+##   H h d   hair / hood / hat: light, mid, dark     s S   skin: mid, shade
+##   e       INK detail (eyes, sockets, nostrils)    w     eye highlight (WHITE)
+##   P       BLUSH     m  mouth                      n     open mouth below the lip
+##   t T     torso shade, torso light (also sleeves) b     belt / sash
+##   A a     apron / overalls / strap light, shade   g     button, buckle, clasp
+##   W V     beard light, shade                      R r   headband / hat band
+##   p q f   legs light, shade, boots                k     bone light, extra light
+##   Y y Z   hat mid, shade, light
 
 const CELL: Vector2i = Vector2i(16, 24)
 const DOWN: int = 0
 const LEFT: int = 1
 const RIGHT: int = 2
 const UP: int = 3
+## Top-left of the 14x17 art box in the cell.
+const ART_X: int = 1
+const ART_Y: int = 7
+const ART_W: int = 14
+## Art rows: first torso row, first leg row, boot row.
+const TORSO_ROW: int = 11
+const LEG_ROW: int = 14
+const BOOT_ROW: int = 15
+
+## The approved down-facing idle frame of the player (docs/SPEC.md 9.2), outline included.
+const APPROVED: PackedStringArray = [
+	"....oooooo....",
+	"..ooHHHHHHoo..",
+	".oHHHHHHHHHHo.",
+	".oHhhhhhhhhHo.",
+	"ohhhhhhhhhhhho",
+	"ohssssssssssho",
+	"osswesssswesso",
+	"osseesssseesso",
+	"osPssssssssPso",
+	".oSsssmmsssSo.",
+	"..oSSSSSSSSo..",
+	"..otTTTTTTto..",
+	".ostTTTTTTtso.",
+	".oSbbbbbbbbSo.",
+	"..opppoopppo..",
+	"..offo..offo..",
+	"..oooo..oooo..",
+]
+
+## The player's first frame (down idle), kept for _check_approved().
+var _player_down_idle: Canvas = null
 
 
 func build() -> void:
 	for spec: Dictionary in _specs():
 		_sheet(spec)
+	_check_approved()
 
 
 # --- Character specs ---------------------------------------------------------------
@@ -28,530 +79,821 @@ func build() -> void:
 func _specs() -> Array[Dictionary]:
 	return [
 		{
-			"id": "player", "kind": "fighter", "head": "player",
+			"id": "player", "kind": "fighter", "torso": "tunic", "legs": "pants",
 			"purpose": "player character",
-			"colors": {"H": "WOOD", "h": "WOOD_LO", "i": "WOOD_HI", "S": "SKIN", "s": "SKIN_LO", "L": "CREAM", "E": "INK",
-				"C": "WATER", "c": "WATER_DEEP", "k": "WATER_HI", "V": "WATER", "v": "WATER_DEEP",
-				"A": "UMBER", "a": "INK", "P": "WOOD_LO", "p": "UMBER", "B": "INK", "N": "INK"},
+			"colors": {"H": "WOOD_HI", "h": "WOOD", "d": "WOOD_LO", "s": "SKIN", "S": "SKIN_LO",
+				"t": "BLUE", "T": "BLUE_HI", "b": "WOOD_LO", "p": "PURPLE_LO", "q": "PURPLE_LO", "f": "WOOD_LO"},
 		},
 		{
-			"id": "hermit", "kind": "npc", "head": "hermit", "legs": "robe", "overlay": ["beard"],
+			"id": "hermit", "kind": "npc", "torso": "hermit", "legs": "robe",
 			"purpose": "Hermit NPC (forest cabin, main quest giver)",
-			"colors": {"H": "GRASS_LO", "h": "FOREST", "i": "GRASS", "S": "SKIN", "s": "SKIN_LO", "L": "CREAM", "E": "INK",
-				"C": "WOOD", "c": "WOOD_LO", "k": "WOOD_HI", "V": "WOOD", "v": "WOOD_LO",
-				"A": "GRASS_LO", "a": "FOREST", "P": "WOOD", "p": "WOOD_LO", "B": "UMBER", "W": "CREAM", "w": "PARCHMENT", "N": "INK"},
+			"colors": {"H": "PINE_HI", "h": "PINE", "d": "PINE_LO", "s": "SKIN", "S": "SKIN_LO",
+				"W": "WHITE", "V": "PARCHMENT", "m": "PARCHMENT",
+				"t": "WOOD_LO", "T": "WOOD", "b": "TAN", "p": "WOOD", "q": "WOOD_LO", "f": "UMBER"},
 		},
 		{
-			"id": "smith", "kind": "npc", "head": "smith", "overlay": ["apron"],
+			"id": "smith", "kind": "npc", "torso": "smith", "legs": "pants",
 			"purpose": "Smith NPC (camp in the rocky hills)",
-			"colors": {"H": "UMBER", "h": "INK", "i": "WOOD_LO", "S": "SKIN_LO", "s": "WOOD_LO", "L": "SKIN", "E": "INK",
-				"C": "STONE", "c": "STONE_LO", "k": "STONE_HI", "V": "SKIN_LO", "v": "WOOD_LO",
-				"A": "WOOD", "a": "WOOD_LO", "P": "UMBER", "p": "INK", "B": "INK", "W": "UMBER", "w": "INK", "N": "INK"},
+			"colors": {"H": "WOOD_LO", "h": "UMBER", "d": "UMBER", "s": "SKIN", "S": "SKIN_LO",
+				"R": "RED", "r": "RED_LO", "W": "WOOD_LO", "V": "UMBER",
+				"t": "STONE", "T": "STONE_HI", "b": "UMBER", "A": "WOOD", "a": "WOOD_LO", "g": "GOLD",
+				"p": "PURPLE_LO", "q": "PURPLE_LO", "f": "UMBER"},
 		},
 		{
-			"id": "farmer", "kind": "npc", "head": "farmer", "overlay": ["overalls"],
+			"id": "farmer", "kind": "npc", "torso": "farmer", "legs": "pants",
 			"purpose": "Farmer NPC (homestead on the far grassland)",
-			"colors": {"H": "WOOD", "h": "WOOD_LO", "i": "WOOD_HI", "S": "SKIN", "s": "SKIN_LO", "L": "CREAM", "E": "INK",
-				"C": "RED", "c": "RED_LO", "k": "SKIN", "V": "RED", "v": "RED_LO",
-				"A": "WATER_DEEP", "a": "WATER_DEEP", "P": "WATER", "p": "WATER_DEEP", "B": "WOOD_LO",
-				"T": "GOLD", "t": "AMBER", "Y": "CREAM", "O": "RED", "N": "INK"},
+			"colors": {"H": "ORANGE", "h": "AMBER_LO", "d": "WOOD_LO", "s": "SKIN", "S": "SKIN_LO",
+				"Y": "GOLD", "y": "AMBER", "Z": "SAND_HI", "R": "RED", "r": "RED_LO",
+				"t": "RED_LO", "T": "RED", "A": "BLUE", "a": "WATER_DEEP", "g": "GOLD", "b": "WATER_DEEP",
+				"p": "BLUE", "q": "WATER_DEEP", "f": "WOOD_LO"},
 		},
 		{
-			"id": "trader", "kind": "npc", "head": "trader", "legs": "robe", "overlay": ["backpack"],
+			"id": "trader", "kind": "npc", "torso": "trader", "legs": "robe", "pack": true,
 			"purpose": "Wandering Trader NPC (appears near the bed about 1 day in 5)",
-			"colors": {"H": "STONE_LO", "h": "INK", "i": "STONE", "S": "SKIN", "s": "SKIN_LO", "L": "CREAM", "E": "INK",
-				"C": "PURPLE", "c": "PURPLE_LO", "k": "TAN", "V": "PURPLE", "v": "PURPLE_LO",
-				"A": "GOLD", "a": "AMBER", "P": "PURPLE", "p": "PURPLE_LO", "B": "UMBER",
-				"T": "PURPLE_LO", "t": "INK", "Y": "PURPLE", "O": "GOLD", "N": "INK"},
+			"colors": {"H": "STONE_HI", "h": "STONE", "d": "STONE_LO", "s": "SKIN", "S": "SKIN_LO",
+				"Y": "PURPLE", "y": "PURPLE_LO", "Z": "PINK", "R": "GOLD", "r": "AMBER", "W": "STONE_HI", "V": "STONE",
+				"t": "PURPLE_LO", "T": "PURPLE", "b": "GOLD", "a": "WOOD_LO", "g": "GOLD",
+				"p": "PURPLE", "q": "PURPLE_LO", "f": "UMBER"},
 		},
 		{
-			"id": "skeleton", "kind": "fighter", "head": "skeleton", "legs": "bones", "torso": "ribs", "weapon": "sword",
+			"id": "skeleton", "kind": "fighter", "torso": "ribs", "legs": "bones", "weapon": "sword",
 			"purpose": "skeleton enemy (appears at night)",
-			"colors": {"S": "PARCHMENT", "s": "TAN", "L": "CREAM", "E": "INK", "R": "RED",
-				"C": "PARCHMENT", "c": "TAN", "k": "CREAM", "V": "PARCHMENT", "v": "TAN",
-				"A": "TAN", "a": "SAND_LO", "P": "PARCHMENT", "p": "TAN", "B": "PARCHMENT", "W": "PARCHMENT", "w": "TAN", "N": "INK"},
+			"colors": {"k": "CREAM", "s": "PARCHMENT", "S": "TAN", "w": "RED", "m": "INK",
+				"t": "PARCHMENT", "T": "CREAM", "b": "TAN", "p": "PARCHMENT", "q": "TAN", "f": "PARCHMENT"},
 		},
 		{
-			"id": "goblin", "kind": "fighter", "head": "goblin", "overlay": ["loincloth"], "weapon": "spear",
+			"id": "goblin", "kind": "fighter", "torso": "goblin", "legs": "pants", "weapon": "spear",
 			"purpose": "goblin enemy (throws spears)",
-			"colors": {"S": "OLIVE", "s": "GRASS_LO", "L": "GOLD", "E": "RED", "N": "INK", "W": "CREAM",
-				"C": "WOOD_LO", "c": "UMBER", "k": "WOOD", "V": "OLIVE", "v": "GRASS_LO",
-				"A": "RED", "a": "RED_LO", "P": "OLIVE", "p": "GRASS_LO", "B": "GRASS_LO"},
+			"colors": {"k": "LIME", "s": "OLIVE", "S": "LEAF", "m": "INK", "W": "CREAM",
+				"t": "OLIVE", "T": "OLIVE", "A": "WOOD", "a": "WOOD_LO", "b": "WOOD_LO", "g": "RED",
+				"p": "OLIVE", "q": "LEAF", "f": "LEAF_LO"},
 		},
 	]
 
 
-# --- Heads (rows top to bottom; [down, side(left), up]) ------------------------------
+# --- Heads -------------------------------------------------------------------------
 
-func _head(id: String, view: int) -> Dictionary:
-	var x: int = 4
-	var y: int = 8
-	var rows: Array[PackedStringArray] = []
+## Head of `id` seen from `view` ("down", "side" = facing left, "up"): {"top": art row of
+## the first template row, "rows": template}. The chest part (beards) is part of the
+## template: rows below art row 10.
+func _head(id: String, view: String) -> Dictionary:
 	match id:
 		"player":
-			rows = [
-				["..HHHH..", ".HiiHHH.", "HiHHHHHh", "HHSSSSHh", "HSESSESh", ".SSSSSs.", "..sSSs.."],
-				["..HHHH..", ".HiiHHH.", "HiHHHHHh", "SSSHHHHh", "SESSHHHh", "SSSSsHh.", ".sSSs..."],
-				["..HHHH..", ".HiiHHH.", "HiHHHHHh", "HHHHHHHh", "HHHHHHhh", ".HHHHhh.", "..sSSs.."],
-			]
+			match view:
+				"down":
+					return {"top": 0, "rows": APPROVED.slice(0, 11)}
+				"side":
+					return {"top": 0, "rows": [
+						"....oooooo....",
+						"..ooHHHHHHoo..",
+						".oHHHHHHHHHHo.",
+						".oHhhhhhhhhHo.",
+						"ohhhhhhhhhhhho",
+						"ohsssssshhhhdo",
+						"osswessShhhhdo",
+						"ssseessShhhhdo",
+						"osssPssSShhhdo",
+						".omsssSSSShdo.",
+						"..oSSSSSSSSo..",
+					]}
+			return {"top": 0, "rows": [
+				"....oooooo....",
+				"..ooHHHHHHoo..",
+				".oHHHHHHHHHHo.",
+				".oHhhhhhhhhHo.",
+				"ohhhhhhhhhhhho",
+				"ohhhhhhhhhhhdo",
+				"oShhhhhhhhhdSo",
+				"oShhhhhhhhhdSo",
+				"oShhhhhhhhhdSo",
+				".oSdhhdhhdhSo.",
+				"..oSSSSSSSSo..",
+			]}
 		"hermit":
-			rows = [
-				["..HHHH..", ".HiiHHh.", "HiHHHHHh", "HhSSSShh", "HSESSESh", "hsWWWWsh", ".hWWWWh."],
-				["..HHHH..", ".HiiHHh.", "HiHHHHHh", "SSShHHHh", "SESShHHh", "WWWWhHh.", "WWWwh..."],
-				["..HHHH..", ".HiiHHh.", "HiHHHHHh", "HHHHHHHh", "HHHHHHhh", ".HHHHHh.", "..hhhh.."],
-			]
+			match view:
+				"down":
+					return {"top": -1, "rows": [
+						"......oo......",
+						"....ooHhoo....",
+						"..ooHHHhhhoo..",
+						".oHHHHhhhhhho.",
+						".oHhhhhhhhhho.",
+						"ohhddddddddhho",
+						"ohdssssssssdho",
+						"ohdswesswesdho",
+						"ohdseesseesdho",
+						"ohdPWWWWWWPdho",
+						".ohWWWWWWWWho.",
+						"..ohWWWWWWho..",
+						"....oWWWWo....",
+						".....oVVo.....",
+					]}
+				"side":
+					return {"top": -1, "rows": [
+						"..........oo..",
+						"......ooooHho.",
+						"..ooHHHHHHhho.",
+						".oHHHHHhhhhhho",
+						".oHhhhhhhhhhho",
+						"ohddddddhhhhho",
+						"osssssssdhhhho",
+						"oswessssdhhhho",
+						"oseessssdhhhho",
+						"oWWWPsssdhhhdo",
+						".oWWWWWsdhhdo.",
+						"..oWWWWWdhdo..",
+						"..oWWWVo......",
+						"...oVVo.......",
+					]}
+			return {"top": -1, "rows": [
+				"......oo......",
+				"....ooHhoo....",
+				"..ooHHHhhhoo..",
+				".oHHHHhhhhhho.",
+				".oHhhhhhhhhho.",
+				"ohhhhhhhhhhhho",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhddo",
+				".ohhhhhhhhddo.",
+				"..ohhhhhhddo..",
+			]}
 		"smith":
-			rows = [
-				["..SSSS..", ".SLSSSs.", "SSSSSSSs", "SWWSSWWs", "SSESSESs", ".WSSSSW.", "..WWWW.."],
-				["..SSSS..", ".SLSSSs.", "SSSSSSSs", "WWSSSSSs", "SESSSSSs", "WWWSSSs.", ".WWWs..."],
-				["..SSSS..", ".SLSSSs.", "SSSSSSSs", "SSSSSSSs", "SSSSSSss", ".WSSSsW.", "..ssss.."],
-			]
+			match view:
+				"down":
+					return {"top": 0, "rows": [
+						"....oooooo....",
+						"..ooHHHHHHoo..",
+						".oHhhhhhhhhho.",
+						".oRRRRRRRRRro.",
+						"ohssssssssssho",
+						"ohssssssssssho",
+						"osswesssswesso",
+						"osseesssseesso",
+						"oWsPssssssPsVo",
+						".oWVVsmmsVVVo.",
+						"..oWVVVVVVVo..",
+						"....oVVVVo....",
+					]}
+				"side":
+					return {"top": 0, "rows": [
+						"....oooooo....",
+						"..ooHHHHHHoo..",
+						".oHhhhhhhhhho.",
+						".oRRRRRRRRRRro",
+						"osssssssshhhrr",
+						"ossssssShhhhro",
+						"osswessShhhhdo",
+						"ssseessShhhhdo",
+						"osssPVVVVhhhdo",
+						".omVVVVVVVhdo.",
+						"..oWVVVVVVVo..",
+						"..oWVVVo......",
+					]}
+			return {"top": 0, "rows": [
+				"....oooooo....",
+				"..ooHHHHHHoo..",
+				".oHhhhhhhhhho.",
+				".oRRRRRRRRRRo.",
+				"ohhhhhhRrhhhho",
+				"ohhhhhRrrRhhdo",
+				"oShhhhhhhhhhSo",
+				"oShhhhhhhhhdSo",
+				"oVShhhhhhhhSVo",
+				".oVSSSSSSSSVo.",
+				"..oSSSSSSSSo..",
+			]}
 		"farmer":
-			x = 2
-			y = 7
-			rows = [
-				["....TTTT....", "...TYYTTt...", "...TOOOOt...", "TTTTTTTTTTTt", "..tHSSSSHt..", "..HSESSESh..", "...SSSSSs...", "....sSSs...."],
-				["....TTTT....", "...TYYTTt...", "...TOOOOt...", "TTTTTTTTTTt.", "..SSShHHh...", "..SESShHh...", "..SSSSsh....", "...sSSs....."],
-				["....TTTT....", "...TYYTTt...", "...TOOOOt...", "TTTTTTTTTTTt", "..tHHHHHHt..", "..HHHHHHhh..", "...HHHHhh...", "....sSSs...."],
-			]
+			match view:
+				"down":
+					return {"top": -2, "rows": [
+						"....oooooo....",
+						"...oZYYYYyo...",
+						"...oYYYYYyo...",
+						"..oRRRRRRRro..",
+						"YYYYYYYYYYYYYy",
+						"ohhhhhhhhhhhho",
+						"ohHhhhhhhhhhho",
+						"ohssssssssssho",
+						"osswesssswesso",
+						"osseesssseesso",
+						"osPssssssssPso",
+						".oSsssmmsssSo.",
+						"..oSSSSSSSSo..",
+					]}
+				"side":
+					return {"top": -2, "rows": [
+						"....oooooo....",
+						"...oZYYYYyo...",
+						"...oYYYYYyo...",
+						"..oRRRRRRRro..",
+						"YYYYYYYYYYYYYy",
+						"ohhhhhhhhhhhho",
+						"ohHhhhhhhhhhdo",
+						"ohsssssshhhhdo",
+						"osswessShhhhdo",
+						"ssseessShhhhdo",
+						"osssPssSShhhdo",
+						".omsssSSSShdo.",
+						"..oSSSSSSSSo..",
+					]}
+			return {"top": -2, "rows": [
+				"....oooooo....",
+				"...oZYYYYyo...",
+				"...oYYYYYyo...",
+				"..oRRRRRRRro..",
+				"YYYYYYYYYYYYYy",
+				"ohhhhhhhhhhhho",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhhdo",
+				"oShhhhhhhhhdSo",
+				"oShhhhhhhhhdSo",
+				"oShhhhhhhhhdSo",
+				".oSdhhdhhdhSo.",
+				"..oSSSSSSSSo..",
+			]}
 		"trader":
-			x = 3
-			y = 6
-			rows = [
-				["...TT.....", "...TTT....", "..TYTTt...", "..TOOOOt..", "TTTTTTTTTt", ".HSSSSSSh.", ".HSESSESh.", "..SSSSSs..", "...sSSs..."],
-				["...TT.....", "...TTT....", "..TYTTt...", "..TOOOOt..", "TTTTTTTTt.", ".SSSHHHh..", ".SESSHHh..", ".SSSSsh...", "..sSSs...."],
-				["...TT.....", "...TTT....", "..TYTTt...", "..TOOOOt..", "TTTTTTTTTt", ".HHHHHHHh.", ".HHHHHHhh.", "..HHHHhh..", "...sSSs..."],
-			]
+			match view:
+				"down":
+					return {"top": -3, "rows": [
+						".........oo...",
+						"........oYyo..",
+						".......oYYyo..",
+						"....ooYYYYyo..",
+						"..ooYYYYYYyyo.",
+						".oZYYYYYYYYyo.",
+						".oRRRRRRRRRro.",
+						"yyyyyyyyyyyyyy",
+						"ohssssssssssho",
+						"osswesssswesso",
+						"osseesssseesso",
+						"osPssWWWWssPso",
+						".oSsWsmmsWsSo.",
+						"..oSSSSSSSSo..",
+					]}
+				"side":
+					return {"top": -3, "rows": [
+						"..............",
+						"..........oo..",
+						".........oYyo.",
+						"....ooooYYYyo.",
+						"..ooYYYYYYYyo.",
+						".oZYYYYYYYYyo.",
+						".oRRRRRRRRRro.",
+						"yyyyyyyyyyyyyy",
+						"ohsssssshhhhdo",
+						"osswessShhhhdo",
+						"ssseessShhhhdo",
+						"oWWWPssSShhhdo",
+						".omWssSSSShdo.",
+						"..oSSSSSSSSo..",
+					]}
+			return {"top": -3, "rows": [
+				".........oo...",
+				"........oYyo..",
+				".......oYYyo..",
+				"....ooYYYYyo..",
+				"..ooYYYYYYyyo.",
+				".oZYYYYYYYYyo.",
+				".oRRRRRRRRRro.",
+				"yyyyyyyyyyyyyy",
+				"ohhhhhhhhhhhho",
+				"oShhhhhhhhhhSo",
+				"oShhhhhhhhhdSo",
+				"oShhhhhhhhhdSo",
+				".oShhhhhhhdSo.",
+				"..oSSSSSSSSo..",
+			]}
 		"skeleton":
-			rows = [
-				["..SSSS..", ".SLLSSs.", "SLSSSSSs", "SEESSEEs", "SERSSREs", ".SSNSSs.", "..sSSs.."],
-				["..SSSS..", ".SLLSSs.", "SLSSSSSs", "EESSSSSs", "ERSSSSss", "SSNSSSs.", ".sSSs..."],
-				["..SSSS..", ".SLLSSs.", "SLSSSSSs", "SSSSSSSs", "SSSSSSss", ".SSSSSs.", "..ssss.."],
-			]
+			match view:
+				"down":
+					return {"top": 0, "rows": [
+						"....oooooo....",
+						"..ookkkkkkoo..",
+						".okkkkkkkssSo.",
+						".okksssssssSo.",
+						"okssssssssssSo",
+						"ossSSssssSSsSo",
+						"osswesssswesSo",
+						"osseesssseesSo",
+						"ossssseessssSo",
+						".oSkekekeksSo.",
+						"..oSSSSSSSSo..",
+					]}
+				"side":
+					return {"top": 0, "rows": [
+						"....oooooo....",
+						"..ookkkkkkoo..",
+						".okkkkkkkssSo.",
+						".okksssssssSo.",
+						"okssssssssssSo",
+						"osSSsssssssSSo",
+						"oswesssssssSSo",
+						"oseessssSsssSo",
+						"oessssssSSssSo",
+						".okekekssSSSo.",
+						"..oSSSSSSSSo..",
+					]}
+			return {"top": 0, "rows": [
+				"....oooooo....",
+				"..ookkkkkkoo..",
+				".okkkkkkkssSo.",
+				".okksssssssSo.",
+				"oksssssssessSo",
+				"ossssssssesSSo",
+				"osssssssesssSo",
+				"osssssssssssSo",
+				"oSssssssssssSo",
+				".oSSssssssSSo.",
+				"..oSSSSSSSSo..",
+			]}
 		"goblin":
-			y = 9
-			rows = [
-				["..SSSS..", ".SLSSSs.", "SSSSSSSs", "SESSSESs", ".SSNNSs.", "..sWWs.."],
-				["..SSSS..", ".SLSSSs.", "SSSSSSSs", "SESSSSSs", "NSSSSSs.", ".sWss..."],
-				["..SSSS..", ".SLSSSs.", "SSSSSSSs", "SSSSSSSs", ".SSSSSs.", "..ssss.."],
-			]
-	return {"x": x, "y": y, "rows": rows[view]}
+			match view:
+				"down":
+					return {"top": 0, "rows": [
+						"..............",
+						".....kkss.....",
+						"...kksssssS...",
+						"k.kssssssssS.s",
+						"kPkssssssssSPs",
+						"..sSesssseSs..",
+						"..swesssswes..",
+						"..seesssseeS..",
+						"..ssssSSssSS..",
+						"...SmWmmWmS...",
+						"....SSSSSS....",
+					]}
+				"side":
+					return {"top": 0, "rows": [
+						"..............",
+						"....kkss......",
+						"..kksssssS...s",
+						".kssssssssS.Ps",
+						".sssssssssSPs.",
+						".sSesssssSSs..",
+						".swesssssSS...",
+						"sseesssssSS...",
+						"SssssssssS....",
+						".mWmssssSS....",
+						"..SSSSSSS.....",
+					]}
+			return {"top": 0, "rows": [
+				"..............",
+				".....kkss.....",
+				"...kksssssS...",
+				"k.kssssssssS.s",
+				"kPkssssssssSPs",
+				"..ssssssssSs..",
+				"..ssssssssSS..",
+				"..ssssssssSS..",
+				"..SsssssssSS..",
+				"...SSssssSS...",
+				"....SSSSSS....",
+			]}
+	errors.append("no head for " + id)
+	return {"top": 0, "rows": []}
 
 
-## Goblin ears: pointy, outside the head. Pixels relative to the frame for each view.
-func _goblin_ears(view: int) -> Array[Vector3i]:
-	# z: 0 = skin, 1 = shade
-	match view:
-		0:
-			return [Vector3i(3, 11, 0), Vector3i(2, 10, 0), Vector3i(1, 10, 1), Vector3i(12, 11, 1), Vector3i(13, 10, 1), Vector3i(14, 10, 1)]
-		1:
-			return [Vector3i(12, 11, 1), Vector3i(13, 10, 1), Vector3i(14, 9, 1)]
-	return [Vector3i(3, 11, 0), Vector3i(2, 10, 0), Vector3i(1, 10, 1), Vector3i(12, 11, 1), Vector3i(13, 10, 1), Vector3i(14, 10, 1)]
+## Expression on a head template: "hurt" squints the eyes into > < (every 2x2 eye whose
+## top-left is 'w'); "open" opens the mouth ('m' -> INK, the face pixel below -> 'n').
+func _expression(rows: PackedStringArray, view: String, eyes: String, mouth: String) -> PackedStringArray:
+	var g: Array[PackedStringArray] = []
+	for r: String in rows:
+		g.append(PackedStringArray(r.split("")))
+	if eyes == "hurt":
+		var found: Array[Vector2i] = []
+		for y: int in g.size():
+			for x: int in g[y].size():
+				if g[y][x] == "w":
+					found.append(Vector2i(x, y))
+		for eye: Vector2i in found:
+			for oy: int in 2:
+				for ox: int in 2:
+					_set_cell(g, eye.x + ox, eye.y + oy, "s")
+			# '>' on the left eye of a front face, '<' otherwise (side faces look left).
+			var point_right: bool = view != "side" and eye.x < ART_W / 2
+			var tip: int = eye.x + 1 if point_right else eye.x
+			var back: int = eye.x if point_right else eye.x + 1
+			_set_cell(g, back, eye.y, "e")
+			_set_cell(g, tip, eye.y + 1, "e")
+			_set_cell(g, back, eye.y + 2, "e")
+	if mouth == "open":
+		var lips: Array[Vector2i] = []
+		for y2: int in g.size():
+			for x2: int in g[y2].size():
+				if g[y2][x2] == "m":
+					lips.append(Vector2i(x2, y2))
+		for lip: Vector2i in lips:
+			_set_cell(g, lip.x, lip.y, "e")
+			if lip.y + 1 < g.size() and g[lip.y + 1][lip.x] in ["s", "S"]:
+				_set_cell(g, lip.x, lip.y + 1, "n")
+	var out: PackedStringArray = []
+	for row: PackedStringArray in g:
+		out.append("".join(row))
+	return out
 
 
-# --- Poses -------------------------------------------------------------------------
+func _set_cell(g: Array[PackedStringArray], x: int, y: int, ch: String) -> void:
+	if y >= 0 and y < g.size() and x >= 0 and x < g[y].size():
+		g[y][x] = ch
 
-## Pose parameters for a view (0 down, 1 side facing left, 2 up), action and frame.
-func _pose(view: int, action: String, f: int) -> Dictionary:
+
+# --- Torsos and legs ---------------------------------------------------------------
+
+## Torso template (art rows 11-13, an optional 4th row covers the top of the legs).
+func _torso(style: String, view: String) -> PackedStringArray:
+	match style:
+		"tunic":
+			if view == "side":
+				return ["...otTTTTto...", "...otTTTTto...", "...obbbbbbo..."]
+			return ["..otTTTTTTto..", "..otTTTTTTto..", "..obbbbbbbbo.."]
+		"hermit":
+			match view:
+				"down":
+					return ["..ohhTTTThho..", "..otTTTTTTto..", "..obbbbbbbbo.."]
+				"side":
+					return ["...oTTThhho...", "...otTTTTto...", "...obbbbbbo..."]
+			return ["..ohhhhhhhho..", "..ohhhhhhhdo..", "..obbbbbbbbo.."]
+		"smith":
+			match view:
+				"down":
+					return ["..otaAAAAato..", "..otAAgAAAto..", "..obAAAAAAbo..", "....aAAAAa...."]
+				"side":
+					return ["...oAtTTTto...", "...oAtTTTto...", "...oAbbbbbo...", "...oAa........"]
+			return ["..otTaTTaTto..", "..otTTaaTTto..", "..obbbbbbbbo.."]
+		"farmer":
+			match view:
+				"down":
+					return ["..otaTTTTato..", "..otAgAAgAto..", "..oAAAAAAAAo.."]
+				"side":
+					return ["...oATTaTto...", "...oAAAAato...", "...oAAAAAAo..."]
+			return ["..otTaTTaTto..", "..otTTaaTTto..", "..oAAAAAAAAo.."]
+		"trader":
+			match view:
+				"down":
+					return ["..otaTTTTato..", "..otaTTgTato..", "..obbbbbbbbo.."]
+				"side":
+					return ["...otTaTTto...", "...otTaTTto...", "...obbbbbbo..."]
+			return ["..otTTTTTTto..", "..otTTTTTTto..", "..obbbbbbbbo.."]
+		"ribs":
+			match view:
+				"down":
+					return ["...okTTTTso...", "...oTeTTeTo...", "....oSTTSo...."]
+				"side":
+					return ["....okTTso....", "....oTeTo.....", "....oSTSo....."]
+			return ["...okTTTTso...", "...oTeTTeTo...", "....oSTTSo...."]
+		"goblin":
+			match view:
+				"down":
+					return ["...oksssSo....", "...osssSSo....", "...oaAAAAao...", ".....AAa......"]
+				"side":
+					return ["....oksSo.....", "....osSSo.....", "....oaAAo.....", ".....Aa......."]
+			return ["...oksssSo....", "...osssSSo....", "...oaAAAAao...", "...aAAAAAa...."]
+	errors.append("no torso " + style)
+	return []
+
+
+## Leg rows (art rows 14-15) of `style` for `view` and `pose`, plus the "hip" row that
+## fills the extra leg row when the body is lifted.
+func _leg_rows(style: String, view: String, pose: String) -> PackedStringArray:
+	var side: bool = view == "side"
+	match style:
+		"pants":
+			if side:
+				match pose:
+					"stride":
+						return ["....pp..pp....", "...fff..ff....", ".....pppp....."]
+				return [".....pppp.....", "....fffff.....", ".....pppp....."]
+			match pose:
+				"lift_l":
+					return ["...ff...ppp...", ".........ff...", "...pppppppp..."]
+				"lift_r":
+					return ["...ppp...ff...", "...ff.........", "...pppppppp..."]
+			return ["...ppp..ppp...", "...ff....ff...", "...pppppppp..."]
+		"robe":
+			if side:
+				match pose:
+					"stride":
+						return ["..pppppppq....", "..ff....ff....", "...ppppppq...."]
+				return ["...ppppppq....", "...fff........", "...ppppppq...."]
+			match pose:
+				"lift_l":
+					return ["...ppppppppq..", ".........ff...", "...ppppppppq.."]
+				"lift_r":
+					return ["..ppppppppq...", "...ff.........", "...ppppppppq.."]
+			return ["..pppppppppq..", "...ff....ff...", "...ppppppppq.."]
+		"bones":
+			if side:
+				match pose:
+					"stride":
+						return ["....p....p....", "...ff....ff...", ".....p..p....."]
+				return [".....p..p.....", "....ff.ff.....", ".....p..p....."]
+			match pose:
+				"lift_l":
+					return ["...ff....p....", ".........ff...", "....p....p...."]
+				"lift_r":
+					return ["....p....ff...", "...ff.........", "....p....p...."]
+			return ["....p....p....", "...ff....ff...", "....p....p...."]
+	errors.append("no legs " + style)
+	return ["", "", ""]
+
+
+func _legs(cv: Canvas, lg: Dictionary[String, Color], style: String, view: String, pose: String, dy: int) -> void:
+	var rows: PackedStringArray = _leg_rows(style, view, pose)
+	_stamp_art(cv, PackedStringArray([rows[0], rows[1]]), 0, LEG_ROW, lg)
+	for k: int in range(-dy):
+		_stamp_art(cv, PackedStringArray([rows[2]]), 0, LEG_ROW - 1 - k, lg)
+
+
+# --- Poses and arms ----------------------------------------------------------------
+
+## Pose of one frame: body offset (dx, dy), head offset, legs, arms, eyes, mouth and
+## weapon state.
+func _pose(view: String, action: String, f: int) -> Dictionary:
 	var p: Dictionary = {
-		"dy": 0, "dx": 0, "head_dy": 0, "head_dx": 0, "legs": "stand",
-		"arm_l": "rest", "arm_r": "rest", "eyes": "open", "mouth": false, "weapon": "hold",
+		"dx": 0, "dy": 0, "head_dx": 0, "head_dy": 0, "legs": "stand",
+		"arm_l": "rest", "arm_r": "rest", "eyes": "open", "mouth": "closed", "weapon": "hold",
 	}
+	var side: bool = view == "side"
 	match action:
 		"idle":
-			p["dy"] = f % 2
+			# Breath: the head sinks a row.
+			p["head_dy"] = f % 2
 		"walk":
-			if f % 2 == 0:
-				p["dy"] = 1
-				p["legs"] = "step_a" if f == 0 else "step_b"
-				p["arm_l"] = "back" if f == 0 else "fwd"
+			if f % 2 == 1:
+				# Passing: both feet down, the body bobs up a row.
+				p["dy"] = -1
+			elif side:
+				p["legs"] = "stride"
 				p["arm_r"] = "fwd" if f == 0 else "back"
+			else:
+				p["legs"] = "lift_r" if f == 0 else "lift_l"
 		"attack":
-			p["arm_r"] = ["windup", "strike", "recover"][f]
+			p["arm_r"] = ["windup", "strike", "low"][f]
 			p["weapon"] = ["windup", "strike", "recover"][f]
-			if f == 0:
-				p["head_dx"] = 1 if view == 1 else 0
-				p["legs"] = "step_b" if view == 1 else "stand"
-			elif f == 1:
-				p["dy"] = 1
-				p["dx"] = -1 if view == 1 else 0
-				p["legs"] = "step_a" if view == 1 else "stand"
+			if side:
+				p["dx"] = [1, -1, 0][f]
+				p["legs"] = "stride" if f < 2 else "stand"
 		"hurt":
-			p["dy"] = 1
-			p["head_dx"] = 1 if view == 1 else 0
+			p["dy"] = -1
+			p["dx"] = 1 if side else 0
 			p["arm_l"] = "flail"
 			p["arm_r"] = "flail"
-			p["eyes"] = "closed"
-			p["weapon"] = "hold"
+			p["eyes"] = "hurt"
+			p["mouth"] = "open"
 		"talk":
-			p["mouth"] = f == 0
+			p["mouth"] = "open" if f == 0 else "closed"
 			p["arm_r"] = "gesture" if f == 0 else "rest"
-			p["dy"] = 0
-	if view == 1:
-		# Side view only shows the near arm.
+	if side:
+		# The side view shows only the near arm.
 		p["arm_l"] = "hidden"
 	return p
 
 
-## Arm pixels for a view, side and pose: [x, y, role] with role 0 sleeve, 1 shade, 2 hand.
-func _arm(view: int, right: bool, pose: String) -> Array[Vector3i]:
+## Arm pixels [x, y, role letter] in art coordinates. Front views: the right-hand arm on
+## screen (x >= 7); `right` false mirrors it. Side view (facing left): the near arm.
+func _arm(view: String, pose: String, right: bool) -> Array[Array]:
 	if pose == "hidden":
 		return []
-	if view == 1:
+	var px: Array[Array] = []
+	if view == "side":
 		match pose:
 			"fwd":
-				return [Vector3i(7, 15, 0), Vector3i(6, 16, 0), Vector3i(6, 17, 2)]
+				px = [[6, 11, "t"], [5, 12, "s"], [4, 13, "S"]]
 			"back":
-				return [Vector3i(7, 15, 0), Vector3i(8, 16, 1), Vector3i(8, 17, 2)]
-			"windup":
-				return [Vector3i(8, 15, 0), Vector3i(9, 14, 0), Vector3i(10, 13, 2)]
+				px = [[6, 11, "t"], [7, 12, "s"], [8, 13, "S"]]
+			"windup", "flail":
+				px = [[7, 11, "t"], [8, 11, "s"], [9, 11, "s"], [10, 11, "S"]]
 			"strike":
-				return [Vector3i(6, 15, 0), Vector3i(5, 15, 0), Vector3i(4, 15, 2)]
-			"recover":
-				return [Vector3i(7, 15, 0), Vector3i(6, 16, 0), Vector3i(5, 17, 2)]
-			"flail":
-				return [Vector3i(8, 15, 0), Vector3i(9, 14, 2)]
+				px = [[5, 11, "t"], [4, 11, "s"], [3, 11, "s"], [2, 11, "S"]]
+			"low":
+				px = [[5, 12, "t"], [4, 13, "s"], [3, 14, "S"]]
 			"gesture":
-				return [Vector3i(7, 15, 0), Vector3i(6, 16, 0), Vector3i(5, 15, 2)]
-		return [Vector3i(7, 15, 0), Vector3i(7, 16, 0), Vector3i(7, 17, 2)]
-	var x: int = 11 if right else 4
-	var o: int = 1 if right else -1
-	var sh: int = 1 if right else 0
+				px = [[5, 11, "t"], [4, 11, "s"], [3, 11, "S"]]
+			_:
+				px = [[6, 11, "t"], [6, 12, "s"], [6, 13, "S"]]
+		return px
 	match pose:
-		"fwd":
-			return [Vector3i(x, 15, sh), Vector3i(x, 16, sh), Vector3i(x, 17, sh), Vector3i(x, 18, 2)]
-		"back":
-			return [Vector3i(x, 15, sh), Vector3i(x, 16, 2)]
-		"windup":
-			return [Vector3i(x, 15, sh), Vector3i(x + o, 14, sh), Vector3i(x + o, 13, 2)]
+		"windup", "gesture", "flail":
+			px = [[11, 11, "t"], [12, 10, "s"]]
 		"strike":
-			if view == 2:
-				return [Vector3i(x, 15, sh), Vector3i(x, 14, sh), Vector3i(x, 13, 2)]
-			return [Vector3i(x, 15, sh), Vector3i(x, 16, sh), Vector3i(x - o, 17, sh), Vector3i(x - o, 18, 2)]
-		"recover":
-			return [Vector3i(x, 15, sh), Vector3i(x, 16, sh), Vector3i(x + o, 17, 2)]
-		"flail":
-			return [Vector3i(x, 15, sh), Vector3i(x + o, 14, 2)]
-		"gesture":
-			return [Vector3i(x, 15, sh), Vector3i(x + o, 15, sh), Vector3i(x + o, 14, 2)]
-	return [Vector3i(x, 15, sh), Vector3i(x, 16, sh), Vector3i(x, 17, 2)]
+			px = [[11, 12, "s"], [10, 13, "S"]]
+		"low":
+			px = [[11, 12, "s"], [12, 13, "S"]]
+		_:
+			px = [[11, 12, "s"], [11, 13, "S"]]
+	if not right:
+		for a: Array in px:
+			a[0] = ART_W - 1 - int(a[0])
+	return px
+
+
+## Side-view arm poses drawn over the head (raised arms).
+func _arm_over_head(pose: String) -> bool:
+	return pose in ["windup", "flail", "gesture", "strike"]
+
+
+func _draw_arm(cv: Canvas, lg: Dictionary[String, Color], pixels: Array[Array], dx: int, dy: int) -> void:
+	for a: Array in pixels:
+		cv.px(ART_X + int(a[0]) + dx, ART_Y + int(a[1]) + dy, lg[String(a[2])])
+
+
+# --- Props -------------------------------------------------------------------------
+
+## Trader's backpack: a bedroll peeking out behind the shoulders (front), the pack
+## behind the back (side), or covering the back (up, drawn over the head's nape).
+func _backpack(cv: Canvas, view: String, dx: int, dy: int) -> void:
+	var lg: Dictionary[String, Color] = legend({"B": "WOOD", "b": "WOOD_LO", "c": "WOOD_HI",
+		"R": "TAN", "r": "SAND_LO", "Q": "PARCHMENT", "g": "GOLD"})
+	var rows: PackedStringArray = []
+	var top: int = 10
+	match view:
+		"down":
+			top = 10
+			rows = ["QRRRRRRRRRRRRr", "RRRRRRRRRRRRRr"]
+		"side":
+			top = 9
+			rows = [
+				"........QRRRRr",
+				"........RRRRRr",
+				".........cBBBb",
+				".........BBgBb",
+				".........BBBBb",
+				".........bbbbb",
+			]
+		_:
+			top = 9
+			rows = [
+				".QRRRRRRRRRRr.",
+				".RRRRRRRRRRRr.",
+				"...cBBBBBBb...",
+				"...BbbbbbbBb..",
+				"...BbBgBBbBb..",
+				"...BBBBBBBBb..",
+				"...bbbbbbbbb..",
+			]
+	_stamp_art(cv, rows, dx, top + dy, lg)
+
+
+## Weapon state drawn behind the body (before legs/torso/head)?
+func _weapon_behind(kind: String, view: String, state: String) -> bool:
+	if view == "up":
+		return state != "strike"
+	if kind == "spear":
+		return view == "side" and state != "windup" or view != "side" and state == "windup"
+	return state == "windup"
+
+
+## Skeleton's rusty sword and the goblin's spear, per view and state. Pixels in art
+## coordinates; the spear is gone once thrown (strike, recover).
+func _weapon(cv: Canvas, kind: String, view: String, state: String, dx: int, dy: int) -> void:
+	var lg: Dictionary[String, Color] = legend({"B": "STEEL", "b": "STONE_LO", "w": "WHITE",
+		"h": "WOOD_LO", "g": "COPPER", "s": "WOOD", "S": "WOOD_LO", "r": "RED", "t": "STONE_HI", "G": "OLIVE"})
+	var rows: PackedStringArray = []
+	var x: int = 0
+	var y: int = 0
+	if kind == "sword":
+		match [view, state]:
+			["down", "hold"], ["up", "hold"]:
+				x = 12
+				y = 8
+				rows = ["w", "B", "B", "b", "g", "h"]
+			["down", "windup"], ["up", "windup"], ["side", "windup"]:
+				x = 12
+				y = -1
+				rows = [".w", ".B", ".B", ".B", ".B", ".B", ".B", ".B", ".B", "gg", ".h"]
+			["down", "strike"]:
+				x = 7
+				y = 13
+				rows = ["..hg", ".Bb.", "Bb.."]
+			["up", "strike"]:
+				x = 10
+				y = -4
+				rows = ["w", "B", "B", "B", "g"]
+			["down", "recover"], ["up", "recover"]:
+				x = 12
+				y = 13
+				rows = ["g..", ".B.", "..b"]
+			["side", "hold"]:
+				x = 4
+				y = 13
+				rows = [".g", "B.", "b."]
+			["side", "strike"]:
+				x = -1
+				y = 11
+				rows = ["wBBg"]
+			["side", "recover"]:
+				x = 1
+				y = 14
+				rows = ["..g", ".B.", "b.."]
+	else:
+		match [view, state]:
+			["down", "hold"], ["up", "hold"]:
+				x = 13
+				y = -2
+				rows = ["w", "t", "B", "r", "s", "s", "s", "s", "s", "s", "s", "s", "s", "s", "S", "S", "S"]
+			["side", "hold"]:
+				x = 11
+				y = -2
+				rows = ["w", "t", "B", "r", "s", "s", "s", "s", "s", "s", "s", "s", "s", "s", "S", "S", "S"]
+			["down", "windup"], ["up", "windup"]:
+				x = 6
+				y = -4
+				rows = [
+					"w.......",
+					".t......",
+					"..B.....",
+					"...r....",
+					"....s...",
+					".....s..",
+					"......s.",
+					".......S",
+				]
+			["side", "windup"]:
+				x = 1
+				y = -2
+				rows = ["wtBrsssssssSS", ".........G..."]
+	_stamp_art(cv, rows, x + dx, y + dy, lg)
 
 
 # --- Frame composition -------------------------------------------------------------
 
 func _frame(spec: Dictionary, lg: Dictionary[String, Color], dir: int, action: String, f: int) -> Canvas:
-	var view: int = 0 if dir == DOWN else (2 if dir == UP else 1)
+	var view: String = "down" if dir == DOWN else ("up" if dir == UP else "side")
 	var p: Dictionary = _pose(view, action, f)
 	var cv: Canvas = canvas(CELL.x, CELL.y)
-	var dy: int = p["dy"]
 	var dx: int = p["dx"]
-	var overlays: Array = spec.get("overlay", [])
-	var legs_style: String = spec.get("legs", "normal")
-	var torso_style: String = spec.get("torso", "normal")
+	var dy: int = p["dy"]
+	var weapon: String = spec.get("weapon", "")
+	var wstate: String = p["weapon"]
+	var pack: bool = spec.get("pack", false)
 
-	# Back layer: trader's backpack seen from the front or side.
-	if overlays.has("backpack") and view != 2:
-		_backpack(cv, lg, view, dx, dy, false)
-	if view == 2 and spec.get("weapon", "") != "":
-		_weapon(cv, lg, spec["weapon"], view, p["weapon"], dx, dy)
+	if pack and view == "side":
+		_backpack(cv, view, dx, dy)
+	if weapon != "" and _weapon_behind(weapon, view, wstate):
+		_weapon(cv, weapon, view, wstate, dx, dy)
+	_legs(cv, lg, spec["legs"], view, p["legs"], dy)
+	_stamp_art(cv, _torso(spec["torso"], view), dx, TORSO_ROW + dy, lg)
+	if view != "side":
+		_draw_arm(cv, lg, _arm(view, p["arm_l"], false), dx, dy)
+		_draw_arm(cv, lg, _arm(view, p["arm_r"], true), dx, dy)
+	elif not _arm_over_head(p["arm_r"]):
+		_draw_arm(cv, lg, _arm(view, p["arm_r"], true), dx, dy)
 
-	_legs(cv, lg, view, legs_style, p["legs"], f)
-	_torso(cv, lg, view, torso_style, dx, dy)
-	if overlays.has("apron"):
-		_apron(cv, lg, view, dx, dy)
-	if overlays.has("overalls"):
-		_overalls(cv, lg, view, dx, dy)
-	if overlays.has("loincloth"):
-		_loincloth(cv, lg, view, dx, dy)
-	if view == 2 and overlays.has("backpack"):
-		_backpack(cv, lg, view, dx, dy, true)
+	var head: Dictionary = _head(spec["id"], view)
+	var rows: PackedStringArray = _expression(PackedStringArray(head["rows"]), view, p["eyes"], p["mouth"])
+	_stamp_art(cv, rows, dx + int(p["head_dx"]), int(head["top"]) + dy + int(p["head_dy"]), lg)
 
-	# Arms: side view draws the near arm after the head.
-	if view != 1:
-		_draw_arm(cv, lg, _arm(view, false, p["arm_l"]), dx, dy)
-		_draw_arm(cv, lg, _arm(view, true, p["arm_r"]), dx, dy)
-
-	# Head.
-	var head: Dictionary = _head(spec["head"], view)
-	var hx: int = int(head["x"]) + dx + int(p["head_dx"])
-	var hy: int = int(head["y"]) + dy + int(p["head_dy"])
-	var head_rows: PackedStringArray = head["rows"]
-	if p["eyes"] == "closed":
-		head_rows = _close_eyes(head_rows)
-	cv.stamp(head_rows, hx, hy, lg)
-	if spec["head"] == "goblin":
-		for e: Vector3i in _goblin_ears(view):
-			cv.px(e.x + dx + int(p["head_dx"]), e.y + dy + int(p["head_dy"]), lg["S" if e.z == 0 else "s"])
-	if p["mouth"]:
-		_mouth(cv, lg, spec["head"], view, hx, hy)
-	if overlays.has("beard"):
-		_beard(cv, lg, view, dx, dy)
-
-	if view == 1:
-		_draw_arm(cv, lg, _arm(view, true, p["arm_r"]), dx, dy)
-	if view != 2 and spec.get("weapon", "") != "":
-		_weapon(cv, lg, spec["weapon"], view, p["weapon"], dx, dy)
+	if pack and view == "up":
+		_backpack(cv, view, dx, dy)
+	if view == "side" and _arm_over_head(p["arm_r"]):
+		_draw_arm(cv, lg, _arm(view, p["arm_r"], true), dx, dy)
+	if weapon != "" and not _weapon_behind(weapon, view, wstate):
+		_weapon(cv, weapon, view, wstate, dx, dy)
 
 	cv.outline(c("INK"))
+	_square_feet(cv)
 	if dir == RIGHT:
 		cv.flip_x()
 	return cv
 
 
-func _draw_arm(cv: Canvas, lg: Dictionary[String, Color], pixels: Array[Vector3i], dx: int, dy: int) -> void:
-	for a: Vector3i in pixels:
-		var role: String = ["V", "v", "S"][a.z]
-		cv.px(a.x + dx, a.y + dy, lg[role])
+## Stamps a template whose top-left is art (ax, ay); checks the template width.
+func _stamp_art(cv: Canvas, rows: PackedStringArray, ax: int, ay: int, lg: Dictionary[String, Color]) -> void:
+	cv.stamp(rows, ART_X + ax, ART_Y + ay, lg)
 
 
-func _close_eyes(rows: PackedStringArray) -> PackedStringArray:
-	var out: PackedStringArray = []
-	for r: String in rows:
-		# Closed eyes: the eye pixel and its outer neighbour become a dark line.
-		out.append(r.replace("SE", "NN").replace("ES", "NN").replace("R", "S"))
-	return out
-
-
-## Open mouth for the talk frame: pixels relative to the head origin, per head and view.
-func _mouth(cv: Canvas, lg: Dictionary[String, Color], head: String, view: int, hx: int, hy: int) -> void:
-	if view == 2:
-		return
-	var down: Dictionary[String, Array] = {
-		"player": [Vector2i(3, 5), Vector2i(4, 5)], "hermit": [Vector2i(3, 5), Vector2i(4, 5)],
-		"smith": [Vector2i(3, 5), Vector2i(4, 5)], "farmer": [Vector2i(5, 6), Vector2i(6, 6)],
-		"trader": [Vector2i(4, 7), Vector2i(5, 7)],
-	}
-	var side: Dictionary[String, Array] = {
-		"player": [Vector2i(1, 5)], "hermit": [Vector2i(1, 5)], "smith": [Vector2i(1, 5)],
-		"farmer": [Vector2i(3, 6)], "trader": [Vector2i(2, 7)],
-	}
-	var table: Dictionary[String, Array] = down if view == 0 else side
-	if not table.has(head):
-		return
-	for m: Vector2i in table[head]:
-		cv.px(hx + m.x, hy + m.y, lg["N"])
-
-
-func _legs(cv: Canvas, lg: Dictionary[String, Color], view: int, style: String, legs: String, f: int) -> void:
-	if style == "robe":
-		var hem_l: int = 22
-		var hem_r: int = 22
-		if legs == "step_a":
-			hem_r = 21
-		elif legs == "step_b":
-			hem_l = 21
-		var x0: int = 5 if view != 1 else 6
-		var x1: int = 10 if view != 1 else 9
-		for y: int in range(19, 23):
-			for x: int in range(x0, x1 + 1):
-				var left_half: bool = x <= (x0 + x1) / 2
-				if y > (hem_l if left_half else hem_r):
-					continue
-				cv.px(x, y, lg["p" if x == x1 or y == 22 else "P"])
-		if legs == "step_a":
-			cv.px(x0 + 1, 22, lg["B"])
-		elif legs == "step_b":
-			cv.px(x1 - 1, 22, lg["B"])
-		return
-	if view == 1:
-		var rows: PackedStringArray = [".PPpp.", ".PPpp.", ".PPpp.", ".BBbb."]
-		if legs == "step_a":
-			rows = [".PPpp.", "PP..pp", "PP..pp", "BB..bb"]
-		elif legs == "step_b":
-			rows = [".ppPP.", "pp..PP", "pp..PP", "bb..BB"]
-		if style == "bones":
-			rows = [".P..p.", ".P..p.", ".P..p.", "BB.bb."]
-			if legs == "step_a":
-				rows = [".P..p.", "P....p", "P....p", "BB...b"]
-			elif legs == "step_b":
-				rows = [".p..P.", "p....P", "p....P", "bb...B"]
-		cv.stamp(rows, 5, 19, lg)
-		return
-	# Front/back views: two legs, one lifted by a pixel while stepping.
-	var lift_l: int = 1 if legs == "step_b" else 0
-	var lift_r: int = 1 if legs == "step_a" else 0
-	var thin: bool = style == "bones"
-	_leg(cv, lg, 5 if not thin else 6, lift_l, thin, false)
-	_leg(cv, lg, 9, lift_r, thin, true)
-
-
-func _leg(cv: Canvas, lg: Dictionary[String, Color], x: int, lift: int, thin: bool, shade: bool) -> void:
-	var bottom: int = 22 - lift
-	for y: int in range(19, bottom):
-		cv.px(x, y, lg["p" if shade and thin else "P"])
-		if not thin:
-			cv.px(x + 1, y, lg["p" if shade else "P"])
-	cv.px(x, bottom, lg["B"])
-	cv.px(x + 1, bottom, lg["B"])
-
-
-func _torso(cv: Canvas, lg: Dictionary[String, Color], view: int, style: String, dx: int, dy: int) -> void:
-	var rows: PackedStringArray = ["kCCCCc", "kCCCCc", "kCCCCc", "AAAAAa"]
-	var x: int = 5
-	if view == 1:
-		rows = ["kCCc", "kCCc", "kCCc", "AAAa"]
-		x = 6
-	if style == "ribs":
-		rows = ["kCCCCc", "NCNNCN", ".CNNc.", ".AAAa."]
-		if view == 1:
-			rows = ["kCCc", "CNCN", ".Cc.", ".Aa."]
-		elif view == 2:
-			rows = ["kCCCCc", ".NCCN.", "..Cc..", ".AAAa."]
-	cv.stamp(rows, x + dx, 15 + dy, lg)
-
-
-func _apron(cv: Canvas, lg: Dictionary[String, Color], view: int, dx: int, dy: int) -> void:
-	if view == 2:
-		cv.hline(5 + dx, 10 + dx, 17 + dy, lg["a"])
-		return
-	if view == 1:
-		cv.box(5 + dx, 16 + dy, 6 + dx, 20, lg["A"])
-		cv.px(5 + dx, 16 + dy, lg["a"])
-		return
-	cv.box(6 + dx, 16 + dy, 9 + dx, 20, lg["A"])
-	cv.vline(9 + dx, 16 + dy, 20, lg["a"])
-	cv.px(6 + dx, 15 + dy, lg["a"])
-	cv.px(9 + dx, 15 + dy, lg["a"])
-
-
-func _overalls(cv: Canvas, lg: Dictionary[String, Color], view: int, dx: int, dy: int) -> void:
-	if view == 1:
-		cv.box(6 + dx, 16 + dy, 7 + dx, 17 + dy, lg["P"])
-		cv.px(7 + dx, 15 + dy, lg["p"])
-		return
-	cv.box(6 + dx, 16 + dy, 9 + dx, 17 + dy, lg["P"])
-	cv.px(6 + dx, 15 + dy, lg["p"])
-	cv.px(9 + dx, 15 + dy, lg["p"])
-	if view == 0:
-		cv.px(7 + dx, 16 + dy, c("GOLD"))
-
-
-func _loincloth(cv: Canvas, lg: Dictionary[String, Color], view: int, dx: int, dy: int) -> void:
-	if view == 1:
-		cv.box(5 + dx, 18 + dy, 7 + dx, 19 + dy, lg["c"])
-		return
-	cv.box(6 + dx, 18 + dy, 9 + dx, 19 + dy, lg["c"])
-	cv.px(9 + dx, 19 + dy, lg["C"])
-
-
-func _beard(cv: Canvas, lg: Dictionary[String, Color], view: int, dx: int, dy: int) -> void:
-	if view == 2:
-		return
-	if view == 1:
-		cv.box(4 + dx, 15 + dy, 6 + dx, 16 + dy, lg["W"])
-		cv.px(6 + dx, 16 + dy, lg["w"])
-		cv.px(5 + dx, 17 + dy, lg["w"])
-		return
-	cv.box(6 + dx, 15 + dy, 9 + dx, 16 + dy, lg["W"])
-	cv.vline(9 + dx, 15 + dy, 16 + dy, lg["w"])
-	cv.hline(7 + dx, 8 + dx, 17 + dy, lg["w"])
-
-
-## Trader backpack: behind the body (front/side views) or over the back (up view).
-func _backpack(cv: Canvas, lg: Dictionary[String, Color], view: int, dx: int, dy: int, on_top: bool) -> void:
-	var wood: Color = c("WOOD")
-	var wood_lo: Color = c("WOOD_LO")
-	var roll: Color = c("TAN")
-	var roll_lo: Color = c("SAND_LO")
-	if view == 1:
-		cv.box(10 + dx, 13 + dy, 12 + dx, 20 + dy, wood)
-		cv.vline(12 + dx, 13 + dy, 20 + dy, wood_lo)
-		cv.hline(10 + dx, 12 + dx, 17 + dy, wood_lo)
-		cv.box(9 + dx, 10 + dy, 13 + dx, 12 + dy, roll)
-		cv.hline(9 + dx, 13 + dx, 12 + dy, roll_lo)
-		return
-	if view == 0:
-		cv.box(3 + dx, 12 + dy, 12 + dx, 19 + dy, wood_lo)
-		cv.box(2 + dx, 10 + dy, 13 + dx, 12 + dy, roll)
-		cv.hline(2 + dx, 13 + dx, 12 + dy, roll_lo)
-		return
-	if on_top:
-		cv.box(4 + dx, 13 + dy, 11 + dx, 20 + dy, wood)
-		cv.vline(11 + dx, 13 + dy, 20 + dy, wood_lo)
-		cv.hline(4 + dx, 11 + dx, 20 + dy, wood_lo)
-		cv.box(5 + dx, 16 + dy, 10 + dx, 18 + dy, wood_lo)
-		cv.hline(5 + dx, 10 + dx, 16 + dy, c("WOOD_HI"))
-		cv.px(7 + dx, 17 + dy, c("GOLD"))
-		cv.box(2 + dx, 11 + dy, 13 + dx, 13 + dy, roll)
-		cv.hline(2 + dx, 13 + dx, 13 + dy, roll_lo)
-		cv.px(2 + dx, 11 + dy, roll_lo)
-
-
-## Held weapon for the skeleton (rusty sword) and goblin (spear).
-func _weapon(cv: Canvas, lg: Dictionary[String, Color], kind: String, view: int, state: String, dx: int, dy: int) -> void:
-	var blade_hi: Color = c("STONE_HI")
-	var blade: Color = c("STONE")
-	var hilt: Color = c("WOOD_LO")
-	var shaft: Color = c("WOOD_LO")
-	var tip: Color = c("STONE_HI")
-	var rag: Color = c("RED")
-	if kind == "sword":
-		match [view, state]:
-			[0, "hold"], [2, "hold"]:
-				var x: int = 12 if view == 0 else 3
-				cv.px(x + dx, 17 + dy, hilt)
-				cv.vline(x + dx, 18 + dy, 21 + dy, blade)
-				cv.px(x + dx, 18 + dy, blade_hi)
-			[1, "hold"]:
-				cv.px(6 + dx, 18 + dy, hilt)
-				cv.line(5 + dx, 19 + dy, 3 + dx, 21 + dy, blade)
-			[0, "windup"], [2, "windup"]:
-				cv.vline(12 + dx, 8 + dy, 11 + dy, blade)
-				cv.px(12 + dx, 8 + dy, blade_hi)
-				cv.px(12 + dx, 12 + dy, hilt)
-			[1, "windup"]:
-				cv.px(11 + dx, 12 + dy, hilt)
-				cv.line(12 + dx, 11 + dy, 14 + dx, 9 + dy, blade)
-				cv.px(14 + dx, 9 + dy, blade_hi)
-			[0, "strike"]:
-				cv.px(10 + dx, 19 + dy, hilt)
-				cv.vline(10 + dx, 20 + dy, 22, blade_hi)
-			[2, "strike"]:
-				cv.vline(11 + dx, 8 + dy, 12 + dy, blade)
-				cv.px(11 + dx, 8 + dy, blade_hi)
-			[1, "strike"]:
-				cv.px(3 + dx, 15 + dy, hilt)
-				cv.hline(0, 2 + dx, 15 + dy, blade_hi)
-			[0, "recover"], [2, "recover"]:
-				var rx: int = 12 if view == 0 else 3
-				cv.line(rx + 1 + dx, 18 + dy, rx + 3 + dx, 20 + dy, blade)
-			[1, "recover"]:
-				cv.line(4 + dx, 18 + dy, 2 + dx, 20 + dy, blade)
-		return
-	# Goblin spear: held upright; raised behind the head on wind-up; gone once thrown.
-	match [view, state]:
-		[0, "hold"], [2, "hold"]:
-			var sx: int = 12 if view == 0 else 3
-			cv.vline(sx + dx, 9 + dy, 21 + dy, shaft)
-			cv.vline(sx + dx, 7 + dy, 8 + dy, tip)
-			cv.px(sx + dx, 6 + dy, blade_hi)
-			cv.px(sx + dx + (1 if view == 0 else -1), 10 + dy, rag)
-		[1, "hold"]:
-			cv.vline(3 + dx, 9 + dy, 21 + dy, shaft)
-			cv.vline(3 + dx, 7 + dy, 8 + dy, tip)
-			cv.px(3 + dx, 6 + dy, blade_hi)
-			cv.px(2 + dx, 10 + dy, rag)
-		[0, "windup"], [2, "windup"]:
-			cv.line(14 + dx, 16 + dy, 9 + dx, 6 + dy, shaft)
-			cv.line(9 + dx, 6 + dy, 8 + dx, 4 + dy, tip)
-			cv.px(10 + dx, 8 + dy, rag)
-		[1, "windup"]:
-			cv.line(13 + dx, 13 + dy, 5 + dx, 9 + dy, shaft)
-			cv.line(4 + dx, 9 + dy, 2 + dx, 8 + dy, tip)
-			cv.px(6 + dx, 10 + dy, rag)
+## Square outline corners under the feet: on the cell's bottom row, the outline pixel
+## under a side outline pixel joins the outline beside it.
+func _square_feet(cv: Canvas) -> void:
+	var ink: Color = c("INK")
+	var y: int = CELL.y - 1
+	var add: Array[int] = []
+	for x: int in CELL.x:
+		if cv.solid(x, y) or cv.get_c(x, y - 1) != ink:
+			continue
+		if cv.get_c(x - 1, y) == ink or cv.get_c(x + 1, y) == ink:
+			add.append(x)
+	for x2: int in add:
+		cv.px(x2, y, ink)
 
 
 # --- Sheet -------------------------------------------------------------------------
 
-func _sheet(spec: Dictionary) -> void:
-	var lg: Dictionary[String, Color] = {}
+func _legend_for(spec: Dictionary) -> Dictionary[String, Color]:
+	var lg: Dictionary[String, Color] = {
+		"e": c("INK"), "w": c("WHITE"), "P": c("BLUSH"), "m": c("RED_LO"), "n": c("PINK_LO"),
+	}
 	var colors: Dictionary = spec["colors"]
 	for k: String in colors:
 		lg[k] = c(colors[k])
-	if not lg.has("b"):
-		lg["b"] = lg["B"]
-	if not lg.has("N"):
-		lg["N"] = c("INK")
+	return lg
+
+
+func _sheet(spec: Dictionary) -> void:
+	_check_templates(spec)
+	var lg: Dictionary[String, Color] = _legend_for(spec)
 	var fighter: bool = spec["kind"] == "fighter"
 	var actions: Array[Array] = [["idle", 2], ["walk", 4]]
 	if fighter:
@@ -587,3 +929,37 @@ func _sheet(spec: Dictionary) -> void:
 		"actions": action_map, "sidecar": "chars/%s.json" % id,
 	})
 	add_json("chars/%s.json" % id, info, "frame layout for chars/%s.png" % id)
+	if id == "player":
+		_player_down_idle = frames[0]
+
+
+## Every template row is ART_W wide.
+func _check_templates(spec: Dictionary) -> void:
+	var id: String = spec["id"]
+	for view: String in ["down", "side", "up"]:
+		var sets: Array[PackedStringArray] = [
+			PackedStringArray(_head(id, view)["rows"]), _torso(spec["torso"], view),
+		]
+		for pose: String in ["stand", "stride", "lift_l", "lift_r"]:
+			sets.append(_leg_rows(spec["legs"], view, pose))
+		for rows: PackedStringArray in sets:
+			for r: String in rows:
+				if r.length() != ART_W:
+					errors.append("%s %s: template row '%s' is %d wide, not %d" % [id, view, r, r.length(), ART_W])
+
+
+
+## The player's down idle frame must be the approved frame, pixel for pixel.
+func _check_approved() -> void:
+	if _player_down_idle == null:
+		errors.append("player sheet missing")
+		return
+	var lg: Dictionary[String, Color] = _legend_for(_specs()[0])
+	lg["o"] = c("INK")
+	var want: Canvas = canvas(CELL.x, CELL.y)
+	want.stamp(APPROVED, ART_X, ART_Y, lg)
+	for y: int in CELL.y:
+		for x: int in CELL.x:
+			if want.get_c(x, y) != _player_down_idle.get_c(x, y):
+				errors.append("player down idle frame differs from the approved frame at (%d, %d)" % [x, y])
+				return

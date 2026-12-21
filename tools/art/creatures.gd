@@ -1,13 +1,16 @@
 extends "res://tools/art/art_module.gd"
-## Non-humanoid enemy sheets (chars/): slime, wolf, cave bat, forest troll.
-## Drawn from shaded shapes with per-frame pose offsets, outlined in INK.
-## Silhouettes and colors are distinct at a glance: blue blob, grey quadruped,
-## purple winged, big grey-green brute with a club.
+## Non-humanoid enemy sheets (chars/): slime, wolf, cave bat, forest troll, in the Pat
+## World style (docs/SPEC.md 9.2): chunky round shapes lit from the top-left with clean
+## colour bands (lump()), big 2x2 eyes, a 1 px INK outline, no baked ground shadow (the
+## views draw shadows). Silhouettes and colours differ at a glance: pink blob, grey-blue
+## wolf, purple bat, big grey-blue brute with moss and a wooden club.
 
-const FUR: PackedStringArray = ["STONE_LO", "STONE", "STONE_HI"]
-const GEL: PackedStringArray = ["WATER_DEEP", "WATER", "WATER_HI"]
-const BAT: PackedStringArray = ["PURPLE_LO", "PURPLE", "PURPLE"]
-const TROLL: PackedStringArray = ["STONE_LO", "STONE", "STONE_HI"]
+const CLEAR: Color = Color(0, 0, 0, 0)
+## Wolf colours (the wolf_pelt item uses the same).
+const FUR_LO: String = "STONE_LO"
+const FUR: String = "STONE"
+const FUR_HI: String = "STONE_HI"
+const PALE: String = "CREAM"
 
 
 func build() -> void:
@@ -50,61 +53,83 @@ func _add_sheet(id: String, frames: Array[Canvas], cols: int, cell: Vector2i, ro
 	_sheet_meta(id, cell, rows, actions)
 
 
+# --- Shared details ----------------------------------------------------------------
+
+## 2x2 eye with its top-left at (x, y). kind: "open" (highlight top-left), "angry" (a
+## slanted lid: the inner top pixel is skin), "hurt" (a > or < chevron, 3 rows),
+## "shut" (a 2 px line). `left` is the eye on the screen's left (its chevron points
+## right, its angry lid is on the left).
+func _eye(cv: Canvas, x: int, y: int, kind: String, left: bool, glint: String = "WHITE") -> void:
+	var ink: Color = c("INK")
+	match kind:
+		"open":
+			cv.box(x, y, x + 1, y + 1, ink)
+			cv.px(x, y, c(glint))
+		"angry":
+			# The inner top pixel is cut away: the lid slants down toward the nose.
+			cv.box(x, y + 1, x + 1, y + 1, ink)
+			cv.px(x if left else x + 1, y, ink)
+		"hurt":
+			var back: int = x if left else x + 1
+			var tip: int = x + 1 if left else x
+			cv.px(back, y, ink)
+			cv.px(tip, y + 1, ink)
+			cv.px(back, y + 2, ink)
+		"shut":
+			cv.hline(x, x + 1, y + 1, ink)
+
+
 # --- Slime -------------------------------------------------------------------------
 
-## Dome with a flat bottom resting on `bottom`; eyes: "open", "angry", "x".
-func _slime_frame(rx: float, ry: float, bottom: int, eyes: String, mouth: bool) -> Canvas:
+## Round pink dome resting on `bottom`; eyes "open", "angry" or "hurt"; mouth "smile",
+## "open" or "none".
+func _slime_frame(rx: float, ry: float, bottom: int, eyes: String, mouth: String) -> Canvas:
 	var cv: Canvas = canvas(16, 16)
 	var cy: float = float(bottom) + 1.0 - ry
-	ball(cv, 8.0, cy, rx, ry, GEL, 0.05)
-	# Flatten everything below the resting line.
+	lump(cv, 8.0, cy, rx, ry, "PINK_LO", "PINK", "BLUSH")
+	# Flat base: nothing below the resting row, a darker row on it.
 	for y: int in range(bottom + 1, 16):
-		cv.hline(0, 15, y, Canvas.CLEAR)
-	cv.hline(roundi(8.0 - rx + 1.0), roundi(8.0 + rx - 2.0), bottom, c("WATER_DEEP"))
-	# Shine.
+		cv.hline(0, 15, y, CLEAR)
+	for x: int in range(16):
+		if cv.solid(x, bottom):
+			cv.px(x, bottom, c("PINK_LO"))
+	# Shine on the top-left.
 	var top: int = roundi(cy - ry)
-	cv.px(roundi(8.0 - rx * 0.45), top + 2, c("CREAM"))
-	cv.px(roundi(8.0 - rx * 0.45) + 1, top + 1, c("CREAM"))
+	var sx: int = roundi(8.0 - rx * 0.55)
+	cv.px(sx + 1, top + 1, c("WHITE"))
+	cv.px(sx, top + 2, c("WHITE"))
+	cv.px(sx, top + 3, c("BLUSH"))
+	# Big eyes and a small mouth.
 	var ey: int = roundi(cy) - 1
-	match eyes:
+	_eye(cv, 5, ey, eyes, true)
+	_eye(cv, 9, ey, eyes, false)
+	match mouth:
+		"smile":
+			cv.hline(7, 8, ey + 3, c("PINK_LO"))
 		"open":
-			for ex: int in [6, 10]:
-				cv.vline(ex, ey, ey + 1, c("INK"))
-		"angry":
-			for ex2: int in [6, 10]:
-				cv.px(ex2, ey + 1, c("INK"))
-				cv.px(ex2, ey, c("INK"))
-			cv.px(5, ey - 1, c("INK"))
-			cv.px(11, ey - 1, c("INK"))
-		"x":
-			for ex3: int in [6, 10]:
-				cv.px(ex3 - 1, ey - 1, c("INK"))
-				cv.px(ex3 + 1, ey - 1, c("INK"))
-				cv.px(ex3, ey, c("INK"))
-				cv.px(ex3 - 1, ey + 1, c("INK"))
-				cv.px(ex3 + 1, ey + 1, c("INK"))
-	if mouth:
-		cv.hline(7, 9, ey + 3, c("INK"))
-		cv.px(8, ey + 4, c("INK"))
+			cv.hline(7, 8, ey + 2, c("INK"))
+			cv.hline(6, 9, ey + 3, c("INK"))
+			cv.hline(7, 8, ey + 3, c("RED_LO"))
 	cv.outline(c("INK"))
 	return cv
 
 
 func _slime() -> void:
 	var frames: Array[Canvas] = [
-		_slime_frame(5.5, 4.5, 14, "open", false),
-		_slime_frame(6.0, 4.0, 14, "open", false),
+		_slime_frame(5.6, 4.6, 14, "open", "smile"),
+		_slime_frame(6.1, 4.2, 14, "open", "smile"),
 		# Hop: squash, stretch up, airborne, land.
-		_slime_frame(6.5, 3.5, 14, "open", false),
-		_slime_frame(4.5, 5.5, 12, "open", false),
-		_slime_frame(5.0, 5.0, 10, "open", false),
-		_slime_frame(6.0, 4.0, 14, "open", false),
-		# Attack: deep squash wind-up, tall lunge with open mouth, recover.
-		_slime_frame(7.0, 3.0, 14, "angry", false),
-		_slime_frame(4.5, 6.5, 13, "angry", true),
-		_slime_frame(6.0, 4.5, 14, "open", false),
-		# Hurt: flattened, crossed eyes.
-		_slime_frame(6.5, 3.5, 14, "x", false),
+		_slime_frame(6.6, 3.7, 14, "open", "smile"),
+		_slime_frame(4.8, 5.6, 12, "open", "smile"),
+		_slime_frame(5.2, 5.1, 10, "open", "smile"),
+		_slime_frame(6.1, 4.2, 14, "open", "smile"),
+		# Attack: deep squash with angry eyes (wind-up), tall lunge with an open mouth,
+		# recover.
+		_slime_frame(7.1, 3.4, 14, "angry", "none"),
+		_slime_frame(4.9, 6.6, 13, "angry", "open"),
+		_slime_frame(6.1, 4.6, 14, "open", "smile"),
+		# Hurt: flattened, squinting.
+		_slime_frame(6.8, 3.6, 14, "hurt", "open"),
 	]
 	var actions: Array[Array] = [["idle", 2], ["move", 4], ["attack", 3], ["hurt", 1]]
 	_add_sheet("slime", frames, frames.size(), Vector2i(16, 16), ["any"], actions, "slime enemy (hops); no facing, one row")
@@ -112,40 +137,113 @@ func _slime() -> void:
 
 # --- Wolf --------------------------------------------------------------------------
 
-## Pose for the wolf: body offset, head offset, leg phase, mouth, eyes.
+## Wolf templates (16 px wide rows, '.' transparent): H h d fur light, mid, dark;
+## C pale muzzle, chest and tail tip; e INK nose. Eyes are drawn on top (_eye()).
+const WOLF_SIDE_HEAD: PackedStringArray = [
+	"...H..d.........",
+	"..HHh.dd........",
+	"..HHHhhd........",
+	".HHHhhhhd.......",
+	".HHhhhhhhd......",
+	"HHhhhhhhhd......",
+	"eCCChhhhhd......",
+	".CCCChhhd.......",
+	"..CCChd.........",
+]
+const WOLF_SIDE_BODY: PackedStringArray = [
+	".........HH.....",
+	"....hHHHHHHHh...",
+	"....hhhhhhhhhhH.",
+	"....hhhhhhhhhhhH",
+	"....dhhhhhhhdhhd",
+	"....ddCCCCCddd..",
+]
+const WOLF_FRONT_HEAD: PackedStringArray = [
+	"...H........d...",
+	"...HH......dd...",
+	"...HHhhhhhhdd...",
+	"..HHHhhhhhhhdd..",
+	"..HHhhhhhhhhhd..",
+	"..HHhhhhhhhhhd..",
+	"..HHhhhhhhhhhd..",
+	"..HhhCCeeCChhd..",
+	"...hhCCCCCChd...",
+	"...dCCCCCCCCd...",
+]
+const WOLF_FRONT_BODY: PackedStringArray = [
+	"...hhhhhhhhhd...",
+	"....dhCCCChd....",
+	".....d.CC.d.....",
+]
+const WOLF_BACK_HEAD: PackedStringArray = [
+	"...H........d...",
+	"...HH......dd...",
+	"...HHhhhhhhdd...",
+	"..HHhhhhhhhhdd..",
+	"..HHhhhhhhhhhd..",
+	"..Hhhhhhhhhhhd..",
+	"..hhhhhhhhhhhd..",
+]
+const WOLF_BACK_BODY: PackedStringArray = [
+	"...ddddddddddd..",
+	"...hhhhhdhhhhd..",
+	"..Hhhhhhdhhhhhd.",
+	"..hhhhhhdhhhhhd.",
+	"...hhhhhhhhhd...",
+]
+
+
+## Pose for the wolf: body and head offsets, legs ("stand", "a", "b", "lunge",
+## "crouch", "lift_l", "lift_r"), mouth, eyes, tail lift.
 func _wolf_pose(action: String, f: int) -> Dictionary:
-	var p: Dictionary = {"bx": 0, "by": 0, "hx": 0, "hy": 0, "legs": 0, "mouth": false, "eyes": "open", "crouch": false}
+	var p: Dictionary = {"bx": 0, "by": 0, "hx": 0, "hy": 0, "legs": "stand", "mouth": false, "eyes": "open", "tail": 0}
 	match action:
 		"idle":
-			p["by"] = f
 			p["hy"] = f
 		"walk":
-			p["legs"] = [1, 0, 2, 0][f]
-			p["by"] = [0, 1, 0, 1][f]
+			p["legs"] = ["a", "stand", "b", "stand"][f]
+			p["by"] = [0, -1, 0, -1][f]
 			p["hy"] = p["by"]
+			p["tail"] = [0, 1, 0, 1][f]
 		"attack":
 			match f:
 				0:
+					# Wind-up: crouched low, head down and back, snarling, tail up.
 					p["bx"] = 1
 					p["by"] = 1
 					p["hx"] = 1
 					p["hy"] = 2
-					p["crouch"] = true
+					p["legs"] = "crouch"
 					p["mouth"] = true
+					p["eyes"] = "angry"
+					p["tail"] = -1
 				1:
+					# Lunge: stretched forward, jaws open.
 					p["bx"] = -1
-					p["hx"] = -2
+					p["hx"] = -1
 					p["hy"] = -1
-					p["legs"] = 3
+					p["legs"] = "lunge"
 					p["mouth"] = true
+					p["eyes"] = "angry"
 				2:
 					p["hy"] = 1
 		"hurt":
 			p["bx"] = 1
 			p["hx"] = 2
 			p["hy"] = -1
-			p["eyes"] = "closed"
+			p["eyes"] = "hurt"
+			p["tail"] = 1
 	return p
+
+
+## One leg, 2 px wide, from (x_top, top) to (x_bottom, 14): near legs light then dark,
+## far legs dark.
+func _wolf_leg(cv: Canvas, x_top: int, x_bottom: int, top: int, far: bool) -> void:
+	var rows: int = maxi(14 - top, 1)
+	for y: int in range(top, 15):
+		var x: int = x_top + roundi(float(x_bottom - x_top) * float(y - top) / float(rows))
+		cv.px(x, y, c(FUR_LO if far else FUR))
+		cv.px(x + 1, y, c(FUR_LO))
 
 
 func _wolf_frame(dir: int, action: String, f: int) -> Canvas:
@@ -155,107 +253,75 @@ func _wolf_frame(dir: int, action: String, f: int) -> Canvas:
 	var by: int = p["by"]
 	var hx: int = p["hx"]
 	var hy: int = p["hy"]
-	var legs: int = p["legs"]
-	var fur: Color = c("STONE")
-	var fur_lo: Color = c("STONE_LO")
-	var fur_hi: Color = c("STONE_HI")
-	var eye: Color = c("GOLD")
+	var legs: String = p["legs"]
+	var eyes: String = p["eyes"]
+	var tail: int = p["tail"]
+	var lg: Dictionary[String, Color] = legend({"H": FUR_HI, "h": FUR, "d": FUR_LO, "C": PALE, "e": "INK"})
+	var top: int = 12 + by + (1 if legs == "crouch" else 0)
 	if dir == 1 or dir == 2:
-		# Side view, facing left. Legs: phase 0 stand, 1/2 stride, 3 stretched lunge.
-		var front: Array[int] = [5, 6]
-		var back: Array[int] = [11, 12]
-		var spread: Array[int] = [0, 0]
+		# Side view, facing left. Legs [top x, bottom x]: far front, far back, near front,
+		# near back.
+		var lx: Array[Array] = [[6, 6], [11, 11], [3, 3], [12, 12]]
 		match legs:
-			1:
-				spread = [-1, 1]
-			2:
-				spread = [1, -1]
-			3:
-				spread = [-2, 2]
-		var leg_top: int = 11 + by
-		var ground: int = 14
-		if p["crouch"]:
-			ground = 14
-		cv.line(front[0] + spread[0] + bx, ground, front[0] + bx, leg_top, fur_lo)
-		cv.line(back[1] + spread[1] + bx, ground, back[1] + bx, leg_top, fur_lo)
-		cv.line(front[1] - spread[0] + bx, ground, front[1] + bx, leg_top, fur)
-		cv.line(back[0] - spread[1] + bx, ground, back[0] + bx, leg_top, fur)
-		# Tail.
-		cv.thick_line(12 + bx, 8 + by, 14 + bx, 6 + by - (1 if action == "attack" and f == 0 else 0), 1, fur_lo)
-		cv.px(14 + bx, 6 + by, fur_hi)
-		# Body.
-		ball(cv, 9.0 + float(bx), 9.5 + float(by), 4.6, 2.6, FUR, 0.0)
-		cv.hline(6 + bx, 11 + bx, 11 + by, c("TAN"))
-		# Head, ears, snout.
-		var hcx: float = 4.5 + float(hx)
-		var hcy: float = 7.0 + float(hy)
-		ball(cv, hcx, hcy, 2.7, 2.5, FUR, 0.15)
-		cv.px(4 + hx, 4 + hy, fur)
-		cv.px(5 + hx, 4 + hy, fur_lo)
-		cv.px(5 + hx, 3 + hy, fur_lo)
-		cv.box(1 + hx, 7 + hy, 3 + hx, 8 + hy, fur_hi)
-		cv.px(1 + hx, 7 + hy, c("INK"))
+			"a":
+				lx = [[6, 7], [11, 10], [3, 2], [12, 13]]
+			"b":
+				lx = [[6, 5], [11, 12], [3, 4], [12, 11]]
+			"lunge":
+				lx = [[6, 4], [11, 13], [3, 1], [12, 13]]
+		for i: int in 2:
+			_wolf_leg(cv, int(lx[i][0]) + bx, int(lx[i][1]) + bx, top, true)
+		cv.stamp(WOLF_SIDE_BODY, bx, 6 + by, lg)
+		if tail != 0:
+			# Tail raised (or tucked): the tip moves a row.
+			cv.px(15 + bx, 8 + by - tail, c(FUR_HI))
+		for i2: int in range(2, 4):
+			_wolf_leg(cv, int(lx[i2][0]) + bx, int(lx[i2][1]) + bx, top, false)
+		cv.stamp(WOLF_SIDE_HEAD, hx, 2 + hy, lg)
 		if p["mouth"]:
-			cv.hline(1 + hx, 3 + hx, 9 + hy, c("RED_LO"))
-			cv.px(2 + hx, 9 + hy, c("CREAM"))
-		if p["eyes"] == "open":
-			cv.px(4 + hx, 6 + hy, eye)
-		else:
-			cv.hline(3 + hx, 4 + hx, 6 + hy, c("INK"))
+			cv.hline(1 + hx, 3 + hx, 9 + hy, c("INK"))
+			cv.px(1 + hx, 10 + hy, c("WHITE"))
+			cv.px(2 + hx, 10 + hy, c("RED_LO"))
+		_eye(cv, 2 + hx, 6 + hy, eyes, false, "GOLD")
 		cv.outline(c("INK"))
 		if dir == 2:
 			cv.flip_x()
 		return cv
 	if dir == 0:
-		# Facing the camera: long muzzle toward the viewer, chest, two front legs.
-		var l_lift: int = 1 if legs == 2 else 0
-		var r_lift: int = 1 if legs == 1 else 0
-		ball(cv, 8.0, 10.0 + float(by), 4.6, 3.0, FUR, -0.1)
-		cv.box(4, 11 + by, 5, 14 - l_lift, fur)
-		cv.box(10, 11 + by, 11, 14 - r_lift, fur_lo)
-		cv.px(4, 14 - l_lift, fur_hi)
-		cv.px(10, 14 - r_lift, fur)
-		var hy0: int = 5 + hy
-		ball(cv, 8.0, float(hy0) + 0.5, 3.4, 2.6, FUR, 0.15)
-		# Pointed ears.
-		cv.box(4, hy0 - 3, 5, hy0 - 2, fur)
-		cv.px(4, hy0 - 4, fur)
-		cv.box(10, hy0 - 3, 11, hy0 - 2, fur_lo)
-		cv.px(11, hy0 - 4, fur_lo)
-		# Muzzle with nose at the tip, light chest below.
-		cv.box(6, hy0 + 2, 9, hy0 + 4, fur_hi)
-		cv.box(7, hy0 + 5, 8, hy0 + 5, fur_hi)
-		cv.hline(7, 8, hy0 + 5, c("INK"))
-		cv.box(6, hy0 + 6, 9, hy0 + 7, c("TAN"))
+		# Facing the camera: big head over a pale chest and two front legs.
+		var l_lift: int = 1 if legs == "b" else 0
+		var r_lift: int = 1 if legs == "a" else 0
+		cv.stamp(WOLF_FRONT_BODY, 0, 10 + by, lg)
+		_wolf_leg(cv, 4, 4, top + l_lift, false)
+		_wolf_leg(cv, 10, 10, top + r_lift, false)
+		if l_lift > 0:
+			cv.hline(4, 5, 14, CLEAR)
+		if r_lift > 0:
+			cv.hline(10, 11, 14, CLEAR)
+		cv.stamp(WOLF_FRONT_HEAD, 0, 1 + hy, lg)
 		if p["mouth"]:
-			cv.hline(6, 9, hy0 + 6, c("RED_LO"))
-			cv.px(6, hy0 + 6, c("CREAM"))
-			cv.px(9, hy0 + 6, c("CREAM"))
-		if p["eyes"] == "open":
-			cv.px(6, hy0, eye)
-			cv.px(9, hy0, eye)
-		else:
-			cv.px(6, hy0, c("INK"))
-			cv.px(9, hy0, c("INK"))
+			cv.hline(6, 9, 10 + hy, c("INK"))
+			cv.px(6, 11 + hy, c("WHITE"))
+			cv.px(9, 11 + hy, c("WHITE"))
+			cv.hline(7, 8, 11 + hy, c("RED_LO"))
+		_eye(cv, 4, 6 + hy, eyes, true, "GOLD")
+		_eye(cv, 10, 6 + hy, eyes, false, "GOLD")
 		cv.outline(c("INK"))
 		return cv
-	# Facing away: narrow back with a dark saddle, ears, bushy tail toward the viewer.
-	var l2: int = 1 if legs == 1 else 0
-	var r2: int = 1 if legs == 2 else 0
-	cv.box(4, 10 + by, 5, 14 - l2, fur)
-	cv.box(10, 10 + by, 11, 14 - r2, fur_lo)
-	ball(cv, 8.0, 8.5 + float(by), 3.4, 4.2, FUR, 0.0)
-	cv.box(7, 5 + by, 8, 11 + by, fur_lo)
-	var hy1: int = 3 + hy
-	ball(cv, 8.0, float(hy1) + 0.5, 2.6, 2.1, FUR, 0.1)
-	cv.box(7, hy1, 8, hy1 + 1, fur_lo)
-	cv.px(5, hy1 - 2, fur)
-	cv.box(5, hy1 - 1, 6, hy1 - 1, fur)
-	cv.px(10, hy1 - 2, fur_lo)
-	cv.box(9, hy1 - 1, 10, hy1 - 1, fur_lo)
-	var tail_dx: int = [0, -1, 0, 1][f % 4] if action == "walk" else 0
-	cv.box(7 + tail_dx, 12 + by, 8 + tail_dx, 14, fur)
-	cv.hline(7 + tail_dx, 8 + tail_dx, 14, fur_hi)
+	# Facing away: ears and the back of the head, a dark stripe down the back, a bushy
+	# wagging tail with a pale tip, hind legs.
+	var l2: int = 1 if legs == "a" else 0
+	var r2: int = 1 if legs == "b" else 0
+	_wolf_leg(cv, 4, 4, top + l2, false)
+	_wolf_leg(cv, 10, 10, top + r2, false)
+	if l2 > 0:
+		cv.hline(4, 5, 14, CLEAR)
+	if r2 > 0:
+		cv.hline(10, 11, 14, CLEAR)
+	cv.stamp(WOLF_BACK_BODY, 0, 8 + by, lg)
+	cv.stamp(WOLF_BACK_HEAD, 0, 1 + hy, lg)
+	var wag: int = [0, -1, 0, 1][f % 4] if action == "walk" else 0
+	cv.stamp(PackedStringArray(["hd", "hd", "CC", "CC"]), 7 + wag, 11 + by - tail, lg)
 	cv.outline(c("INK"))
 	return cv
 
@@ -272,49 +338,43 @@ func _wolf() -> void:
 
 # --- Cave bat ----------------------------------------------------------------------
 
-## wing: -2 raised high, -1 up, 0 level, 1 down; body_dy moves the body.
-func _bat_frame(wing: int, body_dy: int, mouth: bool, eyes: String) -> Canvas:
+## wing: -2 raised high, -1 up, 0 level, 1 down; body_dy moves the body; eyes "open",
+## "angry" or "hurt"; fangs bared or not.
+func _bat_frame(wing: int, body_dy: int, fangs: bool, eyes: String) -> Canvas:
 	var cv: Canvas = canvas(16, 16)
 	var cy: int = 8 + body_dy
 	var tip_y: int = cy + [-6, -4, 0, 4][wing + 2]
 	var mid_y: int = cy + [-3, -2, 0, 2][wing + 2]
 	for side: int in [-1, 1]:
-		var sx: int = 8 if side > 0 else 7
+		var sx: float = 8.0 + float(side) * 1.5
 		var pts: PackedVector2Array = [
-			Vector2(float(sx), float(cy - 1)),
-			Vector2(float(sx + side * 4) + 0.5, float(mid_y - 1)),
-			Vector2(float(sx + side * 7) + 0.5, float(tip_y)),
-			Vector2(float(sx + side * 5) + 0.5, float(mid_y + 2)),
-			Vector2(float(sx + side * 3) + 0.5, float(mid_y + 1)),
-			Vector2(float(sx), float(cy + 2)),
+			Vector2(sx, float(cy - 1)),
+			Vector2(sx + float(side) * 3.5, float(mid_y - 1)),
+			Vector2(sx + float(side) * 6.5, float(tip_y)),
+			Vector2(sx + float(side) * 5.0, float(mid_y + 2)),
+			Vector2(sx + float(side) * 3.0, float(mid_y + 1)),
+			Vector2(sx, float(cy + 2)),
 		]
 		poly(cv, pts, c("PURPLE_LO"))
 		# Wing bone along the top edge.
-		cv.line(sx, cy - 1, sx + side * 4, mid_y - 1, c("PURPLE"))
-		cv.line(sx + side * 4, mid_y - 1, sx + side * 7, tip_y, c("PURPLE"))
-	ball(cv, 7.5, float(cy) + 0.5, 2.6, 3.0, BAT, 0.0)
-	# Ears.
-	cv.px(6, cy - 3, c("PURPLE"))
-	cv.px(9, cy - 3, c("PURPLE_LO"))
-	cv.px(6, cy - 2, c("PURPLE"))
-	cv.px(9, cy - 2, c("PURPLE"))
-	if eyes == "open":
-		cv.px(6, cy, c("RED"))
-		cv.px(9, cy, c("RED"))
-	else:
-		cv.px(6, cy, c("INK"))
-		cv.px(9, cy, c("INK"))
-	if mouth:
+		var bx0: int = roundi(sx)
+		cv.line(bx0, cy - 1, bx0 + side * 3, mid_y - 1, c("PURPLE"))
+		cv.line(bx0 + side * 3, mid_y - 1, roundi(sx + float(side) * 6.5) - (1 if side > 0 else 0), tip_y, c("PURPLE"))
+	# Round body with big ears (pink inside).
+	cv.stamp(PackedStringArray(["H......d", "HP....Pd"]), 4, cy - 5, legend({"H": "PURPLE", "d": "PURPLE_LO", "P": "PINK"}))
+	lump(cv, 8.0, float(cy), 3.6, 3.4, "PURPLE_LO", "PURPLE", "PURPLE")
+	cv.px(5, cy - 2, c("PINK"))
+	_eye(cv, 5, cy - 1, eyes, true)
+	_eye(cv, 9, cy - 1, eyes, false)
+	if fangs:
 		cv.hline(7, 8, cy + 2, c("INK"))
-		cv.px(7, cy + 3, c("CREAM"))
-		cv.px(8, cy + 3, c("CREAM"))
+		cv.px(7, cy + 3, c("WHITE"))
+		cv.px(8, cy + 3, c("WHITE"))
 	else:
-		cv.px(7, cy + 2, c("CREAM"))
-		cv.px(8, cy + 2, c("CREAM"))
+		cv.px(7, cy + 2, c("WHITE"))
+		cv.px(8, cy + 2, c("WHITE"))
 	cv.outline(c("INK"))
 	return cv
-
-
 
 
 func _bat() -> void:
@@ -324,10 +384,10 @@ func _bat() -> void:
 		_bat_frame(1, 1, false, "open"),
 		_bat_frame(0, 0, false, "open"),
 		# Attack: wings raised high and fangs bared (wind-up), dive, recover.
-		_bat_frame(-2, -1, true, "open"),
-		_bat_frame(1, 2, true, "open"),
+		_bat_frame(-2, -1, true, "angry"),
+		_bat_frame(1, 2, true, "angry"),
 		_bat_frame(0, 0, false, "open"),
-		_bat_frame(1, 2, false, "closed"),
+		_bat_frame(1, 2, false, "hurt"),
 	]
 	var actions: Array[Array] = [["fly", 4], ["attack", 3], ["hurt", 1]]
 	_add_sheet("cave_bat", frames, frames.size(), Vector2i(16, 16), ["any"], actions, "cave bat enemy (rocky hills, erratic flight); no facing, one row")
@@ -335,9 +395,14 @@ func _bat() -> void:
 
 # --- Forest troll ------------------------------------------------------------------
 
+const HIDE_LO: String = "STONE_LO"
+const HIDE: String = "STONE"
+const HIDE_HI: String = "STONE_HI"
+
+
 func _troll_pose(action: String, f: int) -> Dictionary:
 	# club: "carry", "raised", "high", "smash", "low", "none"; lift: raised leg (stomp).
-	var p: Dictionary = {"by": 0, "hy": 0, "hx": 0, "club": "carry", "arms": "down", "lift": 0, "mouth": false, "eyes": "open", "lean": 0}
+	var p: Dictionary = {"by": 0, "hy": 0, "club": "carry", "arms": "down", "lift": 0, "mouth": false, "eyes": "open", "lean": 0}
 	match action:
 		"idle":
 			p["by"] = f
@@ -347,35 +412,50 @@ func _troll_pose(action: String, f: int) -> Dictionary:
 			p["hy"] = p["by"]
 			p["lift"] = [1, 0, -1, 0][f]
 		"attack_a":
-			# Overhead club smash.
+			# Overhead club smash: raised high behind the head (wind-up), top, smash, low.
 			p["club"] = ["raised", "high", "smash", "low"][f]
 			p["lean"] = [1, 1, -1, 0][f]
 			p["by"] = [0, -1, 2, 1][f]
 			p["hy"] = [-1, -1, 2, 1][f]
-			p["mouth"] = f == 2
+			p["mouth"] = f >= 1 and f <= 2
+			p["eyes"] = "angry"
 		"attack_b":
-			# Stomp: arms up and leg raised (wind-up), slam down, roar, recover.
+			# Stomp: both arms up and a leg raised (wind-up), higher, slam down roaring,
+			# recover.
 			p["arms"] = ["up", "up", "wide", "down"][f]
 			p["lift"] = [2, 3, 0, 0][f]
 			p["by"] = [-1, -2, 2, 1][f]
 			p["hy"] = [-1, -2, 2, 1][f]
 			p["club"] = "none" if f < 3 else "carry"
 			p["mouth"] = f >= 1 and f <= 2
+			p["eyes"] = "angry"
 		"hurt":
 			p["lean"] = 2
 			p["hy"] = -1
-			p["eyes"] = "closed"
+			p["eyes"] = "hurt"
 			p["mouth"] = true
 	return p
 
 
+## Wooden club from the fist at (x0, y0) to the knob at (x1, y1).
 func _club(cv: Canvas, x0: int, y0: int, x1: int, y1: int) -> void:
-	# Thick knobbed end at (x1, y1).
-	cv.thick_line(x0, y0, x1, y1, 3, c("WOOD"))
-	cv.ellipse(float(x1) + 1.5, float(y1) + 1.5, 3.0, 3.0, c("WOOD"))
-	cv.bevel(c("WOOD"), c("WOOD_HI"), c("WOOD_LO"))
-	cv.px(x1, y1 + 1, c("WOOD_LO"))
-	cv.px(x1 + 2, y1, c("WOOD_LO"))
+	cv.thick_line(x0, y0, x1, y1, 2, c("WOOD"))
+	cv.line(x0 + 1, y0 + 1, x1 + 1, y1 + 1, c("WOOD_LO"))
+	lump(cv, float(x1) + 1.0, float(y1) + 1.0, 3.1, 3.1, "WOOD_LO", "WOOD", "WOOD_HI")
+	cv.px(x1 + 2, y1 + 2, c("WOOD_LO"))
+	cv.px(x1, y1 + 3, c("WOOD_LO"))
+
+
+## Moss tuft (LEAF with a light tip) with its top-left at (x, y).
+func _moss(cv: Canvas, x: int, y: int, wide: bool) -> void:
+	var rows: PackedStringArray = [".l.l.", "lLLLl"] if wide else [".l.", "lLl"]
+	cv.stamp(rows, x, y, legend({"l": "LEAF", "L": "LEAF_HI"}))
+
+
+## Thick arm (3 px) from the shoulder to a round fist.
+func _troll_arm(cv: Canvas, x0: int, y0: int, x1: int, y1: int, shade: bool) -> void:
+	cv.thick_line(x0, y0, x1, y1, 3, c(HIDE_LO if shade else HIDE))
+	lump(cv, float(x1) + 1.5, float(y1) + 1.5, 2.3, 2.3, HIDE_LO, HIDE, HIDE_HI)
 
 
 func _troll_frame(dir: int, action: String, f: int) -> Canvas:
@@ -387,63 +467,70 @@ func _troll_frame(dir: int, action: String, f: int) -> Canvas:
 	var lift: int = p["lift"]
 	var club: String = p["club"]
 	var arms: String = p["arms"]
-	var skin: Color = c("STONE")
-	var skin_lo: Color = c("STONE_LO")
-	var moss: Color = c("GRASS_LO")
-	var side: bool = dir == 1 or dir == 2
-	if side:
-		# Facing left: hunched back, head low and forward.
+	var eyes: String = p["eyes"]
+	if dir == 1 or dir == 2:
+		# Facing left: hunched, the head low and forward, the hump mossy.
 		var lx: int = lean
-		# Legs.
 		var back_lift: int = maxi(0, -lift)
 		var front_lift: int = maxi(0, lift)
-		cv.box(18 + lx, 23 + by, 21 + lx, 30 - back_lift, skin_lo)
-		cv.box(12 + lx, 23 + by, 15 + lx, 30 - front_lift, skin)
-		cv.box(11 + lx, 30 - front_lift, 15 + lx, 30 - front_lift, skin_lo)
-		cv.box(18 + lx, 30 - back_lift, 22 + lx, 30 - back_lift, c("INK") if back_lift > 0 else skin_lo)
-		# Club behind for carry/low states.
+		cv.box(18 + lx, 24 + by, 21 + lx, 30 - back_lift, c(HIDE_LO))
+		cv.hline(17 + lx, 22 + lx, 30 - back_lift, c(HIDE_LO))
 		if club == "carry":
-			_club(cv, 9 + lx, 24 + by, 4 + lx, 28 + by)
-		# Body.
-		ball(cv, 17.0 + float(lx), 17.0 + float(by), 8.0, 8.0, TROLL, 0.0)
-		cv.box(12 + lx, 22 + by, 22 + lx, 24 + by, c("WOOD_LO"))
-		cv.hline(12 + lx, 22 + lx, 22 + by, c("WOOD"))
-		for m: Vector2i in [Vector2i(19, 10), Vector2i(20, 10), Vector2i(21, 11), Vector2i(17, 9), Vector2i(23, 13)]:
-			cv.px(m.x + lx, m.y + by, moss)
+			_club(cv, 9 + lx, 24 + by, 3 + lx, 26 + by)
+		lump(cv, 17.0 + float(lx), 17.5 + float(by), 8.6, 8.0, HIDE_LO, HIDE, HIDE_HI)
+		# Stone plates and moss on the hump.
+		lump(cv, 20.0 + float(lx), 12.0 + float(by), 3.2, 2.2, "ROCK_LO", "ROCK", "ROCK_HI")
+		_moss(cv, 17 + lx, 9 + by, true)
+		_moss(cv, 22 + lx, 13 + by, false)
+		# Loincloth.
+		cv.box(11 + lx, 22 + by, 23 + lx, 24 + by, c("WOOD_LO"))
+		cv.hline(11 + lx, 23 + lx, 22 + by, c("WOOD"))
+		cv.box(12 + lx, 24 + by, 15 + lx, 30 - front_lift, c(HIDE))
+		cv.box(14 + lx, 24 + by, 15 + lx, 30 - front_lift, c(HIDE_LO))
+		cv.hline(11 + lx, 16 + lx, 30 - front_lift, c(HIDE_LO))
 		# Head.
 		var hx: int = lean
-		ball(cv, 10.0 + float(hx), 14.0 + float(hy), 4.5, 4.2, TROLL, 0.15)
-		cv.hline(7 + hx, 11 + hx, 12 + hy, skin_lo)
-		cv.px(8 + hx, 13 + hy, c("RED") if p["eyes"] == "open" else c("INK"))
-		cv.px(6 + hx, 14 + hy, skin)
-		cv.px(5 + hx, 15 + hy, skin_lo)
-		cv.box(7 + hx, 16 + hy, 8 + hx, 17 + hy, c("CREAM"))
-		cv.px(7 + hx, 15 + hy, c("CREAM"))
+		var hcx: float = 9.5 + float(hx)
+		var hcy: float = 13.0 + float(hy)
+		# Jaw shadow on the body, so the head reads apart from it.
+		cv.ellipse(hcx + 1.0, hcy + 1.0, 5.6, 5.0, c(HIDE_LO))
+		lump(cv, hcx, hcy, 5.6, 5.0, HIDE_LO, HIDE, HIDE_HI)
+		_moss(cv, 8 + hx, 7 + hy, false)
+		var ex: int = 6 + hx
+		var ey: int = 11 + hy
+		cv.hline(ex - 1, ex + 3, ey - 1, c(HIDE_LO))
+		_eye(cv, ex, ey, eyes, true, "GOLD")
+		# Big nose, tusk, mouth.
+		lump(cv, 4.0 + float(hx), 14.5 + float(hy), 1.8, 1.5, HIDE, HIDE_HI, HIDE_HI)
+		cv.box(5 + hx, 16 + hy, 5 + hx, 17 + hy, c("CREAM"))
 		if p["mouth"]:
-			cv.hline(5 + hx, 9 + hx, 17 + hy, c("INK"))
-		# Near arm + club.
+			cv.hline(5 + hx, 9 + hx, 18 + hy, c("INK"))
+			cv.hline(6 + hx, 8 + hx, 19 + hy, c("RED_LO"))
+		else:
+			cv.hline(6 + hx, 9 + hx, 18 + hy, c(HIDE_LO))
+		# Near arm and club.
 		match club:
 			"raised":
-				cv.thick_line(16 + lx, 14 + by, 18 + lx, 7 + by, 2, skin)
-				_club(cv, 18 + lx, 7 + by, 24 + lx, 1)
+				_troll_arm(cv, 16 + lx, 14 + by, 19 + lx, 6 + by, false)
+				_club(cv, 20 + lx, 6 + by, 25 + lx, 1)
 			"high":
-				cv.thick_line(16 + lx, 14 + by, 19 + lx, 6 + by, 2, skin)
-				_club(cv, 19 + lx, 6 + by, 26 + lx, 2)
+				_troll_arm(cv, 16 + lx, 14 + by, 16 + lx, 4 + by, false)
+				_club(cv, 17 + lx, 4 + by, 11 + lx, 0)
 			"smash":
-				cv.thick_line(14 + lx, 16 + by, 8 + lx, 22 + by, 2, skin)
+				_troll_arm(cv, 14 + lx, 16 + by, 8 + lx, 22 + by, false)
 				_club(cv, 8 + lx, 23 + by, 1, 26)
 			"low":
-				cv.thick_line(15 + lx, 16 + by, 11 + lx, 23 + by, 2, skin)
+				_troll_arm(cv, 15 + lx, 16 + by, 11 + lx, 23 + by, false)
 				_club(cv, 10 + lx, 24 + by, 4 + lx, 27)
 			"carry":
-				cv.thick_line(15 + lx, 15 + by, 11 + lx, 23 + by, 2, skin)
+				_troll_arm(cv, 15 + lx, 15 + by, 10 + lx, 22 + by, false)
 			"none":
 				if arms == "up":
-					cv.thick_line(15 + lx, 14 + by, 13 + lx, 5 + by, 2, skin)
-					cv.box(12 + lx, 3 + by, 14 + lx, 5 + by, skin)
+					_troll_arm(cv, 15 + lx, 14 + by, 13 + lx, 3 + by, false)
 				elif arms == "wide":
-					cv.thick_line(15 + lx, 16 + by, 6 + lx, 20 + by, 2, skin)
-					cv.box(4 + lx, 19 + by, 6 + lx, 21 + by, skin)
+					_troll_arm(cv, 15 + lx, 16 + by, 5 + lx, 19 + by, false)
+				else:
+					_troll_arm(cv, 15 + lx, 15 + by, 10 + lx, 22 + by, false)
 		cv.outline(c("INK"))
 		if dir == 2:
 			cv.flip_x()
@@ -453,71 +540,76 @@ func _troll_frame(dir: int, action: String, f: int) -> Canvas:
 	# Legs (short, thick).
 	var ll: int = maxi(0, lift)
 	var rl: int = maxi(0, -lift)
-	cv.box(10, 24 + by, 14, 30 - ll, skin_lo)
-	cv.box(18, 24 + by, 22, 30 - rl, skin_lo)
-	cv.box(9, 30 - ll, 14, 30 - ll, c("INK") if ll > 1 else skin_lo)
-	cv.box(18, 30 - rl, 23, 30 - rl, skin_lo)
+	cv.box(9, 24 + by, 14, 30 - ll, c(HIDE_LO))
+	cv.box(18, 24 + by, 23, 30 - rl, c(HIDE_LO))
+	cv.box(9, 24 + by, 10, 30 - ll, c(HIDE))
+	cv.box(18, 24 + by, 19, 30 - rl, c(HIDE))
 	if not front and club != "none":
-		_club(cv, 26, 20 + by, 27, 7 + by)
+		_club(cv, 26, 20 + by, 27, 6 + by)
 	# Body.
-	ball(cv, 16.0, 18.0 + float(by), 9.0, 8.0, TROLL, -0.05)
-	cv.box(10, 23 + by, 22, 25 + by, c("WOOD_LO"))
-	cv.hline(10, 22, 23 + by, c("WOOD"))
-	for m2: Vector2i in [Vector2i(10, 14), Vector2i(11, 13), Vector2i(21, 12), Vector2i(22, 13), Vector2i(15, 11), Vector2i(16, 11)]:
-		cv.px(m2.x, m2.y + by, moss)
+	lump(cv, 16.0, 18.5 + float(by), 10.2, 7.8, HIDE_LO, HIDE, HIDE_HI)
+	cv.box(8, 23 + by, 24, 25 + by, c("WOOD_LO"))
+	cv.hline(8, 24, 23 + by, c("WOOD"))
+	if front:
+		cv.box(14, 25 + by, 18, 27 + by, c("WOOD_LO"))
+	# Stone shoulder plates with moss.
+	lump(cv, 8.0, 13.5 + float(by), 3.2, 2.3, "ROCK_LO", "ROCK", "ROCK_HI")
+	lump(cv, 24.0, 13.5 + float(by), 3.2, 2.3, "ROCK_LO", "ROCK", "ROCK_HI")
+	_moss(cv, 5, 10 + by, true)
+	_moss(cv, 23, 10 + by, false)
+	if not front:
+		_moss(cv, 13, 15 + by, true)
+		_moss(cv, 18, 19 + by, false)
 	# Arms.
-	var left_hand: Vector2i = Vector2i(5, 24)
-	var right_hand: Vector2i = Vector2i(27, 24)
+	var left_hand: Vector2i = Vector2i(4, 23)
+	var right_hand: Vector2i = Vector2i(25, 23)
 	match arms:
 		"up":
-			left_hand = Vector2i(6, 4)
-			right_hand = Vector2i(26, 4)
+			left_hand = Vector2i(5, 3)
+			right_hand = Vector2i(24, 3)
 		"wide":
-			left_hand = Vector2i(2, 20)
-			right_hand = Vector2i(30, 20)
+			left_hand = Vector2i(1, 19)
+			right_hand = Vector2i(28, 19)
 	if club in ["raised", "high"]:
-		right_hand = Vector2i(23, 5) if club == "raised" else Vector2i(19, 3)
+		right_hand = Vector2i(23, 4) if club == "raised" else Vector2i(19, 2)
 	elif club == "smash":
-		right_hand = Vector2i(20, 28)
-	cv.thick_line(9, 14 + by, left_hand.x, left_hand.y + by, 3, skin)
-	cv.thick_line(21, 14 + by, right_hand.x, right_hand.y + by, 3, skin_lo if not front else skin)
-	cv.ellipse(float(left_hand.x) + 1.5, float(left_hand.y + by) + 1.5, 2.2, 2.2, skin)
-	cv.ellipse(float(right_hand.x) + 1.5, float(right_hand.y + by) + 1.5, 2.2, 2.2, skin)
-	# Club in front.
+		right_hand = Vector2i(19, 26)
+	_troll_arm(cv, 7, 14 + by, left_hand.x, left_hand.y + by, false)
+	_troll_arm(cv, 23, 14 + by, right_hand.x, right_hand.y + by, not front)
 	if front:
 		match club:
 			"carry":
-				_club(cv, right_hand.x + 1, right_hand.y + by - 1, 26, 10 + by)
+				_club(cv, right_hand.x + 1, right_hand.y + by - 1, 27, 9 + by)
 			"raised":
 				_club(cv, right_hand.x + 1, right_hand.y + by, 26, 0)
 			"high":
 				_club(cv, right_hand.x, right_hand.y + by, 12, 0)
 			"smash":
-				_club(cv, right_hand.x + 1, right_hand.y + by, 14, 28)
+				_club(cv, right_hand.x + 1, right_hand.y + by, 13, 27)
 			"low":
-				_club(cv, right_hand.x + 1, right_hand.y + by - 1, 27, 27)
-	# Head.
-	var hcy: float = 11.0 + float(hy)
+				_club(cv, right_hand.x + 1, right_hand.y + by - 1, 27, 26)
+	# Head: big and round, a moss cap.
+	var hcy2: float = 10.5 + float(hy)
+	cv.ellipse(16.0, hcy2 + 1.2, 6.8, 5.6, c(HIDE_LO))
+	lump(cv, 16.0, hcy2, 6.6, 5.6, HIDE_LO, HIDE, HIDE_HI)
+	var top: int = roundi(hcy2 - 5.6)
+	_moss(cv, 11, top - 1, true)
+	_moss(cv, 17, top, false)
 	if front:
-		ball(cv, 16.0, hcy, 5.5, 4.8, TROLL, 0.15)
-		cv.hline(12, 20, roundi(hcy) - 2, skin_lo)
-		var eye: Color = c("RED") if p["eyes"] == "open" else c("INK")
-		cv.px(13, roundi(hcy) - 1, eye)
-		cv.px(19, roundi(hcy) - 1, eye)
-		cv.box(15, roundi(hcy), 17, roundi(hcy) + 1, c("STONE"))
-		cv.px(16, roundi(hcy) + 1, skin_lo)
-		# Tusks.
-		cv.box(12, roundi(hcy) + 2, 12, roundi(hcy) + 4, c("CREAM"))
-		cv.box(20, roundi(hcy) + 2, 20, roundi(hcy) + 4, c("CREAM"))
-		cv.px(13, roundi(hcy) + 3, c("PARCHMENT"))
-		cv.px(19, roundi(hcy) + 3, c("PARCHMENT"))
+		var ey2: int = roundi(hcy2) - 1
+		cv.hline(11, 21, ey2 - 1, c(HIDE_LO))
+		_eye(cv, 12, ey2, eyes, true, "GOLD")
+		_eye(cv, 19, ey2, eyes, false, "GOLD")
+		lump(cv, 16.0, float(ey2) + 3.0, 2.1, 1.6, HIDE, HIDE_HI, HIDE_HI)
+		# Underbite with tusks.
+		var my: int = ey2 + 5
 		if p["mouth"]:
-			cv.hline(14, 18, roundi(hcy) + 3, c("INK"))
-			cv.hline(14, 18, roundi(hcy) + 4, c("RED_LO"))
-	else:
-		ball(cv, 16.0, hcy, 5.0, 4.4, TROLL, 0.1)
-		for m3: Vector2i in [Vector2i(14, 8), Vector2i(15, 7), Vector2i(17, 8)]:
-			cv.px(m3.x, m3.y + hy, moss)
+			cv.hline(13, 19, my, c("INK"))
+			cv.hline(14, 18, my + 1, c("RED_LO"))
+		else:
+			cv.hline(13, 19, my, c(HIDE_LO))
+		cv.box(12, my - 1, 12, my, c("CREAM"))
+		cv.box(20, my - 1, 20, my, c("CREAM"))
 	cv.outline(c("INK"))
 	return cv
 

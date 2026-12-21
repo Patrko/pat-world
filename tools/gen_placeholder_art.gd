@@ -65,6 +65,9 @@ const PALETTE: Dictionary[String, Color] = {
 	"STONE_LO": Color("5a6a96"),
 	"STONE": Color("8c9cc8"),
 	"STONE_HI": Color("cdd8f5"),
+	"ROCK_LO": Color("5e6a86"), # rocky ground: cracks
+	"ROCK": Color("7d88a0"), # rocky ground
+	"ROCK_HI": Color("a3adc2"), # rocky ground: slab edges, pebbles
 	"STEEL": Color("b8c8e0"), # iron
 	"COPPER": Color("e0703a"),
 	# Skin.

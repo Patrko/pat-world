@@ -200,7 +200,7 @@ and `filemap.md` is updated for added or moved files.
   New `PALETTE` (SPEC 9.1); terrain, nodes, structures, items, fx redrawn per SPEC 9.2.
   Verify: generator exit 0, contact sheet, worldgen/terrain tests, captures of
   hud_noon / npc_demo.
-- [ ] **23b. Big head characters and creatures** · game-design · after: 23a
+- [x] **23b. Big head characters and creatures** · game-design · after: 23a
   Every character and creature sheet redrawn (SPEC 9.2), same cells, rows, frames, anchors.
   Verify: generator, anim_preview capture, all tests.
 - [x] **23c. Shadows, night colours, target brackets** · game-animation · after: 22 (parallel with 23a)

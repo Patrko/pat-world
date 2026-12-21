@@ -5,9 +5,10 @@ extends "res://tools/art/art_module.gd"
 ## Look (docs/SPEC.md 9.2): flat colour fills, no per-pixel noise. Variation comes from
 ## rare weighted variants with hand-placed details that stay off the tile edges (grass
 ## tufts, single flowers, a soft lighter patch; forest floor tufts; pebbles on dirt and
-## rocky ground; light specks on sand). Water: deep core, shallow water with ripple
-## dashes and sparkles (2 animation frames), a lighter shallow band and a dashed foam
-## line along the shore.
+## rocky ground; light specks on sand). Rocky ground is cool grey with clean 1 px cracks
+## that outline plates, lit on their far edge (ROCKY_CRACKS). Water: deep core, shallow
+## water with ripple dashes and sparkles (2 animation frames), a lighter shallow band
+## and a dashed foam line along the shore.
 ##
 ## A transition tile holds only its upper material plus its edge decoration; the rest
 ## is fully transparent (alpha 0), so the renderer stacks one layer per set and the
@@ -129,6 +130,21 @@ const RIPPLES_SHALLOW: Array[Array] = [
 ## Hand-placed details. Legend keys: H tip, P mid, B base (tufts); c petal, y centre,
 ## s stem (flowers). '.' is transparent.
 const TUFT: PackedStringArray = ["H.H.H", ".PPP.", ".BBB."]
+## Rocky ground cracks, rows 0-7 of the 16x16 texture: x a crack (ROCK_LO), o the lit
+## edge of the plate beyond it (ROCK_HI), on ROCK. Rows 8-15 repeat these rows shifted
+## 8 px in x, so the texture is unchanged by a (8, 8) shift: base tiles (normal grid)
+## and the rocky transition set (display cells, half a tile off) line up wherever they
+## meet. Arcs join from tile to tile into irregular plates.
+const ROCKY_CRACKS: PackedStringArray = [
+	"................",
+	"..x.............",
+	"..xo.........x..",
+	"...x........x...",
+	"...xx......xo...",
+	"....x.xxxxx.....",
+	"....xxo.........",
+	".....x..........",
+]
 const TUFT_SMALL: PackedStringArray = ["H.H", ".B."]
 const FLOWER: PackedStringArray = [".c.", "cyc", ".c.", ".s."]
 
@@ -234,7 +250,12 @@ func _tex(mat: String, frame: int, x: int, y: int) -> Color:
 		"dirt":
 			return c("DIRT")
 		"rocky":
-			return c("STONE")
+			var mark: String = ROCKY_CRACKS[y & 7][(x + (y & 8)) & 15]
+			if mark == "x":
+				return c("ROCK_LO")
+			if mark == "o":
+				return c("ROCK_HI")
+			return c("ROCK")
 		"tilled_dry":
 			return _tilled(y, "DIRT_HI", "DIRT", "DIRT_LO")
 		"tilled_wet":
@@ -310,8 +331,9 @@ func _details(tile: Canvas, mat: String, variant: int, frame: int) -> void:
 				_pebble(tile, 11, 10, 1, "DIRT_HI", "DIRT_LO")
 		"rocky":
 			if variant == 1:
-				_pebble(tile, 7, 6, 2, "STONE_HI", "STONE_LO")
-				tile.px(9, 7, c("STONE_LO"))
+				# Two loose pebbles on the plates, clear of the cracks.
+				_pebble(tile, 7, 11, 2, "ROCK_HI", "ROCK_LO")
+				_pebble(tile, 13, 6, 1, "ROCK_HI", "ROCK_LO")
 
 
 ## Single flower: a plus of petals around a centre, a dark stem pixel under it; (x, y)

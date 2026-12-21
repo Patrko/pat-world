@@ -262,8 +262,10 @@
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
 - `tools/capture_scene.gd` — windowed screenshot tool: `tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://… --out=docs/screenshots/x.png` (saves 480×270 + `_3x`); headless cannot render; optional `--delay=<s>`, `--frames=<n>` (saves `<out>_<i>.png`), `--interval=<s>`; add `--fixed-fps 60` for exact spacing
 - `tools/anim_bench.gd` — windowed FPS benchmark: 100 AnimatedCharacters in InterpolatedBodies
-- `tools/gen_placeholder_art.gd` — placeholder art generator (palette constant at top); deterministic; exit 1 on any save/script error
+- `tools/gen_placeholder_art.gd` — placeholder art generator (palette constant at top, SPEC 9.1); deterministic; exit 1 on any save/script error
 - `tools/art/canvas.gd` — `Canvas`: pixel drawing helpers (shapes, lit ball, bevel, outline, rotate/flip, hash noise, Bayer dither); `blit_scaled` blends alpha (contact sheet)
 - `tools/art/art_module.gd`, `art_file.gd` — generator base class (palette, ramps, packing, `lump()` clean lit shape, `shadow()` baked ground shadow at `SHADOW_ALPHA`) and one output file
 - `tools/art/font_5x7.gd` — glyph table and metrics of the 5×7 pixel font
 - `tools/art/{terrain,nodes,structures,items,characters,creatures,fx,ui}.gd` — one generator module per asset group
+- `tools/art/characters.gd` — Big head humanoid sheets from hand-placed fill templates (head, torso, legs, arms, weapons) + INK outline; self-checks the approved player down idle frame
+- `tools/art/creatures.gd` — slime, wolf, cave bat, forest troll sheets (lit shapes or templates, big 2×2 eyes, INK outline, wind-up = attack frame 0)

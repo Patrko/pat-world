@@ -695,10 +695,13 @@ func _wolf_pelt() -> Canvas:
 		Vector2(4.5, 10), Vector2(4.5, 6.5), Vector2(1.5, 5.5), Vector2(2.5, 2.5), Vector2(6, 3.5),
 	]), c("STONE"))
 	cv.bevel(c("STONE"), c("STONE_HI"), c("STONE_LO"))
+	# Wolf colours (creatures.gd): grey-blue fur with a dark spine, the pale belly
+	# showing on the flanks and a pale tail tip.
 	cv.box(7, 3, 8, 12, c("STONE_LO"))
 	cv.px(7, 2, c("STONE_LO"))
-	cv.box(5, 7, 6, 9, c("TAN"))
-	cv.box(9, 7, 10, 9, c("TAN"))
+	cv.box(5, 7, 6, 9, c("CREAM"))
+	cv.box(9, 7, 10, 9, c("CREAM"))
+	cv.hline(7, 8, 14, c("CREAM"))
 	cv.outline(c("INK"))
 	return cv
 
