@@ -12,7 +12,10 @@ extends TestCase
 ## them removed the 17a hash 18795f25191de31e comes out again.
 ## Re-pinned in task 20: only GameState.VERSION 1 -> 2 changed it (with "version" set
 ## back to 1 the task 18 hash 7b47824539fcf1ec comes out again).
-const FIGHT_HASH: String = "35f6f532ac8f9207"
+## Re-pinned in task 22: only SurvivalSystem.HUNGER_EMPTY_TICKS 21600 -> 14400 changed it
+## (the player's hunger in the end state); with it set back the task 20 hash
+## 35f6f532ac8f9207 comes out again (the XP curve and troll changes do not touch it).
+const FIGHT_HASH: String = "a3cafe83aa3e0993"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].

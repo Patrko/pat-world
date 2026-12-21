@@ -4,7 +4,8 @@ extends RefCounted
 ## prompt's verb and placement, hotbar slot binding, quest objective counts, and (task
 ## 17b) the Q/R skill icons, the level-up toast lines and the unspent-points hint;
 ## (task 19a) the "Talk" verb for NPCs and hiding the prompt during a dialogue; (task
-## 21) no prompt on dwellings, the NPC prompt kept clear of the bubble and name label.
+## 21) no prompt on dwellings, the NPC prompt kept clear of the bubble and name label;
+## (task 22) no target outline on dwellings either.
 ## Static and node-free: they read state and definitions, never change them. Tested
 ## headless in tests/game/test_hud_model.gd and test_level_feedback.gd.
 
@@ -71,6 +72,14 @@ static func interaction_verb(target: Dictionary, door_open: bool = false) -> Str
 		Interaction.KIND_NPC:
 			return VERB_TALK
 	return ""
+
+
+## True when the gold target outline (TargetOutline) shows on an Interaction.target()
+## result: on everything E acts on, not on nothing nor on an NPC dwelling (task 22:
+## E does nothing there, so no outline, like no prompt).
+static func shows_outline(target: Dictionary) -> bool:
+	var kind: StringName = SerialUtil.to_string_name(target.get("kind", Interaction.KIND_NONE))
+	return kind != Interaction.KIND_NONE and kind != Interaction.KIND_DWELLING
 
 
 ## True when the interaction prompt may show for `player`: not while fainted, nor while

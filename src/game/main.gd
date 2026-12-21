@@ -141,7 +141,7 @@ func _update_views(delta: float = 0.0) -> void:
 	build_preview.enabled = not controller.actions_blocked
 	var preview: StringName = build_preview.update_for(state, controller.player_id, controller.target_tile())
 	var target: Dictionary = Interaction.target(state, controller.player_id)
-	if target["kind"] == Interaction.KIND_NONE or preview == BuildPreview.MODE_REMOVE:
+	if not HudModel.shows_outline(target) or preview == BuildPreview.MODE_REMOVE:
 		target_outline.hide()
 	else:
 		var tile: Vector2i = target["tile"]

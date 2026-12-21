@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/dev/soak_check.gd" id="1_soak"]
+
+[node name="SoakCheck" type="Node"]
+script = ExtResource("1_soak")

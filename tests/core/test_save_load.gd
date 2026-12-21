@@ -155,7 +155,7 @@ func test_v1_shaped_save_loads() -> void:
 	for i: int in 30:
 		sim.step()
 	var error: Array[String] = []
-	var v1: Dictionary = SaveFormat.parse(JSON.stringify(SerialUtil.json_safe(sim.state.to_dict())), error)
+	var v1: Dictionary = SaveFormat.parse(JSON.stringify(SerialUtil.json_safe(sim.state.to_dict()), "", false, true), error)
 	v1["version"] = 1
 	for key: String in ["seed", "world_name", "created", "saved", "played_ticks"]:
 		v1.erase(key)

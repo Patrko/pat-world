@@ -90,9 +90,9 @@ func test_smash_hits_in_front() -> void:
 	var events: Array[GameEvent] = _strike()
 	var hits: Array[GameEvent] = CombatFixture.of_type(events, &"player_hit")
 	if assert_eq(hits.size(), 1, "smash hits the player in front"):
-		# str 22 x 1.0 - def 5 = 17 +-10%.
+		# str 30 x 1.0 - def 5 = 25 +-10%.
 		var damage: int = hits[0].data["damage"]
-		assert_true(damage >= 15 and damage <= 19, "damage %d" % damage)
+		assert_true(damage >= 22 and damage <= 28, "damage %d" % damage)
 	assert_eq(EnemyAI.get_int(troll, EnemyAI.KEY_NEXT_ATTACK), 1, "the slam comes next")
 
 
@@ -111,9 +111,9 @@ func test_slam_hits_all_around() -> void:
 	var events: Array[GameEvent] = _strike()
 	var hits: Array[GameEvent] = CombatFixture.of_type(events, &"player_hit")
 	if assert_eq(hits.size(), 1, "the slam hits behind it too"):
-		# str 22 x 1.5 = 33 - 5 = 28 +-10%.
+		# str 30 x 1.5 = 45 - 5 = 40 +-10%.
 		var damage: int = hits[0].data["damage"]
-		assert_true(damage >= 25 and damage <= 31, "damage %d" % damage)
+		assert_true(damage >= 36 and damage <= 44, "damage %d" % damage)
 
 
 func test_slam_misses_outside_its_circle() -> void:
@@ -170,7 +170,7 @@ func test_defeated_for_good() -> void:
 	assert_eq(events[-1].data, {"def_id": &"forest_troll", "entity_id": troll.id})
 	assert_eq(events[-1].player_id, 0, "global event")
 	assert_eq(events[1].data["amount"], 250, "big XP")
-	assert_eq([f.player.level, f.player.xp], [5, 10], "250 XP from level 1: level 5 and 10 XP into it")
+	assert_eq([f.player.level, f.player.xp], [3, 130], "250 XP from level 1: level 3 and 130 XP into it")
 	assert_true(events[0].data["loot"].size() >= 2, "tusks and ore")
 	assert_true(f.state.world.boss_defeated)
 	f.steps(60)

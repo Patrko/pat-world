@@ -14,9 +14,9 @@ extends Node
 ##   running (like the autosave) shows the HUD toast "Saved" left of the clock; Esc pauses;
 ##   Save shows "Saved" (tick and player position noted); Save and quit to menu;
 ## 4 back in the menu: the game views are gone (GameServer signal connections back to
-##   the count before the game); Continue shows "World 1, Day 1"; Load World lists
-##   World 1 and the broken save (selecting it turns Load off, its error shown);
-##   Delete -> confirm -> the broken save is gone;
+##   the count before the game), the game is closed (task 22: no state, no slot);
+##   Continue shows "World 1, Day 1"; Load World lists World 1 and the broken save
+##   (selecting it turns Load off, its error shown); Delete -> confirm -> the broken save is gone;
 ## 5 Load World 1 -> in game again with the saved tick and player position, unpaused,
 ##   with the same GameServer connection count as the first game (nothing stale).
 ## Prints one line per check; exit code 0 when all pass, 1 otherwise.
@@ -90,6 +90,7 @@ func _run() -> void:
 	_check(GameServer.current_world_name == "World 1" and GameServer.current_world_slug == "world-1",
 			"in game: world World 1 (%s)" % GameServer.current_world_slug)
 	_check(GameServer.state.world.seed == TYPED_SEED.to_int(), "world seed %d" % GameServer.state.world.seed)
+	_check(not get_tree().auto_accept_quit, "a saved world runs: closing the window saves it first")
 	var first_game_connections: int = _connection_count()
 
 	# 3: Esc rules, pause, save, quit to menu.
@@ -142,6 +143,8 @@ func _run() -> void:
 	# 4: back in the menu.
 	await _frames(2)
 	_check(not is_instance_valid(game), "the game scene is freed")
+	_check(GameServer.state == null and GameServer.current_world_slug.is_empty() and get_tree().auto_accept_quit,
+			"the game is closed (no state, no slot, window close quits normally)")
 	_check(_connection_count() == baseline,
 			"GameServer connections back to the menu's (%d, was %d)" % [_connection_count(), baseline])
 	_check(menu.main_panel.buttons[MainMenuPanel.ACTION_CONTINUE].visible

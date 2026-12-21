@@ -8,7 +8,9 @@ extends SceneTree
 ##
 ## Deterministic: no RNG; all texture noise comes from Canvas.hash01() with fixed salts,
 ## so two runs give byte-identical files. Prints a checklist of every file written and
-## exits 0, or exits 1 if any file fails to save or a palette name is unknown.
+## exits 0, or exits 1 if any file fails to save or a palette name is unknown. The art
+## modules are loaded at run time (MODULE_PATHS), so one that does not compile fails the
+## run at once with exit 1 (nothing written) instead of leaving Godot hanging.
 ## Art direction: light from the top-left, 3-tone shading per material, 1 px INK outline
 ## on characters, items, nodes and structures, none on terrain. Every pixel color comes
 ## from PALETTE below (alpha aside).
@@ -57,14 +59,17 @@ const Canvas := preload("res://tools/art/canvas.gd")
 const ArtFile := preload("res://tools/art/art_file.gd")
 const ArtModule := preload("res://tools/art/art_module.gd")
 const Font5x7 := preload("res://tools/art/font_5x7.gd")
-const TerrainArt := preload("res://tools/art/terrain.gd")
-const NodeArt := preload("res://tools/art/nodes.gd")
-const StructureArt := preload("res://tools/art/structures.gd")
-const ItemArt := preload("res://tools/art/items.gd")
-const CharacterArt := preload("res://tools/art/characters.gd")
-const CreatureArt := preload("res://tools/art/creatures.gd")
-const FxArt := preload("res://tools/art/fx.gd")
-const UiArt := preload("res://tools/art/ui.gd")
+## The art modules (ArtModule subclasses), in drawing order.
+const MODULE_PATHS: Array[String] = [
+	"res://tools/art/terrain.gd",
+	"res://tools/art/nodes.gd",
+	"res://tools/art/structures.gd",
+	"res://tools/art/items.gd",
+	"res://tools/art/characters.gd",
+	"res://tools/art/creatures.gd",
+	"res://tools/art/fx.gd",
+	"res://tools/art/ui.gd",
+]
 
 ## Contact sheet layout.
 const SHEET_WIDTH: int = 1280
@@ -100,16 +105,18 @@ class ErrorCapture extends Logger:
 func _init() -> void:
 	OS.add_logger(_capture)
 	print("Placeholder art generator -> %s" % OUT_DIR)
-	var groups: Array[ArtModule] = [
-		TerrainArt.new(PALETTE),
-		NodeArt.new(PALETTE),
-		StructureArt.new(PALETTE),
-		ItemArt.new(PALETTE),
-		CharacterArt.new(PALETTE),
-		CreatureArt.new(PALETTE),
-		FxArt.new(PALETTE),
-		UiArt.new(PALETTE),
-	]
+	var groups: Array[ArtModule] = []
+	for path: String in MODULE_PATHS:
+		var script: GDScript = load(path) as GDScript
+		if script == null or not script.can_instantiate():
+			_fail("%s does not compile (see the errors above)" % path)
+			continue
+		groups.append(script.new(PALETTE) as ArtModule)
+	if not _ok:
+		OS.remove_logger(_capture)
+		print("nothing written, result: FAILED")
+		quit(1)
+		return
 	for group: ArtModule in groups:
 		group.build()
 		for err: String in group.errors:

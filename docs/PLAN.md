@@ -191,16 +191,15 @@ and `filemap.md` is updated for added or moved files.
 - [x] **21. Main menu and pause menu** · game-design · after: 20
   SPEC 4.13 menus, new world with name and seed, settings (window mode, volume placeholder).
 
-- [ ] **22. Balance and integration pass** · savvy-medium · after: 21
+- [x] **22. Balance and integration pass** · savvy-medium · after: 21
   Playthrough against SPEC 7 with debug keys, tune numbers, list bugs.
 
 ## Later
 
-- Art generator: quit with exit 1 when a module fails to compile (it hangs today).
+- Task 22 tuning: XP curve factor 5→10, hunger empties in 1 day (was 1.5), troll 800 HP / strength 30 / shorter cooldowns. Bot playthrough: troll and Hermit chain done day 3, harvest day 5.
+- Bug: an enemy can stay in `chase` without moving when a blocking tile sits between it and the player (seen with the troll at tick ~18140 on seed 42; `EnemyAI.steer` detours only on small movement). No minimal repro yet.
+- Art generator: a broken helper module (canvas, art_file, art_module, font) can still hang it.
 - Loading takes ~300 ms, almost all regenerating the map from the seed; cache the map if it matters.
-- No `GameServer.close_game()`: after quitting to the menu the old simulation stays in memory (paused) until the next new/load.
-- Closing the window (X) does not save; add a NOTIFICATION_WM_CLOSE_REQUEST hook.
-- Dwellings still show the gold target outline although E does nothing there.
 - Light pools tint grass greenish at night (amber light × blue tint); make them read warmer.
 - Placement ghost: keep its dark outline pixels dark and make it unshaded so it reads at night. (not MVP)
 

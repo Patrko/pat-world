@@ -83,12 +83,12 @@ func test_derived_follows_spent_points() -> void:
 
 func test_xp_bar_fraction_and_text() -> void:
 	assert_almost_eq(CharacterModel.xp_fraction(1, 0), 0.0)
-	assert_eq(CharacterModel.xp_text(1, 0), "0/20 XP")
-	assert_almost_eq(CharacterModel.xp_fraction(1, 10), 0.5)
-	assert_almost_eq(CharacterModel.xp_fraction(6, 110), 0.5, 0.00001, "220 to level 7")
-	assert_eq(CharacterModel.xp_text(6, 140), "140/220 XP")
-	assert_eq(CharacterModel.xp_text(19, 955), "955/%d XP" % Progression.xp_to_next(19))
-	assert_almost_eq(CharacterModel.xp_fraction(19, 955), 0.5)
+	assert_eq(CharacterModel.xp_text(1, 0), "0/40 XP")
+	assert_almost_eq(CharacterModel.xp_fraction(1, 20), 0.5)
+	assert_almost_eq(CharacterModel.xp_fraction(6, 220), 0.5, 0.00001, "440 to level 7")
+	assert_eq(CharacterModel.xp_text(6, 140), "140/440 XP")
+	assert_eq(CharacterModel.xp_text(19, 1910), "1910/%d XP" % Progression.xp_to_next(19))
+	assert_almost_eq(CharacterModel.xp_fraction(19, 1910), 0.5)
 	assert_almost_eq(CharacterModel.xp_fraction(3, 9999), 1.0, 0.00001, "clamped")
 	assert_almost_eq(CharacterModel.xp_fraction(Progression.MAX_LEVEL, 0), 1.0, 0.00001, "cap: full")
 	assert_eq(CharacterModel.xp_text(Progression.MAX_LEVEL, 0), CharacterModel.MAX_TEXT)

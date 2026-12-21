@@ -39,13 +39,13 @@ func _sprint_step() -> Array[GameEvent]:
 
 # --- hunger ---------------------------------------------------------------------------
 
-func test_hunger_empties_in_one_and_a_half_days_idle() -> void:
+func test_hunger_empties_in_one_day_idle() -> void:
 	var ticks: int = 0
 	var started: int = 0
 	while _player.hunger > 0.0 and ticks < 30000:
 		started += _events_of(_sim.step(), &"starving_started").size()
 		ticks += 1
-	assert_true(absi(ticks - 21600) <= 1, "hunger 0 after %d ticks (expected 21600 +-1)" % ticks)
+	assert_true(absi(ticks - 14400) <= 1, "hunger 0 after %d ticks (expected 14400 +-1)" % ticks)
 	assert_eq(started, 1, "starving_started once when hunger hits 0")
 	assert_true(_player.starving)
 	started += _events_of(_steps(200), &"starving_started").size()
@@ -58,7 +58,7 @@ func test_hunger_drains_twice_as_fast_sprinting() -> void:
 		_player.stamina = _player.max_stamina # keep sprinting
 		_sprint_step()
 		ticks += 1
-	assert_true(absi(ticks - 10800) <= 1, "hunger 0 after %d sprint ticks (expected 10800 +-1)" % ticks)
+	assert_true(absi(ticks - 7200) <= 1, "hunger 0 after %d sprint ticks (expected 7200 +-1)" % ticks)
 
 
 func test_sprint_flag_without_moving_costs_nothing() -> void:

@@ -238,4 +238,4 @@ func test_spawn_helper_and_body() -> void:
 	var troll: EntityState = Enemies.spawn(f.state, &"forest_troll", Vector2(200, 300))
 	# 24 x 12 box from x 188 to 212: tiles 11..13.
 	assert_true(Collision.is_tile_under_body(f.state, Vector2i(13, 18)), "a big body covers several tiles")
-	assert_eq(troll.hp, 400)
+	assert_eq(troll.hp, 800)

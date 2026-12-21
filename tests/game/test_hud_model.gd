@@ -118,6 +118,12 @@ func test_dwelling_and_nothing() -> void:
 			"no prompt: E does nothing on a dwelling")
 	assert_eq(HudModel.interaction_verb(_target(Interaction.KIND_NONE, &"")), "")
 	assert_eq(HudModel.interaction_verb({}), "", "empty target")
+	assert_false(HudModel.shows_outline(_target(Interaction.KIND_DWELLING, &"hermit")), "no outline on a dwelling")
+	assert_false(HudModel.shows_outline(_target(Interaction.KIND_NONE, &"")), "none on nothing")
+	assert_false(HudModel.shows_outline({}), "none on an empty target")
+	for kind: StringName in [Interaction.KIND_NODE, Interaction.KIND_STRUCTURE, Interaction.KIND_CROP,
+			Interaction.KIND_NPC]:
+		assert_true(HudModel.shows_outline(_target(kind, &"x")), "outline on %s" % kind)
 
 
 func test_hotbar_binds_inventory_slots_0_to_7() -> void:

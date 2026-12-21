@@ -20,6 +20,13 @@ extends Node
 ## views stay where they are). Commands submitted while paused wait for the next step.
 ## new_game() and load_world() start the new game unpaused.
 ##
+## Closing (task 22): close_game() drops the running game (simulation, state, slot):
+## the main menu calls it on entering, so a world quit to the menu is not kept running
+## or in memory behind it. Closing the window (NOTIFICATION_WM_CLOSE_REQUEST) while a
+## world with a save slot runs saves it first, then quits; for that the tree's
+## auto_accept_quit is off exactly while such a world runs (needs_save_on_quit()), so an
+## unsaved game (dev runs, the dev scenes) still quits the normal way.
+##
 ## Dev auto-start: while `autostart` is true and no game was started or loaded, the
 ## first read of `state` (or submit, or the first frame) starts an unsaved game with
 ## DEFAULT_SEED, so main.tscn and the dev scenes run directly. The main menu sets
@@ -245,6 +252,41 @@ func new_game(world_name: String, world_seed: int) -> bool:
 	return save_now()
 
 
+## Drops the running game: no simulation, `state` null, no save slot, not paused. Does
+## not save (the pause menu saves before quitting to the menu). Safe with no game.
+func close_game() -> void:
+	_autostart_pending = false
+	_sim = null
+	_slug = ""
+	_info = SaveInfo.new()
+	_accumulator = 0.0
+	_save_pending = false
+	paused = false
+	load_warnings = []
+	_update_quit_guard()
+
+
+## True while a world with a save slot runs: closing the window saves it first.
+func needs_save_on_quit() -> bool:
+	return _sim != null and not _slug.is_empty()
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_CLOSE_REQUEST or not needs_save_on_quit():
+		return
+	if not save_now():
+		push_warning("GameServer: could not save %s before quitting." % _slug)
+	if is_inside_tree():
+		get_tree().quit()
+
+
+## auto_accept_quit off while a saved world runs (class comment). Only the instance in
+## the tree (the autoload) touches the tree's setting.
+func _update_quit_guard() -> void:
+	if is_inside_tree():
+		get_tree().auto_accept_quit = not needs_save_on_quit()
+
+
 ## Replaces the current game with the saved world `slug`. On failure the current game
 ## keeps running, `last_load_error` says why (world not found, corrupt file, newer
 ## save format...) and false is returned. On success emits world_loaded, then each
@@ -298,6 +340,7 @@ func _install(sim: Simulation, slug: String) -> void:
 	_accumulator = 0.0
 	_save_pending = false
 	paused = false
+	_update_quit_guard()
 
 
 ## Autosave request (dawn, sleeping): a no-op for an unsaved game.

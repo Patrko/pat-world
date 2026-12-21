@@ -171,8 +171,8 @@ func test_rewards_xp_items_and_recipe_unlock() -> void:
 	var xp: Array[GameEvent] = NpcFixture.of_type(events, &"xp_gained")
 	if assert_eq(xp.size(), 1):
 		assert_eq(xp[0].data, {"amount": 50, "source": "quest"})
-	assert_eq(p.level, 2, "50 XP: level 2 (20 needed) with 30 left")
-	assert_eq(p.xp, 30)
+	assert_eq(p.level, 2, "50 XP: level 2 (40 needed) with 10 left")
+	assert_eq(p.xp, 10)
 	assert_eq(p.inventory.count_of(&"coin"), 10)
 	assert_true(p.unlocked_recipes.has(&"health_potion"))
 	assert_false(ContentDB.recipe(&"health_potion").unlocked, "only for this player")

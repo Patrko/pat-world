@@ -28,24 +28,25 @@ func _skills_at(level: int) -> Array[StringName]:
 
 func test_curve_is_increasing_and_matches_the_formula() -> void:
 	assert_eq([Progression.xp_to_next(1), Progression.xp_to_next(2), Progression.xp_to_next(3),
-			Progression.xp_to_next(4)], [20, 40, 70, 110])
+			Progression.xp_to_next(4)], [40, 80, 140, 220])
 	for level: int in range(1, Progression.MAX_LEVEL):
-		assert_eq(Progression.xp_to_next(level), 5 * (level * level + level + 2), "formula at %d" % level)
+		assert_eq(Progression.xp_to_next(level), 10 * (level * level + level + 2), "formula at %d" % level)
 		if level > 1:
 			assert_true(Progression.xp_to_next(level) > Progression.xp_to_next(level - 1), "increasing at %d" % level)
 			assert_true(Progression.total_xp_for(level + 1) > Progression.total_xp_for(level), "total increasing")
 	assert_eq(Progression.xp_to_next(Progression.MAX_LEVEL), 0, "nothing beyond the cap")
 	assert_eq(Progression.total_xp_for(1), 0)
-	assert_eq(Progression.total_xp_for(5), 240, "level 5: about 20 early kills plus gathering and crafting")
-	assert_eq(Progression.total_xp_for(Progression.MAX_LEVEL), 13490, "level 20 is long-term")
+	assert_eq(Progression.total_xp_for(5), 480, "level 5: the first Hermit quests and about 30 kills")
+	assert_eq(Progression.total_xp_for(Progression.MAX_LEVEL), 26980, "level 20 is long-term")
 	assert_eq(Progression.MAX_LEVEL, 20)
 
 
 func test_single_level_up_at_the_threshold() -> void:
-	var events: Array[GameEvent] = Progression.add_xp(f.state, 1, 19, Progression.SOURCE_GATHER)
+	var below: int = Progression.xp_to_next(1) - 1
+	var events: Array[GameEvent] = Progression.add_xp(f.state, 1, below, Progression.SOURCE_GATHER)
 	assert_eq(_types(events), [&"xp_gained"])
-	assert_eq(events[0].data, {"amount": 19, "source": "gather"})
-	assert_eq([f.player.level, f.player.xp, f.player.stat_points], [1, 19, 0])
+	assert_eq(events[0].data, {"amount": below, "source": "gather"})
+	assert_eq([f.player.level, f.player.xp, f.player.stat_points], [1, below, 0])
 	events = Progression.add_xp(f.state, 1, 1, Progression.SOURCE_CRAFT)
 	var ups: Array[GameEvent] = CombatFixture.of_type(events, &"level_up")
 	if assert_eq(ups.size(), 1):
@@ -55,8 +56,8 @@ func test_single_level_up_at_the_threshold() -> void:
 
 
 func test_multi_level_jump_grants_points_per_level() -> void:
-	var events: Array[GameEvent] = Progression.add_xp(f.state, 1, 250, Progression.SOURCE_KILL)
-	assert_eq([f.player.level, f.player.xp, f.player.stat_points], [5, 10, 12], "20+40+70+110 = 240, 10 left")
+	var events: Array[GameEvent] = Progression.add_xp(f.state, 1, 490, Progression.SOURCE_KILL)
+	assert_eq([f.player.level, f.player.xp, f.player.stat_points], [5, 10, 12], "40+80+140+220 = 480, 10 left")
 	var ups: Array = CombatFixture.of_type(events, &"level_up").map(
 			func(e: GameEvent) -> Array: return [e.data["level"], e.data["points"]])
 	assert_eq(ups, [[2, 3], [3, 6], [4, 9], [5, 12]], "one level_up per level, in order")
@@ -106,7 +107,7 @@ func test_skills_unlock_and_fill_empty_slots() -> void:
 
 func test_unlocked_skill_already_in_a_slot_is_not_assigned_again() -> void:
 	f.player.skill_slots[1] = _skills_at(2)[0]
-	var events: Array[GameEvent] = Progression.add_xp(f.state, 1, 20, Progression.SOURCE_KILL)
+	var events: Array[GameEvent] = Progression.add_xp(f.state, 1, Progression.xp_to_next(1), Progression.SOURCE_KILL)
 	assert_eq(CombatFixture.of_type(events, &"skill_unlocked").size(), 1)
 	assert_true(CombatFixture.of_type(events, &"skill_assigned").is_empty())
 	assert_eq(f.player.skill_slots, [&"", _skills_at(2)[0]] as Array[StringName])
@@ -384,7 +385,7 @@ func _scripted_run() -> Array:
 	g.player.inventory.set_slot(3, ItemStack.new(&"stone_sword", 1))
 	g.player.inventory.add(&"wood", 10)
 	g.player.inventory.add(&"fiber", 10)
-	g.player.xp = 15
+	g.player.xp = Progression.xp_to_next(1) - 5
 	var log: Array = []
 	g.enemy(&"slime", g.center() + Vector2(14, 0), 1)
 	g.enemy(&"wolf", g.center() + Vector2(14, 6), 1)

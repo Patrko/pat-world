@@ -19,8 +19,8 @@ extends System
 ## equipped items (PlayerState.equipment) always stay equipped.
 
 const HUNGER_MAX: float = 100.0
-## 1.5 in-game days.
-const HUNGER_EMPTY_TICKS: int = 21600
+## 1 in-game day (sleeping skips the night without draining it).
+const HUNGER_EMPTY_TICKS: int = 14400
 const HUNGER_PER_TICK: float = HUNGER_MAX / HUNGER_EMPTY_TICKS
 const SPRINT_HUNGER_MULTIPLIER: float = 2.0
 ## Hunger below this snaps to 0, so float error cannot add a tick to the drain.

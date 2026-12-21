@@ -15,9 +15,9 @@ extends Node
 ## the main screen. Each screen focuses its first control, so the keyboard works too.
 ##
 ## Sets GameServer.autostart = false on entering the tree (before any child's _ready),
-## so the dev auto-start never runs behind the menu. A game left paused by the pause
-## menu's "quit to menu" keeps its state until new_game()/load_world() replaces it; the
-## menu never reads GameServer.state. Entering the game changes the scene to main.tscn,
+## so the dev auto-start never runs behind the menu, and calls GameServer.close_game(),
+## so a game quit to the menu (the pause menu saved it first) is dropped; the menu never
+## reads GameServer.state. Entering the game changes the scene to main.tscn,
 ## which builds its views from GameServer.state.
 
 const GAME_SCENE: String = "res://main.tscn"
@@ -56,6 +56,8 @@ var _entering: bool = false
 
 func _enter_tree() -> void:
 	GameServer.autostart = false
+	# Back from a game (quit to menu): the menu does not keep it running behind it.
+	GameServer.close_game()
 
 
 func _ready() -> void:

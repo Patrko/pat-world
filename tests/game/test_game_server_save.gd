@@ -179,3 +179,46 @@ func test_load_reports_dropped_content() -> void:
 	var warnings: Array[GameEvent] = loader.get("load_warnings")
 	assert_eq(warnings.size(), 1)
 	assert_null(_state(loader).players[1].inventory.get_slot(5))
+
+
+# --- closing (task 22) -------------------------------------------------------------------
+
+func test_close_game_drops_the_game() -> void:
+	var server: Node = _server()
+	server.call("new_game", "Closed", 4)
+	server.set("paused", true)
+	assert_true(server.call("needs_save_on_quit"), "a saved world runs")
+	server.call("close_game")
+	assert_null(_state(server), "no state")
+	assert_eq([server.get("current_world_slug"), server.get("current_world_name"), server.get("paused")],
+			["", "", false])
+	assert_false(server.call("needs_save_on_quit"))
+	_signals.clear()
+	server.call("_process", 1.0)
+	assert_false(server.call("save_now"), "nothing to save")
+	assert_eq(_signals, [["world_saved", false, "no game running"]])
+	server.call("close_game") # no game: nothing happens
+	assert_true(server.call("load_world", "closed"), "the world is still on disk")
+	assert_eq(_state(server).world.seed, 4)
+
+
+func test_window_close_saves_a_world_with_a_slot() -> void:
+	var server: Node = _server()
+	server.call("new_game", "Closing", 8)
+	for i: int in 25:
+		server.call("_process", 0.05)
+	_signals.clear()
+	server.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	assert_eq(_signals, [["world_saved", true, ""]], "saved on window close")
+	var text: String = _store(server).read("closing")
+	assert_eq(SaveFormat.decode(text).state.tick, 25, "with the latest tick")
+
+
+func test_window_close_without_a_slot_saves_nothing() -> void:
+	var server: Node = _server()
+	server.call("new_game", "", 8)
+	assert_false(server.call("needs_save_on_quit"), "dev runs quit the normal way")
+	_signals.clear()
+	server.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	assert_eq(_signals, [], "no save attempt")
+	assert_false(DirAccess.dir_exists_absolute(_root), "nothing written")

@@ -7,8 +7,8 @@ script = ExtResource("1_enemy")
 id = &"forest_troll"
 display_name = "Forest Troll"
 sprite = &"forest_troll"
-hp = 400
-strength = 22
+hp = 800
+strength = 30
 defense = 8
 agility = 4
 speed = 36.0
@@ -16,7 +16,7 @@ sight_radius_px = 160.0
 body_radius_px = 12.0
 attacks = Array[Dictionary]([{
 "arc_degrees": 120.0,
-"cooldown_ticks": 50,
+"cooldown_ticks": 36,
 "id": &"smash",
 "kind": &"melee",
 "power": 1.0,
@@ -24,7 +24,7 @@ attacks = Array[Dictionary]([{
 "windup_ticks": 24
 }, {
 "arc_degrees": 360.0,
-"cooldown_ticks": 90,
+"cooldown_ticks": 60,
 "id": &"slam",
 "kind": &"melee",
 "power": 1.5,
