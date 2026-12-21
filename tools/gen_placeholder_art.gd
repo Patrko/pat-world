@@ -11,44 +11,99 @@ extends SceneTree
 ## exits 0, or exits 1 if any file fails to save or a palette name is unknown. The art
 ## modules are loaded at run time (MODULE_PATHS), so one that does not compile fails the
 ## run at once with exit 1 (nothing written) instead of leaving Godot hanging.
-## Art direction: light from the top-left, 3-tone shading per material, 1 px INK outline
-## on characters, items, nodes and structures, none on terrain. Every pixel color comes
-## from PALETTE below (alpha aside).
+## Art direction ("Pat World", docs/SPEC.md section 9): bright, saturated colours and
+## clean shapes instead of per-pixel noise. Light from the top-left, 3-tone shading per
+## material (lo, mid, hi). A 1 px INK (dark indigo) outline on everything that stands on
+## the ground (characters, items, nodes, structures, projectiles); none on terrain,
+## floors and effects. Standing art (nodes, structures) bakes a soft shadow ellipse at
+## its base: INK at 35 % alpha (ArtModule.shadow()), no outline. Terrain is flat fills:
+## variation comes from rare tile variants with hand-placed details, and material edges
+## are clean curves with a 1 px darker rim on the lower material's side. Every pixel
+## color comes from PALETTE below (alpha aside).
 
-## The palette. UI colors from docs/SPEC.md section 8 are marked "UI".
+## The palette (docs/SPEC.md 9.1). UI and bar colours are marked "UI".
 const PALETTE: Dictionary[String, Color] = {
-	"INK": Color("1e140d"), # outlines; UI bar track
-	"UMBER": Color("3b2a1e"), # deepest brown, wet soil; UI panel fill
-	"WOOD_LO": Color("6b4a2b"),
-	"WOOD": Color("a07a4e"),
-	"WOOD_HI": Color("c99a62"),
-	"TAN": Color("c9b894"), # UI muted text
-	"PARCHMENT": Color("e8d5b0"), # bone, light sand; UI panel border
-	"CREAM": Color("f3e6c8"), # brightest highlight; UI text
-	"GOLD": Color("f5c542"), # flame core, wheat; UI highlight/selection
-	"AMBER": Color("e0a030"), # flame, carrot; UI hunger bar
-	"RED": Color("d9473f"), # berries, blankets; UI health bar
-	"RED_LO": Color("8e2f2f"),
-	"GRASS_HI": Color("5fb84a"), # leaf highlight; UI stamina bar
-	"GRASS": Color("5a9a42"),
-	"GRASS_LO": Color("4f8a3a"),
-	"FOREST": Color("2f5e2a"), # forest floor
-	"FOREST_LO": Color("1f4224"),
-	"OLIVE": Color("a5ae48"), # dry grass, stalks, goblin skin
-	"WATER_DEEP": Color("2b5487"),
-	"WATER": Color("3a6ea5"),
-	"WATER_HI": Color("6fa3cc"),
-	"SAND": Color("d8c27a"),
-	"SAND_LO": Color("b39c5c"),
-	"STONE_LO": Color("4e4a48"),
-	"STONE": Color("7d7873"),
-	"STONE_HI": Color("ada69c"),
-	"STEEL": Color("9db0c4"), # iron
-	"COPPER": Color("c4683a"),
-	"SKIN": Color("eab68e"),
-	"SKIN_LO": Color("b97a58"), # skin shade, clay
-	"PURPLE_LO": Color("45304f"),
-	"PURPLE": Color("7a5893"),
+	# Outline / ink; also the baked shadows (35 % alpha).
+	"INK": Color("1a1230"),
+	# Wood and earth.
+	"UMBER": Color("5a2e1a"), # deepest brown, wet soil
+	"WOOD_LO": Color("8a4a26"),
+	"WOOD": Color("b8703a"),
+	"WOOD_HI": Color("e0954a"),
+	"WOOD_PALE": Color("f5c080"), # cut wood, end grain
+	# Terrain grass and forest floor.
+	"GRASS_LO": Color("46a040"),
+	"GRASS": Color("58b848"),
+	"GRASS_PATCH": Color("6cc85a"),
+	"GRASS_HI": Color("a6e05a"), # tuft tips
+	"FOREST": Color("3d9a4a"),
+	"FOREST_LO": Color("28703a"),
+	# Leaves (trees, bushes, crops) and pines.
+	"LEAF_LO": Color("24883e"),
+	"LEAF": Color("4cc04a"),
+	"LEAF_HI": Color("96e650"),
+	"LIME": Color("e0f878"),
+	"PINE_LO": Color("16684e"),
+	"PINE": Color("239a5e"),
+	"PINE_HI": Color("5fd27a"),
+	"OLIVE": Color("b8c84a"), # dry grass, stalks, goblin skin
+	# Water.
+	"WATER_DEEP": Color("1d58b8"),
+	"WATER": Color("2a82e0"),
+	"WATER_MID": Color("47a8f0"),
+	"WATER_HI": Color("5cc4f5"),
+	"RIPPLE": Color("3d98ea"),
+	"FOAM": Color("ffffff"),
+	# Sand and dirt.
+	"SAND_LO": Color("e0b058"),
+	"SAND": Color("f7d98a"),
+	"SAND_HI": Color("fff2be"),
+	"DIRT_LO": Color("9a5a30"),
+	"DIRT": Color("d08848"),
+	"DIRT_HI": Color("eaa864"),
+	# Stone and metal.
+	"STONE_LO": Color("5a6a96"),
+	"STONE": Color("8c9cc8"),
+	"STONE_HI": Color("cdd8f5"),
+	"STEEL": Color("b8c8e0"), # iron
+	"COPPER": Color("e0703a"),
+	# Skin.
+	"SKIN": Color("ffd2a8"),
+	"SKIN_LO": Color("e8a078"), # skin shade, clay
+	"BLUSH": Color("ff8fa8"),
+	# Accents.
+	"CREAM": Color("fff6e0"), # UI text
+	"PARCHMENT": Color("f2e2c0"), # bone, paper
+	"TAN": Color("d9b98a"),
+	"GOLD": Color("ffd23f"), # flame core, wheat; UI highlight
+	"AMBER": Color("ffa62b"), # flame, carrot; UI hunger bar
+	"ORANGE": Color("ff8a1f"),
+	"RED": Color("ff4d4d"), # UI health bar
+	"RED_LO": Color("c02a3a"), # UI health bar lo
+	"BERRY": Color("ff3d5a"),
+	"PINK": Color("ff5fa0"), # slime
+	"PINK_LO": Color("d83a7a"),
+	"BLUE": Color("2f7de0"),
+	"BLUE_HI": Color("5aa8ff"),
+	"SKY": Color("6fd0ff"),
+	"PURPLE_LO": Color("4a3a6a"),
+	"PURPLE": Color("8a5ad0"),
+	"WHITE": Color("ffffff"),
+	# UI.
+	"UI_EDGE": Color("0e0a1c"), # UI outer line, text outline
+	"UI_INK": Color("241a3a"), # UI panel fill
+	"UI_INK_HI": Color("43356a"), # UI panel top highlight
+	"UI_SELECT": Color("3a2c5e"), # UI selected slot fill
+	"UI_TRACK": Color("2a1e40"), # UI bar track
+	"UI_MUTED": Color("b8a8e8"), # UI secondary text
+	# Bar ramps (UI): health RED_HI/RED/RED_LO, hunger AMBER_HI/AMBER/AMBER_LO, stamina
+	# GREEN_HI/GREEN/GREEN_LO.
+	"RED_HI": Color("ff9a8a"),
+	"AMBER_HI": Color("ffd27a"),
+	"AMBER_LO": Color("c87010"),
+	"GREEN": Color("5de05a"),
+	"GREEN_HI": Color("b8ff90"),
+	"GREEN_LO": Color("2fa03a"),
 }
 
 const OUT_DIR: String = "res://assets/placeholder"
@@ -180,6 +235,7 @@ func _write_manifest() -> void:
 		"conventions": {
 			"light": "from the top-left; 3-tone shading per material",
 			"outline": "1 px INK outline on characters, items, nodes, structures and projectiles; none on terrain, floors and FX",
+			"shadow": "nodes and standing structures bake a soft INK shadow ellipse (35% alpha) at their base, inside the cell",
 			"tile_size": 16,
 			"sheets": "frames left to right, rows top to bottom; 'cell' is the frame size in px",
 			"char_rows": ["down", "left", "right", "up"],

@@ -69,9 +69,17 @@
       "water_deep_0",
       "water_deep_1"
     ],
+    "water_deep_s": [
+      "water_deep_s_0",
+      "water_deep_s_1"
+    ],
     "water_shallow": [
       "water_shallow_0",
       "water_shallow_1"
+    ],
+    "water_shallow_s": [
+      "water_shallow_s_0",
+      "water_shallow_s_1"
     ]
   },
   "coords": "atlas coords in tiles: [column, row]",
@@ -209,6 +217,10 @@
     "dirt": [
       10,
       0
+    ],
+    "dirt_1": [
+      5,
+      8
     ],
     "dirt_over_grass_0": [
       0,
@@ -358,6 +370,22 @@
       7,
       0
     ],
+    "grass_3": [
+      15,
+      0
+    ],
+    "grass_4": [
+      6,
+      8
+    ],
+    "grass_5": [
+      7,
+      8
+    ],
+    "grass_6": [
+      8,
+      8
+    ],
     "grass_over_sand_0": [
       0,
       2
@@ -498,6 +526,10 @@
       4,
       0
     ],
+    "sand_1": [
+      4,
+      8
+    ],
     "sand_over_water_0": [
       0,
       1
@@ -578,6 +610,14 @@
       1,
       0
     ],
+    "water_deep_s_0": [
+      2,
+      8
+    ],
+    "water_deep_s_1": [
+      3,
+      8
+    ],
     "water_shallow_0": [
       2,
       0
@@ -585,6 +625,14 @@
     "water_shallow_1": [
       3,
       0
+    ],
+    "water_shallow_s_0": [
+      0,
+      8
+    ],
+    "water_shallow_s_1": [
+      1,
+      8
     ]
   },
   "transition_mask": {
@@ -597,7 +645,7 @@
     },
     "fill": "what to draw for mask 15 next to borders: a material (its variants) or a tile",
     "layout": "dual grid: a transition tile is drawn offset by half a tile, over the point where 4 world cells meet; its 4 quadrants show those 4 cells",
-    "lower_area": "transparent (alpha 0): a transition tile holds only the upper material and its edge shading; draw it over the layers below",
+    "lower_area": "transparent (alpha 0) except the upper material's edge decoration (rim, shore band): a transition tile holds only the upper material and its edge; draw it over the layers below",
     "note": "deep_over_shallow animates like the water base tiles (see animations) and draws its water half a tile shifted, so it lines up with the base tiles on the normal grid",
     "order": "the tile for mask m is at column m of the set's row (m = 0..15); mask 0 is all lower, 15 all upper"
   },
@@ -640,13 +688,45 @@
     }
   },
   "variant_weights": {
+    "dirt": [
+      3,
+      1
+    ],
+    "forest_floor": [
+      2,
+      1
+    ],
     "grass": [
+      24,
+      3,
+      1,
       2,
-      2,
+      1,
+      1,
+      1
+    ],
+    "rocky": [
+      5,
+      1
+    ],
+    "sand": [
+      3,
+      1
+    ],
+    "water_deep": [
+      6,
+      1
+    ],
+    "water_shallow": [
+      5,
       1
     ]
   },
   "variants": {
+    "dirt": [
+      "dirt",
+      "dirt_1"
+    ],
     "forest_floor": [
       "forest_floor_0",
       "forest_floor_1"
@@ -654,11 +734,27 @@
     "grass": [
       "grass_0",
       "grass_1",
-      "grass_2"
+      "grass_2",
+      "grass_3",
+      "grass_4",
+      "grass_5",
+      "grass_6"
     ],
     "rocky": [
       "rocky_0",
       "rocky_1"
+    ],
+    "sand": [
+      "sand",
+      "sand_1"
+    ],
+    "water_deep": [
+      "water_deep_0",
+      "water_deep_s_0"
+    ],
+    "water_shallow": [
+      "water_shallow_0",
+      "water_shallow_s_0"
     ]
   }
 }

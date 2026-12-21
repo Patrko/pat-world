@@ -308,8 +308,11 @@ func test_fx_sprites_pool_strips_flyers_and_ghosts() -> void:
 	assert_eq(sparkle.sprite.position, Vector2(40, 0))
 	pool.advance(1.0)
 	var tree: Texture2D = load(str(WorldView.NODE_ART[&"oak_tree"])) as Texture2D
-	var ghost: FxSprites.Fx = pool.ghost(FxSprites.GHOST_FALL, tree, 1, 0, Vector2(8, 16), Vector2(-8, -32), 1)
-	assert_eq(ghost.base_rect, Rect2i(-8, -32, 16, 32))
+	# Placed like WorldView places it: bottom-centre on the tile (whatever the art size).
+	var size: Vector2i = Vector2i(tree.get_size())
+	var offset: Vector2i = Vector2i(-(size.x >> 1), -size.y)
+	var ghost: FxSprites.Fx = pool.ghost(FxSprites.GHOST_FALL, tree, 1, 0, Vector2(8, 16), Vector2(offset), 1)
+	assert_eq(ghost.base_rect, Rect2i(offset, size))
 	pool.advance(FeedbackRules.FELL_SECONDS * 0.5)
 	assert_true(ghost.sprite.scale.y < 1.0, "squashing")
 	pool.advance(FeedbackRules.FELL_SECONDS)

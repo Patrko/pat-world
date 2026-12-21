@@ -9,6 +9,7 @@
     ],
     "light": "from the top-left; 3-tone shading per material",
     "outline": "1 px INK outline on characters, items, nodes, structures and projectiles; none on terrain, floors and FX",
+    "shadow": "nodes and standing structures bake a soft INK shadow ellipse (35% alpha) at their base, inside the cell",
     "sheets": "frames left to right, rows top to bottom; 'cell' is the frame size in px",
     "tile_size": 16
   },
@@ -688,17 +689,17 @@
     },
     "nodes/oak_tree.png": {
       "anchor": [
-        8,
-        31
+        16,
+        36
       ],
       "cell": [
-        16,
-        32
+        32,
+        37
       ],
-      "purpose": "oak tree resource node (chop with axe); bottom 16x16 is the node's tile",
+      "purpose": "oak tree resource node (chop with axe); stands bottom-centre on its tile (trunk base and shadow in the bottom 16x16), the canopy overhangs the neighbours",
       "size": [
-        16,
-        32
+        32,
+        37
       ]
     },
     "nodes/ore_copper.png": {
@@ -733,17 +734,17 @@
     },
     "nodes/pine_tree.png": {
       "anchor": [
-        8,
-        31
+        12,
+        33
       ],
       "cell": [
-        16,
-        32
+        24,
+        34
       ],
-      "purpose": "pine tree resource node (chop with axe); bottom 16x16 is the node's tile",
+      "purpose": "pine tree resource node (chop with axe); stands bottom-centre on its tile (trunk base and shadow in the bottom 16x16)",
       "size": [
-        16,
-        32
+        24,
+        34
       ]
     },
     "nodes/rock_small.png": {
@@ -1063,10 +1064,10 @@
       "purpose": "terrain atlas names -> coords, animations, variants, dual-grid mask order"
     },
     "terrain/terrain.png": {
-      "purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5) and the animated deep_over_shallow set (rows 6-7, one row per frame); lower-material areas are transparent; see terrain.json",
+      "purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) and more base tile variants (row 8); lower-material areas are transparent; see terrain.json",
       "size": [
         256,
-        128
+        144
       ],
       "tile_size": [
         16,
@@ -1080,7 +1081,7 @@
         1,
         1
       ],
-      "purpose": "health bar fill (#d9473f), stretch horizontally inside the track",
+      "purpose": "health bar fill (#ff4d4d), stretch horizontally inside the track",
       "size": [
         6,
         3
@@ -1093,7 +1094,7 @@
         1,
         1
       ],
-      "purpose": "hunger bar fill (#e0a030), stretch horizontally inside the track",
+      "purpose": "hunger bar fill (#ffa62b), stretch horizontally inside the track",
       "size": [
         6,
         3
@@ -1106,7 +1107,7 @@
         1,
         1
       ],
-      "purpose": "stamina bar fill (#5fb84a), stretch horizontally inside the track",
+      "purpose": "stamina bar fill (#a6e05a), stretch horizontally inside the track",
       "size": [
         6,
         3
@@ -1389,38 +1390,75 @@
   },
   "generator": "tools/gen_placeholder_art.gd",
   "palette": {
-    "AMBER": "#e0a030",
-    "COPPER": "#c4683a",
-    "CREAM": "#f3e6c8",
-    "FOREST": "#2f5e2a",
-    "FOREST_LO": "#1f4224",
-    "GOLD": "#f5c542",
-    "GRASS": "#5a9a42",
-    "GRASS_HI": "#5fb84a",
-    "GRASS_LO": "#4f8a3a",
-    "INK": "#1e140d",
-    "OLIVE": "#a5ae48",
-    "PARCHMENT": "#e8d5b0",
-    "PURPLE": "#7a5893",
-    "PURPLE_LO": "#45304f",
-    "RED": "#d9473f",
-    "RED_LO": "#8e2f2f",
-    "SAND": "#d8c27a",
-    "SAND_LO": "#b39c5c",
-    "SKIN": "#eab68e",
-    "SKIN_LO": "#b97a58",
-    "STEEL": "#9db0c4",
-    "STONE": "#7d7873",
-    "STONE_HI": "#ada69c",
-    "STONE_LO": "#4e4a48",
-    "TAN": "#c9b894",
-    "UMBER": "#3b2a1e",
-    "WATER": "#3a6ea5",
-    "WATER_DEEP": "#2b5487",
-    "WATER_HI": "#6fa3cc",
-    "WOOD": "#a07a4e",
-    "WOOD_HI": "#c99a62",
-    "WOOD_LO": "#6b4a2b"
+    "AMBER": "#ffa62b",
+    "AMBER_HI": "#ffd27a",
+    "AMBER_LO": "#c87010",
+    "BERRY": "#ff3d5a",
+    "BLUE": "#2f7de0",
+    "BLUE_HI": "#5aa8ff",
+    "BLUSH": "#ff8fa8",
+    "COPPER": "#e0703a",
+    "CREAM": "#fff6e0",
+    "DIRT": "#d08848",
+    "DIRT_HI": "#eaa864",
+    "DIRT_LO": "#9a5a30",
+    "FOAM": "#ffffff",
+    "FOREST": "#3d9a4a",
+    "FOREST_LO": "#28703a",
+    "GOLD": "#ffd23f",
+    "GRASS": "#58b848",
+    "GRASS_HI": "#a6e05a",
+    "GRASS_LO": "#46a040",
+    "GRASS_PATCH": "#6cc85a",
+    "GREEN": "#5de05a",
+    "GREEN_HI": "#b8ff90",
+    "GREEN_LO": "#2fa03a",
+    "INK": "#1a1230",
+    "LEAF": "#4cc04a",
+    "LEAF_HI": "#96e650",
+    "LEAF_LO": "#24883e",
+    "LIME": "#e0f878",
+    "OLIVE": "#b8c84a",
+    "ORANGE": "#ff8a1f",
+    "PARCHMENT": "#f2e2c0",
+    "PINE": "#239a5e",
+    "PINE_HI": "#5fd27a",
+    "PINE_LO": "#16684e",
+    "PINK": "#ff5fa0",
+    "PINK_LO": "#d83a7a",
+    "PURPLE": "#8a5ad0",
+    "PURPLE_LO": "#4a3a6a",
+    "RED": "#ff4d4d",
+    "RED_HI": "#ff9a8a",
+    "RED_LO": "#c02a3a",
+    "RIPPLE": "#3d98ea",
+    "SAND": "#f7d98a",
+    "SAND_HI": "#fff2be",
+    "SAND_LO": "#e0b058",
+    "SKIN": "#ffd2a8",
+    "SKIN_LO": "#e8a078",
+    "SKY": "#6fd0ff",
+    "STEEL": "#b8c8e0",
+    "STONE": "#8c9cc8",
+    "STONE_HI": "#cdd8f5",
+    "STONE_LO": "#5a6a96",
+    "TAN": "#d9b98a",
+    "UI_EDGE": "#0e0a1c",
+    "UI_INK": "#241a3a",
+    "UI_INK_HI": "#43356a",
+    "UI_MUTED": "#b8a8e8",
+    "UI_SELECT": "#3a2c5e",
+    "UI_TRACK": "#2a1e40",
+    "UMBER": "#5a2e1a",
+    "WATER": "#2a82e0",
+    "WATER_DEEP": "#1d58b8",
+    "WATER_HI": "#5cc4f5",
+    "WATER_MID": "#47a8f0",
+    "WHITE": "#ffffff",
+    "WOOD": "#b8703a",
+    "WOOD_HI": "#e0954a",
+    "WOOD_LO": "#8a4a26",
+    "WOOD_PALE": "#f5c080"
   },
   "root": "res://assets/placeholder"
 }

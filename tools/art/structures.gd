@@ -1,7 +1,11 @@
 extends "res://tools/art/art_module.gd"
 ## Placeable structures, the troll lair and NPC dwellings (structures/). Outlined in INK
-## except the floor, which tiles like terrain. 3/4 view: top faces lit, front faces
-## (facing the camera) one step darker.
+## except the floor, which tiles like terrain. 3/4 view lit from the top-left: top faces
+## lit, front faces (facing the camera) one step darker, clean colour bands (no noise).
+## Things that stand on their own (chest, workbench, campfire, furnace, bed, torch, lair,
+## dwellings) bake a soft INK shadow at their base (ArtModule.shadow(), added by the
+## _<name>() builders so the *_tile() functions the item icons reuse stay shadowless);
+## walls, fences, doors and floors connect to their neighbours and get none.
 
 const MASK_DOC: String = "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)"
 ## Columns of a wall's top face in a north-south run (outline on the columns outside), so
@@ -81,25 +85,26 @@ func wall_tile(mask: int) -> Canvas:
 			var p: Vector2i = Vector2i(x, y)
 			var r: int = reg[p]
 			if r == 1:
+				# Top face (mid wood, darker than the lighter floor planks): lit top/left
+				# rim, shaded right/bottom rim, a seam every 4 rows.
 				var col: String = "WOOD"
 				if reg[p + Vector2i(0, -1)] == 0 or reg[p + Vector2i(-1, 0)] == 0:
 					col = "WOOD_HI"
-				elif reg[p + Vector2i(1, 0)] == 0:
+				elif reg[p + Vector2i(1, 0)] == 0 or reg[p + Vector2i(0, 1)] == 0:
 					col = "WOOD_LO"
-				elif Canvas.hash01(posmod(x, 16) / 3, y, 61) < 0.22 and (x + y) % 3 == 0:
+				elif y % 4 == 0:
 					col = "WOOD_LO"
-				elif (x % 4 == 1 and y % 5 == 2):
-					col = "WOOD_HI"
 				cv.px(x, y, c(col))
 			elif r == 2:
+				# Front face: stacked logs, each lit on top.
 				var row: int = (y - 8) % 3
-				var fcol: String = ["WOOD", "WOOD_LO", "UMBER"][row]
+				var fcol: String = ["WOOD", "WOOD", "WOOD_LO"][row]
 				if y == 14:
 					fcol = "UMBER"
 				elif reg[p + Vector2i(-1, 0)] == 0 and row != 2:
-					fcol = "WOOD_HI" if row == 0 else "WOOD"
+					fcol = "WOOD_HI"
 				elif reg[p + Vector2i(1, 0)] == 0:
-					fcol = "UMBER"
+					fcol = "WOOD_LO" if row != 2 else "UMBER"
 				cv.px(x, y, c(fcol))
 	cv.outline(c("INK"))
 	return cv
@@ -126,12 +131,12 @@ func fence_tile(mask: int) -> Canvas:
 	if mask & 4:
 		_rail_v(cv, 12, 15)
 	# Post: top face then front.
-	cv.box(6, 4, 9, 5, c("WOOD_HI"))
+	cv.box(6, 4, 9, 5, c("WOOD_PALE"))
+	cv.px(9, 5, c("WOOD_HI"))
 	cv.box(6, 6, 9, 12, c("WOOD"))
 	cv.vline(6, 6, 12, c("WOOD_HI"))
 	cv.vline(9, 6, 12, c("WOOD_LO"))
 	cv.hline(6, 9, 12, c("WOOD_LO"))
-	cv.px(8, 8, c("WOOD_LO"))
 	cv.outline(c("INK"))
 	return cv
 
@@ -144,7 +149,7 @@ func _rail_h(cv: Canvas, x0: int, x1: int) -> void:
 
 func _rail_v(cv: Canvas, y0: int, y1: int) -> void:
 	cv.box(7, y0, 8, y1, c("WOOD"))
-	cv.vline(7, y0, y1, c("WOOD_HI"))
+	cv.vline(7, y0, y1, c("WOOD_PALE"))
 
 
 func _fences() -> void:
@@ -166,17 +171,13 @@ func floor_tile() -> Canvas:
 		var plank: int = y / 4
 		var seam_x: int = (plank * 7 + 3) % 16
 		for x: int in range(16):
-			var col: String = "WOOD"
+			var col: String = "WOOD_HI"
 			if y % 4 == 3:
 				col = "WOOD_LO"
 			elif y % 4 == 0:
-				col = "WOOD_HI"
+				col = "WOOD_PALE"
 			if x == seam_x and y % 4 != 3:
-				col = "WOOD_LO"
-			elif x == (seam_x + 1) % 16 and y % 4 == 1:
-				col = "WOOD_HI"
-			if y % 4 == 1 and (x == (seam_x + 9) % 16 or x == (seam_x + 13) % 16) and plank % 2 == 0:
-				col = "WOOD_LO"
+				col = "WOOD"
 			cv.px(x, y, c(col))
 	return cv
 
@@ -267,11 +268,11 @@ func chest_tile(open: bool) -> Canvas:
 	if not open:
 		# Lid (top face), rounded.
 		cv.box(2, 4, 13, 7, c("WOOD_HI"))
-		cv.hline(3, 12, 3, c("WOOD_HI"))
+		cv.hline(3, 12, 3, c("WOOD_PALE"))
 		cv.hline(2, 13, 7, c("WOOD_LO"))
 		cv.hline(4, 11, 5, c("WOOD"))
 		for bx2: int in [4, 11]:
-			cv.vline(bx2, 3, 7, c("STONE_HI"))
+			cv.vline(bx2, 3, 7, c("STEEL"))
 		cv.box(7, 7, 8, 9, c("GOLD"))
 		cv.px(8, 9, c("AMBER"))
 	else:
@@ -291,13 +292,19 @@ func chest_tile(open: bool) -> Canvas:
 
 
 func _chest() -> void:
-	add_png("structures/chest.png", strip([chest_tile(false), chest_tile(true)]), _meta("chest (16 slots): frame 0 closed, frame 1 open", Vector2i(16, 16), 2, {"frame_names": ["closed", "open"]}))
+	add_png("structures/chest.png", strip([_shadowed(chest_tile(false), 6.5), _shadowed(chest_tile(true), 6.5)]), _meta("chest (16 slots): frame 0 closed, frame 1 open", Vector2i(16, 16), 2, {"frame_names": ["closed", "open"]}))
 
 
 # --- Workbench ---------------------------------------------------------------------
 
+## `cv` with a ground shadow `rx` px wide either side, centred under the tile.
+func _shadowed(cv: Canvas, rx: float, cy: float = 14.5, ry: float = 1.8) -> Canvas:
+	shadow(cv, 8.0, cy, rx, ry)
+	return cv
+
+
 func _workbench() -> void:
-	add_png("structures/workbench.png", workbench_tile(), _meta("workbench crafting station", Vector2i(16, 16), 1))
+	add_png("structures/workbench.png", _shadowed(workbench_tile(), 7.5), _meta("workbench crafting station", Vector2i(16, 16), 1))
 
 
 func workbench_tile() -> Canvas:
@@ -308,15 +315,15 @@ func workbench_tile() -> Canvas:
 	cv.box(4, 12, 11, 12, c("UMBER"))
 	# Top face with planks.
 	cv.box(1, 3, 14, 8, c("WOOD_HI"))
+	cv.hline(1, 14, 3, c("WOOD_PALE"))
 	cv.hline(1, 14, 5, c("WOOD"))
 	cv.hline(1, 14, 8, c("WOOD"))
-	cv.px(9, 4, c("WOOD"))
-	cv.px(4, 7, c("WOOD"))
 	# Front apron.
 	cv.box(1, 9, 14, 10, c("WOOD"))
 	cv.hline(1, 14, 10, c("WOOD_LO"))
 	# Tools on top: a saw and a hammer.
 	cv.box(3, 4, 7, 5, c("STEEL"))
+	cv.hline(3, 7, 4, c("WHITE"))
 	cv.hline(3, 7, 6, c("STONE"))
 	cv.box(8, 4, 9, 5, c("WOOD_LO"))
 	cv.line(11, 7, 13, 4, c("WOOD_LO"))
@@ -342,7 +349,7 @@ func _flame(cv: Canvas, cx: int, base_y: int, height: int, frame: int) -> void:
 			if absf(dx) > half:
 				continue
 			var inner: float = absf(dx) / maxf(half, 0.01)
-			var col: String = "RED"
+			var col: String = "ORANGE" if t < 0.6 else "RED"
 			if inner < 0.75 and t < 0.8:
 				col = "AMBER"
 			if inner < 0.45 and t < 0.55:
@@ -362,11 +369,11 @@ func campfire_tile(lit: bool, frame: int) -> Canvas:
 		cv.box(s.x - 1, s.y - 1, s.x, s.y, c("STONE"))
 		cv.px(s.x - 1, s.y - 1, c("STONE_HI"))
 		cv.px(s.x, s.y, c("STONE_LO"))
-	# Crossed logs.
+	# Crossed logs, cut ends pale.
 	cv.thick_line(4, 12, 11, 9, 2, c("WOOD_LO"))
 	cv.thick_line(4, 9, 11, 12, 2, c("WOOD"))
-	cv.px(4, 9, c("WOOD_HI"))
-	cv.px(11, 9, c("WOOD_HI"))
+	cv.px(4, 9, c("WOOD_PALE"))
+	cv.px(11, 9, c("WOOD_PALE"))
 	if not lit:
 		cv.box(6, 10, 9, 11, c("STONE_LO"))
 		cv.px(7, 10, c("STONE"))
@@ -378,9 +385,9 @@ func campfire_tile(lit: bool, frame: int) -> Canvas:
 
 
 func _campfire() -> void:
-	var frames: Array[Canvas] = [campfire_tile(false, 0)]
+	var frames: Array[Canvas] = [_shadowed(campfire_tile(false, 0), 7.0)]
 	for f: int in range(3):
-		frames.append(campfire_tile(true, f))
+		frames.append(_shadowed(campfire_tile(true, f), 7.0))
 	add_png("structures/campfire.png", strip(frames), _meta("campfire (cooking station, light source): frame 0 unlit, frames 1-3 flame loop", Vector2i(16, 16), 4, {"frame_names": ["unlit", "lit_0", "lit_1", "lit_2"]}))
 
 
@@ -412,7 +419,7 @@ func furnace_tile(lit: bool, frame: int) -> Canvas:
 	cv.hline(6, 9, 15, c("INK"))
 	if lit:
 		var glow: PackedStringArray = PackedStringArray(["AMBER", "GOLD"]) if frame == 0 else PackedStringArray(["GOLD", "AMBER"])
-		cv.box(6, 18, 9, 21, c("RED"))
+		cv.box(6, 18, 9, 21, c("ORANGE"))
 		cv.box(6, 19, 9, 20, c(glow[0]))
 		cv.px(7 + frame, 18, c(glow[1]))
 		cv.px(7, 17 - frame, c("AMBER"))
@@ -425,13 +432,17 @@ func furnace_tile(lit: bool, frame: int) -> Canvas:
 
 
 func _furnace() -> void:
-	add_png("structures/furnace.png", strip([furnace_tile(false, 0), furnace_tile(true, 0), furnace_tile(true, 1)]), _meta("furnace (smelting station): frame 0 off, frames 1-2 lit loop; 16x24, bottom 16x16 is its tile", Vector2i(16, 24), 3, {"frame_names": ["off", "lit_0", "lit_1"]}))
+	var frames: Array[Canvas] = []
+	for f: Canvas in [furnace_tile(false, 0), furnace_tile(true, 0), furnace_tile(true, 1)]:
+		shadow(f, 8.0, 22.5, 7.5, 1.8)
+		frames.append(f)
+	add_png("structures/furnace.png", strip(frames), _meta("furnace (smelting station): frame 0 off, frames 1-2 lit loop; 16x24, bottom 16x16 is its tile", Vector2i(16, 24), 3, {"frame_names": ["off", "lit_0", "lit_1"]}))
 
 
 # --- Bed and torch -----------------------------------------------------------------
 
 func _bed() -> void:
-	add_png("structures/bed.png", bed_tile(), _meta("bed: sleep at night, sets respawn point", Vector2i(16, 16), 1))
+	add_png("structures/bed.png", _shadowed(bed_tile(), 7.5, 15.0, 1.5), _meta("bed: sleep at night, sets respawn point", Vector2i(16, 16), 1))
 
 
 func bed_tile() -> Canvas:
@@ -450,9 +461,8 @@ func bed_tile() -> Canvas:
 	cv.hline(3, 12, 7, c("PARCHMENT"))
 	cv.vline(12, 8, 13, c("RED_LO"))
 	cv.hline(3, 12, 13, c("RED_LO"))
-	cv.vline(3, 8, 12, c("RED"))
-	cv.px(6, 10, c("RED_LO"))
-	cv.px(9, 9, c("RED_LO"))
+	cv.vline(3, 8, 12, c("RED_HI"))
+	cv.hline(4, 11, 10, c("RED_LO"))
 	# Foot of the bed (front face).
 	cv.hline(2, 13, 14, c("UMBER"))
 	cv.outline(c("INK"))
@@ -478,7 +488,7 @@ func _small_flame(cv: Canvas, x: int, base_y: int, frame: int) -> void:
 		[".r...", "..ra.", ".rag.", "ragar", ".rgr."],
 		["...r.", ".ar..", ".gar.", "ragar", ".rgr."],
 	]
-	var lg: Dictionary[String, Color] = legend({"r": "RED", "a": "AMBER", "g": "GOLD"})
+	var lg: Dictionary[String, Color] = legend({"r": "ORANGE", "a": "AMBER", "g": "GOLD"})
 	var rows: PackedStringArray = shapes[frame % 3]
 	cv.stamp(rows, x - 1, base_y - rows.size() + 1, lg)
 	cv.px(x + 1, base_y - 1, c("CREAM"))
@@ -487,28 +497,27 @@ func _small_flame(cv: Canvas, x: int, base_y: int, frame: int) -> void:
 func _torch() -> void:
 	var frames: Array[Canvas] = []
 	for f: int in range(3):
-		frames.append(torch_tile(f))
+		frames.append(_shadowed(torch_tile(f), 3.5, 14.5, 1.5))
 	add_png("structures/torch.png", strip(frames), _meta("standing torch (light source): 3-frame flame loop", Vector2i(16, 16), 3))
 
 
 # --- Troll lair --------------------------------------------------------------------
 
-
-
 func _troll_lair() -> void:
 	var cv: Canvas = canvas(32, 32)
-	var stone: PackedStringArray = ["STONE_LO", "STONE", "STONE_HI"]
-	ball(cv, 16.0, 18.0, 14.5, 12.0, stone, -0.1)
-	ball(cv, 9.0, 13.0, 7.0, 7.0, stone, 0.1)
-	ball(cv, 22.0, 11.0, 7.5, 7.0, stone, 0.0)
-	ball(cv, 16.0, 8.0, 6.0, 5.5, stone, 0.15)
+	# Rock mound: lumps back to front.
+	lump(cv, 16.0, 8.5, 6.0, 5.5, "STONE_LO", "STONE", "STONE_HI")
+	lump(cv, 9.0, 13.0, 7.0, 7.0, "STONE_LO", "STONE", "STONE_HI")
+	lump(cv, 23.0, 12.0, 7.5, 7.0, "STONE_LO", "STONE", "STONE_HI")
+	lump(cv, 16.0, 19.0, 14.5, 11.0, "STONE_LO", "STONE", "STONE_HI")
 	# Moss on the top.
-	for m: Vector2i in [Vector2i(12, 4), Vector2i(13, 4), Vector2i(14, 3), Vector2i(19, 5), Vector2i(20, 5), Vector2i(6, 9), Vector2i(7, 8), Vector2i(25, 7), Vector2i(26, 7), Vector2i(26, 8)]:
-		cv.px(m.x, m.y, c("GRASS_LO"))
-	cv.px(13, 3, c("GRASS"))
-	cv.px(20, 4, c("GRASS"))
-	# Cave mouth: dark arch with a lit rim.
-	cv.ellipse(16.0, 23.5, 7.5, 7.0, c("UMBER"))
+	for m: Vector2i in [Vector2i(12, 4), Vector2i(13, 4), Vector2i(14, 3), Vector2i(15, 3), Vector2i(19, 5), Vector2i(20, 5),
+			Vector2i(5, 8), Vector2i(6, 7), Vector2i(7, 7), Vector2i(25, 6), Vector2i(26, 6), Vector2i(27, 7)]:
+		cv.px(m.x, m.y, c("LEAF"))
+	for m2: Vector2i in [Vector2i(14, 3), Vector2i(6, 7), Vector2i(26, 6)]:
+		cv.px(m2.x, m2.y - 1, c("LEAF_HI"))
+	# Cave mouth: dark arch with a shaded rim.
+	cv.ellipse(16.0, 23.5, 7.5, 7.0, c("STONE_LO"))
 	cv.ellipse(16.0, 24.5, 6.0, 6.0, c("INK"))
 	cv.rect(8, 29, 16, 3, CLEAR_C)
 	cv.hline(9, 23, 29, c("UMBER"))
@@ -530,6 +539,7 @@ func _troll_lair() -> void:
 	cv.px(28, 26, c("INK"))
 	cv.hline(26, 27, 29, c("TAN"))
 	cv.outline(c("INK"))
+	shadow(cv, 16.0, 30.0, 15.5, 2.0)
 	add_png("structures/troll_lair.png", cv, _meta("forest troll lair entrance (2x2 tiles); the cave mouth is the bottom center", Vector2i(32, 32), 1, {"footprint_tiles": [2, 2], "footprint_offset_tiles": [0, 0]}))
 
 
@@ -538,25 +548,24 @@ const CLEAR_C: Color = Color(0, 0, 0, 0)
 
 # --- NPC dwellings -----------------------------------------------------------------
 
-## Horizontal log wall rows (cabin front face).
+## Horizontal log wall rows (cabin front face): each 3-row log lit on top.
 func _logs(cv: Canvas, x0: int, y0: int, x1: int, y1: int) -> void:
 	for y: int in range(y0, y1 + 1):
 		var row: int = (y - y0) % 3
-		var col: String = ["WOOD", "WOOD", "WOOD_LO"][row]
+		var col: String = ["WOOD_HI", "WOOD", "WOOD_LO"][row]
 		cv.hline(x0, x1, y, c(col))
-		if row == 0:
-			for x: int in range(x0 + 2 + (y % 5), x1, 9):
-				cv.px(x, y, c("WOOD_HI"))
 	cv.vline(x0, y0, y1, c("WOOD_HI"))
 	cv.vline(x1, y0, y1, c("WOOD_LO"))
 
 
 func _window(cv: Canvas, x: int, y: int, lit: bool) -> void:
 	cv.box(x, y, x + 6, y + 5, c("WOOD_LO"))
-	cv.box(x + 1, y + 1, x + 5, y + 4, c("GOLD" if lit else "WATER_HI"))
-	cv.box(x + 1, y + 3, x + 5, y + 4, c("AMBER" if lit else "WATER"))
+	cv.box(x + 1, y + 1, x + 5, y + 4, c("GOLD" if lit else "SKY"))
+	cv.box(x + 1, y + 3, x + 5, y + 4, c("AMBER" if lit else "WATER_MID"))
+	cv.px(x + 1, y + 1, c("CREAM" if lit else "WHITE"))
 	cv.vline(x + 3, y + 1, y + 4, c("WOOD_LO"))
 	cv.hline(x + 1, x + 5, y + 2, c("WOOD_LO"))
+	cv.hline(x, x + 6, y, c("WOOD"))
 
 
 func _hermit_cabin() -> void:
@@ -565,65 +574,67 @@ func _hermit_cabin() -> void:
 	cv.box(33, 2, 38, 14, c("STONE"))
 	cv.vline(33, 2, 14, c("STONE_HI"))
 	cv.vline(38, 2, 14, c("STONE_LO"))
-	for y: int in [4, 7, 10, 13]:
+	for y: int in [5, 8, 11]:
 		cv.hline(34, 37, y, c("STONE_LO"))
-	cv.hline(34, 37, 2, c("INK"))
+	cv.hline(33, 38, 2, c("STONE_HI"))
+	cv.hline(34, 37, 3, c("INK"))
 	# Log walls.
 	_logs(cv, 5, 24, 42, 44)
-	# Mossy thatch roof: overhanging, ridge at the top, rows of thatch.
+	# Mossy roof: overhanging, ridge at the top, rows of moss, lit on the left.
 	for y: int in range(7, 27):
 		var t: int = y - 7
 		var x0: int = 9 - mini(t, 7)
 		var x1: int = 38 + mini(t, 7)
 		for x: int in range(x0, x1 + 1):
-			var col: String = "GRASS_LO"
+			var col: String = "LEAF"
 			if (y - 7) % 4 == 3:
-				col = "FOREST"
-			elif (y - 7) % 4 == 0 and (x + y) % 3 != 0:
-				col = "GRASS"
-			if x == x0 or x == x0 + 1:
-				col = "GRASS"
+				col = "LEAF_LO"
+			elif (y - 7) % 4 == 0 and x < 24:
+				col = "LEAF_HI"
+			if x <= x0 + 1:
+				col = "LEAF_HI"
 			if x >= x1 - 1:
-				col = "FOREST"
+				col = "LEAF_LO"
 			if y == 26:
-				col = "FOREST_LO"
+				col = "PINE_LO"
 			cv.px(x, y, c(col))
-	cv.hline(9, 38, 6, c("GRASS_HI"))
-	for x: int in range(10, 38, 5):
-		cv.px(x, 8, c("GRASS_HI"))
+	cv.hline(9, 38, 6, c("LIME"))
+	cv.hline(9, 38, 7, c("LEAF_HI"))
 	# Door and windows.
 	cv.box(20, 31, 27, 44, c("WOOD_LO"))
 	cv.box(21, 32, 26, 44, c("UMBER"))
-	cv.vline(23, 32, 44, c("INK"))
+	cv.vline(21, 32, 44, c("WOOD"))
+	cv.vline(23, 32, 44, c("WOOD_LO"))
 	cv.px(25, 38, c("GOLD"))
 	_window(cv, 8, 30, true)
 	_window(cv, 32, 30, true)
 	# Log ends at the corners.
 	for y: int in range(25, 44, 3):
-		cv.box(4, y, 5, y + 1, c("WOOD_HI"))
-		cv.px(5, y + 1, c("WOOD"))
-		cv.box(42, y, 43, y + 1, c("WOOD"))
-		cv.px(43, y + 1, c("WOOD_LO"))
+		cv.box(4, y, 5, y + 1, c("WOOD_PALE"))
+		cv.px(5, y + 1, c("WOOD_HI"))
+		cv.box(42, y, 43, y + 1, c("WOOD_HI"))
+		cv.px(43, y + 1, c("WOOD"))
 	# Doorstep and a firewood pile.
 	cv.box(19, 45, 28, 46, c("STONE"))
 	cv.hline(19, 28, 45, c("STONE_HI"))
 	for lx: int in [36, 39]:
 		cv.box(lx, 41, lx + 2, 43, c("WOOD"))
-		cv.px(lx + 1, 42, c("WOOD_HI"))
+		cv.px(lx + 1, 42, c("WOOD_PALE"))
 	cv.outline(c("INK"))
+	shadow(cv, 24.0, 46.0, 22.0, 2.0)
 	add_png("structures/hermit_cabin.png", cv, _dwelling_meta("hermit's forest cabin (NPC dwelling)"))
 
 
 func _smith_camp() -> void:
 	var cv: Canvas = canvas(48, 48)
-	# Canvas tent (A-frame) on the left.
+	# Canvas tent (A-frame) on the left, lit side on the left.
 	for y: int in range(10, 41):
 		var t: int = y - 10
 		var half: int = (t * 11) / 30
 		for x: int in range(14 - half, 14 + half + 1):
-			var col: String = "PARCHMENT" if x < 14 else "TAN"
+			var col: String = "CREAM" if x < 14 else "TAN"
 			if x == 14:
-				col = "SAND_LO"
+				col = "PARCHMENT"
 			cv.px(x, y, c(col))
 	cv.hline(3, 25, 40, c("SAND_LO"))
 	# Tent entrance.
@@ -632,17 +643,19 @@ func _smith_camp() -> void:
 		cv.hline(14 - half2, 14 + half2, y2, c("UMBER"))
 	cv.line(14, 8, 14, 10, c("WOOD_LO"))
 	# Forge: stone ring with glowing coals.
-	ball(cv, 36.0, 20.0, 8.0, 5.0, ["STONE_LO", "STONE", "STONE_HI"], 0.0)
-	cv.ellipse(36.0, 19.5, 5.0, 2.6, c("RED"))
+	lump(cv, 36.0, 20.0, 8.0, 5.0, "STONE_LO", "STONE", "STONE_HI")
+	cv.ellipse(36.0, 19.5, 5.0, 2.6, c("ORANGE"))
 	cv.ellipse(36.0, 19.5, 3.5, 1.6, c("AMBER"))
 	cv.px(35, 19, c("GOLD"))
 	cv.px(37, 20, c("GOLD"))
+	cv.px(34, 19, c("CREAM"))
 	# Anvil on a stump.
-	cv.box(31, 37, 37, 42, c("WOOD_LO"))
-	cv.hline(31, 37, 37, c("WOOD"))
-	cv.vline(37, 37, 42, c("UMBER"))
+	cv.box(31, 37, 37, 42, c("WOOD"))
+	cv.hline(31, 37, 37, c("WOOD_PALE"))
+	cv.vline(31, 38, 42, c("WOOD_HI"))
+	cv.vline(37, 37, 42, c("WOOD_LO"))
 	cv.box(29, 32, 40, 34, c("STEEL"))
-	cv.hline(29, 40, 32, c("CREAM"))
+	cv.hline(29, 40, 32, c("WHITE"))
 	cv.hline(29, 40, 34, c("STONE"))
 	cv.box(32, 35, 36, 36, c("STONE"))
 	cv.px(40, 33, c("STONE"))
@@ -655,21 +668,22 @@ func _smith_camp() -> void:
 		cv.box(o.x, o.y, o.x + 1, o.y + 1, c("STONE"))
 		cv.px(o.x, o.y, c("COPPER"))
 	cv.outline(c("INK"))
+	shadow(cv, 25.0, 43.5, 22.0, 2.5)
 	add_png("structures/smith_camp.png", cv, _dwelling_meta("smith's camp in the rocky hills: tent, forge and anvil (NPC dwelling)"))
 
 
 func _farmer_homestead() -> void:
 	var cv: Canvas = canvas(48, 48)
 	# Plaster walls.
-	cv.box(6, 25, 41, 44, c("PARCHMENT"))
-	cv.vline(6, 25, 44, c("CREAM"))
-	cv.vline(41, 25, 44, c("TAN"))
+	cv.box(6, 25, 41, 44, c("CREAM"))
+	cv.vline(6, 25, 44, c("WHITE"))
+	cv.box(36, 25, 41, 44, c("PARCHMENT"))
 	cv.hline(6, 41, 44, c("TAN"))
 	# Timber frame.
 	for x: int in [6, 23, 41]:
 		cv.vline(x, 25, 44, c("WOOD_LO"))
 	cv.hline(6, 41, 25, c("WOOD_LO"))
-	# Red tiled roof with rows of shingles.
+	# Red tiled roof with rows of shingles, lit on the left.
 	for y: int in range(5, 27):
 		var t: int = y - 5
 		var x0: int = 10 - mini(t, 8)
@@ -678,17 +692,16 @@ func _farmer_homestead() -> void:
 			var col: String = "RED"
 			if (y - 5) % 4 == 3:
 				col = "RED_LO"
-			elif (y - 5) % 4 == 1 and (x / 3 + (y - 5) / 4) % 2 == 0:
-				col = "RED_LO" if x > 30 else "RED"
+			elif (y - 5) % 4 == 0 and x < 24:
+				col = "RED_HI"
+			if x <= x0 + 1:
+				col = "RED_HI"
 			if x >= x1 - 2:
 				col = "RED_LO"
 			if y == 26:
 				col = "UMBER"
 			cv.px(x, y, c(col))
-	cv.hline(10, 37, 4, c("AMBER"))
-	cv.hline(10, 37, 5, c("RED"))
-	for x: int in range(11, 36, 6):
-		cv.px(x, 6, c("AMBER"))
+	cv.hline(10, 37, 4, c("RED_HI"))
 	# Door and windows.
 	cv.box(26, 31, 33, 44, c("WOOD"))
 	cv.vline(26, 31, 44, c("WOOD_HI"))
@@ -704,9 +717,11 @@ func _farmer_homestead() -> void:
 	cv.hline(1, 6, 41, c("AMBER"))
 	cv.box(42, 40, 46, 45, c("TAN"))
 	cv.hline(43, 45, 39, c("TAN"))
+	cv.vline(42, 40, 45, c("PARCHMENT"))
 	cv.px(44, 38, c("WOOD_LO"))
 	cv.vline(46, 40, 45, c("SAND_LO"))
 	cv.outline(c("INK"))
+	shadow(cv, 24.0, 46.0, 23.0, 2.0)
 	add_png("structures/farmer_homestead.png", cv, _dwelling_meta("farmer's homestead on the far grassland (NPC dwelling)"))
 
 

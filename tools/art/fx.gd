@@ -1,6 +1,6 @@
 extends "res://tools/art/art_module.gd"
-## Projectiles and effects (fx/). Projectiles are outlined; effects are not (they glow
-## or dissolve). Projectile direction order: E, SE, S, SW, W, NW, N, NE (index i points
+## Projectiles and effects (fx/). Projectiles are outlined in INK; effects are not
+## (they glow or dissolve). Bright palette accents: white cores, gold and orange sparks. Projectile direction order: E, SE, S, SW, W, NW, N, NE (index i points
 ## i*45 degrees clockwise from east, screen y down).
 
 const DIRS: PackedStringArray = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
@@ -65,7 +65,7 @@ const SPEAR_SE: PackedStringArray = [
 
 
 func build() -> void:
-	_projectile("arrow", ARROW_E, ARROW_SE, {"r": "RED", "w": "CREAM", "d": "WOOD", "a": "STONE_HI", "b": "STONE"}, "arrow projectile (bow)")
+	_projectile("arrow", ARROW_E, ARROW_SE, {"r": "RED", "w": "WHITE", "d": "WOOD", "a": "STONE_HI", "b": "STONE"}, "arrow projectile (bow)")
 	_projectile("goblin_spear", SPEAR_E, SPEAR_SE, {"r": "RED", "d": "WOOD_LO", "a": "STONE", "b": "STONE_LO"}, "goblin's thrown spear projectile")
 	_hit_spark()
 	_dust_puff()
@@ -112,7 +112,7 @@ func _star(cv: Canvas, cx: int, cy: int, arm: int, core: String, ray: String) ->
 
 func _hit_spark() -> void:
 	var f0: Canvas = canvas(16, 16)
-	f0.box(7, 7, 8, 8, c("CREAM"))
+	f0.box(7, 7, 8, 8, c("WHITE"))
 	for d: Vector2i in [Vector2i(0, -2), Vector2i(0, 2), Vector2i(-2, 0), Vector2i(2, 0)]:
 		f0.box(7 + d.x, 7 + d.y, 8 + d.x, 8 + d.y, c("GOLD"))
 	var f1: Canvas = canvas(16, 16)
@@ -121,16 +121,16 @@ func _hit_spark() -> void:
 			var p: Vector2i = Vector2i(7, 7) + dir * i
 			if dir.x > 0 or dir.y > 0:
 				p += dir
-			f1.px(p.x, p.y, c("GOLD" if i < 4 else "AMBER"))
+			f1.px(p.x, p.y, c("GOLD" if i < 4 else "ORANGE"))
 	for dg: Vector2i in [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
 		for j: int in range(2, 5):
 			var q: Vector2 = Vector2(7.5, 7.5) + Vector2(dg) * float(j)
 			f1.px(floori(q.x), floori(q.y), c("AMBER" if j > 2 else "GOLD"))
 	f1.box(6, 6, 9, 9, c("GOLD"))
-	f1.box(7, 7, 8, 8, c("CREAM"))
+	f1.box(7, 7, 8, 8, c("WHITE"))
 	var f2: Canvas = canvas(16, 16)
 	for s: Vector2i in [Vector2i(2, 7), Vector2i(13, 8), Vector2i(7, 1), Vector2i(8, 14), Vector2i(3, 3), Vector2i(12, 12), Vector2i(12, 3), Vector2i(3, 12)]:
-		f2.px(s.x, s.y, c("AMBER"))
+		f2.px(s.x, s.y, c("ORANGE"))
 	f2.box(7, 7, 8, 8, c("GOLD"))
 	add_png("fx/hit_spark.png", strip([f0, f1, f2]), _fx_meta("hit spark on a successful hit", 3))
 
@@ -165,14 +165,14 @@ func _dust_puff() -> void:
 		[[Vector2(4.0, 10.5), Vector2(12.0, 10.5), Vector2(8.0, 8.0)], 1.8],
 		[[Vector2(3.0, 9.5), Vector2(13.0, 9.5), Vector2(8.0, 6.0)], 1.0],
 	]
-	var frames: Array[Canvas] = _puff_frames(specs, "PARCHMENT", "TAN", "SAND_LO")
+	var frames: Array[Canvas] = _puff_frames(specs, "CREAM", "PARCHMENT", "TAN")
 	add_png("fx/dust_puff.png", strip(frames), _fx_meta("dust puff (footsteps, dodge, placing a structure)", 4))
 
 
 func _death_poof() -> void:
 	var f0: Canvas = canvas(16, 16)
-	f0.ellipse(8.0, 8.0, 3.5, 3.5, c("CREAM"))
-	f0.ellipse(8.0, 8.0, 1.8, 1.8, c("PARCHMENT"))
+	f0.ellipse(8.0, 8.0, 3.5, 3.5, c("WHITE"))
+	f0.ellipse(8.0, 8.0, 1.8, 1.8, c("CREAM"))
 	var specs: Array[Array] = [
 		[[Vector2(5.5, 8.5), Vector2(10.5, 8.5), Vector2(8.0, 5.5), Vector2(8.0, 10.5)], 3.0],
 		[[Vector2(4.5, 9.0), Vector2(11.5, 9.0), Vector2(8.0, 4.5), Vector2(8.0, 11.5)], 3.5],
@@ -180,7 +180,7 @@ func _death_poof() -> void:
 		[[Vector2(2.5, 9.5), Vector2(13.5, 9.5), Vector2(8.0, 2.5), Vector2(8.0, 13.5)], 1.1],
 	]
 	var frames: Array[Canvas] = [f0]
-	frames.append_array(_puff_frames(specs, "CREAM", "PARCHMENT", "STONE_HI"))
+	frames.append_array(_puff_frames(specs, "WHITE", "CREAM", "STONE_HI"))
 	frames[3].px(2, 3, c("GOLD"))
 	frames[3].px(13, 4, c("GOLD"))
 	frames[4].px(4, 5, c("GOLD"))
@@ -193,12 +193,12 @@ func _water_splash() -> void:
 	var f0: Canvas = canvas(16, 16)
 	_ring(f0, 8.0, 12.0, 3.5, 1.6, "WATER_HI", false)
 	for d: Vector2i in [Vector2i(6, 9), Vector2i(10, 9), Vector2i(8, 7)]:
-		f0.px(d.x, d.y, c("CREAM"))
+		f0.px(d.x, d.y, c("WHITE"))
 		f0.px(d.x, d.y + 1, c("WATER_HI"))
 	var f1: Canvas = canvas(16, 16)
 	_ring(f1, 8.0, 12.5, 5.0, 2.0, "WATER_HI", false)
 	for d2: Vector2i in [Vector2i(3, 8), Vector2i(5, 5), Vector2i(8, 3), Vector2i(11, 5), Vector2i(13, 8)]:
-		f1.px(d2.x, d2.y, c("CREAM"))
+		f1.px(d2.x, d2.y, c("WHITE"))
 		f1.px(d2.x, d2.y + 1, c("WATER_HI"))
 	var f2: Canvas = canvas(16, 16)
 	_ring(f2, 8.0, 12.5, 6.5, 2.5, "WATER_HI", true)
@@ -219,14 +219,14 @@ func _ring(cv: Canvas, cx: float, cy: float, rx: float, ry: float, col: String, 
 
 func _pickup_sparkle() -> void:
 	var f0: Canvas = canvas(16, 16)
-	_star(f0, 8, 8, 2, "CREAM", "GOLD")
+	_star(f0, 8, 8, 2, "WHITE", "GOLD")
 	var f1: Canvas = canvas(16, 16)
-	_star(f1, 8, 8, 4, "CREAM", "GOLD")
+	_star(f1, 8, 8, 4, "WHITE", "GOLD")
 	f1.px(7, 7, c("GOLD"))
 	f1.px(9, 9, c("GOLD"))
 	f1.px(9, 7, c("GOLD"))
 	f1.px(7, 9, c("GOLD"))
-	_star(f1, 3, 4, 1, "CREAM", "GOLD")
+	_star(f1, 3, 4, 1, "WHITE", "GOLD")
 	_star(f1, 12, 12, 1, "GOLD", "AMBER")
 	var f2: Canvas = canvas(16, 16)
 	_star(f2, 8, 8, 1, "GOLD", "AMBER")
@@ -240,8 +240,8 @@ func _chips() -> void:
 	var chips: Array[Array] = [
 		["wood", "WOOD_HI", "WOOD", "WOOD_LO"],
 		["stone", "STONE_HI", "STONE", "STONE_LO"],
-		["leaf", "GRASS_HI", "GRASS", "GRASS_LO"],
-		["hit", "CREAM", "PARCHMENT", "TAN"],
+		["leaf", "LEAF_HI", "LEAF", "LEAF_LO"],
+		["hit", "WHITE", "CREAM", "PARCHMENT"],
 	]
 	for ch: Array in chips:
 		var cv: Canvas = canvas(2, 2)

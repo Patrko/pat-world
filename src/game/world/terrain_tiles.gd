@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## One atlas source (SOURCE_ID) on the imported terrain.png, with the atlas layout of
 ## terrain.json:
-## - row 0: base tiles. Deep and shallow water play their 2 frames as a tile animation,
+## - row 0 and the last row: base tiles and their variants. Deep and shallow water (and
+##   their sparkle variants) play their 2 frames as a tile animation,
 ##   WATER_FRAME_SECONDS per frame.
 ## - rows 1..: the dual-grid transition sets, mask m at column m. The art leaves each
 ##   tile's lower-material area transparent, so a layer only adds its upper material and
@@ -14,8 +15,9 @@ extends RefCounted
 ##   step with the water base tiles (frame 1 one atlas row below frame 0).
 ##
 ## Variants are picked by a stable hash of the tile (variant_index()), weighted by
-## terrain.json "variant_weights" (grass 2:2:1: plain, plain-alt, flowers): a variant of
-## weight w appears w times in the option lists.
+## terrain.json "variant_weights" (e.g. grass: mostly plain, a tuft, a soft patch or a
+## single flower now and then): a variant of weight w appears w times in the option
+## lists. A variant may be the first frame of an animation (water sparkles).
 
 const TERRAIN_JSON: String = "res://assets/placeholder/terrain/terrain.json"
 const SOURCE_ID: int = 0

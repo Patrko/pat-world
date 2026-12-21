@@ -248,12 +248,15 @@ func blit_image(s: Image, ox: int, oy: int) -> void:
 
 
 ## Nearest-neighbour upscaled copy of a region of an image, blitted at (ox, oy).
+## Partly transparent pixels (baked shadows) are blended over what is there.
 func blit_scaled(s: Image, ox: int, oy: int, scale: int) -> void:
 	for y: int in range(s.get_height()):
 		for x: int in range(s.get_width()):
 			var c: Color = s.get_pixel(x, y)
-			if c.a > 0.0:
+			if c.a >= 1.0:
 				rect(ox + x * scale, oy + y * scale, scale, scale, c)
+			elif c.a > 0.0:
+				rect(ox + x * scale, oy + y * scale, scale, scale, get_c(ox + x * scale, oy + y * scale).blend(c))
 
 
 func flip_x() -> void:

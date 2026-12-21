@@ -208,8 +208,8 @@
 - `data/recipes/` — `RecipeDef` .tres (id = output item id)
 - `data/crops/` — `CropDef` .tres (wheat, carrot, berry_bush)
 - `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
-- `assets/placeholder/terrain/` — `terrain.png` atlas + `terrain.json`; row 0 base tiles, rows 1–5 dual-grid transition sets, rows 6–7 animated `deep_over_shallow` (one row per frame); lower-material areas transparent (mask TL=1 TR=2 BL=4 BR=8)
-- `assets/placeholder/nodes/`, `crops/` — resource nodes (trees 16×32), crop growth strips (4 stages)
+- `assets/placeholder/terrain/` — `terrain.png` atlas (256×144) + `terrain.json`; row 0 base tiles (and grass variants), rows 1–5 dual-grid transition sets, rows 6–7 animated `deep_over_shallow` (one row per frame), row 8 more base variants (water sparkles, sand/dirt/grass details, rare by `variant_weights`); lower-material areas transparent (mask TL=1 TR=2 BL=4 BR=8)
+- `assets/placeholder/nodes/`, `crops/` — resource nodes (oak 32×37, pine 24×34, bottom-centre on their tile, canopy overhangs; others 16×16) with baked shadows, crop growth strips (4 stages)
 - `assets/placeholder/structures/` — walls/fences as 16-mask strips (N=1 E=2 S=4 W=8), door 4 frames (E-W closed/open, N-S closed/open), placeables, troll lair, NPC dwellings (48×48, footprint in manifest)
 - `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)
 - `assets/placeholder/chars/` — character/enemy sheets + `<id>.json` sidecars (cell, rows, actions, anchor)
@@ -261,7 +261,7 @@
 - `tools/capture_scene.gd` — windowed screenshot tool: `tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://… --out=docs/screenshots/x.png` (saves 480×270 + `_3x`); headless cannot render; optional `--delay=<s>`, `--frames=<n>` (saves `<out>_<i>.png`), `--interval=<s>`; add `--fixed-fps 60` for exact spacing
 - `tools/anim_bench.gd` — windowed FPS benchmark: 100 AnimatedCharacters in InterpolatedBodies
 - `tools/gen_placeholder_art.gd` — placeholder art generator (palette constant at top); deterministic; exit 1 on any save/script error
-- `tools/art/canvas.gd` — `Canvas`: pixel drawing helpers (shapes, lit ball, bevel, outline, rotate/flip, hash noise, Bayer dither)
-- `tools/art/art_module.gd`, `art_file.gd` — generator base class (palette, ramps, packing) and one output file
+- `tools/art/canvas.gd` — `Canvas`: pixel drawing helpers (shapes, lit ball, bevel, outline, rotate/flip, hash noise, Bayer dither); `blit_scaled` blends alpha (contact sheet)
+- `tools/art/art_module.gd`, `art_file.gd` — generator base class (palette, ramps, packing, `lump()` clean lit shape, `shadow()` baked ground shadow at `SHADOW_ALPHA`) and one output file
 - `tools/art/font_5x7.gd` — glyph table and metrics of the 5×7 pixel font
 - `tools/art/{terrain,nodes,structures,items,characters,creatures,fx,ui}.gd` — one generator module per asset group

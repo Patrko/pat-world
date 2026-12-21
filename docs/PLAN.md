@@ -196,7 +196,7 @@ and `filemap.md` is updated for added or moved files.
 
 ## Phase 7: Pat World redesign (SPEC 9)
 
-- [ ] **23a. World art and palette** · game-design · after: 22
+- [x] **23a. World art and palette** · game-design · after: 22
   New `PALETTE` (SPEC 9.1); terrain, nodes, structures, items, fx redrawn per SPEC 9.2.
   Verify: generator exit 0, contact sheet, worldgen/terrain tests, captures of
   hud_noon / npc_demo.

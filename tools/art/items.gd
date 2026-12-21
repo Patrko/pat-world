@@ -1,7 +1,8 @@
 extends "res://tools/art/art_module.gd"
 ## Item icons: 16x16 each, packed in items/items.png with items.json (name -> coords).
 ## Tools and weapons are drawn diagonally (handle bottom-left, head top-right); every
-## icon gets the 1 px INK outline, so shapes keep a 1 px margin inside the cell.
+## icon gets the 1 px INK outline, so shapes keep a 1 px margin inside the cell. Lit
+## from the top-left with clean 3-tone bands (lump()), bright accent colours.
 
 const StructureArt := preload("res://tools/art/structures.gd")
 
@@ -190,10 +191,10 @@ func build() -> void:
 		["berries", _berries()],
 		["clay", _clay()],
 		["coal", _coal()],
-		["copper_ore", _rock(PackedStringArray(["AMBER", "COPPER", "COPPER", "RED_LO"]))],
-		["iron_ore", _rock(PackedStringArray(["CREAM", "STEEL", "STEEL", "STONE_LO"]))],
-		["copper_bar", _ingot(["AMBER", "COPPER", "RED_LO"])],
-		["iron_bar", _ingot(["CREAM", "STEEL", "STONE"])],
+		["copper_ore", _rock(PackedStringArray(["GOLD", "AMBER", "COPPER", "WOOD_LO"]))],
+		["iron_ore", _rock(PackedStringArray(["WHITE", "STEEL", "STEEL", "INK"]))],
+		["copper_bar", _ingot(["AMBER", "COPPER", "WOOD_LO"])],
+		["iron_bar", _ingot(["WHITE", "STEEL", "STONE"])],
 		["raw_meat", _raw_meat()],
 		["cooked_meat", _cooked_meat()],
 		["wheat", _wheat()],
@@ -204,7 +205,7 @@ func build() -> void:
 		["berry_seeds", _seed_packet("berry")],
 		["bandage", _bandage()],
 		["health_potion", _potion()],
-		["arrow", _ascii(ARROW, {"a": "STONE_HI", "b": "STONE", "c": "STONE_LO", "d": "WOOD", "f": "RED", "w": "CREAM"})],
+		["arrow", _ascii(ARROW, {"a": "STONE_HI", "b": "STONE", "c": "STONE_LO", "d": "WOOD", "f": "RED", "w": "WHITE"})],
 		["bow", _bow()],
 	]
 	for tier: String in ["wooden", "stone", "copper", "iron"]:
@@ -222,8 +223,8 @@ func build() -> void:
 		["wooden_shield", _wooden_shield()],
 		["iron_shield", _iron_shield()],
 		["leather_armor", _armor(["WOOD_HI", "WOOD", "WOOD_LO"], false)],
-		["iron_armor", _armor(["CREAM", "STEEL", "STONE"], true)],
-		["torch", _ascii(TORCH, {"r": "RED", "a": "AMBER", "g": "GOLD", "w": "CREAM", "t": "TAN", "s": "SAND_LO", "d": "WOOD", "e": "WOOD_LO"})],
+		["iron_armor", _armor(["WHITE", "STEEL", "STONE"], true)],
+		["torch", _ascii(TORCH, {"r": "ORANGE", "a": "AMBER", "g": "GOLD", "w": "WHITE", "t": "TAN", "s": "SAND_LO", "d": "WOOD", "e": "WOOD_LO"})],
 		["slime_gel", _slime_gel()],
 		["wolf_pelt", _wolf_pelt()],
 		["bone", _bone()],
@@ -289,12 +290,12 @@ func _tiered(rows: PackedStringArray, tier: String, extra: Dictionary[String, St
 static func tier_ramp(tier: String) -> PackedStringArray:
 	match tier:
 		"wooden":
-			return PackedStringArray(["PARCHMENT", "WOOD_HI", "WOOD"])
+			return PackedStringArray(["WOOD_PALE", "WOOD_HI", "WOOD"])
 		"stone":
 			return PackedStringArray(["STONE_HI", "STONE", "STONE_LO"])
 		"copper":
-			return PackedStringArray(["AMBER", "COPPER", "RED_LO"])
-	return PackedStringArray(["CREAM", "STEEL", "STONE"])
+			return PackedStringArray(["AMBER", "COPPER", "WOOD_LO"])
+	return PackedStringArray(["WHITE", "STEEL", "STONE"])
 
 
 func _guard(tier: String) -> String:
@@ -333,10 +334,10 @@ func _log(cv: Canvas, x0: int, y0: int, x1: int) -> void:
 	cv.px(x0 + 2, y0 + 2, c("WOOD_LO"))
 	cv.px(x0 + 5, y0 + 1, c("WOOD_LO"))
 	# End grain on the right.
-	cv.box(x1 - 1, y0, x1 + 1, y0 + 3, c("WOOD_HI"))
-	cv.px(x1, y0 + 1, c("WOOD"))
-	cv.px(x1, y0 + 2, c("WOOD"))
-	cv.px(x1 + 1, y0 + 3, c("WOOD"))
+	cv.box(x1 - 1, y0, x1 + 1, y0 + 3, c("WOOD_PALE"))
+	cv.px(x1, y0 + 1, c("WOOD_HI"))
+	cv.px(x1, y0 + 2, c("WOOD_HI"))
+	cv.px(x1 + 1, y0 + 3, c("WOOD_HI"))
 
 
 func _wood() -> Canvas:
@@ -350,13 +351,13 @@ func _wood() -> Canvas:
 ## Rock chunk; `fleck` = [hi, mid, mid, shade] adds ore flecks, empty = plain stone.
 func _rock(fleck: PackedStringArray) -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	var stone: PackedStringArray = ["STONE_LO", "STONE", "STONE_HI"]
-	ball(cv, 8.0, 9.0, 5.5, 4.5, stone, -0.05)
-	ball(cv, 6.0, 7.5, 3.0, 2.8, stone, 0.15)
+	lump(cv, 8.5, 9.0, 5.5, 4.5, "STONE_LO", "STONE", "STONE_HI")
+	lump(cv, 6.0, 7.5, 3.0, 2.8, "STONE_LO", "STONE", "STONE_HI")
 	if fleck.is_empty():
 		cv.px(9, 8, c("STONE_LO"))
 		cv.px(10, 9, c("STONE_LO"))
 		cv.px(10, 10, c("STONE_LO"))
+		cv.px(5, 6, c("WHITE"))
 	else:
 		for s: Vector2i in [Vector2i(5, 7), Vector2i(9, 8), Vector2i(6, 10)]:
 			cv.px(s.x, s.y, c(fleck[0]))
@@ -370,12 +371,12 @@ func _rock(fleck: PackedStringArray) -> Canvas:
 func _fiber() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
 	var strands: Array[Array] = [
-		[6, 13, 3, 3, "GRASS_LO"], [7, 13, 5, 1, "OLIVE"], [8, 13, 8, 2, "GRASS"],
-		[9, 13, 11, 1, "OLIVE"], [10, 13, 13, 3, "GRASS_LO"], [8, 13, 9, 2, "GRASS_HI"],
+		[6, 13, 3, 3, "LEAF_LO"], [7, 13, 5, 1, "OLIVE"], [8, 13, 8, 2, "LEAF"],
+		[9, 13, 11, 1, "OLIVE"], [10, 13, 13, 3, "LEAF_LO"], [8, 13, 9, 2, "LEAF_HI"],
 	]
 	for s: Array in strands:
 		cv.line(s[0], s[1], s[2], s[3], c(s[4]))
-	cv.box(6, 12, 10, 13, c("GRASS"))
+	cv.box(6, 12, 10, 13, c("LEAF"))
 	cv.hline(5, 10, 9, c("WOOD_LO"))
 	cv.px(5, 9, c("WOOD_HI"))
 	cv.outline(c("INK"))
@@ -384,15 +385,14 @@ func _fiber() -> Canvas:
 
 func _berries() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	var red: PackedStringArray = ["RED_LO", "RED", "RED"]
 	cv.line(8, 4, 10, 2, c("WOOD_LO"))
-	poly(cv, PackedVector2Array([Vector2(10, 2), Vector2(14, 1), Vector2(13, 4)]), c("GRASS"))
-	cv.px(12, 2, c("GRASS_HI"))
-	ball(cv, 8.0, 7.0, 2.8, 2.8, red, 0.1)
-	ball(cv, 5.0, 11.0, 2.8, 2.8, red, 0.1)
-	ball(cv, 11.0, 11.0, 2.8, 2.8, red, 0.0)
+	poly(cv, PackedVector2Array([Vector2(10, 2), Vector2(14, 1), Vector2(13, 4)]), c("LEAF"))
+	cv.px(12, 2, c("LEAF_HI"))
+	lump(cv, 8.0, 7.0, 2.8, 2.8, "RED_LO", "BERRY", "BLUSH")
+	lump(cv, 5.0, 11.0, 2.8, 2.8, "RED_LO", "BERRY", "BLUSH")
+	lump(cv, 11.0, 11.0, 2.8, 2.8, "RED_LO", "BERRY", "BLUSH")
 	for h: Vector2i in [Vector2i(7, 6), Vector2i(4, 10), Vector2i(10, 10)]:
-		cv.px(h.x, h.y, c("CREAM"))
+		cv.px(h.x, h.y, c("WHITE"))
 	cv.outline(c("INK"))
 	return cv
 
@@ -404,15 +404,15 @@ func _clay() -> Canvas:
 	cv.box(2, 7, 13, 12, c("SKIN_LO"))
 	cv.box(3, 5, 12, 7, c("SKIN"))
 	cv.hline(4, 11, 5, c("PARCHMENT"))
-	cv.hline(2, 13, 12, c("WOOD_LO"))
-	cv.vline(13, 7, 12, c("WOOD_LO"))
+	cv.hline(2, 13, 12, c("DIRT_LO"))
+	cv.vline(13, 7, 12, c("DIRT_LO"))
 	cv.px(2, 7, CLEAR_PX)
 	cv.px(13, 7, CLEAR_PX)
 	cv.px(2, 12, CLEAR_PX)
 	cv.px(13, 12, CLEAR_PX)
 	cv.px(6, 6, c("SKIN_LO"))
 	cv.px(9, 6, c("SKIN_LO"))
-	cv.px(7, 10, c("WOOD_LO"))
+	cv.px(7, 10, c("DIRT_LO"))
 	cv.px(10, 9, c("SKIN"))
 	cv.outline(c("INK"))
 	return cv
@@ -420,11 +420,10 @@ func _clay() -> Canvas:
 
 func _coal() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	ball(cv, 7.5, 8.5, 5.0, 4.5, ["INK", "STONE_LO", "STONE_LO", "STONE"], 0.0)
-	ball(cv, 11.5, 11.5, 2.5, 2.2, ["INK", "STONE_LO", "STONE"], 0.0)
+	lump(cv, 7.5, 8.5, 5.0, 4.5, "INK", "PURPLE_LO", "STONE_LO")
+	lump(cv, 11.5, 11.5, 2.5, 2.2, "INK", "PURPLE_LO", "STONE_LO")
 	cv.px(5, 6, c("STONE_HI"))
-	cv.px(8, 8, c("STONE"))
-	cv.px(9, 7, c("STONE_HI"))
+	cv.px(9, 7, c("STONE"))
 	cv.outline(c("INK"))
 	return cv
 
@@ -453,7 +452,7 @@ func _ingot(t: PackedStringArray) -> Canvas:
 
 func _raw_meat() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	ball(cv, 8.5, 8.5, 5.5, 4.3, ["RED_LO", "RED", "RED"], 0.0)
+	lump(cv, 8.5, 8.5, 5.5, 4.3, "RED_LO", "RED", "RED")
 	# Fat rim on the lit edge and marbling.
 	for y: int in range(16):
 		for x: int in range(16):
@@ -474,9 +473,9 @@ func _cooked_meat() -> Canvas:
 	cv.line(5, 12, 7, 10, c("TAN"))
 	cv.ellipse(3.0, 12.0, 1.4, 1.4, c("CREAM"))
 	cv.ellipse(4.5, 13.5, 1.4, 1.4, c("PARCHMENT"))
-	ball(cv, 9.5, 6.5, 4.5, 4.2, ["WOOD_LO", "WOOD", "WOOD_HI"], 0.0)
-	cv.px(8, 4, c("AMBER"))
-	cv.px(9, 4, c("AMBER"))
+	lump(cv, 9.5, 6.5, 4.5, 4.2, "WOOD_LO", "WOOD", "WOOD_HI")
+	cv.px(8, 4, c("WOOD_PALE"))
+	cv.px(9, 4, c("WOOD_PALE"))
 	cv.px(10, 8, c("WOOD_LO"))
 	cv.outline(c("INK"))
 	return cv
@@ -499,10 +498,10 @@ func _wheat() -> Canvas:
 
 func _carrot() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	for leaf: Array in [[11, 5, 11, 1, "GRASS"], [11, 5, 14, 2, "GRASS_HI"], [12, 5, 14, 5, "GRASS_LO"]]:
+	for leaf: Array in [[11, 5, 11, 1, "LEAF"], [11, 5, 14, 2, "LEAF_HI"], [12, 5, 14, 5, "LEAF_LO"]]:
 		cv.thick_line(leaf[0], leaf[1], leaf[2], leaf[3], 1, c(leaf[4]))
-	poly(cv, PackedVector2Array([Vector2(9.0, 4.0), Vector2(13.0, 7.5), Vector2(3.0, 14.5), Vector2(2.0, 13.5)]), c("AMBER"))
-	cv.bevel(c("AMBER"), c("GOLD"), c("COPPER"))
+	poly(cv, PackedVector2Array([Vector2(9.0, 4.0), Vector2(13.0, 7.5), Vector2(3.0, 14.5), Vector2(2.0, 13.5)]), c("ORANGE"))
+	cv.bevel(c("ORANGE"), c("AMBER"), c("COPPER"))
 	for l: Vector2i in [Vector2i(8, 8), Vector2i(6, 11), Vector2i(10, 7)]:
 		cv.px(l.x, l.y, c("COPPER"))
 	cv.outline(c("INK"))
@@ -511,10 +510,10 @@ func _carrot() -> Canvas:
 
 func _bread() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	ball(cv, 8.0, 9.5, 6.2, 3.9, ["WOOD_LO", "WOOD", "WOOD_HI", "AMBER"], 0.0)
+	lump(cv, 8.0, 9.5, 6.2, 3.9, "WOOD", "WOOD_HI", "WOOD_PALE")
 	for s: int in [4, 7, 10]:
-		cv.line(s, 9, s + 2, 7, c("WOOD_LO"))
-		cv.px(s, 8, c("PARCHMENT"))
+		cv.line(s, 9, s + 2, 7, c("WOOD"))
+		cv.px(s, 8, c("CREAM"))
 	cv.outline(c("INK"))
 	return cv
 
@@ -534,16 +533,16 @@ func _seed_packet(kind: String) -> Canvas:
 			cv.ellipse(8.0, 7.5, 1.0, 2.0, c("AMBER"))
 			cv.px(7, 6, c("GOLD"))
 		"carrot":
-			poly(cv, PackedVector2Array([Vector2(6, 8), Vector2(10, 8), Vector2(8, 12.5)]), c("AMBER"))
-			cv.px(7, 8, c("GOLD"))
-			cv.hline(7, 9, 7, c("GRASS"))
-			cv.px(8, 6, c("GRASS_HI"))
+			poly(cv, PackedVector2Array([Vector2(6, 8), Vector2(10, 8), Vector2(8, 12.5)]), c("ORANGE"))
+			cv.px(7, 8, c("AMBER"))
+			cv.hline(7, 9, 7, c("LEAF"))
+			cv.px(8, 6, c("LEAF_HI"))
 		"berry":
-			cv.box(6, 8, 7, 9, c("RED"))
-			cv.box(8, 10, 9, 11, c("RED"))
+			cv.box(6, 8, 7, 9, c("BERRY"))
+			cv.box(8, 10, 9, 11, c("BERRY"))
 			cv.px(7, 9, c("RED_LO"))
 			cv.px(9, 11, c("RED_LO"))
-			cv.hline(8, 9, 7, c("GRASS"))
+			cv.hline(8, 9, 7, c("LEAF"))
 	cv.outline(c("INK"))
 	return cv
 
@@ -569,20 +568,21 @@ func _bandage() -> Canvas:
 
 func _potion() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	ball(cv, 8.0, 10.5, 4.6, 4.2, ["STEEL", "WATER_HI", "WATER_HI"], 0.0)
+	cv.ellipse(8.0, 10.5, 4.6, 4.2, c("SKY"))
 	# Liquid below the glass line.
 	for y: int in range(9, 16):
 		for x: int in range(16):
 			if cv.solid(x, y):
 				cv.px(x, y, c("RED") if x < 10 or y < 12 else c("RED_LO"))
-	cv.hline(4, 12, 9, c("RED"))
+	cv.hline(4, 12, 9, c("RED_HI"))
 	cv.recolor(c("RED"), c("RED_LO"), 0, 14, 15, 15)
-	cv.box(7, 3, 8, 6, c("WATER_HI"))
+	cv.box(7, 3, 8, 6, c("SKY"))
 	cv.vline(8, 3, 6, c("STEEL"))
 	cv.box(7, 1, 8, 2, c("WOOD"))
 	cv.px(7, 1, c("WOOD_HI"))
-	cv.px(6, 9, c("CREAM"))
-	cv.px(5, 10, c("CREAM"))
+	cv.px(5, 8, c("WHITE"))
+	cv.px(5, 10, c("WHITE"))
+	cv.px(5, 11, c("WHITE"))
 	cv.outline(c("INK"))
 	return cv
 
@@ -605,7 +605,7 @@ func _watering_can(full: bool) -> Canvas:
 	cv.box(13, 4, 14, 6, c("STONE"))
 	cv.px(13, 4, c("STEEL"))
 	cv.box(3, 7, 10, 13, c("STEEL"))
-	cv.bevel(c("STEEL"), c("CREAM"), c("STONE"))
+	cv.bevel(c("STEEL"), c("WHITE"), c("STONE"))
 	cv.hline(4, 8, 7, c("INK"))
 	if full:
 		cv.hline(5, 7, 7, c("WATER_HI"))
@@ -620,7 +620,7 @@ func _watering_can(full: bool) -> Canvas:
 
 func _wooden_shield() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	ball(cv, 8.0, 8.0, 6.3, 6.3, ["WOOD_LO", "WOOD", "WOOD_HI"], 0.0)
+	lump(cv, 8.0, 8.0, 6.3, 6.3, "WOOD_LO", "WOOD", "WOOD_HI")
 	for y: int in range(16):
 		for x: int in range(16):
 			if not cv.solid(x, y):
@@ -630,7 +630,7 @@ func _wooden_shield() -> Canvas:
 				cv.px(x, y, c("WOOD_LO"))
 			elif x == 5 or x == 10:
 				cv.px(x, y, c("WOOD_LO"))
-	ball(cv, 8.0, 8.0, 1.8, 1.8, ["STONE_LO", "STONE", "STONE_HI"], 0.2)
+	lump(cv, 8.0, 8.0, 1.8, 1.8, "STONE", "STEEL", "WHITE")
 	cv.outline(c("INK"))
 	return cv
 
@@ -638,11 +638,11 @@ func _wooden_shield() -> Canvas:
 func _iron_shield() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
 	poly(cv, PackedVector2Array([Vector2(3, 2), Vector2(13, 2), Vector2(13, 8), Vector2(8, 14.5), Vector2(3, 8)]), c("STEEL"))
-	cv.bevel(c("STEEL"), c("CREAM"), c("STONE"))
+	cv.bevel(c("STEEL"), c("WHITE"), c("STONE"))
 	cv.vline(8, 3, 12, c("STONE"))
 	cv.hline(4, 12, 6, c("STONE"))
-	cv.px(7, 3, c("CREAM"))
-	cv.px(7, 5, c("CREAM"))
+	cv.px(7, 3, c("WHITE"))
+	cv.px(7, 5, c("WHITE"))
 	cv.outline(c("INK"))
 	return cv
 
@@ -676,12 +676,11 @@ func _armor(t: PackedStringArray, metal: bool) -> Canvas:
 
 func _slime_gel() -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	var gel: PackedStringArray = ["WATER_DEEP", "WATER", "WATER_HI"]
-	ball(cv, 8.0, 10.0, 5.5, 3.8, gel, 0.0)
-	ball(cv, 7.0, 7.0, 3.0, 2.8, gel, 0.15)
-	cv.box(5, 5, 6, 6, c("CREAM"))
-	cv.px(7, 5, c("CREAM"))
-	cv.px(11, 14, c("WATER"))
+	lump(cv, 8.0, 10.0, 5.5, 3.8, "PINK_LO", "PINK", "BLUSH")
+	lump(cv, 7.0, 7.0, 3.0, 2.8, "PINK_LO", "PINK", "BLUSH")
+	cv.box(5, 5, 6, 6, c("WHITE"))
+	cv.px(7, 5, c("WHITE"))
+	cv.px(11, 14, c("PINK"))
 	cv.outline(c("INK"))
 	return cv
 

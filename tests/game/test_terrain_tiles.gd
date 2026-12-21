@@ -87,37 +87,60 @@ func test_deep_over_shallow_animates_in_step_with_deep_water() -> void:
 		assert_eq(mismatches, 0, "frame %d lines up with the deep base tile" % frame)
 
 
+## Weighted option list of `terrain`: [tile name, weight] pairs, plain tile first.
+func _assert_weights(terrain: int, expected: Array) -> void:
+	var g: Array = _tiles.ground[terrain]
+	var total: int = 0
+	for pair: Array in expected:
+		total += int(pair[1])
+		assert_eq(g.count(_tiles.coords[StringName(str(pair[0]))]), int(pair[1]), "terrain %d %s" % [terrain, pair[0]])
+	assert_eq(g.size(), total, "terrain %d options" % terrain)
+
+
 func test_ground_variants() -> void:
-	var g: Array = _tiles.ground[Terrain.GRASS]
-	assert_eq(g.size(), 5, "grass 2:2:1")
-	assert_eq(g.count(_tiles.coords[&"grass_0"]), 2, "plain")
-	assert_eq(g.count(_tiles.coords[&"grass_1"]), 2, "plain-alt")
-	assert_eq(g.count(_tiles.coords[&"grass_2"]), 1, "flowers")
-	assert_eq(_tiles.ground[Terrain.FOREST].size(), 2)
-	assert_eq(_tiles.ground[Terrain.ROCKY].size(), 2)
-	assert_eq(_tiles.ground[Terrain.SAND], [_tiles.coords[&"sand"]])
-	assert_eq(_tiles.ground[Terrain.DIRT], [_tiles.coords[&"dirt"]])
-	assert_eq(_tiles.ground[Terrain.WATER_DEEP], [_tiles.coords[&"water_deep_0"]])
+	# Detailed variants are rare; the plain tile is the first variant.
+	_assert_weights(Terrain.GRASS, [["grass_0", 24], ["grass_1", 3], ["grass_2", 1], ["grass_3", 2], ["grass_4", 1],
+			["grass_5", 1], ["grass_6", 1]])
+	_assert_weights(Terrain.FOREST, [["forest_floor_0", 2], ["forest_floor_1", 1]])
+	_assert_weights(Terrain.ROCKY, [["rocky_0", 5], ["rocky_1", 1]])
+	_assert_weights(Terrain.SAND, [["sand", 3], ["sand_1", 1]])
+	_assert_weights(Terrain.DIRT, [["dirt", 3], ["dirt_1", 1]])
+	_assert_weights(Terrain.WATER_SHALLOW, [["water_shallow_0", 5], ["water_shallow_s_0", 1]])
+	_assert_weights(Terrain.WATER_DEEP, [["water_deep_0", 6], ["water_deep_s_0", 1]])
 	assert_eq(_tiles.edge_ground, _tiles.coords[&"water_shallow_0"])
 	for terrain: int in Terrain.COUNT:
 		for c: Vector2i in _tiles.ground[terrain]:
 			assert_true(_source().has_tile(c), "terrain %d tile %s" % [terrain, c])
 
 
-func test_grass_variants_spread_two_two_one() -> void:
+func test_water_sparkle_variants_animate_like_the_water() -> void:
+	for tile_name: StringName in [&"water_deep_s_0", &"water_shallow_s_0"]:
+		var c: Vector2i = _tiles.coords[tile_name]
+		assert_eq(_source().get_tile_animation_frames_count(c), 2, String(tile_name))
+		assert_eq(_source().get_tile_animation_columns(c), 0, "frames left to right")
+		assert_almost_eq(_source().get_tile_animation_frame_duration(c, 1), TerrainTiles.WATER_FRAME_SECONDS)
+		assert_false(_source().has_tile(c + Vector2i(1, 0)), "frame 1 is part of the animation")
+
+
+func test_grass_variants_spread_by_weight() -> void:
 	var seen: Dictionary = {}
 	for y: int in 64:
 		for x: int in 64:
 			var c: Vector2i = _tiles.ground_coords(Terrain.GRASS, Vector2i(x, y))
 			assert_eq(_tiles.ground_coords(Terrain.GRASS, Vector2i(x, y)), c, "stable")
 			seen[c] = int(seen.get(c, 0)) + 1
-	var flowers: int = int(seen.get(_tiles.coords[&"grass_2"], 0))
 	var plain: int = int(seen.get(_tiles.coords[&"grass_0"], 0))
-	var alt: int = int(seen.get(_tiles.coords[&"grass_1"], 0))
-	# 4096 tiles: expected 1638 / 1638 / 819.
-	assert_true(flowers > 700 and flowers < 940, "flowers %d" % flowers)
-	assert_true(plain > 1500 and plain < 1780, "plain %d" % plain)
-	assert_true(alt > 1500 and alt < 1780, "plain-alt %d" % alt)
+	var tuft: int = int(seen.get(_tiles.coords[&"grass_1"], 0))
+	var patch: int = int(seen.get(_tiles.coords[&"grass_3"], 0))
+	var flowers: int = 0
+	for flower: StringName in [&"grass_2", &"grass_4", &"grass_5", &"grass_6"]:
+		flowers += int(seen.get(_tiles.coords[flower], 0))
+	# 4096 tiles at 24:3:1:2:1:1:1 (33): expected plain 2979, tuft 372, patch 248, the
+	# four single flowers together 496.
+	assert_true(plain > 2830 and plain < 3130, "plain %d" % plain)
+	assert_true(tuft > 300 and tuft < 450, "tuft %d" % tuft)
+	assert_true(patch > 190 and patch < 310, "patch %d" % patch)
+	assert_true(flowers > 410 and flowers < 590, "flowers %d" % flowers)
 
 
 func test_transition_rows_and_fills() -> void:

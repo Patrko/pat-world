@@ -4,6 +4,8 @@ extends RefCounted
 
 const Canvas := preload("res://tools/art/canvas.gd")
 const ArtFile := preload("res://tools/art/art_file.gd")
+## Alpha of the baked INK shadow under standing art (docs/SPEC.md 9.1).
+const SHADOW_ALPHA: float = 0.35
 
 var pal: Dictionary[String, Color]
 var files: Array[ArtFile] = []
@@ -46,7 +48,9 @@ func legend(map: Dictionary[String, String]) -> Dictionary[String, Color]:
 
 ## Ellipse lit from the top-left with a palette ramp (darkest first); `bias` shifts
 ## the light (+ brighter, - darker) so overlapping clusters read as separate lumps.
-func ball(cv: Canvas, cx: float, cy: float, rx: float, ry: float, names: PackedStringArray, bias: float = 0.0) -> void:
+## `dither` false gives clean colour bands (no ordered dither at band edges).
+func ball(cv: Canvas, cx: float, cy: float, rx: float, ry: float, names: PackedStringArray, bias: float = 0.0,
+		dither: bool = true) -> void:
 	var rmp: Array[Color] = ramp(names)
 	for y: int in range(floori(cy - ry) - 1, ceili(cy + ry) + 1):
 		for x: int in range(floori(cx - rx) - 1, ceili(cx + rx) + 1):
@@ -54,7 +58,34 @@ func ball(cv: Canvas, cx: float, cy: float, rx: float, ry: float, names: PackedS
 				continue
 			var nx: float = (float(x) + 0.5 - cx) / rx
 			var ny: float = (float(y) + 0.5 - cy) / ry
-			cv.px(x, y, Canvas.ramp_pick(rmp, Canvas.light_at(nx, ny) + bias, x, y, true))
+			cv.px(x, y, Canvas.ramp_pick(rmp, Canvas.light_at(nx, ny) + bias, x, y, dither))
+
+
+## Rounded lump lit from the top-left with clean colour bands: `mid` body, a `lo`
+## crescent on the bottom-right, a `hi` cap on the top-left (palette names).
+func lump(cv: Canvas, cx: float, cy: float, rx: float, ry: float, lo: String, mid: String, hi: String) -> void:
+	for y: int in range(floori(cy - ry) - 1, ceili(cy + ry) + 1):
+		for x: int in range(floori(cx - rx) - 1, ceili(cx + rx) + 1):
+			if not Canvas.in_ellipse(x, y, cx, cy, rx, ry):
+				continue
+			var col: String = mid
+			if not Canvas.in_ellipse(x, y, cx - 1.2, cy - 1.4, rx, ry):
+				col = lo
+			elif Canvas.in_ellipse(x, y, cx - rx * 0.3, cy - ry * 0.4, rx * 0.5, ry * 0.45):
+				col = hi
+			cv.px(x, y, c(col))
+
+
+## Baked ground shadow: an INK ellipse at SHADOW_ALPHA, no outline, drawn only on
+## transparent pixels (so call it last, after outline(): the art stays on top and
+## outline() never treats the shadow as art).
+func shadow(cv: Canvas, cx: float, cy: float, rx: float, ry: float) -> void:
+	var col: Color = c("INK")
+	col.a = SHADOW_ALPHA
+	for y: int in range(floori(cy - ry) - 1, ceili(cy + ry) + 1):
+		for x: int in range(floori(cx - rx) - 1, ceili(cx + rx) + 1):
+			if Canvas.in_ellipse(x, y, cx, cy, rx, ry) and cv.inside(x, y) and cv.get_c(x, y).a == 0.0:
+				cv.px(x, y, col)
 
 
 ## Filled polygon: pixels whose centers lie inside.
