@@ -38,7 +38,16 @@ extends System
 ## alternates smash and slam). It starts (wind-up) when the cooldown is over, the target is
 ## in that attack's range (EnemyAI.in_attack_range) and in line of sight. Chasing stops
 ## just inside that range; with keep_min/max_px it keeps that band instead (backs off
-## when closer than keep_min_px). The strike, when windup_left reaches 0:
+## when closer than keep_min_px). Without line of sight it neither stops nor backs off
+## there (it could never wind up; checked once its cooldown is over): it keeps closing in.
+## Blocked chase: closing in that way, or stalled (EnemyAI.STALL_TICKS without getting
+## EnemyAI.STALL_PROGRESS_PX closer and no line of sight at the end), it plans a path
+## (EnemyAI.plan_path, reach = the attack's range + Combat.PLAYER_BODY_RADIUS_PX - 1, at
+## most one plan per EnemyAI.PLAN_INTERVAL_TICKS) to a spot in range and in sight, and
+## walks it waypoint by waypoint at full speed (sliding; no detours, no jitter) instead
+## of stepping straight at the target. The path is dropped when a step along it is stuck,
+## after EnemyAI.PATH_MAX_TICKS, or when the enemy leaves chase and cooldown.
+## The strike, when windup_left reaches 0:
 ## - melee: every valid player whose body circle (Combat.PLAYER_BODY_RADIUS_PX around
 ##   the feet centre) intersects the sector at the enemy's body centre (radius range_px,
 ##   centred on ai.aim, arc_degrees wide; 360 = a circle) and is in line of sight is hit
@@ -185,13 +194,17 @@ func _fight(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGe
 	if ready and EnemyAI.state_of(e) == EnemyAI.STATE_COOLDOWN:
 		_set_state(e, EnemyAI.STATE_CHASE, events)
 	var attack: Dictionary = _next_attack(e, def)
-	if ready and EnemyAI.in_attack_range(attack, dist) \
-			and EnemyAI.has_line_of_sight(state, center, target_center):
+	var in_range: bool = EnemyAI.in_attack_range(attack, dist)
+	# Sight only matters where it would wind up or stop walking (in range, in its band),
+	# and only once it may attack (during its cooldown it stands there anyway).
+	var near: bool = ready and (in_range or dist <= def.keep_max_px)
+	var sighted: bool = near and EnemyAI.has_line_of_sight(state, center, target_center)
+	if sighted and in_range:
 		_start_windup(state, e, def, attack, target_center, events)
 		return
 	_face(e, target_center - center)
 	if can_move:
-		_approach(state, e, def, rng, attack, target_center - center, dist)
+		_approach(state, e, def, rng, attack, target_center - center, dist, near and not sighted)
 
 
 func _windup(state: GameState, e: EntityState, def: EnemyDef, events: Array[GameEvent]) -> void:
@@ -244,6 +257,8 @@ func _flee(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGen
 func _set_state(e: EntityState, new_state: StringName, events: Array[GameEvent]) -> void:
 	if EnemyAI.state_of(e) == new_state:
 		return
+	if new_state != EnemyAI.STATE_CHASE and new_state != EnemyAI.STATE_COOLDOWN:
+		e.ai.erase(EnemyAI.KEY_PATH)
 	e.ai[EnemyAI.KEY_STATE] = String(new_state)
 	e.ai_state = new_state
 	events.append(GameEvent.new(&"enemy_state_changed", {"entity_id": e.id, "state": new_state}))
@@ -385,14 +400,19 @@ func _next_attack(e: EntityState, def: EnemyDef) -> Dictionary:
 
 
 ## Moves toward (or, with a keep band, away from) the target `to_target` (body centre
-## to feet centre, length `dist`) for this tick (see the class comment).
+## to feet centre, length `dist`) for this tick (see the class comment). `unseen`: ready
+## to attack and in its range or band, but without line of sight; then it neither stops
+## nor backs off (it could never wind up there) but closes in at full step.
 func _approach(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGenerator, attack: Dictionary,
-		to_target: Vector2, dist: float) -> void:
+		to_target: Vector2, dist: float, unseen: bool) -> void:
 	var toward: Vector2 = to_target / dist if dist > 0.001 else Vector2(e.facing)
 	var step: float = EnemyAI.step_px(def)
 	var direction: Vector2 = Vector2.ZERO
 	var distance: float = 0.0
-	if def.keep_max_px > 0.0:
+	if unseen:
+		direction = toward
+		distance = minf(step, dist)
+	elif def.keep_max_px > 0.0:
 		if dist < def.keep_min_px:
 			direction = -toward
 			distance = step
@@ -405,7 +425,67 @@ func _approach(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumbe
 			direction = toward
 			distance = minf(step, dist - stop)
 	if distance > 0.0 and _hop_allows_move(e, def):
+		if direction == toward and _path_step(state, e, def, attack, to_target, dist, unseen):
+			return
 		_move(state, e, def, rng, direction, distance)
+
+
+## Blocked chase (see the class comment): one step along the planned path, planning one
+## first when it is `unseen` or stalled. False when it has no path (then it steps
+## straight at the target). Changes state.
+func _path_step(state: GameState, e: EntityState, def: EnemyDef, attack: Dictionary, to_target: Vector2,
+		dist: float, unseen: bool) -> bool:
+	var flying: bool = def.move_style == EnemyDef.MOVE_FLY
+	var path_value: Variant = e.ai.get(EnemyAI.KEY_PATH)
+	var path: Array = path_value if path_value is Array else []
+	var planned_at: int = EnemyAI.get_int(e, EnemyAI.KEY_PLAN_TICK, -1000000)
+	if not path.is_empty() and state.tick >= planned_at + EnemyAI.PATH_MAX_TICKS:
+		path = []
+	if path.is_empty():
+		e.ai.erase(EnemyAI.KEY_PATH)
+		var center: Vector2 = Enemies.body_center(e)
+		if not (unseen or _stalled(state, e, dist, center, center + to_target)) \
+				or state.tick < planned_at + EnemyAI.PLAN_INTERVAL_TICKS:
+			return false
+		EnemyAI.set_num(e, EnemyAI.KEY_PLAN_TICK, float(state.tick))
+		e.ai.erase(EnemyAI.KEY_STALL_TICK)
+		var reach: float = maxf(EnemyDef.attack_range(attack) + Combat.PLAYER_BODY_RADIUS_PX - 1.0, 0.0)
+		for waypoint: Vector2 in EnemyAI.plan_path(state, e, center + to_target, reach, flying):
+			path.append(SerialUtil.vec2_to(waypoint))
+		if path.is_empty():
+			return false
+		e.ai[EnemyAI.KEY_PATH] = path
+		EnemyAI.set_num(e, EnemyAI.KEY_DETOUR_LEFT, 0.0)
+	while not path.is_empty() and e.position.distance_to(SerialUtil.vec2_from(path[0])) <= EnemyAI.PATH_ARRIVE_PX:
+		path.pop_front()
+	if path.is_empty():
+		e.ai.erase(EnemyAI.KEY_PATH)
+		return false
+	var to_waypoint: Vector2 = SerialUtil.vec2_from(path[0]) - e.position
+	var step: float = minf(EnemyAI.step_px(def), to_waypoint.length())
+	var start: Vector2 = e.position
+	EnemyAI.steer(state, e, to_waypoint / to_waypoint.length(), step, flying, false)
+	if e.position.distance_to(start) < step * EnemyAI.STUCK_FRACTION:
+		e.ai.erase(EnemyAI.KEY_PATH)
+	elif e.position.distance_to(SerialUtil.vec2_from(path[0])) <= EnemyAI.PATH_ARRIVE_PX:
+		path.pop_front()
+	return true
+
+
+## Counts the no-progress window of a chase step (see the class comment): true at the
+## end of a window in which it got less than STALL_PROGRESS_PX closer to the target
+## (`dist` away now) and has no line of sight from `center` to `target_center`. Writes
+## the window keys only when a window starts.
+func _stalled(state: GameState, e: EntityState, dist: float, center: Vector2, target_center: Vector2) -> bool:
+	var since: int = state.tick - EnemyAI.get_int(e, EnemyAI.KEY_STALL_TICK, -1000000)
+	if since < EnemyAI.STALL_TICKS:
+		return false
+	var stalled: bool = since <= EnemyAI.STALL_TICKS * 2 \
+			and dist > SerialUtil.to_float(e.ai.get(EnemyAI.KEY_STALL_DIST), 0.0) - EnemyAI.STALL_PROGRESS_PX \
+			and not EnemyAI.has_line_of_sight(state, center, target_center)
+	EnemyAI.set_num(e, EnemyAI.KEY_STALL_TICK, float(state.tick))
+	EnemyAI.set_num(e, EnemyAI.KEY_STALL_DIST, dist)
+	return stalled
 
 
 ## Hop enemies: counts the hop phase and returns true during its moving part. Others:

@@ -15,7 +15,10 @@ extends TestCase
 ## Re-pinned in task 22: only SurvivalSystem.HUNGER_EMPTY_TICKS 21600 -> 14400 changed it
 ## (the player's hunger in the end state); with it set back the task 20 hash
 ## 35f6f532ac8f9207 comes out again (the XP curve and troll changes do not touch it).
-const FIGHT_HASH: String = "a3cafe83aa3e0993"
+## Re-pinned for the blocked-chase fix: only the goblin's new no-progress window keys in
+## the end state (ai "stall_tick", "stall_dist") changed it; with them removed the task 22
+## hash a3cafe83aa3e0993 comes out again (same event log: nothing planned a path here).
+const FIGHT_HASH: String = "0357ee1d0942e090"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].

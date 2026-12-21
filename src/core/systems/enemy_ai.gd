@@ -24,6 +24,10 @@ extends RefCounted
 ## wind-up start: projectiles fly there), "hop" (slime hop phase), "detour_left",
 ## "detour_dir" [x, y] and "side" (stuck fallback), "last_hp" and "hit_tick" (hit
 ## detection; -1 = never hit), "pack" (pack id = the first member's entity id; 0 = none).
+## Blocked chase (EnemyAISystem; written only once used): "path" (feet waypoints
+## [[x, y], ...] from plan_path, consumed from the front; only in chase and cooldown),
+## "plan_tick" (state.tick of the last plan), "stall_tick" and "stall_dist" (start tick
+## and target distance of the current no-progress window).
 ##
 ## States:
 ##   idle      stands at home until `until`, then wanders;
@@ -32,7 +36,8 @@ extends RefCounted
 ##   notice    a player came within sight_radius_px with line of sight (or hit it):
 ##             stands NOTICE_TICKS facing it, then chases;
 ##   chase     steps toward the target at full speed (goblins keep keep_min..max_px),
-##             starts the next attack when the target is in its range;
+##             starts the next attack when the target is in its range and in sight
+##             (in range or band without sight it keeps closing in);
 ##   windup    stands facing `aim` for the attack's windup_ticks (the telegraph);
 ##   attack    the hit landed (melee: arc check at the end of the wind-up; projectile:
 ##             thrown at `aim_point`); stands ATTACK_RECOVERY_TICKS;
@@ -76,6 +81,10 @@ const KEY_SIDE: String = "side"
 const KEY_LAST_HP: String = "last_hp"
 const KEY_HIT_TICK: String = "hit_tick"
 const KEY_PACK: String = "pack"
+const KEY_PATH: String = "path"
+const KEY_PLAN_TICK: String = "plan_tick"
+const KEY_STALL_TICK: String = "stall_tick"
+const KEY_STALL_DIST: String = "stall_dist"
 
 ## Idle time before the next wander, drawn from the `ai` stream.
 const IDLE_MIN_TICKS: int = 40
@@ -108,10 +117,24 @@ const RETURN_MAX_TICKS: int = 300
 const STUCK_FRACTION: float = 0.3
 ## Ticks it keeps a perpendicular detour after getting stuck.
 const DETOUR_TICKS: int = 10
+## Blocked chase: a chase that got less than STALL_PROGRESS_PX closer over STALL_TICKS
+## ticks without line of sight is stalled and plans a path (at most one plan per
+## PLAN_INTERVAL_TICKS, found or not); a path is dropped after PATH_MAX_TICKS (then
+## planned again if needed).
+const STALL_TICKS: int = 20
+const STALL_PROGRESS_PX: float = 8.0
+const PLAN_INTERVAL_TICKS: int = 40
+const PATH_MAX_TICKS: int = 60
+## plan_path explores at most this many body positions.
+const PATH_MAX_NODES: int = 192
+## A waypoint counts as reached this close (feet).
+const PATH_ARRIVE_PX: float = 0.5
 ## A projectile flies its attack range plus this.
 const PROJECTILE_EXTRA_RANGE_PX: float = 32.0
 
 const _TPS: float = float(ClockState.TICKS_PER_SECOND)
+const _TILE: float = float(WorldMap.TILE_SIZE)
+const _PATH_DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 
 
 ## Fresh AI memory for `entity` at state.tick `tick`: idle at `home` for a random time
@@ -303,22 +326,22 @@ static func nearest_player(state: GameState, from: Vector2, radius: float, need_
 ## Collision.move_and_slide and its box (flying rules when `flying`), sliding along walls.
 ## When that moves less than STUCK_FRACTION of the step it tries the two perpendicular
 ## directions (the side that last worked first) and keeps the one that moves for
-## DETOUR_TICKS ticks. Sets position, velocity (the displacement) and facing. Changes
-## state.
+## DETOUR_TICKS ticks (not with `detour` false: then it only slides). Sets position,
+## velocity (the displacement) and facing. Changes state.
 static func steer(state: GameState, entity: EntityState, direction: Vector2, distance: float,
-		flying: bool) -> void:
+		flying: bool, detour: bool = true) -> void:
 	var start: Vector2 = entity.position
 	if distance <= 0.0 or direction.length_squared() < 0.000001:
 		entity.velocity = Vector2.ZERO
 		return
 	var box: Vector2 = Enemies.box_of(entity)
 	var want: Vector2 = direction
-	var detour_left: int = get_int(entity, KEY_DETOUR_LEFT)
+	var detour_left: int = get_int(entity, KEY_DETOUR_LEFT) if detour else 0
 	if detour_left > 0:
 		want = get_vec(entity, KEY_DETOUR_DIR, direction)
 		set_num(entity, KEY_DETOUR_LEFT, float(detour_left - 1))
 	var moved_to: Vector2 = Collision.move_and_slide(state, start, want * distance, box, flying)
-	if moved_to.distance_to(start) < distance * STUCK_FRACTION:
+	if detour and moved_to.distance_to(start) < distance * STUCK_FRACTION:
 		var side: float = 1.0 if SerialUtil.to_float(entity.ai.get(KEY_SIDE), 1.0) >= 0.0 else -1.0
 		for s: float in [side, -side]:
 			var perpendicular: Vector2 = direction.orthogonal() * s
@@ -333,3 +356,84 @@ static func steer(state: GameState, entity: EntityState, direction: Vector2, dis
 	entity.velocity = moved_to - start
 	if entity.velocity.length_squared() > 0.000001:
 		entity.facing = Combat.cardinal(entity.velocity)
+
+
+## Shortest way (breadth-first over body positions, 4 directions, at most PATH_MAX_NODES
+## explored) for `entity` to a spot whose body centre is within `reach` px of
+## `target_center` with line of sight to it; flying rules when `flying`. Body positions
+## sit on the tile grid: the box (Enemies.box_of) centred in a block of
+## ceil(w / 16) x ceil(h / 16) tiles, which must all be free (so a straight move between
+## two neighbouring positions never touches a blocked tile). It starts from the free
+## position nearest the body centre. Returns the feet positions to walk through, the
+## start position first; empty when it found none. Pure.
+static func plan_path(state: GameState, entity: EntityState, target_center: Vector2, reach: float,
+		flying: bool) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var box: Vector2 = Enemies.box_of(entity)
+	var cells: Vector2i = Vector2i(maxi(1, ceili(box.x / _TILE)), maxi(1, ceili(box.y / _TILE)))
+	var center: Vector2 = Enemies.body_center(entity)
+	var corner: Vector2 = (center - Vector2(cells) * _TILE * 0.5) / _TILE
+	var base: Vector2i = Vector2i(floori(corner.x), floori(corner.y))
+	var blocked: Dictionary[Vector2i, bool] = {}
+	var start: Vector2i = base
+	var start_found: bool = false
+	var best: float = INF
+	for offset: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+		var anchor: Vector2i = base + offset
+		var d: float = _anchor_center(anchor, cells).distance_squared_to(center)
+		if d < best and _anchor_free(state, anchor, cells, flying, blocked):
+			best = d
+			start = anchor
+			start_found = true
+	if not start_found:
+		return out
+	var parents: Dictionary[Vector2i, Vector2i] = {start: start}
+	var queue: Array[Vector2i] = [start]
+	var head: int = 0
+	var goal: Vector2i = start
+	var goal_found: bool = false
+	while head < queue.size():
+		var anchor: Vector2i = queue[head]
+		head += 1
+		var c: Vector2 = _anchor_center(anchor, cells)
+		if c.distance_to(target_center) <= reach and has_line_of_sight(state, c, target_center):
+			goal = anchor
+			goal_found = true
+			break
+		for dir: Vector2i in _PATH_DIRS:
+			var next: Vector2i = anchor + dir
+			if parents.size() >= PATH_MAX_NODES or parents.has(next) \
+					or not _anchor_free(state, next, cells, flying, blocked):
+				continue
+			parents[next] = anchor
+			queue.append(next)
+	if not goal_found:
+		return out
+	var anchor: Vector2i = goal
+	while true:
+		out.append(_anchor_center(anchor, cells) + Vector2(0.0, box.y * 0.5))
+		if anchor == start:
+			break
+		anchor = parents[anchor]
+	out.reverse()
+	return out
+
+
+## Centre of the block of `cells` tiles whose top-left tile is `anchor` (pixels).
+static func _anchor_center(anchor: Vector2i, cells: Vector2i) -> Vector2:
+	return (Vector2(anchor) + Vector2(cells) * 0.5) * _TILE
+
+
+## True when every tile of the block is free; `blocked` caches tile results for one plan.
+static func _anchor_free(state: GameState, anchor: Vector2i, cells: Vector2i, flying: bool,
+		blocked: Dictionary[Vector2i, bool]) -> bool:
+	for y: int in cells.y:
+		for x: int in cells.x:
+			var tile: Vector2i = anchor + Vector2i(x, y)
+			var hit: Variant = blocked.get(tile)
+			if hit == null:
+				hit = Collision.is_tile_blocked_for(state, tile, flying)
+				blocked[tile] = hit
+			if hit:
+				return false
+	return true

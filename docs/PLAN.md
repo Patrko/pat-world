@@ -197,7 +197,6 @@ and `filemap.md` is updated for added or moved files.
 ## Later
 
 - Task 22 tuning: XP curve factor 5→10, hunger empties in 1 day (was 1.5), troll 800 HP / strength 30 / shorter cooldowns. Bot playthrough: troll and Hermit chain done day 3, harvest day 5.
-- Bug: an enemy can stay in `chase` without moving when a blocking tile sits between it and the player (seen with the troll at tick ~18140 on seed 42; `EnemyAI.steer` detours only on small movement). No minimal repro yet.
 - Art generator: a broken helper module (canvas, art_file, art_module, font) can still hang it.
 - Loading takes ~300 ms, almost all regenerating the map from the seed; cache the map if it matters.
 - Light pools tint grass greenish at night (amber light × blue tint); make them read warmer.

@@ -417,3 +417,136 @@ func test_ai_survives_a_save_and_continues_identically() -> void:
 	assert_eq(log_b, log_a, "same events after loading")
 	assert_eq(JSON.stringify(restored.to_dict(), "", true), JSON.stringify(f.state.to_dict(), "", true), "same state")
 	assert_true(log_a.size() > 0)
+
+
+# --- Blocked chase (PLAN "Later": the troll stuck in chase at tick ~18140, seed 42) ----
+
+## `def_id` in a fight (attack `attack_index`) with its body centre at `enemy_center`,
+## the player's feet centre at `player_center`, blocking `walls` between them: within
+## `max_ticks` it must wind up (in range with line of sight). Never inside a wall.
+func _assert_winds_up_around(def_id: StringName, enemy_center: Vector2, player_center: Vector2,
+		walls: Array[Vector2i], attack_index: int, max_ticks: int, label: String) -> void:
+	var f: CombatFixture = CombatFixture.new(7, 30)
+	for tile: Vector2i in walls:
+		f.place_wall(tile)
+	f.put_player(player_center)
+	var e: EntityState = f.enemy(def_id, enemy_center)
+	var box: Vector2 = Enemies.box_of(e)
+	assert_false(Collision.is_box_blocked(f.state, e.position, box), "%s: starts free" % label)
+	assert_false(EnemyAI.has_line_of_sight(f.state, Enemies.body_center(e), f.center()), "%s: no sight at the start" % label)
+	f.engage(e, attack_index)
+	var start: Vector2 = e.position
+	var ticks: int = -1
+	var inside_wall: int = 0
+	for i: int in max_ticks:
+		var events: Array[GameEvent] = f.step()
+		if Collision.is_box_blocked(f.state, e.position, box):
+			inside_wall += 1
+		if not CombatFixture.of_type(events, &"enemy_windup").is_empty():
+			ticks = i + 1
+			break
+	assert_true(ticks > 0, "%s: wound up within %d ticks (state %s, at %s from %s)"
+			% [label, max_ticks, EnemyAI.state_of(e), e.position, start])
+	assert_eq(inside_wall, 0, "%s: never inside the wall" % label)
+
+
+func test_troll_goes_around_a_tile_straight_between_it_and_the_player() -> void:
+	# The seed-42 geometry moved to the fixture: troll body centre 32 px straight above the
+	# player's feet centre, the blocking tile between them (in reach, no line of sight).
+	var player_center: Vector2 = Vector2(166.43, 195.0)
+	var troll_center: Vector2 = Vector2(166.48, 163.01)
+	var walls: Array[Vector2i] = [Vector2i(10, 11)]
+	_assert_winds_up_around(&"forest_troll", troll_center, player_center, walls, 0, 150, "troll above, smash")
+	_assert_winds_up_around(&"forest_troll", troll_center, player_center, walls, 1, 150, "troll above, slam")
+
+
+func test_enemies_go_around_a_tile_from_every_side() -> void:
+	var walls: Array[Vector2i] = [Vector2i(10, 11)]
+	var below: Vector2 = Vector2(166.43, 195.0) # feet centre on tile (10, 12)
+	var above: Vector2 = Vector2(166.43, 163.0) # tile (10, 10)
+	_assert_winds_up_around(&"forest_troll", Vector2(150.0, 160.0), below, walls, 0, 150, "troll diagonal")
+	_assert_winds_up_around(&"forest_troll", Vector2(166.48, 199.0), above, walls, 0, 150, "troll below")
+	_assert_winds_up_around(&"wolf", Vector2(166.48, 170.0), below, walls, 0, 150, "wolf above")
+	_assert_winds_up_around(&"wolf", Vector2(168.0, 196.0), above, walls, 0, 150, "wolf below")
+	_assert_winds_up_around(&"slime", Vector2(161.0, 171.0), below, walls, 0, 300, "slime above (slow hops)")
+	# A goblin in its keep band without sight neither stands nor backs off: it closes in.
+	_assert_winds_up_around(&"goblin", Vector2(166.48, 130.0), below, walls, 0, 150, "goblin in its band above")
+	var side_walls: Array[Vector2i] = [Vector2i(11, 11)]
+	_assert_winds_up_around(&"forest_troll", Vector2(205.0, 184.0), Vector2(170.0, 184.0), side_walls, 0, 150,
+			"troll right, player left")
+	_assert_winds_up_around(&"forest_troll", Vector2(163.0, 184.0), Vector2(198.0, 184.0), side_walls, 0, 150,
+			"troll left, player right")
+
+
+func test_troll_at_the_seed_42_spot_reaches_the_player() -> void:
+	# The positions logged at tick ~18140 of the seed-42 playthrough (feet positions), on
+	# the generated map: blocking tile (194, 34) straight between them.
+	var sim: Simulation = Simulation.new_game(42)
+	var state: GameState = sim.state
+	state.world.enemy_spawning = false
+	for id: int in state.entities.keys():
+		if state.entities[id].kind == EntityState.KIND_ENEMY:
+			state.entities.erase(id)
+	var player: PlayerState = state.players[1]
+	player.position = Vector2(3110.43, 566.0)
+	assert_true(Collision.is_tile_blocked(state, Vector2i(194, 34)), "the tile between them blocks")
+	var troll: EntityState = Enemies.spawn(state, &"forest_troll", Vector2(3110.48, 537.01))
+	EnemyAI.init_ai(troll, troll.position, 0, state.rng.stream(EnemyAI.RNG_STREAM), state.tick)
+	troll.ai[EnemyAI.KEY_STATE] = String(EnemyAI.STATE_CHASE)
+	troll.ai_state = EnemyAI.STATE_CHASE
+	troll.ai[EnemyAI.KEY_TARGET] = float(player.id)
+	var start: Vector2 = troll.position
+	var ticks: int = -1
+	for i: int in 200:
+		if not CombatFixture.of_type(sim.step(), &"enemy_windup").is_empty():
+			ticks = i + 1
+			break
+	assert_true(ticks > 0, "wound up within 200 ticks (state %s, at %s from %s)" % [troll.ai_state, troll.position, start])
+
+
+func test_enemies_go_around_longer_walls_and_into_pockets() -> void:
+	var below: Vector2 = Vector2(166.43, 195.0) # feet centre on tile (10, 12)
+	var wide3: Array[Vector2i] = [Vector2i(9, 11), Vector2i(10, 11), Vector2i(11, 11)]
+	var wide5: Array[Vector2i] = [Vector2i(8, 11), Vector2i(9, 11), Vector2i(10, 11), Vector2i(11, 11), Vector2i(12, 11)]
+	# The seed-42 pocket: blocked above the player and to its right.
+	var pocket: Array[Vector2i] = [Vector2i(10, 11), Vector2i(11, 12)]
+	_assert_winds_up_around(&"forest_troll", Vector2(166.48, 163.01), below, wide3, 0, 200, "troll, 3-wide wall")
+	_assert_winds_up_around(&"forest_troll", Vector2(166.48, 163.01), below, wide5, 0, 200, "troll, 5-wide wall")
+	_assert_winds_up_around(&"wolf", Vector2(166.48, 170.0), below, wide5, 0, 200, "wolf, 5-wide wall")
+	_assert_winds_up_around(&"goblin", Vector2(166.48, 140.0), below, wide5, 0, 200, "goblin, 5-wide wall")
+	_assert_winds_up_around(&"forest_troll", Vector2(166.48, 163.01), below, pocket, 0, 200, "troll, pocket")
+	_assert_winds_up_around(&"forest_troll", Vector2(190.0, 163.0), below, pocket, 0, 200, "troll, pocket from the right")
+	_assert_winds_up_around(&"slime", Vector2(166.0, 171.0), below, pocket, 0, 300, "slime, pocket")
+
+
+func test_a_planned_path_survives_a_save() -> void:
+	var f: CombatFixture = CombatFixture.new(11, WorldState.DEFAULT_WIDTH)
+	var c: Vector2 = f.center()
+	var tile: Vector2i = WorldMap.world_to_tile(c)
+	for x: int in range(tile.x - 2, tile.x + 3):
+		f.place_wall(Vector2i(x, tile.y - 2))
+	var troll: EntityState = f.enemy(&"forest_troll", c + Vector2(0, -44))
+	f.engage(troll)
+	for i: int in 30:
+		f.step()
+		if troll.ai.has(EnemyAI.KEY_PATH):
+			break
+	if not assert_true(troll.ai.has(EnemyAI.KEY_PATH), "walking a planned path"):
+		return
+	f.player.hunger = 50.0
+	var saved: Variant = JSON.parse_string(JSON.stringify(f.state.to_dict()))
+	var restored: GameState = GameState.from_dict(saved)
+	restored.world.map = f.state.world.map
+	assert_eq(restored.entities[troll.id].ai, JSON.parse_string(JSON.stringify(troll.ai)), "ai round trip")
+	var other: Simulation = Simulation.new(restored)
+	var log_a: Array = []
+	var log_b: Array = []
+	for i: int in 150:
+		for e: GameEvent in f.sim.step():
+			log_a.append([String(e.type), str(e.data)])
+		for e: GameEvent in other.step():
+			log_b.append([String(e.type), str(e.data)])
+	assert_eq(log_b, log_a, "same events after loading")
+	assert_eq(JSON.stringify(restored.to_dict(), "", true), JSON.stringify(f.state.to_dict(), "", true), "same state")
+	assert_true(log_a.has(["enemy_windup", str({"entity_id": troll.id, "attack_id": &"smash", "ticks": 24})]),
+			"it went around and wound up")

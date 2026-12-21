@@ -82,7 +82,7 @@
 - `src/core/systems/motion_system.gd` — `MotionSystem`: steps forced motion of players then enemies; lunge strike when its dash ends
 - `src/core/systems/projectile_system.gd` — `ProjectileSystem`: `spawn`, teams player/enemy, flight in 2 px substeps, wall/hit/range removal
 - `src/core/systems/enemies.gd` — `Enemies`: `spawn(state, def_id, pos)`, `despawn`, `is_flying`, collision box from radius, `body_center`, `living`
-- `src/core/systems/enemy_ai.gd` — `EnemyAI`: AI memory keys and states (view-readable `ai.state/target/attack_id/windup_left/aim` via `state_of`/`target_of`/`attack_id_of`/`windup_left_of`/`aim_of`), line of sight, `nearest_player`, `steer`
+- `src/core/systems/enemy_ai.gd` — `EnemyAI`: AI memory keys and states (view-readable `ai.state/target/attack_id/windup_left/aim` via `state_of`/`target_of`/`attack_id_of`/`windup_left_of`/`aim_of`), line of sight, `nearest_player`, `steer`; `plan_path` (bounded BFS around obstacles when in range without sight or stalled)
 - `src/core/systems/enemy_ai_system.gd` — `EnemyAISystem`: per-enemy state machine (idle/wander/notice/chase/windup/attack/cooldown/return/flee), melee arc + projectile strikes, pack alert, skeletons crumble at dawn; stream `ai`
 - `src/core/systems/spawn_system.gd` — `SpawnSystem`: spawn budget (day 6 / night 10 within 25 tiles), 14–20 tile band, biome/ring weights, packs, safe zones, closed rooms, despawn beyond 32 tiles; stream `spawn`; runs the boss check
 - `src/core/systems/lair_boss.gd` — `LairBoss`: troll spawns once near the lair, `on_killed` → `WorldState.boss_defeated` + `boss_defeated` event
