@@ -7,9 +7,10 @@ extends Control
 ## HUD components (task 7, src/game/hud/) in sample states, fed sample data (no game
 ## state): stats panel normal and starving (hunger 0, its icon blinking red, starting
 ## on), clock by day (sun) and by night (moon) right-aligned like in the HUD, the quest
-## tracker below them, the target outline with the "[E] Chop" prompt above it, the
-## fainted message, and the hotbar with key numbers, a selected slot and the Q/R skill
-## slots (Q: the Power Strike icon with the cooldown sweep at COOLDOWN_SAMPLE, R: empty).
+## tracker below them, the target brackets with the "[E] Chop" prompt above them, the
+## fainted message, and the hotbar (no number row) with a selected (raised) slot and the
+## Q/R skill slots (Q: the Power Strike icon with the cooldown sweep at COOLDOWN_SAMPLE, R:
+## empty).
 
 ## Hotbar sample: [icon key, count] per filled slot, left to right; the rest stay empty.
 const SLOT_SAMPLES: Array[Array] = [
@@ -88,7 +89,11 @@ func _hud_samples() -> void:
 	_outline.position = Vector2(OUTLINE_TILE_POS)
 	_prompt.set_verb(HudModel.node_verb(ContentDB.node(&"oak_tree")))
 	var prompt_size: Vector2i = _fit(_prompt)
-	_place(_prompt, HudModel.prompt_position(OUTLINE_TILE_POS, prompt_size, Vector2i.UP, screen))
+	var bounds: Rect2i = Rect2i(OUTLINE_TILE_POS, Vector2i(WorldMap.TILE_SIZE, WorldMap.TILE_SIZE))
+	var prompt_pos: Vector2i = HudModel.prompt_position(bounds, prompt_size, Vector2i.UP, screen)
+	_place(_prompt, prompt_pos)
+	_prompt.set_pointer(HudModel.PROMPT_ABOVE, HudModel.prompt_pointer(bounds, prompt_pos, prompt_size,
+			HudModel.PROMPT_ABOVE))
 
 	_fainted.set_text("You passed out...")
 	var fainted_size: Vector2i = _fit(_fainted)

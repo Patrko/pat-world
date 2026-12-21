@@ -206,12 +206,14 @@ and `filemap.md` is updated for added or moved files.
 - [x] **23c. Shadows, night colours, target brackets** · game-animation · after: 22 (parallel with 23a)
   View-drawn shadows, night tint and light colours, corner-bracket target (SPEC 9.2).
   Verify: tests, hud_night / light_night / combat_sandbox captures.
-- [ ] **23d. UI restyle, logo, rename to Pat World** · game-design · after: 23b
+- [x] **23d. UI restyle, logo, rename to Pat World** · game-design · after: 23b
   UI art and theme, HUD, prompt, menus and logo per SPEC 9.3; project name "Pat World"
   with a one-time copy of saves and settings from the old user folder.
   Verify: tests, input checks, captures of HUD, panels and menus.
 
 ## Later
+
+- Redesign leftovers: low-alpha firelight edge reads olive over dark grass (menu backdrop); rocky plates repeat as a regular honeycomb; goblin side wind-up spear floats; UI_TRACK is lighter than UI_INK. `test_enemy_ai_perf` swings 700–1400 µs/tick with machine load (core unchanged).
 
 - Task 22 tuning: XP curve factor 5→10, hunger empties in 1 day (was 1.5), troll 800 HP / strength 30 / shorter cooldowns. Bot playthrough: troll and Hermit chain done day 3, harvest day 5.
 - Art generator: a broken helper module (canvas, art_file, art_module, font) can still hang it.

@@ -5,12 +5,13 @@ extends CanvasLayer
 ## Hud.create() and add it to the game scene. View only: reads GameServer.state,
 ## listens to its signals, never changes state.
 ##
-## Layout at 480x270, whole pixels, MARGIN px from the screen edges: StatsPanel top
-## left; ClockPanel top right with the QuestTracker GAP px below it (hidden with no
-## active quest) and the QuestPing below that; Hotbar centred at the bottom with the Q/R panel
-## right of it; the InteractionPrompt beside the target tile; the fainted message
-## centred horizontally in the upper third of the screen, above the player (who stands
-## at the screen centre).
+## Layout at 480x270, whole pixels, MARGIN px from the screen edges (SPEC 9.3):
+## StatsPanel top left (badges and bars on the world, no panel); the ClockPanel pill
+## top right with the QuestTracker GAP px below it (hidden with no active quest) and
+## the QuestPing below that; the Hotbar's item slots centred at the bottom with its Q/R
+## slots right of them; the InteractionPrompt next to the target's corner brackets
+## with its pointer towards the target; the fainted message centred horizontally in
+## the upper third of the screen, above the player (who stands at the screen centre).
 ##
 ## Task 17b: the Q/R slots show the icons of the skills in player.skill_slots (bound on
 ## start and again on skill_assigned / skill_unlocked for this player; the cooldown
@@ -32,9 +33,11 @@ extends CanvasLayer
 ##
 ## Every frame, after the main scene moved the camera (process_priority
 ## PROCESS_PRIORITY): stats, starving warning, clock, prompt and fainted message from
-## the state. The prompt shows HudModel.interaction_verb() for Interaction.target() (the
-## tile TargetOutline outlines) at HudModel.prompt_position(), converted to the screen
-## with the viewport's canvas (camera) transform. The hotbar is bound once and again on
+## the state. The prompt shows HudModel.interaction_verb() for Interaction.target() at
+## HudModel.prompt_position() off the target's bracket bounds
+## (TargetOutline.target_bounds() with world_view / npcs_view, which the main scene
+## sets; without them the target tile), converted to the screen with the viewport's
+## canvas (camera) transform. The hotbar is bound once and again on
 ## hotbar_changed, inventory_changed and player_respawned (fainting drops items without
 ## an inventory_changed event) for this player.
 
@@ -66,6 +69,10 @@ var quest_ping: QuestPing = null
 var save_toast: HudMessage = null
 ## Feeds the tracker from the state every frame; off for the UI gallery's samples.
 var track_quests: bool = true
+## The world and NPC views the prompt reads its target's bracket bounds from (set by
+## the main scene; null = the target tile).
+var world_view: WorldView = null
+var npcs_view: NpcsView = null
 
 var _save_toast_left: float = 0.0
 
@@ -191,9 +198,16 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 		return
 	prompt.set_verb(verb)
 	var prompt_size: Vector2i = _fit(prompt)
-	var screen: Vector2 = get_viewport().get_canvas_transform() * Vector2(tile * WorldMap.TILE_SIZE)
-	prompt.position = Vector2(HudModel.prompt_position(Vector2i(screen.round()), prompt_size,
-			player.facing, _screen_size(), target["kind"] == Interaction.KIND_NPC))
+	var world_bounds: Rect2i = TargetOutline.target_bounds(target, world_view, npcs_view)
+	var to_screen: Transform2D = get_viewport().get_canvas_transform()
+	var top_left: Vector2i = Vector2i((to_screen * Vector2(world_bounds.position)).round())
+	var bottom_right: Vector2i = Vector2i((to_screen * Vector2(world_bounds.end)).round())
+	var bounds: Rect2i = Rect2i(top_left, bottom_right - top_left)
+	var clear_above: bool = target["kind"] == Interaction.KIND_NPC
+	var pos: Vector2i = HudModel.prompt_position(bounds, prompt_size, player.facing, _screen_size(), clear_above)
+	var side: StringName = HudModel.prompt_side(player.facing, clear_above)
+	prompt.position = Vector2(pos)
+	prompt.set_pointer(side, HudModel.prompt_pointer(bounds, pos, prompt_size, side))
 	prompt.show()
 
 

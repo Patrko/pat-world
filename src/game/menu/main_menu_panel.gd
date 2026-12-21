@@ -1,9 +1,11 @@
 class_name MainMenuPanel
 extends PanelContainer
-## The main menu's button column (task 21, SPEC 4.13): Continue (the most recent world,
-## hidden when there is none; its name and day in a muted line under it), New World,
-## Load World, Settings, Quit. Reports presses with action_pressed(ACTION_*); the main
-## menu acts on them. Purely visual.
+## The main menu's item column (task 21, SPEC 4.13; task 23d look, SPEC 9.3): Continue
+## (the most recent world, hidden when there is none; its name and day in a muted line
+## under it), New World, Load World, Settings, Quit, as MenuItemButtons (cream outlined
+## text on the backdrop, no box; the focused one in a small panel with gold arrows).
+## Reports presses with action_pressed(ACTION_*); the main menu acts on them. Purely
+## visual.
 
 signal action_pressed(action: StringName)
 
@@ -20,8 +22,12 @@ const LABELS: Dictionary[StringName, String] = {
 	ACTION_SETTINGS: "Settings",
 	ACTION_QUIT: "Quit",
 }
-const BUTTON_WIDTH: int = 104
-const SEPARATION: int = 3
+## Every item this wide (the focused panel), centred in the column.
+const BUTTON_WIDTH: int = 80
+## The column (and the Continue caption) this wide: room for the arrows beside the
+## items and for long world names.
+const COLUMN_WIDTH: int = 128
+const SEPARATION: int = 2
 
 var buttons: Dictionary[StringName, Button] = {}
 ## Muted "<name>, Day N" under Continue.
@@ -31,21 +37,22 @@ var continue_caption: Label = null
 func _init() -> void:
 	name = "MainMenuPanel"
 	mouse_filter = MOUSE_FILTER_STOP
+	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	var column: VBoxContainer = MenuUi.vbox(SEPARATION)
 	column.name = "Column"
+	column.custom_minimum_size = Vector2(COLUMN_WIDTH, 0)
 	add_child(column)
 	for action: StringName in ACTIONS:
-		var button: Button = MenuUi.button(LABELS[action], BUTTON_WIDTH)
+		var button: MenuItemButton = MenuItemButton.new(LABELS[action], BUTTON_WIDTH)
 		button.pressed.connect(_on_pressed.bind(action))
 		column.add_child(button)
 		buttons[action] = button
 		if action == ACTION_CONTINUE:
-			continue_caption = MenuUi.label("", &"LabelMuted")
+			continue_caption = MenuUi.label("", &"LabelOutlinedMuted")
 			continue_caption.name = "ContinueCaption"
 			continue_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			continue_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
-			continue_caption.custom_minimum_size = Vector2(BUTTON_WIDTH, 0)
-			continue_caption.clip_text = true
+			continue_caption.custom_minimum_size = Vector2(COLUMN_WIDTH, 0)
 			column.add_child(continue_caption)
 
 

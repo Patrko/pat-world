@@ -16,8 +16,8 @@ extends Node
 const MODE_NONE: StringName = &"none"
 const MODE_PLACE: StringName = &"place"
 const MODE_REMOVE: StringName = &"remove"
-## SPEC 8 health red.
-const REMOVE_COLOR: Color = Color("d9473f")
+## Health red (RED, SPEC 9.1).
+const REMOVE_COLOR: Color = Color("ff4d4d")
 
 var ghost: PlacementGhost = null
 var remove_outline: DashedTileOutline = null

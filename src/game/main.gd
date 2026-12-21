@@ -95,7 +95,11 @@ func _ready() -> void:
 	var light_layer: LightLayer = LightLayer.new()
 	light_layer.place_glows_under(world_view, world_view.entities_root)
 	add_child(light_layer)
-	add_child(Hud.create())
+	# Task 23d: the prompt sits off the target's bracket bounds (needs the views).
+	var hud: Hud = Hud.create()
+	hud.world_view = world_view
+	hud.npcs_view = npcs_view
+	add_child(hud)
 	# Task 10: inventory / crafting / chest panels above the HUD, one at a time; while
 	# one is open the controller ignores attack, interact, block and skill input.
 	panels = PanelManager.new()

@@ -5,7 +5,8 @@ extends RefCounted
 ## 17b) the Q/R skill icons, the level-up toast lines and the unspent-points hint;
 ## (task 19a) the "Talk" verb for NPCs and hiding the prompt during a dialogue; (task
 ## 21) no prompt on dwellings, the NPC prompt kept clear of the bubble and name label;
-## (task 22) no target outline on dwellings either.
+## (task 22) no target brackets on dwellings either; (task 23d) the prompt placed off
+## the target's bracket bounds (not its tile) with its pointer towards the target.
 ## Static and node-free: they read state and definitions, never change them. Tested
 ## headless in tests/game/test_hud_model.gd and test_level_feedback.gd.
 
@@ -23,12 +24,26 @@ const VERB_CLOSE: String = "Close"
 const VERB_SLEEP: String = "Sleep"
 const VERB_TALK: String = "Talk"
 
-## Pixels between the interaction prompt and its tile.
-const PROMPT_GAP: int = 2
-## The prompt is kept this many pixels inside the screen.
+## Where the interaction prompt sits relative to its target (prompt_side()): above it
+## (pointer under the prompt), below it (pointer over it) or to its right (pointer at
+## its left edge).
+const PROMPT_ABOVE: StringName = &"above"
+const PROMPT_BELOW: StringName = &"below"
+const PROMPT_RIGHT: StringName = &"right"
+## Rows (or columns) the prompt's pointer reaches beyond the panel (SPEC 9.3: 3 px).
+const PROMPT_POINTER: int = 3
+## Clear pixels between the pointer's tip and the target's corner brackets.
+const PROMPT_GAP: int = 1
+## The prompt, pointer included, is kept this many pixels inside the screen.
 const PROMPT_SCREEN_MARGIN: int = 2
-
-const _TILE: int = WorldMap.TILE_SIZE
+## How far the corner brackets reach outside the target bounds at most (TargetOutline:
+## GAP clear px, the PULSE_PX pulse, the 1 px line), and their 1 px drop shadow
+## (down-right).
+const BRACKET_REACH: int = TargetOutline.GAP + TargetOutline.PULSE_PX + 1
+const BRACKET_SHADOW: int = 1
+## The pointer's tip stays this far inside the panel's ends, so its 7 px base stays on
+## the panel's edge line, clear of the cut corner pixels.
+const POINTER_INSET: int = 4
 
 ## Text styles of toast lines: highlight colour, muted, normal text colour.
 const STYLE_HIGHLIGHT: StringName = &"highlight"
@@ -74,9 +89,9 @@ static func interaction_verb(target: Dictionary, door_open: bool = false) -> Str
 	return ""
 
 
-## True when the gold target outline (TargetOutline) shows on an Interaction.target()
-## result: on everything E acts on, not on nothing nor on an NPC dwelling (task 22:
-## E does nothing there, so no outline, like no prompt).
+## True when the target's corner brackets (TargetOutline, SPEC 9.2) show on an
+## Interaction.target() result: on everything E acts on, not on nothing nor on an NPC
+## dwelling (task 22: E does nothing there, so no brackets, like no prompt).
 static func shows_outline(target: Dictionary) -> bool:
 	var kind: StringName = SerialUtil.to_string_name(target.get("kind", Interaction.KIND_NONE))
 	return kind != Interaction.KIND_NONE and kind != Interaction.KIND_DWELLING
@@ -151,34 +166,63 @@ static func objective_done(count: int, need: int) -> bool:
 	return count >= maxi(need, 1)
 
 
-## Top-left screen position of the interaction prompt of `size` for the target tile
-## whose top-left corner is at `tile_screen` (screen pixels), for a player facing
-## `facing`, inside a screen of `screen_size`. Above the tile, centred on it, PROMPT_GAP
-## px away; it moves aside so it never covers the player: below the tile when the
-## player faces down (the player stands above it), and when facing left/right it
-## hangs away from the player (right-aligned to the tile facing left, left-aligned
-## facing right). `clear_above` (an NPC target, task 21): the space above the tile
-## holds the NPC's head, quest bubble and name label, so the prompt never goes there:
-## below the tile facing down, left or right (aligned as above), and facing up (the
-## player stands below the NPC) beside the tile on the right, PROMPT_GAP px away and
-## vertically centred on it. Clamped PROMPT_SCREEN_MARGIN px inside the screen. Whole
-## pixels.
-static func prompt_position(tile_screen: Vector2i, size: Vector2i, facing: Vector2i,
+## Side of its target the interaction prompt takes (PROMPT_*), for a player facing
+## `facing`: above (SPEC 9.3, the pointer under it), except where that covers the
+## player or an NPC's head: below when the player faces down (the player stands above
+## the target); `clear_above` (an NPC target, task 21: its quest bubble and name label
+## are above it) below as well facing left or right, and to its right facing up (the
+## player stands below the NPC).
+static func prompt_side(facing: Vector2i, clear_above: bool = false) -> StringName:
+	if clear_above:
+		return PROMPT_RIGHT if facing == Vector2i.UP else PROMPT_BELOW
+	return PROMPT_BELOW if facing == Vector2i.DOWN else PROMPT_ABOVE
+
+
+## Top-left screen position of the interaction prompt panel of `size` (its pointer not
+## included) for a target whose bracket bounds (TargetOutline.target_bounds(), in
+## screen pixels) are `bounds`, for a player facing `facing`, inside a screen of
+## `screen_size`; the side from prompt_side(). Above: the pointer's tip PROMPT_GAP px
+## above the brackets' top line (BRACKET_REACH px above the bounds, so a tall oak's
+## prompt sits over its crown, not on it); below: the tip PROMPT_GAP px under the
+## brackets' bottom line and its shadow; right: the same beside the right brackets,
+## vertically centred on the bounds. Above and below, the panel is centred on the
+## bounds, and facing left or right it hangs away from the player (right-aligned to
+## the bounds facing left, left-aligned facing right). Clamped so the panel and its
+## pointer stay PROMPT_SCREEN_MARGIN px inside the screen. Whole pixels.
+static func prompt_position(bounds: Rect2i, size: Vector2i, facing: Vector2i,
 		screen_size: Vector2i, clear_above: bool = false) -> Vector2i:
-	var x: int = tile_screen.x + floori((_TILE - size.x) / 2.0)
+	var side: StringName = prompt_side(facing, clear_above)
+	var x: int = bounds.position.x + floori((bounds.size.x - size.x) / 2.0)
 	if facing == Vector2i.RIGHT:
-		x = tile_screen.x
+		x = bounds.position.x
 	elif facing == Vector2i.LEFT:
-		x = tile_screen.x + _TILE - size.x
-	var y: int = tile_screen.y - PROMPT_GAP - size.y
-	if facing == Vector2i.DOWN or (clear_above and facing != Vector2i.UP):
-		y = tile_screen.y + _TILE + PROMPT_GAP
-	elif clear_above:
-		x = tile_screen.x + _TILE + PROMPT_GAP
-		y = tile_screen.y + floori((_TILE - size.y) / 2.0)
+		x = bounds.end.x - size.x
+	var y: int = bounds.position.y - BRACKET_REACH - PROMPT_GAP - PROMPT_POINTER - size.y
 	var low: Vector2i = Vector2i(PROMPT_SCREEN_MARGIN, PROMPT_SCREEN_MARGIN)
 	var high: Vector2i = screen_size - size - low
+	match side:
+		PROMPT_ABOVE:
+			high.y -= PROMPT_POINTER
+		PROMPT_BELOW:
+			y = bounds.end.y + BRACKET_REACH + BRACKET_SHADOW + PROMPT_GAP + PROMPT_POINTER
+			low.y += PROMPT_POINTER
+		PROMPT_RIGHT:
+			x = bounds.end.x + BRACKET_REACH + BRACKET_SHADOW + PROMPT_GAP + PROMPT_POINTER
+			y = bounds.position.y + floori((bounds.size.y - size.y) / 2.0)
+			low.x += PROMPT_POINTER
 	return Vector2i(clampi(x, low.x, maxi(high.x, low.x)), clampi(y, low.y, maxi(high.y, low.y)))
+
+
+## Where the prompt's pointer tip sits along the panel edge facing the target, px from
+## the panel's left (above / below) or top (right): level with the centre of `bounds`
+## (the prompt panel at `pos`, `size`, on `side`), kept POINTER_INSET px inside the
+## panel's ends.
+static func prompt_pointer(bounds: Rect2i, pos: Vector2i, size: Vector2i, side: StringName) -> int:
+	if side == PROMPT_RIGHT:
+		var cy: int = bounds.position.y + (bounds.size.y >> 1) - pos.y
+		return clampi(cy, POINTER_INSET, maxi(size.y - 1 - POINTER_INSET, POINTER_INSET))
+	var cx: int = bounds.position.x + (bounds.size.x >> 1) - pos.x
+	return clampi(cx, POINTER_INSET, maxi(size.x - 1 - POINTER_INSET, POINTER_INSET))
 
 
 ## Icon key (SkillDef.icon, for UiAssets.skill_icon) of the skill in a Q/R slot; &"" for

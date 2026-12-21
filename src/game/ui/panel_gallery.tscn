@@ -19,4 +19,4 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.3529412, 0.6039216, 0.25882354, 1)
+color = Color(0.34509805, 0.72156864, 0.28235295, 1)

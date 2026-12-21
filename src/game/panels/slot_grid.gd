@@ -5,9 +5,9 @@ extends VBoxContainer
 ##
 ## for_player(): the player's Inventory.SIZE slots: the backpack (slots HOTBAR_SIZE..)
 ## in rows of HOTBAR_SIZE on top, then SECTION_GAP px lower the hotbar row (slots
-## 0..HOTBAR_SIZE - 1) with its key numbers 1..8 in muted text above it, spaced like
-## the HUD hotbar (Hotbar.SLOT_GAP, Hotbar.KEY_ROW_SEPARATION), its selected slot in
-## the highlight frame. for_chest(): a chest's slots in rows of `columns`.
+## 0..HOTBAR_SIZE - 1) with its key numbers 1..8 in muted text KEY_ROW_SEPARATION px
+## above it, its slots spaced like the HUD hotbar's (Hotbar.SLOT_GAP) and its selected
+## slot in the highlight frame. for_chest(): a chest's slots in rows of `columns`.
 
 signal slot_input(slot: PanelSlot, event: InputEvent)
 signal hover_changed(slot: PanelSlot, inside: bool)
@@ -16,6 +16,9 @@ signal hover_changed(slot: PanelSlot, inside: bool)
 const SECTION_GAP: int = 3
 ## Line height of the pixel font (SPEC 8): the key row's height.
 const LINE_HEIGHT: int = 9
+## Space between the key numbers and the hotbar row (-1: the font's empty descender rows
+## overlap the slots' top).
+const KEY_ROW_SEPARATION: int = -1
 ## Rows of the backpack in for_player().
 @warning_ignore("integer_division")
 const BACKPACK_ROWS: int = (Inventory.SIZE - Inventory.HOTBAR_SIZE) / Inventory.HOTBAR_SIZE
@@ -24,7 +27,7 @@ const BACKPACK_ROWS: int = (Inventory.SIZE - Inventory.HOTBAR_SIZE) / Inventory.
 ## Top of the hotbar row inside for_player(), for aligning things beside it.
 static func player_hotbar_row_y() -> int:
 	return BACKPACK_ROWS * PanelSlot.SIZE + (BACKPACK_ROWS - 1) * Hotbar.SLOT_GAP + SECTION_GAP \
-			+ LINE_HEIGHT + Hotbar.KEY_ROW_SEPARATION
+			+ LINE_HEIGHT + KEY_ROW_SEPARATION
 
 var slots: Array[PanelSlot] = []
 ## Slots that mark the selected hotbar slot (the hotbar row; empty for chests).
@@ -42,7 +45,7 @@ static func for_player() -> SlotGrid:
 		if (i - Inventory.HOTBAR_SIZE) % Inventory.HOTBAR_SIZE == 0:
 			row = grid._row(backpack, "Row%d" % backpack.get_child_count())
 		grid._add_slot(row, SlotRef.player_slot(i))
-	var hotbar: VBoxContainer = grid._column("Hotbar", Hotbar.KEY_ROW_SEPARATION)
+	var hotbar: VBoxContainer = grid._column("Hotbar", KEY_ROW_SEPARATION)
 	var keys: HBoxContainer = grid._row(hotbar, "Keys")
 	var hotbar_row: HBoxContainer = grid._row(hotbar, "Slots")
 	for i: int in Inventory.HOTBAR_SIZE:

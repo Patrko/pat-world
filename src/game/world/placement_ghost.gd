@@ -12,9 +12,9 @@ extends Node2D
 ## world_view.add_child(ghost)), so it draws above the ground, floors and entities.
 
 const SHADER: Shader = preload("res://src/game/world/ghost.gdshader")
-## Tints (UI palette, SPEC 8): stamina green, health red.
-const VALID_TINT: Color = Color("5fb84a")
-const INVALID_TINT: Color = Color("d9473f")
+## Tints (bar palette, SPEC 9.1): GREEN (stamina), RED (health).
+const VALID_TINT: Color = Color("5de05a")
+const INVALID_TINT: Color = Color("ff4d4d")
 
 ## Whether the last shown placement is valid.
 var valid: bool = false

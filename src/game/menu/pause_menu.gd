@@ -8,9 +8,10 @@ extends CanvasLayer
 ## Paused: GameServer.paused (no simulation step, no time builds up), the panel manager
 ## `suspended`, pause_changed(true) (the main scene blocks the controller), a dim layer
 ## over the game that takes every click, and a centred panel: "Paused", the world name
-## (muted), Resume, Save (off for an unsaved dev game), Settings (the shared
-## SettingsPanel), "Save and quit to menu" ("Quit to menu" for an unsaved game), Quit
-## game, and a status line: the result of Save ("Saved" / "Save failed: <reason>").
+## (muted), the menu items (MenuItemButton, SPEC 9.3) Resume, Save (off for an unsaved
+## dev game), Settings (the shared SettingsPanel), "Save and quit to menu" ("Quit to
+## menu" for an unsaved game), Quit game, and a status line: the result of Save
+## ("Saved" / "Save failed: <reason>").
 ## Quitting saves first; when that save fails the status says so and a second press
 ## of the same button quits without saving. While open, every key the GUI leaves goes
 ## nowhere (_unhandled_input), so the controller never sees it.
@@ -24,8 +25,12 @@ signal pause_changed(paused: bool)
 const LAYER: int = 7
 const MENU_SCENE: String = "res://src/game/menu/main_menu.tscn"
 const TITLE: String = "Paused"
-const BUTTON_WIDTH: int = 132
-const STATUS_WIDTH: int = BUTTON_WIDTH
+## Column (world name, status line) width, and each menu item's (MenuItemButton) minimum
+## width: room for the arrows beside the widest item, "Save and quit to menu".
+const BUTTON_WIDTH: int = 156
+const ITEM_WIDTH: int = BUTTON_WIDTH - 2 * 8
+## The status line wraps at this width (centred in the column).
+const STATUS_WIDTH: int = 132
 const SCREEN_PAUSE: StringName = &"pause"
 const SCREEN_SETTINGS: StringName = &"settings"
 const ACTION_RESUME: StringName = &"resume"
@@ -92,7 +97,7 @@ func _init() -> void:
 	world_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
 	column.add_child(world_label)
 	for action: StringName in ACTIONS:
-		var button: Button = MenuUi.button("", BUTTON_WIDTH)
+		var button: MenuItemButton = MenuItemButton.new("", ITEM_WIDTH)
 		button.name = str(action).to_pascal_case()
 		button.pressed.connect(handle_action.bind(action))
 		column.add_child(button)

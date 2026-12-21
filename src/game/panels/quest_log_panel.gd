@@ -25,9 +25,10 @@ const COLUMN_GAP: int = 6
 const ROW_GAP: int = 2
 const READY_ICON: Texture2D = preload("res://assets/placeholder/ui/icon_quest.png")
 const TRACK_ICON: Texture2D = preload("res://assets/placeholder/ui/icon_track.png")
-const TEXT_COLOR: Color = Color("f3e6c8")
-const HIGHLIGHT_COLOR: Color = Color("f5c542")
-const MUTED_COLOR: Color = Color("c9b894")
+## SPEC 9.3 palette: text CREAM, highlight GOLD, muted UI_MUTED (list rows).
+const TEXT_COLOR: Color = Color("fff6e0")
+const HIGHLIGHT_COLOR: Color = Color("ffd23f")
+const MUTED_COLOR: Color = Color("b8a8e8")
 const TRACK_TEXT: String = "Track"
 const TRACKED_TEXT: String = "Tracked"
 

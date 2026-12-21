@@ -23,10 +23,10 @@ const DETAILS_WIDTH: int = 128
 const COLUMN_GAP: int = 6
 const ROW_GAP: int = 2
 const ICON_SIZE: int = 16
-## SPEC 8 palette: text, highlight and muted text (list rows and headings).
-const TEXT_COLOR: Color = Color("f3e6c8")
-const HIGHLIGHT_COLOR: Color = Color("f5c542")
-const MUTED_COLOR: Color = Color("c9b894")
+## SPEC 9.3 palette: text CREAM, highlight GOLD, muted UI_MUTED (list rows and headings).
+const TEXT_COLOR: Color = Color("fff6e0")
+const HIGHLIGHT_COLOR: Color = Color("ffd23f")
+const MUTED_COLOR: Color = Color("b8a8e8")
 
 var list: ItemList = null
 var output_slot: ItemSlot = null

@@ -30,7 +30,8 @@ func test_number_rises_fades_and_expires() -> void:
 	var e: DamageNumbers.Entry = numbers.add_damage(5, false, Vector2(10, 40))
 	var y0: float = e.rect().position.y
 	assert_eq(e.color, DamageNumbers.WHITE)
-	assert_false(e.outlined)
+	assert_eq(e.size.y, ceilf(DamageNumbers.FONT.get_height(DamageNumbers.FONT_SIZE)) + 2.0,
+			"outlined (SPEC 9.3): 1 px larger all round")
 	numbers.advance(DamageNumbers.LIFE_SECONDS * 0.4)
 	assert_eq(e.alpha(), 1.0, "opaque for the first half")
 	numbers.advance(DamageNumbers.LIFE_SECONDS * 0.5)
@@ -40,8 +41,7 @@ func test_number_rises_fades_and_expires() -> void:
 	assert_eq(numbers.entries().size(), 0, "gone after its life")
 	var crit: DamageNumbers.Entry = numbers.add_damage(40, true, Vector2.ZERO)
 	assert_eq(crit.color, DamageNumbers.HIGHLIGHT)
-	assert_true(crit.outlined)
-	assert_eq(crit.size, DamageNumbers.text_size("40", false) + Vector2(2, 2), "1 px larger all round")
+	assert_eq(crit.size, DamageNumbers.text_size("40"), "crits outlined like every text (SPEC 9.3)")
 	numbers.free()
 
 

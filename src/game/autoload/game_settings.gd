@@ -32,6 +32,9 @@ var _fps_left: float = 0.0
 
 
 func _init() -> void:
+	# Task 23d: the rename to Pat World moved user://; copy the old worlds and settings
+	# in once, before anything reads them (only copies; UserDataMigration).
+	UserDataMigration.run_at_startup()
 	fps_layer = CanvasLayer.new()
 	fps_layer.name = "FpsLayer"
 	fps_layer.layer = FPS_LAYER

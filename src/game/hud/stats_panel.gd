@@ -1,29 +1,34 @@
 class_name StatsPanel
 extends PanelContainer
-## HUD stats panel (SPEC 8, top left): health, hunger and stamina bars in the theme's
-## HealthBar / HungerBar / StaminaBar styles, each labelled with its UI icon (heart,
-## drumstick, lightning). Purely visual: callers pass values with set_values() (every
-## frame is fine); the shown values ease towards them (SMOOTHING) so the 20 Hz state
-## updates look continuous. set_starving(true) blinks the hunger icon in the health red
-## (hard on/off every BLINK_SECONDS, starting on).
+## HUD stats (SPEC 9.3, top left, no surrounding panel): one row each for health,
+## hunger and stamina: an 11x11 icon badge (ui/badge_*.png: heart, drumstick,
+## lightning in a small panel) and a BAR_WIDTH x 7 bar in the theme's HealthBar /
+## HungerBar / StaminaBar styles (UI_EDGE outline, UI_TRACK track, ramp fill with a lo
+## tick every 9 px). Purely visual: callers pass values with set_values() (every frame
+## is fine); the shown values ease towards them (SMOOTHING) so the 20 Hz state updates
+## look continuous. set_starving(true) blinks the hunger badge to its red version
+## (badge_hunger_starving.png; hard on/off every BLINK_SECONDS, starting on).
 
-const ICON_HEALTH: Texture2D = preload("res://assets/placeholder/ui/icon_heart.png")
-const ICON_HUNGER: Texture2D = preload("res://assets/placeholder/ui/icon_hunger.png")
-const ICON_STAMINA: Texture2D = preload("res://assets/placeholder/ui/icon_stamina.png")
+const BADGE_HEALTH: Texture2D = preload("res://assets/placeholder/ui/badge_health.png")
+const BADGE_HUNGER: Texture2D = preload("res://assets/placeholder/ui/badge_hunger.png")
+const BADGE_HUNGER_STARVING: Texture2D = preload("res://assets/placeholder/ui/badge_hunger_starving.png")
+const BADGE_STAMINA: Texture2D = preload("res://assets/placeholder/ui/badge_stamina.png")
 
-const BAR_WIDTH: int = 64
+const BAR_WIDTH: int = 56
+## Gap between a badge and its bar, and between rows.
+const BADGE_GAP: int = 2
+const ROW_GAP: int = 2
 ## Rate (1/s) of the exponential ease of a shown value towards its target: about one
 ## tick (50 ms) to close 63% of a gap.
 const SMOOTHING: float = 20.0
 ## Gaps below this snap to the target.
 const SNAP: float = 0.05
 const BLINK_SECONDS: float = 0.4
-## Health red (SPEC 8 palette).
-const WARNING_COLOR: Color = Color("d9473f")
 
 var health_bar: ProgressBar = null
 var hunger_bar: ProgressBar = null
 var stamina_bar: ProgressBar = null
+## The hunger badge (swaps to BADGE_HUNGER_STARVING while blinking on).
 var hunger_icon: TextureRect = null
 
 var _bars: Array[ProgressBar] = []
@@ -36,14 +41,15 @@ var _blink_time: float = 0.0
 func _init() -> void:
 	name = "Stats"
 	mouse_filter = MOUSE_FILTER_IGNORE
+	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	var rows: VBoxContainer = VBoxContainer.new()
 	rows.name = "Rows"
 	rows.mouse_filter = MOUSE_FILTER_IGNORE
-	rows.add_theme_constant_override(&"separation", 2)
+	rows.add_theme_constant_override(&"separation", ROW_GAP)
 	add_child(rows)
-	health_bar = _add_row(rows, "Health", ICON_HEALTH, &"HealthBar")
-	hunger_bar = _add_row(rows, "Hunger", ICON_HUNGER, &"HungerBar")
-	stamina_bar = _add_row(rows, "Stamina", ICON_STAMINA, &"StaminaBar")
+	health_bar = _add_row(rows, "Health", BADGE_HEALTH, &"HealthBar")
+	hunger_bar = _add_row(rows, "Hunger", BADGE_HUNGER, &"HungerBar")
+	stamina_bar = _add_row(rows, "Stamina", BADGE_STAMINA, &"StaminaBar")
 	hunger_icon = rows.get_node(^"Hunger/Icon") as TextureRect
 	_bars = [health_bar, hunger_bar, stamina_bar]
 
@@ -66,7 +72,7 @@ func snap() -> void:
 		_bars[i].value = _targets[i]
 
 
-## Starving warning on/off: the hunger icon blinks in WARNING_COLOR while on.
+## Starving warning on/off: the hunger badge blinks red while on.
 func set_starving(on: bool) -> void:
 	if on == _starving:
 		return
@@ -99,18 +105,20 @@ func _set_target(index: int, value: float, max_value: float) -> void:
 
 func _update_blink() -> void:
 	var on: bool = _starving and posmod(floori(_blink_time / BLINK_SECONDS), 2) == 0
-	hunger_icon.modulate = WARNING_COLOR if on else Color.WHITE
+	var tex: Texture2D = BADGE_HUNGER_STARVING if on else BADGE_HUNGER
+	if hunger_icon.texture != tex:
+		hunger_icon.texture = tex
 
 
-func _add_row(rows: VBoxContainer, row_name: String, icon: Texture2D, style: StringName) -> ProgressBar:
+func _add_row(rows: VBoxContainer, row_name: String, badge: Texture2D, style: StringName) -> ProgressBar:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = row_name
 	row.mouse_filter = MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override(&"separation", 2)
+	row.add_theme_constant_override(&"separation", BADGE_GAP)
 	rows.add_child(row)
 	var icon_rect: TextureRect = TextureRect.new()
 	icon_rect.name = "Icon"
-	icon_rect.texture = icon
+	icon_rect.texture = badge
 	icon_rect.mouse_filter = MOUSE_FILTER_IGNORE
 	icon_rect.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(icon_rect)
@@ -120,7 +128,7 @@ func _add_row(rows: VBoxContainer, row_name: String, icon: Texture2D, style: Str
 	bar.show_percentage = false
 	bar.step = 0.0
 	bar.custom_minimum_size = Vector2(BAR_WIDTH, 0)
-	bar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(bar)
 	return bar

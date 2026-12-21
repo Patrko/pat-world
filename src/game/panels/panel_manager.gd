@@ -54,7 +54,8 @@ const LAYER: int = 6
 const DRAG_THRESHOLD_PX: float = 3.0
 const TOAST_SECONDS: float = 2.0
 ## Kept free at the bottom of the screen for the HUD hotbar: Hud.MARGIN (4) + the
-## hotbar's height (36) + GAP.
+## hotbar's height (28 since task 23d, Q/R key letters included; was 36) + GAP, with
+## room to spare.
 const BOTTOM_RESERVE: int = 42
 const GAP: int = 2
 ## Where the pointer holds a dragged stack (from the icon's top-left): near the corner,

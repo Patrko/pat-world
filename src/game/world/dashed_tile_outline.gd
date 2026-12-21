@@ -8,7 +8,7 @@ extends Node2D
 const DASH: int = 2
 const Z_INDEX: int = 5
 
-var color: Color = Color("d9473f")
+var color: Color = Color("ff4d4d") # RED (SPEC 9.1)
 
 const _TILE: int = WorldMap.TILE_SIZE
 

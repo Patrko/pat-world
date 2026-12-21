@@ -1,10 +1,11 @@
 class_name DamageNumbers
 extends Node2D
-## Floating numbers in the world (SPEC 8): damage in the 5x7 pixel font (7 px glyphs),
-## white; a crit in the highlight colour with the font's 1 px outline (1 px larger all
-## round). Each rises RISE_PX linearly over LIFE_SECONDS, fully opaque for the first
-## half, then fading out. "+N XP" (add_xp) floats the same way, slower, in the muted
-## text colour.
+## Floating texts in the world (SPEC 8, 9.3): damage in the 5x7 pixel font (7 px
+## glyphs), white; a crit in the highlight colour (GOLD). Every text (damage, "+N XP",
+## the "+N item" lines of WorldFeedback) has the font's 1 px UI_EDGE outline, so it
+## reads on any ground; boxes include it (1 px all round). Each rises RISE_PX linearly
+## over LIFE_SECONDS, fully opaque for the first half, then fading out. "+N XP"
+## (add_xp) floats the same way, slower, in the muted text colour.
 ##
 ## Stacking: a new number starts at the first of stack_offsets() (relative to its
 ## anchor, in steps of its own box size: up one line, to either side, up two, ...) where
@@ -46,7 +47,6 @@ class Entry:
 	extends RefCounted
 	var text: String = ""
 	var color: Color = Color.WHITE
-	var outlined: bool = false
 	## Bottom centre at the start, offset included (world, whole pixels).
 	var start: Vector2 = Vector2.ZERO
 	var size: Vector2 = Vector2.ZERO
@@ -78,11 +78,11 @@ func _init() -> void:
 	material = unshaded
 
 
-## Size of `text` in the font, outline included when `outlined`.
-static func text_size(text: String, outlined: bool) -> Vector2:
+## Size of `text` in the font, its 1 px outline included.
+static func text_size(text: String) -> Vector2:
 	var s: Vector2 = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE)
 	s = Vector2(ceilf(s.x), ceilf(FONT.get_height(FONT_SIZE)))
-	return s + (Vector2(2, 2) if outlined else Vector2.ZERO)
+	return s + Vector2(2, 2)
 
 
 ## Candidate start offsets for a box of `size` (whole pixels), in the order tried.
@@ -111,23 +111,22 @@ static func stack_offset(anchor: Vector2, size: Vector2, live: Array[Rect2]) -> 
 	return offsets[offsets.size() - 1]
 
 
-## A damage number at `anchor` (white; crit: highlight + outline).
+## A damage number at `anchor` (white; crit: highlight).
 func add_damage(amount: int, crit: bool, anchor: Vector2) -> Entry:
-	return add_text(str(amount), HIGHLIGHT if crit else WHITE, crit, anchor, LIFE_SECONDS, RISE_PX)
+	return add_text(str(amount), HIGHLIGHT if crit else WHITE, anchor, LIFE_SECONDS, RISE_PX)
 
 
 ## "+N XP" at `anchor` (muted text, slower).
 func add_xp(amount: int, anchor: Vector2) -> Entry:
-	return add_text("+%d XP" % amount, MUTED, false, anchor, XP_LIFE_SECONDS, XP_RISE_PX)
+	return add_text("+%d XP" % amount, MUTED, anchor, XP_LIFE_SECONDS, XP_RISE_PX)
 
 
-## Any floating text; stacked away from the texts still showing.
-func add_text(text: String, color: Color, outlined: bool, anchor: Vector2, life: float, rise: float) -> Entry:
+## Any floating text (outlined); stacked away from the texts still showing.
+func add_text(text: String, color: Color, anchor: Vector2, life: float, rise: float) -> Entry:
 	var e: Entry = Entry.new()
 	e.text = text
 	e.color = color
-	e.outlined = outlined
-	e.size = text_size(text, outlined)
+	e.size = text_size(text)
 	e.life = maxf(life, 0.01)
 	e.rise = rise
 	var a: Vector2 = InterpolatedBody.pixel_round(anchor)
@@ -171,9 +170,6 @@ func _draw() -> void:
 	for e: Entry in _entries:
 		var r: Rect2 = e.rect()
 		var a: float = e.alpha()
-		var pad: float = 1.0 if e.outlined else 0.0
-		var baseline: Vector2 = r.position + Vector2(pad, pad + ascent)
-		if e.outlined:
-			draw_string_outline(FONT, baseline, e.text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 1,
-					Color(INK, a))
+		var baseline: Vector2 = r.position + Vector2(1.0, 1.0 + ascent)
+		draw_string_outline(FONT, baseline, e.text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 1, Color(INK, a))
 		draw_string(FONT, baseline, e.text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color(e.color, a))

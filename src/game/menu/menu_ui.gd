@@ -4,8 +4,8 @@ extends RefCounted
 ## boxes, sizing a control to its contents and centring it in whole pixels. Static only.
 
 const SCREEN: Vector2i = Vector2i(480, 270)
-## Dim behind the pause menu and the confirm dialog: the bar track colour (#1e140d).
-const DIM_COLOR: Color = Color(0.11764706, 0.078431375, 0.050980393, 0.6)
+## Dim behind the pause menu and the confirm dialog: UI_EDGE (#0e0a1c) at 60 %.
+const DIM_COLOR: Color = Color(0.054901961, 0.039215686, 0.10980392, 0.6)
 
 
 static func label(text: String, variation: StringName = &"") -> Label:

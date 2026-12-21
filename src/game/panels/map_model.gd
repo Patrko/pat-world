@@ -35,22 +35,25 @@ const LABEL_BED: String = "Bed"
 const LABEL_START: String = "Start"
 const LABEL_LAIR: String = "Troll lair"
 
-## Terrain id -> colour (the art palette: WATER_DEEP, WATER, SAND, GRASS, FOREST, WOOD,
-## STONE).
+## Terrain id -> colour (SPEC 9.1, the colours the terrain tiles are filled with):
+## WATER_DEEP, WATER (shallow), SAND, GRASS, FOREST, DIRT, ROCK (rocky ground), tilled
+## soil DIRT_LO (dry) and UMBER (wet).
 const TERRAIN_COLORS: Dictionary[int, Color] = {
-	Terrain.WATER_DEEP: Color("2b5487"),
-	Terrain.WATER_SHALLOW: Color("3a6ea5"),
-	Terrain.SAND: Color("d8c27a"),
-	Terrain.GRASS: Color("5a9a42"),
-	Terrain.FOREST: Color("2f5e2a"),
-	Terrain.DIRT: Color("a07a4e"),
-	Terrain.ROCKY: Color("7d7873"),
+	Terrain.WATER_DEEP: Color("1d58b8"),
+	Terrain.WATER_SHALLOW: Color("2a82e0"),
+	Terrain.SAND: Color("f7d98a"),
+	Terrain.GRASS: Color("58b848"),
+	Terrain.FOREST: Color("3d9a4a"),
+	Terrain.DIRT: Color("d08848"),
+	Terrain.ROCKY: Color("7d88a0"),
+	Terrain.TILLED_DRY: Color("9a5a30"),
+	Terrain.TILLED_WET: Color("5a2e1a"),
 }
-## Unknown terrain (palette INK).
-const UNKNOWN_COLOR: Color = Color("1e140d")
-## Trees (FOREST_LO) and rocks (STONE_LO).
-const TREE_COLOR: Color = Color("1f4224")
-const ROCK_COLOR: Color = Color("4e4a48")
+## Unknown terrain (UI_EDGE).
+const UNKNOWN_COLOR: Color = Color("0e0a1c")
+## Trees (PINE_LO) and rocks (STONE_LO).
+const TREE_COLOR: Color = Color("16684e")
+const ROCK_COLOR: Color = Color("5a6a96")
 ## Where layout() tries an overlapping marker, in cells (times cell + 1 px), in order.
 const NUDGES: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),

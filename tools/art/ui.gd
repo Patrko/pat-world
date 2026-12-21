@@ -1,7 +1,12 @@
 extends "res://tools/art/art_module.gd"
-## UI pieces (ui/) in the docs/SPEC.md section 8 palette: 9-slice panel and its button /
-## inset / focus variants, slots, bars, slider knob (task 21), 8x8 icons, cursor, skill
-## slot, cooldown overlay, world map markers, and the 5x7 bitmap font (font_5x7.png + BMFont text
+## UI pieces (ui/) for "Pat World" in the docs/SPEC.md 9.1 palette, styled per SPEC 9.3:
+## panels are a 1 px UI_EDGE outer line (corner pixels cut), a UI_INK fill and a 1 px
+## UI_INK_HI highlight on the inner top row; buttons, slots, badges, the clock pill and
+## the prompt are the same family (hover: UI_INK_HI fill; focus / selected: a GOLD line;
+## disabled and sunken wells: UI_TRACK). Also: segmented stat bars (UI_TRACK track, fills
+## with a hi row on top, a lo row at the bottom and a lo tick every BAR_TICK px), slider
+## knob, 8x8 icons, cursor, cooldown overlay, prompt and menu pointers, world map
+## markers, the "PAT WORLD" logo and the 5x7 bitmap font (font_5x7.png + BMFont text
 ## font_5x7.fnt, imported by Godot as a FontFile). The font page carries a baked 1 px
 ## outline in its red channel so Label/Button `outline_size` >= 1 draws it (outline
 ## color from the theme).
@@ -14,13 +19,210 @@ const FONT_COLS: int = 16
 const FONT_CELL: Vector2i = Vector2i(8, 12)
 const FONT_OUTLINE: int = 1
 
+## 9-slice frames (panel, buttons, inset, focus ring): size and margin.
+const FRAME_SIZE: int = 9
+const FRAME_MARGIN: int = 3
+## Stat bar: height (1 px outline, hi row, 3 mid rows, lo row, outline) and the fill
+## tile width (a lo tick in its last column, so ticks fall every BAR_TICK px).
+const BAR_HEIGHT: int = 7
+const BAR_TICK: int = 9
+
+## Bar ramps: [file key, hi, mid, lo] (palette names).
+const BAR_RAMPS: Array[Array] = [
+	["health", "RED_HI", "RED", "RED_LO"],
+	["hunger", "AMBER_HI", "AMBER", "AMBER_LO"],
+	["stamina", "GREEN_HI", "GREEN", "GREEN_LO"],
+	["xp", "SAND_HI", "GOLD", "AMBER"],
+]
+
+## Clock pill (SPEC 9.3): 13 px tall, round ends. Left cap; `E` edge, `H` the top
+## highlight row, `I` fill. The right cap is its mirror.
+const PILL_CAP: PackedStringArray = [
+	"....EEE",
+	"..EEHHH",
+	".EHIIII",
+	".EIIIII",
+	"EIIIIII",
+	"EIIIIII",
+	"EIIIIII",
+	"EIIIIII",
+	"EIIIIII",
+	".EIIIII",
+	".EIIIII",
+	"..EEIII",
+	"....EEE",
+]
+
+## Interaction prompt pointer (SPEC 9.3, "a 3 px pointer under it"): its first row lies
+## on the panel's bottom edge line and opens it; `E` edge, `I` fill. The up pointer
+## (prompt below its target) opens the top edge into the highlight row (`H`); the left
+## pointer (prompt beside its target) opens the left edge.
+const POINTER_DOWN: PackedStringArray = [
+	".IIIII.",
+	".EIIIE.",
+	"..EIE..",
+	"...E...",
+]
+const POINTER_UP: PackedStringArray = [
+	"...E...",
+	"..EHE..",
+	".EHHHE.",
+	".HHHHH.",
+]
+const POINTER_LEFT: PackedStringArray = [
+	"....",
+	"..EI",
+	".EII",
+	"EIII",
+	".EII",
+	"..EI",
+	"....",
+]
+
+## Menu pointer (title screen and pause menu): a GOLD triangle pointing right, AMBER
+## underside, drawn with a 1 px UI_EDGE outline; the left-pointing one is its mirror.
+const MENU_POINTER: PackedStringArray = [
+	"g..",
+	"gg.",
+	"ggg",
+	"ga.",
+	"a..",
+]
+
+## "PAT WORLD" logo (SPEC 9.3): chunky letters on a cell grid (3-cell strokes), each
+## cell LOGO_CELL px, so the letters are 24 px tall (about 3.4x the 5x7 font). Bands
+## by pixel row: GOLD down to LOGO_AMBER_FROM, AMBER to LOGO_ORANGE_FROM, then ORANGE;
+## a 1 px INK outline (8-neighbour) and a UI_EDGE drop shadow LOGO_SHADOW px down-right.
+const LOGO_TEXT: String = "PAT WORLD"
+const LOGO_CELL: int = 2
+const LOGO_LETTER_GAP: int = 2
+const LOGO_WORD_GAP: int = 5
+const LOGO_AMBER_FROM: int = 11
+const LOGO_ORANGE_FROM: int = 14
+const LOGO_SHADOW: Vector2i = Vector2i(2, 3)
+const LOGO_GLYPHS: Dictionary[String, Array] = {
+	"P": [
+		"########..",
+		"#########.",
+		"##########",
+		"###....###",
+		"###....###",
+		"###....###",
+		"##########",
+		"#########.",
+		"########..",
+		"###.......",
+		"###.......",
+		"###.......",
+	],
+	"A": [
+		"..######..",
+		".########.",
+		"##########",
+		"###....###",
+		"###....###",
+		"###....###",
+		"##########",
+		"##########",
+		"###....###",
+		"###....###",
+		"###....###",
+		"###....###",
+	],
+	"T": [
+		"#########",
+		"#########",
+		"#########",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+	],
+	"W": [
+		"###.........###",
+		"###.........###",
+		"###.........###",
+		"###...###...###",
+		"###...###...###",
+		"###...###...###",
+		"###...###...###",
+		"###...###...###",
+		"###############",
+		"###############",
+		".#############.",
+		"..#####.#####..",
+	],
+	"O": [
+		"..######..",
+		".########.",
+		"##########",
+		"###....###",
+		"###....###",
+		"###....###",
+		"###....###",
+		"###....###",
+		"###....###",
+		"##########",
+		".########.",
+		"..######..",
+	],
+	"R": [
+		"########..",
+		"#########.",
+		"##########",
+		"###....###",
+		"###....###",
+		"###....###",
+		"##########",
+		"#########.",
+		"########..",
+		"###..###..",
+		"###...###.",
+		"###....###",
+	],
+	"L": [
+		"###......",
+		"###......",
+		"###......",
+		"###......",
+		"###......",
+		"###......",
+		"###......",
+		"###......",
+		"###......",
+		"#########",
+		"#########",
+		"#########",
+	],
+	"D": [
+		"########..",
+		"#########.",
+		"##########",
+		"###....###",
+		"###....###",
+		"###....###",
+		"###....###",
+		"###....###",
+		"###....###",
+		"##########",
+		"#########.",
+		"########..",
+	],
+}
+
+## 8x8 UI icons; `k` is the UI_EDGE outline (legend in _icons()).
 const ICONS: Dictionary[String, String] = {
 	"heart": ".kk.kk.,krrkrrk,krwrrrk,krrrrrk,.krrrk.,..kRk..,...k...",
 	"hunger": "...kkkk.,..kawaak,.kaaaaak,.kaaaaWk,.kkaaWk.,.kckkk..,kck.....,kk......",
 	"stamina": "....kkk.,...kggk.,..kggk..,.kgggkkk,.kkkgggk,...kggk.,..kggk..,..kkk...",
-	"sun": "a..a..a,..kkk..,.kgggk.,akgwgka,.kgggk.,..kkk..,a..a..a",
-	"moon": "..kkk..,.kppk..,kppk...,kppk...,kppk...,.kppkk.,..kkk..",
-	"quest": ".kkk.,.kgk.,.kgk.,.kgk.,.kkk.,.kgk.,.kkk.",
+	"sun": "a..a..a,..kkk..,.kyyyk.,akywyka,.kyyyk.,..kkk..,a..a..a",
+	"moon": "..kkk..,.kmmk..,kmmk...,kmmk...,kmmk...,.kmmkk.,..kkk..",
+	"quest": ".kkk.,.kyk.,.kyk.,.kyk.,.kkk.,.kyk.,.kkk.",
 	"npc_marker": ".kkkk.,krrrrk,krwwrk,krrrrk,.krrk.,..kk..",
 	"cursor": "kk......,kwk.....,kwwk....,kwwwk...,kwwwwk..,kwkkkk..,kk......",
 	"coin": "..kkk..,.kwyyk.,kwyyyak,kyyayak,kyyyaak,.kaaak.,..kkk..",
@@ -53,8 +255,8 @@ const HOME_MARKER: PackedStringArray = [
 	".kppWppk.",
 	".kkkkkkk.",
 ]
-## Slider knob (task 21, the settings' volume slider): 5x9, INK outline, lit from the
-## top-left (light column left, shade right and bottom). `l` light, `m` mid, `s` shade.
+## Slider knob (task 21, the settings' volume slider): 5x9, UI_EDGE outline, lit from
+## the top-left (light column left, shade right and bottom). `l` light, `m` mid, `s` shade.
 const SLIDER_KNOB: PackedStringArray = [
 	".kkk.",
 	"kllmk",
@@ -79,7 +281,7 @@ const LAIR_MARKER: PackedStringArray = [
 ]
 ## Badge key -> [letter, fill color, letter color].
 const NPC_BADGES: Dictionary[String, Array] = {
-	"hermit": ["H", "GRASS_HI", "INK"],
+	"hermit": ["H", "LIME", "INK"],
 	"smith": ["S", "STEEL", "INK"],
 	"farmer": ["F", "GOLD", "INK"],
 	"trader": ["T", "PURPLE", "CREAM"],
@@ -209,163 +411,210 @@ const SECOND_WIND_WIND: PackedStringArray = [
 ]
 
 
+
 func build() -> void:
 	_panel()
 	_button_states()
 	_slots()
+	_badges()
+	_pill()
 	_bars()
 	_slider()
 	_icons()
+	_pointers()
 	_cooldown()
 	_skill_icons()
 	_map_markers()
+	_logo()
 	_font()
 
 
 # --- Frames ------------------------------------------------------------------------
 
-## 16x16 panel frame: INK edge, 1 px `border` ring with INK corner pixels, UMBER fill.
-func _frame(border: String) -> Canvas:
-	var cv: Canvas = canvas(16, 16)
-	cv.rect(1, 1, 14, 14, c("INK"))
-	cv.hline(1, 14, 0, c("INK"))
-	cv.hline(1, 14, 15, c("INK"))
-	cv.vline(0, 1, 14, c("INK"))
-	cv.vline(15, 1, 14, c("INK"))
-	cv.frame_rect(1, 1, 14, 14, c(border))
-	for p: Vector2i in [Vector2i(1, 1), Vector2i(14, 1), Vector2i(1, 14), Vector2i(14, 14)]:
-		cv.px(p.x, p.y, c("INK"))
-	cv.rect(2, 2, 12, 12, c("UMBER"))
+## A w x h UI frame (SPEC 9.3): 1 px `edge` line with the corner pixels cut, `fill`
+## inside (none for ""), and a 1 px `top` row on the inner top row (none for "").
+func _ui_frame(w: int, h: int, edge: String, fill: String, top: String) -> Canvas:
+	var cv: Canvas = canvas(w, h)
+	if not fill.is_empty():
+		cv.rect(1, 1, w - 2, h - 2, c(fill))
+	if not top.is_empty():
+		cv.hline(1, w - 2, 1, c(top))
+	cv.hline(1, w - 2, 0, c(edge))
+	cv.hline(1, w - 2, h - 1, c(edge))
+	cv.vline(0, 1, h - 2, c(edge))
+	cv.vline(w - 1, 1, h - 2, c(edge))
 	return cv
+
+
+func _nine(purpose: String) -> Dictionary:
+	return {"purpose": purpose, "nine_slice_margins": [FRAME_MARGIN, FRAME_MARGIN, FRAME_MARGIN, FRAME_MARGIN]}
 
 
 func _panel() -> void:
-	add_png("ui/panel.png", _frame("PARCHMENT"), {
-		"purpose": "panel frame, 9-slice: dark INK edge, 1 px PARCHMENT border with rounded corners, UMBER fill",
-		"nine_slice_margins": [4, 4, 4, 4],
-	})
+	add_png("ui/panel.png", _ui_frame(FRAME_SIZE, FRAME_SIZE, "UI_EDGE", "UI_INK", "UI_INK_HI"), _nine(
+			"panel frame, 9-slice: 1 px UI_EDGE line (corners cut), UI_INK fill, UI_INK_HI inner top row; also the normal button"))
 
 
-## Button states and the focus ring, all in the panel frame's 16x16 9-slice layout.
-## Light comes from the top-left: hover adds a lit inner top/left line, the inset
-## (pressed button, text field, list well) an INK shadow there instead.
+## Button states, the sunken well and the focus ring, all in the panel's 9-slice layout.
 func _button_states() -> void:
-	var hover: Canvas = _frame("CREAM")
-	hover.hline(2, 13, 2, c("WOOD_LO"))
-	hover.vline(2, 2, 13, c("WOOD_LO"))
-	add_png("ui/button_hover.png", hover, {
-		"purpose": "hovered button, 9-slice: panel frame with a brighter CREAM border and a 1 px WOOD_LO highlight inside the top/left",
-		"nine_slice_margins": [4, 4, 4, 4],
-	})
-	var inset: Canvas = _frame("PARCHMENT")
-	inset.hline(2, 13, 2, c("INK"))
-	inset.vline(2, 2, 13, c("INK"))
-	add_png("ui/panel_inset.png", inset, {
-		"purpose": "sunken panel, 9-slice: panel frame with a 1 px INK shadow inside the top/left; pressed button, text field, list well",
-		"nine_slice_margins": [4, 4, 4, 4],
-	})
-	add_png("ui/button_disabled.png", _frame("TAN"), {
-		"purpose": "disabled button, 9-slice: panel frame with a muted TAN border",
-		"nine_slice_margins": [4, 4, 4, 4],
-	})
-	var ring: Canvas = canvas(16, 16)
-	ring.frame_rect(1, 1, 14, 14, c("GOLD"))
-	for p: Vector2i in [Vector2i(1, 1), Vector2i(14, 1), Vector2i(1, 14), Vector2i(14, 14)]:
-		ring.px(p.x, p.y, Canvas.CLEAR)
-	add_png("ui/focus_ring.png", ring, {
-		"purpose": "keyboard focus overlay, 9-slice: 1 px GOLD ring over the panel frame's border (transparent elsewhere)",
-		"nine_slice_margins": [4, 4, 4, 4],
-	})
+	add_png("ui/button_hover.png", _ui_frame(FRAME_SIZE, FRAME_SIZE, "UI_EDGE", "UI_INK_HI", ""), _nine(
+			"hovered button, 9-slice: UI_EDGE line, UI_INK_HI fill"))
+	add_png("ui/panel_inset.png", _ui_frame(FRAME_SIZE, FRAME_SIZE, "UI_EDGE", "UI_TRACK", "UI_EDGE"), _nine(
+			"sunken well, 9-slice: UI_EDGE line, UI_TRACK fill, a UI_EDGE shadow on the inner top row; pressed button, text field, list well"))
+	add_png("ui/button_disabled.png", _ui_frame(FRAME_SIZE, FRAME_SIZE, "UI_EDGE", "UI_TRACK", ""), _nine(
+			"disabled button, 9-slice: UI_EDGE line, flat UI_TRACK fill"))
+	add_png("ui/focus_ring.png", _ui_frame(FRAME_SIZE, FRAME_SIZE, "GOLD", "", ""), _nine(
+			"keyboard focus overlay, 9-slice: 1 px GOLD line over the frame's edge line (corners cut, transparent inside)"))
 
 
-## 18x18 slot: rounded corners, 1 px border, inset shadow on the top/left, UMBER well.
-func _slot(border: String, studs: bool) -> Canvas:
-	var cv: Canvas = canvas(18, 18)
-	cv.rect(1, 1, 16, 16, c("UMBER"))
-	cv.hline(1, 16, 0, c(border))
-	cv.hline(1, 16, 17, c(border))
-	cv.vline(0, 1, 16, c(border))
-	cv.vline(17, 1, 16, c(border))
-	cv.hline(1, 16, 1, c("INK"))
-	cv.vline(1, 1, 16, c("INK"))
-	if studs:
-		for p: Vector2i in [Vector2i(0, 0), Vector2i(16, 0), Vector2i(0, 16), Vector2i(16, 16)]:
-			cv.box(p.x, p.y, p.x + 1, p.y + 1, c("PARCHMENT"))
-			cv.px(p.x, p.y, c("CREAM"))
-	return cv
-
-
+## 18x18 slots: the panel family. Selected: GOLD line, UI_SELECT fill.
 func _slots() -> void:
-	add_png("ui/slot.png", _slot("TAN", false), {"purpose": "inventory/hotbar slot 18x18 (16x16 icon area inside), normal (muted #c9b894 border)", "content_rect": [1, 1, 16, 16]})
-	add_png("ui/slot_selected.png", _slot("GOLD", false), {"purpose": "inventory/hotbar slot 18x18, selected (GOLD #f5c542 border)", "content_rect": [1, 1, 16, 16]})
-	add_png("ui/skill_slot.png", _slot("TAN", true), {"purpose": "Q/R skill slot frame 18x18 (same style as slots, with corner studs)", "content_rect": [1, 1, 16, 16]})
-	add_png("ui/skill_slot_selected.png", _slot("GOLD", true), {"purpose": "skill slot frame 18x18, selected (GOLD #f5c542 border, corner studs): the picked skill in the character panel", "content_rect": [1, 1, 16, 16]})
+	var normal: Canvas = _ui_frame(18, 18, "UI_EDGE", "UI_INK", "UI_INK_HI")
+	var selected: Canvas = _ui_frame(18, 18, "GOLD", "UI_SELECT", "UI_INK_HI")
+	add_png("ui/slot.png", normal, {"purpose": "inventory/hotbar slot 18x18 (16x16 icon area inside): UI_EDGE line, UI_INK fill, UI_INK_HI top row", "content_rect": [1, 1, 16, 16]})
+	add_png("ui/slot_selected.png", selected, {"purpose": "inventory/hotbar slot 18x18, selected: GOLD line, UI_SELECT fill", "content_rect": [1, 1, 16, 16]})
+	add_png("ui/skill_slot.png", _ui_frame(18, 18, "UI_EDGE", "UI_INK", "UI_INK_HI"), {"purpose": "Q/R skill slot frame 18x18 (same as the item slot)", "content_rect": [1, 1, 16, 16]})
+	add_png("ui/skill_slot_selected.png", _ui_frame(18, 18, "GOLD", "UI_SELECT", "UI_INK_HI"), {"purpose": "skill slot frame 18x18, selected (the picked skill in the character panel): GOLD line, UI_SELECT fill", "content_rect": [1, 1, 16, 16]})
 
 
+## The clock pill: PILL_CAP, a 1 px middle column, the mirrored cap.
+func _pill() -> void:
+	var cap_w: int = PILL_CAP[0].length()
+	var lg: Dictionary[String, Color] = legend({"E": "UI_EDGE", "H": "UI_INK_HI", "I": "UI_INK"})
+	var cv: Canvas = canvas(cap_w * 2 + 1, PILL_CAP.size())
+	cv.stamp(PILL_CAP, 0, 0, lg)
+	cv.stamp(PILL_CAP, cap_w + 1, 0, lg, true)
+	for y: int in PILL_CAP.size():
+		cv.px(cap_w, y, cv.get_c(cap_w - 1, y))
+	add_png("ui/pill.png", cv, {
+		"purpose": "clock pill, 9-slice (stretch horizontally only, it is drawn 13 px tall): UI_EDGE line with round ends, UI_INK fill, UI_INK_HI top row",
+		"nine_slice_margins": [cap_w, cap_w, cap_w, cap_w],
+	})
+
+
+## Stat bars (SPEC 9.3): the track (UI_EDGE line with cut corners, UI_TRACK inside;
+## 9-slice) and one fill tile per ramp, tiled horizontally inside the track: hi row,
+## three mid rows with a lo tick in the last column, lo row.
 func _bars() -> void:
-	var track: Canvas = canvas(8, 5)
-	track.rect(0, 0, 8, 5, c("INK"))
-	for p: Vector2i in [Vector2i(0, 0), Vector2i(7, 0), Vector2i(0, 4), Vector2i(7, 4)]:
-		track.px(p.x, p.y, Canvas.CLEAR)
+	var track: Canvas = _ui_frame(5, BAR_HEIGHT, "UI_EDGE", "UI_TRACK", "")
 	add_png("ui/bar_track.png", track, {
-		"purpose": "stat bar track (#1e140d), stretch horizontally; fills sit 1 px inside",
+		"purpose": "stat bar track, 9-slice: UI_EDGE line (corners cut), UI_TRACK inside; %d px tall, fills sit 1 px inside" % BAR_HEIGHT,
 		"nine_slice_margins": [2, 2, 2, 2], "fill_inset": 1,
 	})
-	var fills: Array[Array] = [["health", "RED", "RED_LO"], ["hunger", "AMBER", "COPPER"], ["stamina", "GRASS_HI", "GRASS"]]
-	for f: Array in fills:
-		var cv: Canvas = canvas(6, 3)
-		cv.rect(0, 0, 6, 2, c(f[1]))
-		cv.hline(0, 5, 2, c(f[2]))
-		add_png("ui/bar_fill_%s.png" % f[0], cv, {
-			"purpose": "%s bar fill (%s), stretch horizontally inside the track" % [f[0], "#" + c(f[1]).to_html(false)],
-			"nine_slice_margins": [1, 1, 1, 1],
+	for r: Array in BAR_RAMPS:
+		var cv: Canvas = canvas(BAR_TICK, BAR_HEIGHT - 2)
+		cv.rect(0, 1, BAR_TICK, BAR_HEIGHT - 4, c(r[2]))
+		cv.hline(0, BAR_TICK - 1, 0, c(r[1]))
+		cv.hline(0, BAR_TICK - 1, BAR_HEIGHT - 3, c(r[3]))
+		cv.vline(BAR_TICK - 1, 1, BAR_HEIGHT - 4, c(r[3]))
+		add_png("ui/bar_fill_%s.png" % r[0], cv, {
+			"purpose": "%s bar fill tile (%s / %s / %s): tile horizontally inside the track; a lo tick every %d px" % [
+					r[0], r[1], r[2], r[3], BAR_TICK],
+			"nine_slice_margins": [0, 1, 0, 1], "tile": "horizontal",
 		})
 
 
 ## Volume slider knob, normal (CREAM / PARCHMENT / TAN) and highlighted (hover or
-## keyboard focus: GOLD / AMBER / COPPER). The track is bar_track.png; the filled part
+## keyboard focus: GOLD / AMBER / ORANGE). The track is bar_track.png; the filled part
 ## is a flat style in the theme.
 func _slider() -> void:
 	var looks: Array[Array] = [
-		["slider_grabber", ["CREAM", "PARCHMENT", "TAN"], "volume slider knob 5x9 (INK outline, CREAM lit from the top-left)"],
-		["slider_grabber_hover", ["GOLD", "AMBER", "COPPER"], "volume slider knob 5x9, hovered or focused (GOLD)"],
+		["slider_grabber", ["CREAM", "PARCHMENT", "TAN"], "volume slider knob 5x9 (UI_EDGE outline, CREAM lit from the top-left)"],
+		["slider_grabber_hover", ["GOLD", "AMBER", "ORANGE"], "volume slider knob 5x9, hovered or focused (GOLD)"],
 	]
 	for look: Array in looks:
 		var names: Array = look[1]
 		var cv: Canvas = canvas(5, 9)
-		cv.stamp(SLIDER_KNOB, 0, 0, legend({"k": "INK", "l": names[0], "m": names[1], "s": names[2]}))
+		cv.stamp(SLIDER_KNOB, 0, 0, legend({"k": "UI_EDGE", "l": names[0], "m": names[1], "s": names[2]}))
 		add_png("ui/%s.png" % look[0], cv, {"purpose": look[2]})
 
 
 func _icons() -> void:
-	var lg: Dictionary[String, Color] = legend({
-		"k": "INK", "r": "RED", "R": "RED_LO", "w": "CREAM", "a": "AMBER", "W": "WOOD",
-		"c": "CREAM", "g": "GRASS_HI", "p": "PARCHMENT", "y": "GOLD",
-	})
 	var purposes: Dictionary[String, String] = {
-		"heart": "health label icon", "hunger": "hunger label icon (drumstick)",
-		"stamina": "stamina label icon (lightning)", "sun": "clock icon, day", "moon": "clock icon, night",
+		"heart": "health icon (HUD badge)", "hunger": "hunger icon, drumstick (HUD badge)",
+		"stamina": "stamina icon, lightning (HUD badge)", "sun": "clock icon, day (GOLD)", "moon": "clock icon, night",
 		"quest": "quest marker (above NPCs with a quest, quest tracker)", "npc_marker": "map marker for a found NPC",
 		"cursor": "mouse cursor, hotspot at (0, 0)",
 		"coin": "coin next to prices and the coin count (trade window)",
 		"track": "tracked-quest marker (quest log list)",
 	}
 	for icon_name: String in ICONS:
-		var rows: PackedStringArray = ICONS[icon_name].split(",")
-		var map_lg: Dictionary[String, Color] = lg.duplicate()
-		if icon_name == "sun":
-			map_lg["g"] = c("GOLD")
-		if icon_name == "quest":
-			map_lg["g"] = c("GOLD")
-		var cv: Canvas = canvas(8, 8)
-		var ox: int = (8 - rows[0].length()) / 2
-		var oy: int = (8 - rows.size()) / 2
-		if icon_name == "cursor":
-			ox = 0
-			oy = 0
-		cv.stamp(rows, ox, oy, map_lg)
 		var file_name: String = "cursor" if icon_name == "cursor" else "icon_" + icon_name
-		add_png("ui/%s.png" % file_name, cv, {"purpose": purposes[icon_name]})
+		add_png("ui/%s.png" % file_name, _icon(icon_name), {"purpose": purposes[icon_name]})
+
+
+## Legend of the 8x8 icons; `starving` turns the drumstick's meat red.
+func _icon_legend(starving: bool = false) -> Dictionary[String, Color]:
+	var lg: Dictionary[String, Color] = legend({
+		"k": "UI_EDGE", "r": "RED", "R": "RED_LO", "w": "CREAM", "a": "AMBER", "W": "AMBER_LO",
+		"c": "CREAM", "g": "GREEN", "m": "STONE_HI", "y": "GOLD",
+	})
+	return lg if not starving else legend({
+		"k": "UI_EDGE", "a": "RED", "W": "RED_LO", "w": "RED_HI", "c": "CREAM",
+	})
+
+
+## Icon `icon_name` (ICONS) on an 8x8 canvas, centred (the cursor at the top-left).
+func _icon(icon_name: String, starving: bool = false) -> Canvas:
+	var rows: PackedStringArray = ICONS[icon_name].split(",")
+	var lg: Dictionary[String, Color] = _icon_legend(starving)
+	if icon_name == "hunger" and not starving:
+		lg["w"] = c("AMBER_HI")
+	var cv: Canvas = canvas(8, 8)
+	var ox: int = (8 - rows[0].length()) / 2
+	var oy: int = (8 - rows.size()) / 2
+	if icon_name == "cursor":
+		ox = 0
+		oy = 0
+	cv.stamp(rows, ox, oy, lg)
+	return cv
+
+
+## The 11x11 stat badges (SPEC 9.3): badge.png (the empty small panel) and one per
+## stat with its icon centred on the used pixels (rounded to the left, and down so it
+## clears the top highlight row); the hunger badge also in red (starving blink).
+func _badges() -> void:
+	var size: int = 11
+	add_png("ui/badge.png", _ui_frame(size, size, "UI_EDGE", "UI_INK", "UI_INK_HI"), {
+		"purpose": "HUD stat icon badge 11x11 (small panel: UI_EDGE line, UI_INK fill, UI_INK_HI top row)",
+	})
+	var looks: Array[Array] = [
+		["badge_health", "heart", false], ["badge_hunger", "hunger", false],
+		["badge_hunger_starving", "hunger", true], ["badge_stamina", "stamina", false],
+	]
+	for look: Array in looks:
+		var icon: Canvas = _icon(look[1], look[2])
+		var used: Rect2i = icon.img.get_used_rect()
+		var cv: Canvas = _ui_frame(size, size, "UI_EDGE", "UI_INK", "UI_INK_HI")
+		var ox: int = (size - used.size.x) / 2 - used.position.x
+		var oy: int = (size - used.size.y + 1) / 2 - used.position.y
+		cv.blit_image(icon.img, ox, oy)
+		add_png("ui/%s.png" % look[0], cv, {
+			"purpose": "HUD stat badge 11x11 with the %s icon%s" % [look[1], " in red (starving blink)" if look[2] else ""],
+		})
+
+
+## Interaction prompt pointers (down / up / left) and the menu pointers (right / left).
+func _pointers() -> void:
+	var lg: Dictionary[String, Color] = legend({"E": "UI_EDGE", "I": "UI_INK", "H": "UI_INK_HI"})
+	var looks: Array[Array] = [
+		["prompt_pointer_down", POINTER_DOWN, "under the prompt (target below it); row 0 lies on the panel's bottom edge line"],
+		["prompt_pointer_up", POINTER_UP, "over the prompt (target above it); the last row lies on the panel's top edge line"],
+		["prompt_pointer_left", POINTER_LEFT, "left of the prompt (target left of it); the last column lies on the panel's left edge line"],
+	]
+	for look: Array in looks:
+		var rows: PackedStringArray = look[1]
+		var cv: Canvas = canvas(rows[0].length(), rows.size())
+		cv.stamp(rows, 0, 0, lg)
+		add_png("ui/%s.png" % look[0], cv, {"purpose": "interaction prompt pointer, %s" % look[2]})
+	var right: Canvas = canvas(MENU_POINTER[0].length() + 2, MENU_POINTER.size() + 2)
+	right.stamp(MENU_POINTER, 1, 1, legend({"g": "GOLD", "a": "AMBER"}))
+	right.outline(c("UI_EDGE"))
+	add_png("ui/menu_pointer_right.png", right, {"purpose": "menu pointer left of the focused menu item, pointing right (GOLD, UI_EDGE outline)"})
+	var left: Canvas = canvas(right.w, right.h)
+	left.blit_image(right.img, 0, 0)
+	left.flip_x()
+	add_png("ui/menu_pointer_left.png", left, {"purpose": "menu pointer right of the focused menu item, pointing left (mirror of menu_pointer_right)"})
 
 
 ## ui/map_markers.png (strip of MARKER_CELL cells) + ui/map_markers.json (key -> cell).
@@ -421,13 +670,62 @@ func _badge(badge: Array) -> Canvas:
 
 func _cooldown() -> void:
 	var cv: Canvas = canvas(16, 16)
-	var col: Color = c("INK")
+	var col: Color = c("UI_EDGE")
 	col.a = 0.7
 	cv.rect(0, 0, 16, 16, col)
 	add_png("ui/cooldown_overlay.png", cv, {
-		"purpose": "skill cooldown overlay (INK at 70% alpha) for the 16x16 slot interior; use as a radial TextureProgressBar fill for the sweep",
+		"purpose": "skill cooldown overlay (UI_EDGE at 70% alpha) for the 16x16 slot interior; use as a radial TextureProgressBar fill for the sweep",
 	})
 
+
+# --- Logo --------------------------------------------------------------------------
+
+## ui/logo.png: LOGO_TEXT in LOGO_GLYPHS (see the constants), centred in its image.
+func _logo() -> void:
+	var cells_w: int = 0
+	var cells_h: int = 0
+	var placements: Array[Array] = []
+	for i: int in LOGO_TEXT.length():
+		var ch: String = LOGO_TEXT[i]
+		if ch == " ":
+			cells_w += LOGO_WORD_GAP - LOGO_LETTER_GAP
+			continue
+		if not LOGO_GLYPHS.has(ch):
+			errors.append("logo: no glyph for '%s'" % ch)
+			continue
+		var glyph: PackedStringArray = PackedStringArray(LOGO_GLYPHS[ch])
+		placements.append([glyph, cells_w])
+		cells_w += glyph[0].length() + LOGO_LETTER_GAP
+		cells_h = maxi(cells_h, glyph.size())
+	cells_w -= LOGO_LETTER_GAP
+	var letters: Canvas = canvas(cells_w * LOGO_CELL + 2 + LOGO_SHADOW.x, cells_h * LOGO_CELL + 2 + LOGO_SHADOW.y)
+	for p: Array in placements:
+		var glyph: PackedStringArray = p[0]
+		var cx: int = p[1]
+		for gy: int in glyph.size():
+			for gx: int in glyph[gy].length():
+				if glyph[gy][gx] != "#":
+					continue
+				for sy: int in LOGO_CELL:
+					var y: int = gy * LOGO_CELL + sy
+					var band: String = "GOLD"
+					if y >= LOGO_ORANGE_FROM:
+						band = "ORANGE"
+					elif y >= LOGO_AMBER_FROM:
+						band = "AMBER"
+					letters.hline(1 + (cx + gx) * LOGO_CELL, (cx + gx + 1) * LOGO_CELL, 1 + y, c(band))
+	letters.outline(c("INK"), true)
+	var cv: Canvas = canvas(letters.w, letters.h)
+	var shadow: Color = c("UI_EDGE")
+	for y: int in letters.h:
+		for x: int in letters.w:
+			if letters.solid(x, y):
+				cv.px(x + LOGO_SHADOW.x, y + LOGO_SHADOW.y, shadow)
+	cv.blit_image(letters.img, 0, 0)
+	add_png("ui/logo.png", cv, {
+		"purpose": "\"%s\" title logo: chunky %d px letters, GOLD / AMBER / ORANGE bands, 1 px INK outline, UI_EDGE drop shadow %d,%d px"
+				% [LOGO_TEXT, cells_h * LOGO_CELL, LOGO_SHADOW.x, LOGO_SHADOW.y],
+	})
 
 # --- Skill icons -------------------------------------------------------------------
 

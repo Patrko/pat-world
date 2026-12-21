@@ -1,9 +1,10 @@
 class_name MainMenu
 extends Node
-## Main menu (task 21, SPEC 4.12, 4.13): the project's main scene. The camp backdrop
-## (MenuBackdrop) on the world canvas, and on a canvas layer above it the title "Survival
-## RPG" (the 5x7 font at TITLE_SCALE x, whole pixels) and one screen at a time, centred
-## under the title:
+## Main menu (task 21, SPEC 4.12, 4.13; task 23d look, SPEC 9.3): the project's main
+## scene. The camp backdrop (MenuBackdrop) on the world canvas, and on a canvas layer
+## above it a dim (DIM_COLOR, the backdrop stays visible), the "PAT WORLD" logo
+## (ui/logo.png, centred LOGO_TOP px from the top) and one screen at a time, centred
+## under the logo:
 ## - main: MainMenuPanel (Continue = the newest loadable world, hidden with none; New
 ##   World; Load World; Settings; Quit) and a warning line for a failed Continue;
 ## - new_world: NewWorldPanel; Create -> GameServer.new_game(name, seed) -> the game;
@@ -25,19 +26,20 @@ const SCREEN_MAIN: StringName = &"main"
 const SCREEN_NEW_WORLD: StringName = &"new_world"
 const SCREEN_LOAD: StringName = &"load"
 const SCREEN_SETTINGS: StringName = &"settings"
-const TITLE: String = "Survival RPG"
-const TITLE_SCALE: int = 3
-## Top of the title glyphs and of the screens below it.
-const TITLE_TOP: int = 20
+const LOGO: Texture2D = preload("res://assets/placeholder/ui/logo.png")
+## Top of the logo and of the screens below it.
+const LOGO_TOP: int = 20
 const SCREEN_TOP: int = 56
 const UI_LAYER: int = 1
+## Dim over the backdrop, under the logo and the screens (UI_EDGE, 30 %).
+const DIM_COLOR: Color = Color(0.054901961, 0.039215686, 0.10980392, 0.3)
 const STATUS_GAP: int = 3
 
 var backdrop: MenuBackdrop = null
 var ui: CanvasLayer = null
 var root: Control = null
-var title_holder: Control = null
-var title_label: Label = null
+var dim: ColorRect = null
+var logo: TextureRect = null
 var main_panel: MainMenuPanel = null
 var new_world_panel: NewWorldPanel = null
 var load_panel: LoadWorldPanel = null
@@ -72,7 +74,7 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
-	_build_title()
+	_build_logo()
 	main_panel = MainMenuPanel.new()
 	main_panel.action_pressed.connect(_on_main_action)
 	root.add_child(main_panel)
@@ -173,10 +175,9 @@ func _process(_delta: float) -> void:
 
 func _layout() -> void:
 	var screen_size: Vector2i = MenuUi.screen_of(root)
-	if title_holder != null:
-		var text_size: Vector2i = MenuUi.fit(title_label)
-		title_holder.size = Vector2(text_size)
-		title_holder.position = Vector2(floori((screen_size.x - text_size.x * TITLE_SCALE) / 2.0), TITLE_TOP)
+	if logo != null:
+		logo.size = LOGO.get_size()
+		logo.position = Vector2(floori((screen_size.x - LOGO.get_width()) / 2.0), LOGO_TOP)
 	var panel: Control = current_panel()
 	MenuUi.place(panel, screen_size, SCREEN_TOP)
 	if status.visible:
@@ -185,16 +186,18 @@ func _layout() -> void:
 				int(panel.position.y + panel.size.y) + STATUS_GAP)
 
 
-func _build_title() -> void:
-	title_holder = Control.new()
-	title_holder.name = "Title"
-	title_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_holder.scale = Vector2(TITLE_SCALE, TITLE_SCALE)
-	root.add_child(title_holder)
-	title_label = MenuUi.label(TITLE, &"LabelTitle")
-	title_label.name = "Text"
-	title_label.add_theme_constant_override(&"outline_size", 1)
-	title_holder.add_child(title_label)
+func _build_logo() -> void:
+	dim = ColorRect.new()
+	dim.name = "Dim"
+	dim.color = DIM_COLOR
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	logo = TextureRect.new()
+	logo.name = "Logo"
+	logo.texture = LOGO
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(logo)
 
 
 func _focus_target() -> Control:

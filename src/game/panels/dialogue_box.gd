@@ -20,7 +20,7 @@ extends GamePanel
 ## takes another, so a double click never sends a stale choice.
 
 const WIDTH: int = 400
-## At least this tall, so it always covers the HUD hotbar (36 px) it sits on.
+## At least this tall, so it always covers the HUD hotbar (28 px) it sits on.
 const MIN_HEIGHT: int = 44
 const PORTRAIT_SCALE: int = 2
 ## Head and shoulders of the 16x24 character cell.
@@ -93,7 +93,7 @@ func _build_portrait() -> Control:
 	var frame: NinePatchRect = NinePatchRect.new()
 	frame.name = "Portrait"
 	frame.texture = PORTRAIT_FRAME
-	frame.patch_margin_left = 2
+	frame.patch_margin_left = 1
 	frame.patch_margin_top = 2
 	frame.patch_margin_right = 1
 	frame.patch_margin_bottom = 1

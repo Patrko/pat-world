@@ -1074,44 +1074,96 @@
         16
       ]
     },
+    "ui/badge.png": {
+      "purpose": "HUD stat icon badge 11x11 (small panel: UI_EDGE line, UI_INK fill, UI_INK_HI top row)",
+      "size": [
+        11,
+        11
+      ]
+    },
+    "ui/badge_health.png": {
+      "purpose": "HUD stat badge 11x11 with the heart icon",
+      "size": [
+        11,
+        11
+      ]
+    },
+    "ui/badge_hunger.png": {
+      "purpose": "HUD stat badge 11x11 with the hunger icon",
+      "size": [
+        11,
+        11
+      ]
+    },
+    "ui/badge_hunger_starving.png": {
+      "purpose": "HUD stat badge 11x11 with the hunger icon in red (starving blink)",
+      "size": [
+        11,
+        11
+      ]
+    },
+    "ui/badge_stamina.png": {
+      "purpose": "HUD stat badge 11x11 with the stamina icon",
+      "size": [
+        11,
+        11
+      ]
+    },
     "ui/bar_fill_health.png": {
       "nine_slice_margins": [
+        0,
         1,
-        1,
-        1,
+        0,
         1
       ],
-      "purpose": "health bar fill (#ff4d4d), stretch horizontally inside the track",
+      "purpose": "health bar fill tile (RED_HI / RED / RED_LO): tile horizontally inside the track; a lo tick every 9 px",
       "size": [
-        6,
-        3
-      ]
+        9,
+        5
+      ],
+      "tile": "horizontal"
     },
     "ui/bar_fill_hunger.png": {
       "nine_slice_margins": [
+        0,
         1,
-        1,
-        1,
+        0,
         1
       ],
-      "purpose": "hunger bar fill (#ffa62b), stretch horizontally inside the track",
+      "purpose": "hunger bar fill tile (AMBER_HI / AMBER / AMBER_LO): tile horizontally inside the track; a lo tick every 9 px",
       "size": [
-        6,
-        3
-      ]
+        9,
+        5
+      ],
+      "tile": "horizontal"
     },
     "ui/bar_fill_stamina.png": {
       "nine_slice_margins": [
+        0,
         1,
-        1,
-        1,
+        0,
         1
       ],
-      "purpose": "stamina bar fill (#a6e05a), stretch horizontally inside the track",
+      "purpose": "stamina bar fill tile (GREEN_HI / GREEN / GREEN_LO): tile horizontally inside the track; a lo tick every 9 px",
       "size": [
-        6,
-        3
-      ]
+        9,
+        5
+      ],
+      "tile": "horizontal"
+    },
+    "ui/bar_fill_xp.png": {
+      "nine_slice_margins": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "purpose": "xp bar fill tile (SAND_HI / GOLD / AMBER): tile horizontally inside the track; a lo tick every 9 px",
+      "size": [
+        9,
+        5
+      ],
+      "tile": "horizontal"
     },
     "ui/bar_track.png": {
       "fill_inset": 1,
@@ -1121,40 +1173,40 @@
         2,
         2
       ],
-      "purpose": "stat bar track (#1e140d), stretch horizontally; fills sit 1 px inside",
+      "purpose": "stat bar track, 9-slice: UI_EDGE line (corners cut), UI_TRACK inside; 7 px tall, fills sit 1 px inside",
       "size": [
-        8,
-        5
+        5,
+        7
       ]
     },
     "ui/button_disabled.png": {
       "nine_slice_margins": [
-        4,
-        4,
-        4,
-        4
+        3,
+        3,
+        3,
+        3
       ],
-      "purpose": "disabled button, 9-slice: panel frame with a muted TAN border",
+      "purpose": "disabled button, 9-slice: UI_EDGE line, flat UI_TRACK fill",
       "size": [
-        16,
-        16
+        9,
+        9
       ]
     },
     "ui/button_hover.png": {
       "nine_slice_margins": [
-        4,
-        4,
-        4,
-        4
+        3,
+        3,
+        3,
+        3
       ],
-      "purpose": "hovered button, 9-slice: panel frame with a brighter CREAM border and a 1 px WOOD_LO highlight inside the top/left",
+      "purpose": "hovered button, 9-slice: UI_EDGE line, UI_INK_HI fill",
       "size": [
-        16,
-        16
+        9,
+        9
       ]
     },
     "ui/cooldown_overlay.png": {
-      "purpose": "skill cooldown overlay (INK at 70% alpha) for the 16x16 slot interior; use as a radial TextureProgressBar fill for the sweep",
+      "purpose": "skill cooldown overlay (UI_EDGE at 70% alpha) for the 16x16 slot interior; use as a radial TextureProgressBar fill for the sweep",
       "size": [
         16,
         16
@@ -1169,15 +1221,15 @@
     },
     "ui/focus_ring.png": {
       "nine_slice_margins": [
-        4,
-        4,
-        4,
-        4
+        3,
+        3,
+        3,
+        3
       ],
-      "purpose": "keyboard focus overlay, 9-slice: 1 px GOLD ring over the panel frame's border (transparent elsewhere)",
+      "purpose": "keyboard focus overlay, 9-slice: 1 px GOLD line over the frame's edge line (corners cut, transparent inside)",
       "size": [
-        16,
-        16
+        9,
+        9
       ]
     },
     "ui/font_5x7.fnt": {
@@ -1210,14 +1262,14 @@
       ]
     },
     "ui/icon_heart.png": {
-      "purpose": "health label icon",
+      "purpose": "health icon (HUD badge)",
       "size": [
         8,
         8
       ]
     },
     "ui/icon_hunger.png": {
-      "purpose": "hunger label icon (drumstick)",
+      "purpose": "hunger icon, drumstick (HUD badge)",
       "size": [
         8,
         8
@@ -1245,14 +1297,14 @@
       ]
     },
     "ui/icon_stamina.png": {
-      "purpose": "stamina label icon (lightning)",
+      "purpose": "stamina icon, lightning (HUD badge)",
       "size": [
         8,
         8
       ]
     },
     "ui/icon_sun.png": {
-      "purpose": "clock icon, day",
+      "purpose": "clock icon, day (GOLD)",
       "size": [
         8,
         8
@@ -1263,6 +1315,13 @@
       "size": [
         8,
         8
+      ]
+    },
+    "ui/logo.png": {
+      "purpose": "\"PAT WORLD\" title logo: chunky 24 px letters, GOLD / AMBER / ORANGE bands, 1 px INK outline, UI_EDGE drop shadow 2,3 px",
+      "size": [
+        204,
+        29
       ]
     },
     "ui/map_markers.json": {
@@ -1280,30 +1339,78 @@
         11
       ]
     },
+    "ui/menu_pointer_left.png": {
+      "purpose": "menu pointer right of the focused menu item, pointing left (mirror of menu_pointer_right)",
+      "size": [
+        5,
+        7
+      ]
+    },
+    "ui/menu_pointer_right.png": {
+      "purpose": "menu pointer left of the focused menu item, pointing right (GOLD, UI_EDGE outline)",
+      "size": [
+        5,
+        7
+      ]
+    },
     "ui/panel.png": {
       "nine_slice_margins": [
-        4,
-        4,
-        4,
-        4
+        3,
+        3,
+        3,
+        3
       ],
-      "purpose": "panel frame, 9-slice: dark INK edge, 1 px PARCHMENT border with rounded corners, UMBER fill",
+      "purpose": "panel frame, 9-slice: 1 px UI_EDGE line (corners cut), UI_INK fill, UI_INK_HI inner top row; also the normal button",
       "size": [
-        16,
-        16
+        9,
+        9
       ]
     },
     "ui/panel_inset.png": {
       "nine_slice_margins": [
-        4,
-        4,
-        4,
-        4
+        3,
+        3,
+        3,
+        3
       ],
-      "purpose": "sunken panel, 9-slice: panel frame with a 1 px INK shadow inside the top/left; pressed button, text field, list well",
+      "purpose": "sunken well, 9-slice: UI_EDGE line, UI_TRACK fill, a UI_EDGE shadow on the inner top row; pressed button, text field, list well",
       "size": [
-        16,
-        16
+        9,
+        9
+      ]
+    },
+    "ui/pill.png": {
+      "nine_slice_margins": [
+        7,
+        7,
+        7,
+        7
+      ],
+      "purpose": "clock pill, 9-slice (stretch horizontally only, it is drawn 13 px tall): UI_EDGE line with round ends, UI_INK fill, UI_INK_HI top row",
+      "size": [
+        15,
+        13
+      ]
+    },
+    "ui/prompt_pointer_down.png": {
+      "purpose": "interaction prompt pointer, under the prompt (target below it); row 0 lies on the panel's bottom edge line",
+      "size": [
+        7,
+        4
+      ]
+    },
+    "ui/prompt_pointer_left.png": {
+      "purpose": "interaction prompt pointer, left of the prompt (target left of it); the last column lies on the panel's left edge line",
+      "size": [
+        4,
+        7
+      ]
+    },
+    "ui/prompt_pointer_up.png": {
+      "purpose": "interaction prompt pointer, over the prompt (target above it); the last row lies on the panel's top edge line",
+      "size": [
+        7,
+        4
       ]
     },
     "ui/skill_icons.json": {
@@ -1328,7 +1435,7 @@
         16,
         16
       ],
-      "purpose": "Q/R skill slot frame 18x18 (same style as slots, with corner studs)",
+      "purpose": "Q/R skill slot frame 18x18 (same as the item slot)",
       "size": [
         18,
         18
@@ -1341,14 +1448,14 @@
         16,
         16
       ],
-      "purpose": "skill slot frame 18x18, selected (GOLD #f5c542 border, corner studs): the picked skill in the character panel",
+      "purpose": "skill slot frame 18x18, selected (the picked skill in the character panel): GOLD line, UI_SELECT fill",
       "size": [
         18,
         18
       ]
     },
     "ui/slider_grabber.png": {
-      "purpose": "volume slider knob 5x9 (INK outline, CREAM lit from the top-left)",
+      "purpose": "volume slider knob 5x9 (UI_EDGE outline, CREAM lit from the top-left)",
       "size": [
         5,
         9
@@ -1368,7 +1475,7 @@
         16,
         16
       ],
-      "purpose": "inventory/hotbar slot 18x18 (16x16 icon area inside), normal (muted #c9b894 border)",
+      "purpose": "inventory/hotbar slot 18x18 (16x16 icon area inside): UI_EDGE line, UI_INK fill, UI_INK_HI top row",
       "size": [
         18,
         18
@@ -1381,7 +1488,7 @@
         16,
         16
       ],
-      "purpose": "inventory/hotbar slot 18x18, selected (GOLD #f5c542 border)",
+      "purpose": "inventory/hotbar slot 18x18, selected: GOLD line, UI_SELECT fill",
       "size": [
         18,
         18

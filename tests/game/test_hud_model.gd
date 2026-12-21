@@ -1,10 +1,18 @@
 extends TestCase
 ## HudModel (task 7): clock text and icon, interaction verbs, hotbar binding, quest
-## objective counts, the interaction prompt's placement and (task 19a) the NPC "Talk" verb.
+## objective counts, the interaction prompt's placement (task 23d: off the target's
+## bracket bounds, with its pointer) and (task 19a) the NPC "Talk" verb.
 ## Pure helpers, no rendering.
 
 const SCREEN: Vector2i = Vector2i(480, 270)
-const PROMPT: Vector2i = Vector2i(40, 16)
+const PROMPT: Vector2i = Vector2i(40, 13)
+## A plain one-tile target's bracket bounds (screen px).
+const TILE_BOUNDS: Rect2i = Rect2i(232, 120, 16, 16)
+## Panel bottom to bounds top above (pointer, gap, bracket reach), and bounds bottom
+## (or right) to panel edge below (or beside): the bracket shadow as well.
+const ABOVE: int = HudModel.PROMPT_POINTER + HudModel.PROMPT_GAP + HudModel.BRACKET_REACH
+const BELOW: int = HudModel.PROMPT_POINTER + HudModel.PROMPT_GAP + HudModel.BRACKET_REACH \
+		+ HudModel.BRACKET_SHADOW
 
 
 func _clock(day: int, hour: int, minute: int) -> ClockState:
@@ -159,42 +167,71 @@ func test_objective_counts() -> void:
 	assert_false(HudModel.objective_done(0, 0), "need 0 counts as 1")
 
 
-func test_prompt_above_the_tile_facing_up() -> void:
-	var tile: Vector2i = Vector2i(232, 120)
-	var pos: Vector2i = HudModel.prompt_position(tile, PROMPT, Vector2i.UP, SCREEN)
-	assert_eq(pos, Vector2i(232 + 8 - 20, 120 - HudModel.PROMPT_GAP - PROMPT.y), "centred above")
-	var odd: Vector2i = HudModel.prompt_position(tile, Vector2i(41, 16), Vector2i.UP, SCREEN)
+func test_prompt_above_the_bracket_bounds_facing_up() -> void:
+	var pos: Vector2i = HudModel.prompt_position(TILE_BOUNDS, PROMPT, Vector2i.UP, SCREEN)
+	assert_eq(pos, Vector2i(232 + 8 - 20, 120 - ABOVE - PROMPT.y), "centred above the brackets")
+	assert_eq(HudModel.prompt_side(Vector2i.UP), HudModel.PROMPT_ABOVE)
+	var odd: Vector2i = HudModel.prompt_position(TILE_BOUNDS, Vector2i(41, 13), Vector2i.UP, SCREEN)
 	assert_eq(odd.x, 232 - 13, "odd width: whole pixels, rounded down")
+	# Task 23d: a tall target (an oak's crown) puts the prompt over its art, not its tile.
+	var oak: Rect2i = Rect2i(226, 92, 28, 44)
+	var over: Vector2i = HudModel.prompt_position(oak, PROMPT, Vector2i.UP, SCREEN)
+	assert_eq(over, Vector2i(226 + 14 - 20, 92 - ABOVE - PROMPT.y), "above the crown's brackets")
+	assert_eq(over.y + PROMPT.y + HudModel.PROMPT_POINTER + HudModel.PROMPT_GAP,
+			oak.position.y - HudModel.BRACKET_REACH, "pointer tip PROMPT_GAP px over the bracket line")
 
 
 func test_prompt_moves_away_from_the_player() -> void:
-	var tile: Vector2i = Vector2i(232, 120)
-	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.DOWN, SCREEN),
-			Vector2i(232 + 8 - 20, 120 + 16 + HudModel.PROMPT_GAP), "facing down: below the tile")
-	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.RIGHT, SCREEN),
-			Vector2i(232, 120 - HudModel.PROMPT_GAP - PROMPT.y), "facing right: left-aligned to the tile")
-	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.LEFT, SCREEN),
-			Vector2i(232 + 16 - PROMPT.x, 120 - HudModel.PROMPT_GAP - PROMPT.y), "facing left: right-aligned")
+	assert_eq(HudModel.prompt_position(TILE_BOUNDS, PROMPT, Vector2i.DOWN, SCREEN),
+			Vector2i(232 + 8 - 20, 136 + BELOW), "facing down: below the brackets")
+	assert_eq(HudModel.prompt_side(Vector2i.DOWN), HudModel.PROMPT_BELOW)
+	assert_eq(HudModel.prompt_position(TILE_BOUNDS, PROMPT, Vector2i.RIGHT, SCREEN),
+			Vector2i(232, 120 - ABOVE - PROMPT.y), "facing right: left-aligned to the bounds")
+	assert_eq(HudModel.prompt_position(TILE_BOUNDS, PROMPT, Vector2i.LEFT, SCREEN),
+			Vector2i(248 - PROMPT.x, 120 - ABOVE - PROMPT.y), "facing left: right-aligned")
 
 
 func test_npc_prompt_keeps_clear_of_the_bubble_and_label() -> void:
-	var tile: Vector2i = Vector2i(232, 120)
-	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.RIGHT, SCREEN, true),
-			Vector2i(232, 120 + 16 + HudModel.PROMPT_GAP), "facing right: below, left-aligned")
-	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.LEFT, SCREEN, true),
-			Vector2i(232 + 16 - PROMPT.x, 120 + 16 + HudModel.PROMPT_GAP), "facing left: below, right-aligned")
-	assert_eq(HudModel.prompt_position(tile, PROMPT, Vector2i.DOWN, SCREEN, true),
-			Vector2i(232 + 8 - 20, 120 + 16 + HudModel.PROMPT_GAP), "facing down: below, centred")
-	var up: Vector2i = HudModel.prompt_position(tile, PROMPT, Vector2i.UP, SCREEN, true)
-	assert_eq(up, Vector2i(232 + 16 + HudModel.PROMPT_GAP, 120 + floori((16 - PROMPT.y) / 2.0)),
-			"facing up: beside the tile on the right (the player stands below)")
+	var npc: Rect2i = Rect2i(234, 104, 12, 32)
+	assert_eq(HudModel.prompt_position(npc, PROMPT, Vector2i.RIGHT, SCREEN, true),
+			Vector2i(234, 136 + BELOW), "facing right: below, left-aligned")
+	assert_eq(HudModel.prompt_position(npc, PROMPT, Vector2i.LEFT, SCREEN, true),
+			Vector2i(246 - PROMPT.x, 136 + BELOW), "facing left: below, right-aligned")
+	assert_eq(HudModel.prompt_position(npc, PROMPT, Vector2i.DOWN, SCREEN, true),
+			Vector2i(234 + 6 - 20, 136 + BELOW), "facing down: below, centred")
+	var up: Vector2i = HudModel.prompt_position(npc, PROMPT, Vector2i.UP, SCREEN, true)
+	assert_eq(up, Vector2i(246 + BELOW, 104 + floori((32 - PROMPT.y) / 2.0)),
+			"facing up: beside the brackets on the right (the player stands below)")
+	assert_eq(HudModel.prompt_side(Vector2i.UP, true), HudModel.PROMPT_RIGHT)
 	for facing: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-		var pos: Vector2i = HudModel.prompt_position(tile, PROMPT, facing, SCREEN, true)
-		assert_true(pos.y + PROMPT.y > 120, "never above the NPC's tile (facing %s)" % facing)
+		var pos: Vector2i = HudModel.prompt_position(npc, PROMPT, facing, SCREEN, true)
+		assert_true(pos.y > npc.position.y, "never above the NPC (facing %s)" % facing)
+
+
+func test_prompt_pointer_aims_at_the_target() -> void:
+	var pos: Vector2i = HudModel.prompt_position(TILE_BOUNDS, PROMPT, Vector2i.UP, SCREEN)
+	assert_eq(HudModel.prompt_pointer(TILE_BOUNDS, pos, PROMPT, HudModel.PROMPT_ABOVE), 20,
+			"centred prompt: pointer at the middle")
+	var right: Vector2i = HudModel.prompt_position(TILE_BOUNDS, PROMPT, Vector2i.RIGHT, SCREEN)
+	assert_eq(HudModel.prompt_pointer(TILE_BOUNDS, right, PROMPT, HudModel.PROMPT_ABOVE), 8,
+			"left-aligned prompt: pointer over the tile's centre")
+	var far: Rect2i = Rect2i(-30, 100, 16, 16)
+	var clamped: Vector2i = HudModel.prompt_position(far, PROMPT, Vector2i.UP, SCREEN)
+	assert_eq(HudModel.prompt_pointer(far, clamped, PROMPT, HudModel.PROMPT_ABOVE), HudModel.POINTER_INSET,
+			"kept on the panel, clear of its corners")
+	var npc: Rect2i = Rect2i(234, 104, 12, 32)
+	var beside: Vector2i = HudModel.prompt_position(npc, PROMPT, Vector2i.UP, SCREEN, true)
+	assert_eq(HudModel.prompt_pointer(npc, beside, PROMPT, HudModel.PROMPT_RIGHT), 120 - beside.y,
+			"beside: pointer level with the NPC's middle")
 
 
 func test_prompt_stays_on_screen() -> void:
 	var m: int = HudModel.PROMPT_SCREEN_MARGIN
-	assert_eq(HudModel.prompt_position(Vector2i(-4, 2), PROMPT, Vector2i.UP, SCREEN), Vector2i(m, m))
-	assert_eq(HudModel.prompt_position(Vector2i(470, 262), PROMPT, Vector2i.DOWN, SCREEN),
+	var p: int = HudModel.PROMPT_POINTER
+	assert_eq(HudModel.prompt_position(Rect2i(-4, 2, 16, 16), PROMPT, Vector2i.UP, SCREEN), Vector2i(m, m))
+	assert_eq(HudModel.prompt_position(Rect2i(470, 262, 16, 16), PROMPT, Vector2i.DOWN, SCREEN),
 			Vector2i(SCREEN.x - PROMPT.x - m, SCREEN.y - PROMPT.y - m))
+	assert_eq(HudModel.prompt_position(Rect2i(200, 300, 16, 16), PROMPT, Vector2i.UP, SCREEN).y,
+			SCREEN.y - PROMPT.y - p - m, "above: room for the pointer under it")
+	assert_eq(HudModel.prompt_position(Rect2i(200, -60, 16, 16), PROMPT, Vector2i.DOWN, SCREEN).y,
+			m + p, "below: room for the pointer over it")

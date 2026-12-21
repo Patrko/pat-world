@@ -24,7 +24,7 @@ layout_mode = 0
 offset_right = 480.0
 offset_bottom = 270.0
 mouse_filter = 2
-color = Color(0.3529412, 0.6039216, 0.25882354, 1)
+color = Color(0.34509805, 0.72156864, 0.28235295, 1)
 
 [node name="LabelsPanel" type="PanelContainer" parent="."]
 layout_mode = 0

@@ -121,7 +121,7 @@
 - `src/game/anim/screen_shake.gd` — `ScreenShake`: whole-pixel camera shake pattern
 - `src/game/anim/anim_preview.tscn` + `.gd` — dev preview of every sheet cycling idle/walk/wind-up/attack/hurt (screenshot target)
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept, combat signals (attack_swung, enemy_hit/killed, xp_gained, player_hit, dodged, block_changed, skill_used, projectile_*, enemy_spawned/despawned/windup/attacked/state_changed, boss_defeated, level_up, skill_unlocked, stat_spent, equipment_changed), story signals, world_loaded/world_saved); `new_game(name, seed)`, `load_world(slug)`, `save_now()`, autosave at dawn and on sleep; `pre_step` signal + `tick_fraction()` for client prediction/interpolation; dev auto-start on first use unless `autostart = false` (the menu sets it); `close_game()` (main menu), saves on window close when a world has a slot; `paused` (pause menu: no steps, no accumulator build-up; new_game/load_world unpause)
-- `src/game/autoload/game_settings.gd` — `GameSettings` autoload: loads/applies/saves SettingsModel (user://settings.cfg): window mode, integer scale, Master volume, FPS label; `update(settings)`, signal `changed`
+- `src/game/autoload/game_settings.gd` — `GameSettings` autoload: loads/applies/saves SettingsModel (user://settings.cfg): window mode, integer scale, Master volume, FPS label; `update(settings)`, signal `changed`; runs UserDataMigration first
 - `src/game/panels/panel_manager.gd` — `PanelManager` CanvasLayer (layer 6): inventory/crafting/chest panels, one at a time (Tab/I, C, Esc), custom drag/drop, tooltip, rejection toast, chest auto-close, `state_override` + staging API; `suspended` (ignores input while the pause menu is open)
 - `src/game/panels/character_panel.gd` — `CharacterPanel` (K): level/XP, stats with [+], derived values, equipment slots, skills with Q/R assignment
 - `src/game/panels/character_model.gd` — `CharacterModel`: pure model (core Progression/Combat statics); [+] and skill-assign commands
@@ -139,8 +139,8 @@
 - `src/game/player/player_controller.gd` — `PlayerController`: per `GameServer.pre_step` reads TickInput and sends predicted Move/Dodge (Motion contract), skill, block, click (`HeldItemActions.command_for` + aim) and E (`interact_for`) commands that will validate; snap on corrections; `render_position_at(f)`; `actions_blocked` while a panel is open
 - `src/game/player/player_view.gd` — `PlayerView`: Node2D at the interpolated feet (sort point) in entities_root; `Visual` = AnimatedCharacter `player`: walk/idle + facing from the drawn step, gather swing, item use (if the sheet has it), faint hurt + fade, `play_hurt()`
 - `src/game/hud/hud.tscn`, `hud.gd` — `Hud` CanvasLayer (layer 5, `Hud.create()`): stats, clock, quest tracker (`set_quest()`), hotbar + Q/R, interaction prompt, fainted message
-- `src/game/hud/hud_model.gd` — `HudModel`: pure HUD helpers (clock text in 10-minute steps, sun/moon, interaction verbs, hotbar binding, objective counts, prompt placement)
-- `src/game/hud/{stats_panel,clock_panel,quest_tracker,hotbar,skill_slot,interaction_prompt,hud_message}.gd` — HUD components built in code (`SkillSlot.set_cooldown(fraction)` radial sweep)
+- `src/game/hud/hud_model.gd` — `HudModel`: pure HUD helpers (clock text in 10-minute steps, sun/moon, interaction verbs, hotbar binding, objective counts, prompt placement); prompt placement off the target's bracket bounds (`prompt_position`, `prompt_side`, `prompt_pointer`)
+- `src/game/hud/{stats_panel,clock_panel,quest_tracker,hotbar,skill_slot,interaction_prompt,hud_message}.gd` — HUD components built in code (`SkillSlot.set_cooldown(fraction)` radial sweep); stats = badges + bars (no panel), clock pill, hotbar = 8 separate slots with raised selection, Q/R with key letters, prompt with pointer
 - `src/game/hud/level_toast.gd` / `points_hint.gd` — "Level N!" / "New skill" toast; "[K] N stat points" hint with a short pulse
 - `src/game/hud/quest_toast.gd` / `quest_ping.gd` — "Quest complete!" toast with rewards; quiet progress note under the tracker
 - `src/game/npcs/npcs_view.gd` / `npc_view.gd` — `NpcsView` diffs NPC entities into `NpcView`s in entities_root: interpolated, walk/idle (desynced breathing), faces the player and loops `talk` while dialogue text reveals, bubble, name label, trader arrive fade-in / leave ghost
@@ -158,7 +158,7 @@
 - `src/game/combat/enemies_view.gd` / `enemy_view.gd` — `EnemiesView` diffs state.entities into `EnemyView`s: interpolated sprite, walk/idle, hurt flash, death fade + poof, HP bar, `play_windup` (16b)
 - `src/game/combat/enemy_hp_bar.gd` — `EnemyHpBar`: 16×2 bar 3 px above the art, shown after the first damage
 - `src/game/combat/projectiles_view.gd` / `projectile_view.gd` — interpolated arrows/spears, nearest of 8 direction frames
-- `src/game/combat/damage_numbers.gd` — `DamageNumbers`: floating damage/crit/XP text, non-overlapping stacking
+- `src/game/combat/damage_numbers.gd` — `DamageNumbers`: floating damage/crit/XP text, non-overlapping stacking; every text outlined in UI_EDGE
 - `src/game/combat/arc_flash.gd` / `fx_strip.gd` — code-drawn swing arcs and rings / one-shot fx sprite strips (hit_spark, death_poof, dust_puff)
 - `src/game/combat/telegraph.gd` / `telegraphs.gd` — `Telegraph`: ground telegraph of one enemy wind-up (arc / circle / aim line, `progress_at` = (ticks − windup_left + tick_fraction)/ticks), unshaded; `Telegraphs`: one per enemy on `enemy_windup`/`enemy_attacked`, ground layer under `entities_root`
 - `src/game/combat/boss_bar.gd` — `BossBar` CanvasLayer: lair boss name + 120×4 HP bar top centre with damage trail; shown while engaged or damaged within 20 tiles
@@ -185,19 +185,21 @@
 - `src/game/dev/soak_check.gd/.tscn` — input-driven soak of main.tscn for 3 in-game hours; fails on any logged error or warning
 - `src/game/dev/smoke_play.tscn` + `.gd` — scripted windowed play test (walk/sprint/chop), counts corrections/rejections, FPS, screenshots `docs/screenshots/task6b_*`
 - `src/game/save/save_store.gd` — `SaveStore`: user://worlds/<slug>/save.json, atomic write (tmp → rename, one .bak), read with backup fallback, list_worlds, delete_world
-- `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels), `LabelWarning` (health red), `SmallButton`, HSlider (slider_grabber knob), `ListRow` (toggle list rows)
+- `src/game/save/user_data_migration.gd` — `UserDataMigration`: one-time copy of worlds/ and settings.cfg from the old "Survival RPG (working title)" user folder (copy only, never overwrites)
+- `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels), `LabelWarning` (health red), `SmallButton`, HSlider (slider_grabber knob), `ListRow` (toggle list rows); SPEC 9.3 colours, tiled bar fills (default ProgressBar fill = XP ramp), `ClockPill`, `LabelOutlinedMuted`, `MenuItem`/`MenuItemFocused`
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json; `skill_icon(key)` from ui/skill_icons
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`, `faded`, `framed`
 - `src/game/ui/text_wrap.gd` — `TextWrap`: word wrap at a pixel width for the 5×7 font
-- `src/game/menu/main_menu.tscn`, `main_menu.gd` — `MainMenu`: backdrop + title + screens (main / new world / load / settings), Continue, delete confirm, Esc back; sets GameServer.autostart = false
-- `src/game/menu/main_menu_panel.gd` — `MainMenuPanel`: Continue (+ caption), New World, Load World, Settings, Quit
+- `src/game/menu/main_menu.tscn`, `main_menu.gd` — `MainMenu`: backdrop (dimmed) + PAT WORLD logo + screens (main / new world / load / settings), Continue, delete confirm, Esc back; sets GameServer.autostart = false
+- `src/game/menu/main_menu_panel.gd` — `MainMenuPanel`: Continue (+ caption), New World, Load World, Settings, Quit as MenuItemButtons, no box
 - `src/game/menu/menu_backdrop.gd` — `MenuBackdrop`: hand-built night camp scene (WorldView, characters, NightTint, lights, embers)
 - `src/game/menu/menu_ui.gd` — `MenuUi`: label/button/box builders, whole-pixel placement, DIM_COLOR
 - `src/game/menu/new_world_panel.gd`, `new_world_model.gd` — name (unique default "World N", errors), seed (empty = rolled, number, text hash)
 - `src/game/menu/load_world_panel.gd`, `world_row.gd`, `world_list_model.gd` — saved worlds list (newest first, broken saves with error), Load/Delete/Back, Continue row
 - `src/game/menu/confirm_dialog.gd` — `ConfirmDialog`: dimmed yes/no question (Cancel focused)
+- `src/game/menu/menu_item_button.gd` — `MenuItemButton`: title/pause menu item (cream outlined; focused = small panel, gold text, gold arrows; hover focuses it)
 - `src/game/menu/settings_panel.gd`, `settings_model.gd` — `SettingsPanel` (menu and pause) / `SettingsModel` (ConfigFile round trip)
-- `src/game/menu/pause_menu.gd`, `pause_rules.gd` — `PauseMenu` CanvasLayer (layer 7): Resume, Save, Settings, Save and quit to menu, Quit game; `PauseRules` Esc rules
+- `src/game/menu/pause_menu.gd`, `pause_rules.gd` — `PauseMenu` CanvasLayer (layer 7): Resume, Save, Settings, Save and quit to menu, Quit game; `PauseRules` Esc rules; MenuItemButtons in its panel
 - `src/game/ui/panel_gallery.gd/.tscn` — panels in sample states (keys 1-4, 4 = character)
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
 - `data/items/` — `ItemDef` .tres, one per item (id = file name)
@@ -215,7 +217,7 @@
 - `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)
 - `assets/placeholder/chars/` — character/enemy sheets + `<id>.json` sidecars (cell, rows, actions, anchor)
 - `assets/placeholder/fx/` — projectiles (8 dirs: E, SE, S, SW, W, NW, N, NE), effect strips, 2×2 particle chips
-- `assets/placeholder/ui/` — panel 9-slice + `button_hover`/`panel_inset`/`button_disabled`/`focus_ring` variants, slots, bars, 8×8 icons, cooldown overlay, `skill_icons.png/.json` (16×16), `skill_slot_selected`, `icon_coin`, `icon_track`, `slider_grabber(_hover)`, `map_markers.png/.json` (11 px), `font_5x7.fnt` pixel FontFile (1 px outline in the red channel; `outline_size` ≥ 1 draws it)
+- `assets/placeholder/ui/` — panel 9-slice + `button_hover`/`panel_inset`/`button_disabled`/`focus_ring` variants, slots, bars, 8×8 icons, cooldown overlay, `skill_icons.png/.json` (16×16), `skill_slot_selected`, `icon_coin`, `icon_track`, `slider_grabber(_hover)`, `map_markers.png/.json` (11 px), `font_5x7.fnt` pixel FontFile (1 px outline in the red channel; `outline_size` ≥ 1 draws it); `badge*.png` (11×11 stat badges, red starving hunger), `pill.png` (clock pill), `bar_fill_xp`, `prompt_pointer_{down,up,left}`, `menu_pointer_{right,left}`, `logo.png` (PAT WORLD 204×29)
 
 ## Tests and tools
 
@@ -253,11 +255,12 @@
 - `tests/game/test_character_model.gd`, `test_character_panel.gd`, `test_level_feedback.gd` — task 17b
 - `tests/game/test_game_server_story_signals.gd` — story signal dispatch
 - `tests/game/test_save_store.gd`, `test_game_server_save.gd` — SaveStore on a temp folder; GameServer new/load/save/autosave
+- `tests/game/test_user_data_migration.gd` — migration on temp folders
 - `tests/game/test_world_feedback.gd` — task 14: effect selection, curves, stagger, magnet/hop/fly, gain lines, pool reuse
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_npcs_view.gd` — task 19b: view sync, bubble rule, label fade, talk loop, trader ghost
 - `tests/game/test_{world_list_model,new_world_model,settings,pause}.gd` — menu models, settings round trip, pause / Esc rules
-- `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve
+- `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve; prompt placement off bracket bounds
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
 - `tools/capture_scene.gd` — windowed screenshot tool: `tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://… --out=docs/screenshots/x.png` (saves 480×270 + `_3x`); headless cannot render; optional `--delay=<s>`, `--frames=<n>` (saves `<out>_<i>.png`), `--interval=<s>`; add `--fixed-fps 60` for exact spacing
