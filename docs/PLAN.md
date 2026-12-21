@@ -194,12 +194,28 @@ and `filemap.md` is updated for added or moved files.
 - [x] **22. Balance and integration pass** · savvy-medium · after: 21
   Playthrough against SPEC 7 with debug keys, tune numbers, list bugs.
 
+## Phase 7: Pat World redesign (SPEC 9)
+
+- [ ] **23a. World art and palette** · game-design · after: 22
+  New `PALETTE` (SPEC 9.1); terrain, nodes, structures, items, fx redrawn per SPEC 9.2.
+  Verify: generator exit 0, contact sheet, worldgen/terrain tests, captures of
+  hud_noon / npc_demo.
+- [ ] **23b. Big head characters and creatures** · game-design · after: 23a
+  Every character and creature sheet redrawn (SPEC 9.2), same cells, rows, frames, anchors.
+  Verify: generator, anim_preview capture, all tests.
+- [ ] **23c. Shadows, night colours, target brackets** · game-animation · after: 22 (parallel with 23a)
+  View-drawn shadows, night tint and light colours, corner-bracket target (SPEC 9.2).
+  Verify: tests, hud_night / light_night / combat_sandbox captures.
+- [ ] **23d. UI restyle, logo, rename to Pat World** · game-design · after: 23b
+  UI art and theme, HUD, prompt, menus and logo per SPEC 9.3; project name "Pat World"
+  with a one-time copy of saves and settings from the old user folder.
+  Verify: tests, input checks, captures of HUD, panels and menus.
+
 ## Later
 
 - Task 22 tuning: XP curve factor 5→10, hunger empties in 1 day (was 1.5), troll 800 HP / strength 30 / shorter cooldowns. Bot playthrough: troll and Hermit chain done day 3, harvest day 5.
 - Art generator: a broken helper module (canvas, art_file, art_module, font) can still hang it.
 - Loading takes ~300 ms, almost all regenerating the map from the seed; cache the map if it matters.
-- Light pools tint grass greenish at night (amber light × blue tint); make them read warmer.
 - Placement ghost: keep its dark outline pixels dark and make it unshaded so it reads at night. (not MVP)
 
 - Online co-op: host runs `GameServer`, clients send commands. Limit MoveCommands to one

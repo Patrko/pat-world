@@ -1,4 +1,4 @@
-# Spec: 2D pixel art RPG survival game (working title: TBD)
+# Spec: Pat World, a 2D pixel art RPG survival game
 
 Status: approved 2026-12-14, with real-time combat and rare NPCs.
 
@@ -262,7 +262,9 @@ Input / UI ──commands──▶ GameServer (authority) ──applies──▶
 
 ## 8. UI decisions
 
-Approved 2026-12-14 (mockups shown in chat). The overworld HUD mockup is the reference.
+Approved 2026-12-14 (mockups shown in chat). Colours, panel style and HUD layout are
+superseded by section 9 (redesign approved 2026-12-22); the rules below still hold
+where section 9 does not change them.
 
 - Palette for UI: panel fill `#3b2a1e`, 1 px border `#e8d5b0`, text `#f3e6c8`, muted text
   `#c9b894`, highlight/selection `#f5c542`, bar track `#1e140d`. Bars: health `#d9473f`,
@@ -280,3 +282,84 @@ Approved 2026-12-14 (mockups shown in chat). The overworld HUD mockup is the ref
   16×2 px bar 3 px above the sprite, shown only after the enemy is damaged. Damage
   numbers: 7 px, white (crit: highlight color, 1 px larger), float up 8 px and fade over
   0.6 s. Player hit: sprite flashes white for 2 frames, screen shakes 1–2 px for 0.15 s.
+
+## 9. Visual direction: "Pat World" redesign
+
+Approved 2026-12-22 from the chat mockup ("brighter and bolder", Big head characters).
+The game is named **Pat World**. Goals: bright saturated colours, clean shapes instead of
+per-pixel noise, a 1 px dark indigo outline on everything that stands on the ground,
+soft shadows under everything that stands, big-head chibi characters.
+
+### 9.1 Palette (generator `PALETTE`, names kept where they exist)
+
+Outline/ink: `INK #1a1230`. Shadow: `INK` at 35 % alpha (ellipse, no outline).
+Wood: `WOOD_LO #8a4a26`, `WOOD #b8703a`, `WOOD_HI #e0954a`, `WOOD_PALE #f5c080`,
+`UMBER #5a2e1a` (deepest brown, wet soil).
+Terrain grass: `GRASS_LO #46a040`, `GRASS #58b848`, `GRASS_PATCH #6cc85a`,
+`GRASS_HI #a6e05a` (tuft tips); forest floor `FOREST #3d9a4a`, `FOREST_LO #28703a`.
+Leaves: `LEAF_LO #24883e`, `LEAF #4cc04a`, `LEAF_HI #96e650`, `LIME #e0f878`.
+Pines: `PINE_LO #16684e`, `PINE #239a5e`, `PINE_HI #5fd27a`. `OLIVE #b8c84a`.
+Water: `WATER_DEEP #1d58b8`, `WATER #2a82e0`, `WATER_MID #47a8f0`, `WATER_HI #5cc4f5`,
+`RIPPLE #3d98ea`, `FOAM #ffffff`. Sand: `SAND_LO #e0b058`, `SAND #f7d98a`, `SAND_HI #fff2be`.
+Dirt: `DIRT_LO #9a5a30`, `DIRT #d08848`, `DIRT_HI #eaa864`.
+Stone: `STONE_LO #5a6a96`, `STONE #8c9cc8`, `STONE_HI #cdd8f5`; `STEEL #b8c8e0`,
+`COPPER #e0703a`. Skin: `SKIN #ffd2a8`, `SKIN_LO #e8a078`, `BLUSH #ff8fa8`.
+Accents: `CREAM #fff6e0`, `PARCHMENT #f2e2c0`, `TAN #d9b98a`, `GOLD #ffd23f`,
+`AMBER #ffa62b`, `ORANGE #ff8a1f`, `RED #ff4d4d`, `RED_LO #c02a3a`, `BERRY #ff3d5a`,
+`PINK #ff5fa0`, `PINK_LO #d83a7a`, `BLUE #2f7de0`, `BLUE_HI #5aa8ff`, `SKY #6fd0ff`,
+`PURPLE_LO #4a3a6a`, `PURPLE #8a5ad0`, `WHITE #ffffff`.
+UI: `UI_EDGE #0e0a1c`, `UI_INK #241a3a`, `UI_INK_HI #43356a`, `UI_SELECT #3a2c5e`,
+`UI_TRACK #2a1e40`, `UI_MUTED #b8a8e8`. Bars: health `RED`/hi `#ff9a8a`/lo `RED_LO`;
+hunger `AMBER`/hi `#ffd27a`/lo `#c87010`; stamina `#5de05a`/hi `#b8ff90`/lo `#2fa03a`.
+
+### 9.2 World art
+
+- Terrain: flat colour fills; no per-pixel speckle. Variation comes from rare weighted
+  tile variants with hand-placed details (grass tufts 5×3, single flowers in
+  white/gold/pink/sky, pebbles on dirt, light sand specks) and large soft patches.
+  Edges between materials are clean curves with a 1 px darker rim on the lower
+  material side. Water: deep core, mid, a lighter shallow band and a 1 px dashed
+  `FOAM` line just inside the shore; a few ripple dashes and sparkles (animated frames).
+- Nodes and structures: 3-tone shading lit from the top-left, 1 px `INK` outline,
+  shadow ellipse baked into the sprite at the base. Oak is a fuller round canopy of
+  overlapping clusters (up to 32×48), pine three stacked tiers (up to 24×48); the
+  footprint stays one tile and sprites stay bottom-centre anchored.
+- Characters: Big head chibi in the 16×24 cell, ~17 px tall: head ~11 rows (hair cap,
+  big 2×2 eyes with a white highlight, blush), small body ~6 rows, 1 px `INK` outline.
+  Approved front frame (player; `o` INK, `h/H` hair lo/hi, `s/S` skin/shade, `e` INK
+  eye, `w` white, `P` blush, `m` mouth, `t/T` tunic BLUE/BLUE_HI, `b` belt, `p` pants
+  PURPLE_LO, `f` boots WOOD_LO):
+  `....oooooo....` `..ooHHHHHHoo..` `.oHHHHHHHHHHo.` `.oHhhhhhhhhHo.`
+  `ohhhhhhhhhhhho` `ohssssssssssho` `osswesssswesso` `osseesssseesso`
+  `osPssssssssPso` `.oSsssmmsssSo.` `..oSSSSSSSSo..` `..otTTTTTTto..`
+  `.ostTTTTTTtso.` `.oSbbbbbbbbSo.` `..opppoopppo..` `..offo..offo..` `..oooo..oooo..`
+  NPCs and humanoid enemies (goblin, skeleton) use the same proportions; animals and
+  slimes are chunky and round with the same outline. Slime `PINK`.
+- Shadows under moving things (player, NPCs, enemies, ground items) are drawn by the
+  views, not baked: `INK` at 35 %, ~11×4 for characters, scaled by body radius for
+  enemies, small for items; flying enemies get a smaller shadow on the ground below.
+- Night: blue-violet tint (darkest `#5464b8`, warm rose dusk, lilac dawn) instead of
+  grey; lights are warm orange and additive so pools read orange, never green.
+- Interaction target: four 4 px `CREAM` corner brackets with a 1 px `UI_EDGE` shadow
+  around the target's sprite bounds (replaces the dashed outline).
+
+### 9.3 UI
+
+- Panels: 1 px `UI_EDGE` outer line, `UI_INK` fill, 1 px `UI_INK_HI` highlight on the
+  inner top row; no cream border. Text `CREAM`, secondary `UI_MUTED`, highlight `GOLD`.
+- Stats (top left, no surrounding panel): per row an 11×11 icon badge (small panel)
+  and a 56×7 bar (1 px `UI_EDGE` outline, `UI_TRACK` track, fill with a 1 px hi row on
+  top, 1 px lo row at the bottom, lo-colour tick every 9 px).
+- Clock (top right): a 13 px tall pill panel, sun (`GOLD`) or moon icon, "Day N" muted
+  then "HH:MM" cream. Quest tracker below it in the same panel style.
+- Hotbar (bottom centre): 8 separate 18×18 slots, 2 px apart, no number row; the
+  selected slot is raised 2 px with a 1 px `GOLD` border and `UI_SELECT` fill; counts
+  bottom right in cream with an outline. Q/R slots 6 px to the right, key letter
+  muted above each slot, dark sweep while cooling down.
+- Interaction prompt: small panel, `[E]` in gold then the verb in cream, a 3 px pointer
+  under it.
+- Title screen: generated "PAT WORLD" logo (chunky letters, `GOLD` top rows fading to
+  `ORANGE`, 1 px `INK` outline, `UI_EDGE` drop shadow); menu items without a big box:
+  cream outlined text, the focused item in a small panel with gold text and gold
+  pointer arrows on both sides; the backdrop dimmed.
+- Font: the 5×7 font and its metrics stay.
