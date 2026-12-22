@@ -45,15 +45,31 @@ static func condition_met(state: GameState, player: PlayerState, cond: Dictionar
 		DialogueDef.CONDITION_FLAG:
 			var flag_set: bool = player.quests.flags.has(SerialUtil.to_string_name(cond.get("flag")))
 			return flag_set == SerialUtil.to_bool(cond.get("set"), true)
+		DialogueDef.CONDITION_PLACE:
+			return place_rect(state, SerialUtil.to_string_name(cond.get("place"))).has_area()
 	return false
 
 
-## True when every condition of `choice` holds for `player`.
-static func choice_offered(state: GameState, player: PlayerState, choice: Dictionary) -> bool:
-	for cond: Dictionary in DialogueDef.conditions_of(choice):
+## True when every condition of `entry` (a choice or a text variant) holds for `player`.
+static func conditions_met(state: GameState, player: PlayerState, entry: Dictionary) -> bool:
+	for cond: Dictionary in DialogueDef.conditions_of(entry):
 		if not condition_met(state, player, cond):
 			return false
 	return true
+
+
+## True when `choice` is offered to `player`: every condition of it holds.
+static func choice_offered(state: GameState, player: PlayerState, choice: Dictionary) -> bool:
+	return conditions_met(state, player, choice)
+
+
+## The text (raw) node `n` shows `player`: its first variant whose conditions hold, else
+## its own text.
+static func node_text(state: GameState, player: PlayerState, n: Dictionary) -> String:
+	for variant: Dictionary in DialogueDef.variants_of(n):
+		if conditions_met(state, player, variant):
+			return DialogueDef.text_of(variant)
+	return DialogueDef.text_of(n)
 
 
 ## The choices of node `node_id` of `dialogue` offered to `player`, in order:
@@ -85,7 +101,7 @@ static func current(state: GameState, player_id: int) -> Dictionary:
 	var n: Dictionary = dialogue.node(player.dialogue_node)
 	return {
 		"npc": entity.id, "npc_id": entity.def_id, "node": player.dialogue_node,
-		"speaker": DialogueDef.speaker_of(n), "text": DialogueDef.text_of(n),
+		"speaker": DialogueDef.speaker_of(n), "text": node_text(state, player, n),
 		"choices": offered_choices(state, player, dialogue, player.dialogue_node),
 	}
 
@@ -154,6 +170,15 @@ static func apply_actions(state: GameState, player_id: int, entity: EntityState,
 	return events
 
 
+## Footprint of `place` (a dwelling or lair id) on this world's map; an empty Rect2i when
+## the map does not have it.
+static func place_rect(state: GameState, place: StringName) -> Rect2i:
+	var map: WorldMap = state.world.map
+	if map == null:
+		return Rect2i()
+	return map.lair_rect(place) if WorldGen.LAIR_IDS.has(place) else map.dwellings.get(place, Rect2i())
+
+
 ## `text` with its {<place>_dir} tokens (place: a dwelling or lair id, see
 ## QuestDef.REACH_PLACES) replaced by the compass direction (e.g. "north-east") from
 ## `from_npc`'s dwelling to that dwelling or lair; "somewhere" when either is not on the
@@ -161,18 +186,16 @@ static func apply_actions(state: GameState, player_id: int, entity: EntityState,
 static func format(state: GameState, text: String, from_npc: StringName = DIRECTIONS_FROM) -> String:
 	if not text.contains("{"):
 		return text
-	var map: WorldMap = state.world.map
 	var out: String = text
+	var from: Rect2i = place_rect(state, from_npc)
 	for place: StringName in QuestDef.REACH_PLACES:
 		var token: String = "{%s_dir}" % place
 		if not out.contains(token):
 			continue
 		var word: String = "somewhere"
-		var target: Rect2i = Rect2i()
-		if map != null:
-			target = map.lair_rect(place) if WorldGen.LAIR_IDS.has(place) else map.dwellings.get(place, Rect2i())
-		if target.has_area() and map.dwellings.has(from_npc):
-			word = direction_word(WorldGen.rect_center(map.dwellings[from_npc]), WorldGen.rect_center(target))
+		var target: Rect2i = place_rect(state, place)
+		if target.has_area() and from.has_area():
+			word = direction_word(WorldGen.rect_center(from), WorldGen.rect_center(target))
 		out = out.replace(token, word)
 	return out
 

@@ -44,7 +44,7 @@ func test_dwelling_block_mask() -> void:
 func test_new_game_puts_npcs_at_their_doors() -> void:
 	var sim: Simulation = Simulation.new_game(1)
 	var state: GameState = sim.state
-	for npc_id: StringName in [&"hermit", &"smith", &"farmer"]:
+	for npc_id: StringName in [&"hermit", &"smith", &"farmer", &"ranger"]:
 		var entity: EntityState = Npcs.entity_of(state, npc_id)
 		if not assert_not_null(entity, "%s on the map" % npc_id):
 			continue

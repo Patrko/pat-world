@@ -10,10 +10,24 @@ nodes = Array[Dictionary]([{
 "id": &"hi",
 "speaker": &"ghost",
 "text": "Hi.",
+"variants": [{
+"text": "",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"slime"
+}]
+}, {
+"text": "Always."
+}],
 "choices": [{
 "text": "Go.",
 "next": &"missing_node",
 "conditions": [{
+"type": &"place",
+"place": &"moon"
+}, {
+"type": &"place"
+}, {
 "type": &"weather",
 "sunny": true
 }, {

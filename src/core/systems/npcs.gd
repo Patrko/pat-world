@@ -6,6 +6,8 @@ extends RefCounted
 ## - A new game (create_all) gets an NpcState for every NpcDef; a dwelling NPC stands
 ##   centred on the tile in front of its dwelling's door (WorldMap.entrance_tile; its
 ##   home tile). Visitors (the trader) start away (TraderSystem brings them).
+## - A world saved before one of its dwelling NPCs existed gets that NPC on loading, the
+##   same way (place_missing; SaveFormat.from_dict).
 ## - NPCs never fight and cannot be hurt: combat, projectiles and enemy AI only look at
 ##   enemies and players (Enemies.living, EnemyAI.nearest_player), and no spawn happens
 ##   near dwellings (SpawnSystem.DWELLING_CLEARANCE_TILES).
@@ -29,14 +31,22 @@ const TRADER: StringName = &"trader"
 ## on the map. The trader's first visit can come from the next day on. Changes state.
 static func create_all(state: GameState) -> void:
 	for npc_id: StringName in ContentDB.npc_ids():
-		var def: NpcDef = ContentDB.npc(npc_id)
 		var npc: NpcState = NpcState.new(npc_id)
 		state.npcs[npc_id] = npc
-		if def.is_visitor():
+		if ContentDB.npc(npc_id).is_visitor():
 			npc.schedule_day = state.clock.day
-			continue
-		var map: WorldMap = state.world.map
-		if map == null or not map.dwellings.has(def.home_dwelling):
+	place_missing(state)
+
+
+## Puts every dwelling NPC that has a home on this world's map but no body at its door, in
+## NPC id order. Does nothing when nobody is missing. Changes state.
+static func place_missing(state: GameState) -> void:
+	var map: WorldMap = state.world.map
+	if map == null:
+		return
+	for npc_id: StringName in ContentDB.npc_ids():
+		var def: NpcDef = ContentDB.npc(npc_id)
+		if def.is_visitor() or not map.dwellings.has(def.home_dwelling) or entity_of(state, npc_id) != null:
 			continue
 		spawn(state, npc_id, door_tile(map.dwellings[def.home_dwelling]))
 

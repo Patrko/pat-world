@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_snowberries"
+giver = &"ranger"
+title = "Snowberries"
+description = "Pick 8 snowberries in the snow."
+objectives = Array[Dictionary]([{
+"type": &"gather",
+"target": &"snowberries",
+"count": 8
+}])
+reward_xp = 60
+reward_items = Dictionary[StringName, int]({
+&"hot_stew": 3,
+&"coin": 15
+})
+offer_node = &"snowberries_offer"
+progress_node = &"snowberries_progress"
+complete_node = &"snowberries_done"

@@ -6,7 +6,10 @@ extends TestCase
 const FIXTURES: String = "res://tests/fixtures/content/bad_story"
 const HERMIT_CHAIN: Array[StringName] = [&"hermit_firewood", &"hermit_slimes", &"hermit_shelter",
 	&"hermit_wolves", &"hermit_lair", &"hermit_troll"]
-const SIDE_QUESTS: Array[StringName] = [&"smith_ore", &"smith_skeletons", &"farmer_harvest", &"farmer_goblins"]
+const RANGER_CHAIN: Array[StringName] = [&"ranger_snowberries", &"ranger_wolves", &"ranger_lanterns",
+	&"ranger_cave", &"ranger_yeti"]
+const SIDE_QUESTS: Array[StringName] = [&"smith_ore", &"smith_skeletons", &"farmer_harvest", &"farmer_goblins",
+	&"farmer_pumpkins"]
 
 
 func _full_db() -> ContentDB:
@@ -26,50 +29,74 @@ func _has_error(db: ContentDB, needle: String) -> bool:
 func test_story_data_loads_without_errors() -> void:
 	var db: ContentDB = _full_db()
 	assert_eq(db.errors.size(), 0, "errors: %s" % "; ".join(db.errors))
-	assert_eq(ContentDB.npc_ids(), [&"farmer", &"hermit", &"smith", &"trader"] as Array[StringName])
-	assert_eq(ContentDB.dialogue_ids(), [&"farmer", &"hermit", &"smith", &"trader"] as Array[StringName])
+	assert_eq(ContentDB.npc_ids(), [&"farmer", &"hermit", &"ranger", &"smith", &"trader"] as Array[StringName])
+	assert_eq(ContentDB.dialogue_ids(), [&"farmer", &"hermit", &"ranger", &"smith", &"trader"] as Array[StringName])
 	assert_eq(ContentDB.shop_ids(), [&"farmer", &"smith", &"trader"] as Array[StringName])
-	assert_eq(ContentDB.quest_ids().size(), 10, "6 hermit quests + 2 smith + 2 farmer")
+	assert_eq(ContentDB.quest_ids().size(), 16, "6 hermit quests + 5 ranger + 2 smith + 3 farmer")
 	assert_null(ContentDB.npc(&"nobody"))
 	assert_null(ContentDB.quest(&"nothing"))
 
 
 func test_npcs() -> void:
-	for npc_id: StringName in [&"hermit", &"smith", &"farmer"]:
+	for npc_id: StringName in [&"hermit", &"smith", &"farmer", &"ranger"]:
 		var def: NpcDef = ContentDB.npc(npc_id)
 		assert_eq(def.home_dwelling, npc_id, "%s lives in its dwelling" % npc_id)
 		assert_false(def.is_visitor())
 		assert_eq(def.sheet, npc_id, "sheet chars/%s.png" % npc_id)
-		assert_true(FileAccess.file_exists("res://assets/placeholder/chars/%s.png" % def.sheet), "%s sheet exists" % npc_id)
+		assert_true(FileAccess.file_exists("res://assets/placeholder/chars/%s.png" % ArtStandIns.sheet(def.sheet)),
+				"%s sheet (or its stand-in) exists" % npc_id)
 	assert_true(ContentDB.npc(&"trader").is_visitor(), "the trader has no home")
-	assert_true(ContentDB.npc(&"hermit").shop.is_empty(), "the hermit does not trade")
+	for npc_id: StringName in [&"hermit", &"ranger"]:
+		assert_true(ContentDB.npc(npc_id).shop.is_empty(), "the %s does not trade" % npc_id)
 	for npc_id: StringName in [&"smith", &"farmer", &"trader"]:
 		assert_eq(ContentDB.npc(npc_id).shop, npc_id, "%s trades" % npc_id)
 
 
-func test_hermit_chain_and_side_quests() -> void:
-	var previous: StringName = &""
-	var types: Dictionary = {}
-	for quest_id: StringName in HERMIT_CHAIN:
+## Asserts that `giver` gives every quest of `chain`, each after the one before it.
+func _assert_chain(giver: StringName, chain: Array[StringName]) -> void:
+	var expected: Array[StringName] = []
+	for quest_id: StringName in chain:
 		var def: QuestDef = ContentDB.quest(quest_id)
-		assert_eq(def.giver, &"hermit")
-		var expected: Array[StringName] = []
-		if not previous.is_empty():
-			expected.append(previous)
-		assert_eq(def.prerequisites, expected, "%s follows %s" % [quest_id, previous])
-		previous = quest_id
+		assert_eq(def.giver, giver)
+		assert_eq(def.prerequisites, expected, "%s follows %s" % [quest_id, expected])
+		expected = [quest_id]
+
+
+func test_ranger_chain() -> void:
+	_assert_chain(&"ranger", RANGER_CHAIN)
+	var objectives: Array = []
+	for quest_id: StringName in RANGER_CHAIN:
+		var o: Dictionary = ContentDB.quest(quest_id).objectives[0]
+		objectives.append([QuestDef.objective_type(o), QuestDef.objective_target(o), QuestDef.objective_count(o)])
+	assert_eq(objectives, [[QuestDef.OBJ_GATHER, &"snowberries", 8], [QuestDef.OBJ_KILL, &"frost_wolf", 4],
+			[QuestDef.OBJ_BUILD, &"lantern", 2], [QuestDef.OBJ_REACH, &"ice_cave", 1], [QuestDef.OBJ_KILL, &"yeti", 1]])
+	# What the rewards are for: four pelts and the leather make fur armor, the iron bars the
+	# lanterns, the frost bars a frost sword.
+	var leather: int = ContentDB.quest(&"ranger_wolves").reward_items[&"leather"]
+	assert_eq([4, leather], [ContentDB.recipe(&"fur_armor").inputs[&"frost_pelt"],
+			ContentDB.recipe(&"fur_armor").inputs[&"leather"]], "fur armor after the wolves")
+	assert_eq(ContentDB.quest(&"ranger_wolves").reward_items[&"iron_bar"],
+			2 * ContentDB.recipe(&"lantern").inputs[&"iron_bar"], "iron for both lanterns")
+	assert_eq(ContentDB.quest(&"ranger_cave").reward_items[&"frost_bar"],
+			ContentDB.recipe(&"frost_sword").inputs[&"frost_bar"], "bars for the sword")
+
+
+func test_hermit_chain_and_side_quests() -> void:
+	_assert_chain(&"hermit", HERMIT_CHAIN)
+	var types: Dictionary = {}
 	var last: QuestDef = ContentDB.quest(HERMIT_CHAIN.back())
 	assert_eq([QuestDef.objective_type(last.objectives[0]), QuestDef.objective_target(last.objectives[0])],
 			[QuestDef.OBJ_KILL, &"forest_troll"], "the chain ends with the troll")
 	var first: QuestDef = ContentDB.quest(HERMIT_CHAIN[0])
 	var offer: String = DialogueDef.text_of(ContentDB.dialogue(&"hermit").node(first.offer_node))
 	assert_true(offer.contains("{smith_dir}") and offer.contains("{farmer_dir}"), "the first offer hints at the others")
-	for giver: StringName in [&"smith", &"farmer"]:
+	var wanted: Dictionary[StringName, int] = {&"smith": 2, &"farmer": 3}
+	for giver: StringName in wanted:
 		var count: int = 0
 		for quest_id: StringName in SIDE_QUESTS:
 			if ContentDB.quest(quest_id).giver == giver:
 				count += 1
-		assert_eq(count, 2, "%s has 2 side quests" % giver)
+		assert_eq(count, wanted[giver], "%s has %d side quests" % [giver, wanted[giver]])
 	for quest_id: StringName in ContentDB.quest_ids():
 		var def: QuestDef = ContentDB.quest(quest_id)
 		for o: Dictionary in def.objectives:
@@ -84,6 +111,16 @@ func test_hermit_chain_and_side_quests() -> void:
 			assert_true(unlocked.has(recipe_id), "locked %s is unlocked by some quest" % recipe_id)
 
 
+## Frozen North loot shop `shop_id` buys -> coins; fails when it sells any of it.
+func _sell_prices(shop_id: StringName) -> Dictionary:
+	var out: Dictionary = {}
+	for entry: Dictionary in ContentDB.shop(shop_id).entries:
+		if [&"frost_crystal", &"yeti_horn", &"frost_pelt", &"ice_gel"].has(ShopDef.entry_item(entry)):
+			out[ShopDef.entry_item(entry)] = ShopDef.sell_price(entry)
+			assert_eq(ShopDef.buy_price(entry), 0, "%s does not sell %s" % [shop_id, ShopDef.entry_item(entry)])
+	return out
+
+
 func test_shops() -> void:
 	for shop_id: StringName in ContentDB.shop_ids():
 		var shop: ShopDef = ContentDB.shop(shop_id)
@@ -91,6 +128,9 @@ func test_shops() -> void:
 		for entry: Dictionary in shop.entries:
 			assert_true(ShopDef.sell_price(entry) <= ShopDef.buy_price(entry) or ShopDef.buy_price(entry) == 0,
 					"%s: no profit loop on %s" % [shop_id, ShopDef.entry_item(entry)])
+	# The north's loot: ore and trophies to the Smith, everything to the Trader, who pays more.
+	assert_eq(_sell_prices(&"smith"), {&"frost_crystal": 6, &"yeti_horn": 45})
+	assert_eq(_sell_prices(&"trader"), {&"frost_crystal": 8, &"yeti_horn": 60, &"frost_pelt": 9, &"ice_gel": 4})
 	var coin: ItemDef = ContentDB.item(&"coin")
 	assert_eq([coin.category, coin.max_stack, coin.icon], [&"misc", 999, &"coin"])
 
@@ -113,6 +153,11 @@ func test_rejects_broken_story_content() -> void:
 		"next node \"missing_node\" not found",
 		"unknown condition type \"weather\"",
 		"quest condition state \"half_done\" unknown",
+		"choice 0: place condition: unknown place \"moon\"",
+		"choice 0: place needs \"place\"",
+		"node \"hi\" variant 0: text is empty",
+		"node \"hi\" variant 1: no conditions",
+		"bad_talk.tres: \"slime\" is not a lair boss",
 		"unknown action type \"teleport\"",
 		"bad_talk.tres: unknown npc \"ghost\"",
 		"bad_talk.tres: unknown item \"no_such_item\"",
@@ -172,7 +217,8 @@ func _complete_objectives(f: NpcFixture, quest_id: StringName) -> void:
 				for i: int in count:
 					events.append(GameEvent.new(&"enemy_killed", {"def_id": target, "killer": 1}, 1))
 			QuestDef.OBJ_BUILD:
-				events.append(GameEvent.new(&"structure_placed", {"tile": Vector2i(1, 1), "id": target}, 1))
+				for i: int in count:
+					events.append(GameEvent.new(&"structure_placed", {"tile": Vector2i(1 + i, 1), "id": target}, 1))
 			QuestDef.OBJ_DELIVER:
 				f.player.inventory.add(target, count)
 			QuestDef.OBJ_REACH:
@@ -181,10 +227,12 @@ func _complete_objectives(f: NpcFixture, quest_id: StringName) -> void:
 
 
 func test_every_quest_plays_through_its_givers_dialogue() -> void:
-	var f: NpcFixture = NpcFixture.new()
+	var f: NpcFixture = NpcFixture.new(1, true)
 	f.freeze_npcs()
 	var order: Array[StringName] = HERMIT_CHAIN.duplicate()
+	order.append_array(RANGER_CHAIN)
 	order.append_array(SIDE_QUESTS)
+	assert_eq(order.size(), ContentDB.quest_ids().size(), "all of them")
 	for quest_id: StringName in order:
 		var def: QuestDef = ContentDB.quest(quest_id)
 		f.talk(def.giver)

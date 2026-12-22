@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_wolves"
+giver = &"ranger"
+title = "Frost Wolves"
+description = "Kill 4 frost wolves."
+prerequisites = Array[StringName]([&"ranger_snowberries"])
+objectives = Array[Dictionary]([{
+"type": &"kill",
+"target": &"frost_wolf",
+"count": 4
+}])
+reward_xp = 110
+reward_items = Dictionary[StringName, int]({
+&"leather": 3,
+&"iron_bar": 2,
+&"coin": 20
+})
+offer_node = &"wolves_offer"
+progress_node = &"wolves_progress"
+complete_node = &"wolves_done"

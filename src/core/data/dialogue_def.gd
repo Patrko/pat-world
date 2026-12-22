@@ -6,6 +6,8 @@ extends Resource
 ## `nodes` is a list of node dictionaries:
 ##   {"id": StringName, "speaker": StringName (NPC id, shown as its name),
 ##    "text": String (may hold {<npc>_dir} tokens, see Dialogue.format()),
+##    "variants": [{"text": String, "conditions": [condition, ...]}, ...] (optional: the
+##    first one whose conditions all hold replaces the text),
 ##    "choices": [choice, ...]}
 ## and a choice is:
 ##   {"text": String, "next": StringName (node id; &"" = the dialogue ends),
@@ -22,6 +24,8 @@ extends Resource
 ##                was defeated equals value
 ##   level        {min}: player level >= min
 ##   flag         {flag, set (default true)}: the player's dialogue flag is (not) set
+##   place        {place}: this world's map has that place (a dwelling or lair id,
+##                QuestDef.REACH_PLACES)
 ## Actions ({"type": ..., fields}):
 ##   start_quest   {quest}: start it (must be available)
 ##   turn_in_quest {quest}: hand it in (must be ready to turn in): rewards
@@ -36,8 +40,9 @@ const CONDITION_NPC_FOUND: StringName = &"npc_found"
 const CONDITION_BOSS_DEFEATED: StringName = &"boss_defeated"
 const CONDITION_LEVEL: StringName = &"level"
 const CONDITION_FLAG: StringName = &"flag"
+const CONDITION_PLACE: StringName = &"place"
 const CONDITIONS: Array[StringName] = [CONDITION_QUEST, CONDITION_HAS_ITEM, CONDITION_NPC_FOUND,
-		CONDITION_BOSS_DEFEATED, CONDITION_LEVEL, CONDITION_FLAG]
+		CONDITION_BOSS_DEFEATED, CONDITION_LEVEL, CONDITION_FLAG, CONDITION_PLACE]
 
 const ACTION_START_QUEST: StringName = &"start_quest"
 const ACTION_TURN_IN_QUEST: StringName = &"turn_in_quest"
@@ -83,6 +88,11 @@ static func text_of(n: Dictionary) -> String:
 	return value if value is String else ""
 
 
+## The text variants of node `n`: [{text, conditions}] (only Dictionary entries).
+static func variants_of(n: Dictionary) -> Array[Dictionary]:
+	return _dicts(n.get("variants"))
+
+
 ## The choices of node `n` (only Dictionary entries).
 static func choices_of(n: Dictionary) -> Array[Dictionary]:
 	return _dicts(n.get("choices"))
@@ -97,8 +107,9 @@ static func choice_next(choice: Dictionary) -> StringName:
 	return SerialUtil.to_string_name(choice.get("next"))
 
 
-static func conditions_of(choice: Dictionary) -> Array[Dictionary]:
-	return _dicts(choice.get("conditions"))
+## The conditions of a choice or a text variant.
+static func conditions_of(entry: Dictionary) -> Array[Dictionary]:
+	return _dicts(entry.get("conditions"))
 
 
 static func actions_of(choice: Dictionary) -> Array[Dictionary]:
@@ -118,15 +129,18 @@ func references() -> Dictionary:
 		var speaker: StringName = speaker_of(n)
 		if not speaker.is_empty():
 			out["npcs"].append(speaker)
+		var entries: Array[Dictionary] = []
+		for variant: Dictionary in variants_of(n):
+			entries.append_array(conditions_of(variant))
 		for choice: Dictionary in choices_of(n):
-			var entries: Array[Dictionary] = conditions_of(choice)
+			entries.append_array(conditions_of(choice))
 			entries.append_array(actions_of(choice))
-			for entry: Dictionary in entries:
-				for key: String in ["quest", "item", "npc", "shop"]:
-					if entry.has(key):
-						out[key + "s"].append(SerialUtil.to_string_name(entry.get(key)))
-				if type_of(entry) == CONDITION_BOSS_DEFEATED:
-					out["bosses"].append(SerialUtil.to_string_name(entry.get("boss")))
+		for entry: Dictionary in entries:
+			for key: String in ["quest", "item", "npc", "shop"]:
+				if entry.has(key):
+					out[key + "s"].append(SerialUtil.to_string_name(entry.get(key)))
+			if type_of(entry) == CONDITION_BOSS_DEFEATED:
+				out["bosses"].append(SerialUtil.to_string_name(entry.get("boss")))
 	return out
 
 
@@ -155,6 +169,15 @@ func validate() -> PackedStringArray:
 		out.append("start node \"%s\" not found" % start)
 	for n: Dictionary in nodes:
 		var node_id: StringName = node_id_of(n)
+		var variants: Array[Dictionary] = variants_of(n)
+		for v: int in variants.size():
+			var where: String = "node \"%s\" variant %d" % [node_id, v]
+			if text_of(variants[v]).is_empty():
+				out.append("%s: text is empty" % where)
+			if conditions_of(variants[v]).is_empty():
+				out.append("%s: no conditions (it would always replace the text)" % where)
+			for cond: Dictionary in conditions_of(variants[v]):
+				out.append_array(_check_condition(cond, where))
 		var choices: Array[Dictionary] = choices_of(n)
 		for c: int in choices.size():
 			var where: String = "node \"%s\" choice %d" % [node_id, c]
@@ -192,6 +215,11 @@ static func _check_condition(cond: Dictionary, where: String) -> PackedStringArr
 				out.append("%s: level condition needs min >= 1" % where)
 		CONDITION_FLAG:
 			_require(cond, "flag", where, out)
+		CONDITION_PLACE:
+			_require(cond, "place", where, out)
+			var place: StringName = SerialUtil.to_string_name(cond.get("place"))
+			if not place.is_empty() and not QuestDef.REACH_PLACES.has(place):
+				out.append("%s: place condition: unknown place \"%s\"" % [where, place])
 		_:
 			out.append("%s: unknown condition type \"%s\"" % [where, type])
 	return out

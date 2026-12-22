@@ -217,6 +217,21 @@ nodes = Array[Dictionary]([{
 "speaker": &"hermit",
 "text": "The Smith works the hills to the {smith_dir}. The Farmer lives to the {farmer_dir}. A trader passes by now and then, too.",
 "choices": [{
+"text": "Is that everyone?",
+"next": &"ranger_hint",
+"conditions": [{
+"type": &"place",
+"place": &"ranger"
+}]
+}, {
+"text": "Thanks.",
+"next": &"greet"
+}]
+}, {
+"id": &"ranger_hint",
+"speaker": &"hermit",
+"text": "Well, there is the Ranger, up in the snow to the {ranger_dir}. A quiet one, but kind. Dress warmly if you go, or light a campfire on the way.",
+"choices": [{
 "text": "Thanks.",
 "next": &"greet"
 }]

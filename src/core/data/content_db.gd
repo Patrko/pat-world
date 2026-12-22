@@ -20,7 +20,7 @@ extends RefCounted
 ## - story content (load_story(): NpcDef in data/npcs/, DialogueDef in data/dialogue/,
 ##   QuestDef in data/quests/, ShopDef in data/shops/): every NPC's dialogue and shop
 ##   exist and there is one NPC per home dwelling; dialogue speakers and every quest,
-##   item, NPC, shop and lair boss a condition or action names exist, and quest actions only name
+##   item, NPC, shop, lair boss and place a condition or action names exist, and quest actions only name
 ##   quests the dialogue's NPC gives; a quest's giver, prerequisites (no cycles),
 ##   objective targets (items, enemies, structures), reward items and recipes exist and
 ##   its offer/progress/complete nodes are in the giver's dialogue; a shop's currency

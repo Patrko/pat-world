@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_lanterns"
+giver = &"ranger"
+title = "Lights in the Snow"
+description = "Put up 2 lanterns."
+prerequisites = Array[StringName]([&"ranger_wolves"])
+objectives = Array[Dictionary]([{
+"type": &"build",
+"target": &"lantern",
+"count": 2
+}])
+reward_xp = 90
+reward_items = Dictionary[StringName, int]({
+&"hot_stew": 3,
+&"health_potion": 2,
+&"coin": 20
+})
+offer_node = &"lanterns_offer"
+progress_node = &"lanterns_progress"
+complete_node = &"lanterns_done"

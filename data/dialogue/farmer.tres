@@ -41,6 +41,18 @@ nodes = Array[Dictionary]([{
 "quest": &"farmer_goblins"
 }]
 }, {
+"text": "Here are the pumpkins.",
+"next": &"pumpkins_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_pumpkins",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"farmer_pumpkins"
+}]
+}, {
 "text": "About the wheat...",
 "next": &"harvest_progress",
 "conditions": [{
@@ -57,6 +69,14 @@ nodes = Array[Dictionary]([{
 "state": &"active"
 }]
 }, {
+"text": "About the pumpkins...",
+"next": &"pumpkins_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_pumpkins",
+"state": &"active"
+}]
+}, {
 "text": "Can I help around the farm?",
 "next": &"harvest_offer",
 "conditions": [{
@@ -70,6 +90,14 @@ nodes = Array[Dictionary]([{
 "conditions": [{
 "type": &"quest",
 "quest": &"farmer_goblins",
+"state": &"available"
+}]
+}, {
+"text": "What should I grow next?",
+"next": &"pumpkins_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_pumpkins",
 "state": &"available"
 }]
 }, {
@@ -158,6 +186,37 @@ nodes = Array[Dictionary]([{
 "id": &"goblins_done",
 "speaker": &"farmer",
 "text": "My fields are safe again. Take some bread, baked this morning!",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"pumpkins_offer",
+"speaker": &"farmer",
+"text": "Pumpkins! They take their time, but the soup is worth it. I sell the seeds. Bring me 4 pumpkins and I'll cook a pot for us both.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"farmer_pumpkins"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"pumpkins_progress",
+"speaker": &"farmer",
+"text": "Plant pumpkin seeds and water them every day. They grow slower than wheat, so be patient. I sell the seeds if you need more.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"pumpkins_done",
+"speaker": &"farmer",
+"text": "Look at the size of them! Here is your share of the soup, and some coins for your work.",
 "choices": [{
 "text": "Thank you.",
 "next": &"greet"

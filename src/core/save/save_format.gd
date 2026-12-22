@@ -96,7 +96,8 @@ static func check_version(d: Dictionary) -> String:
 
 ## Loads a parsed save (see the class comment). A save without players gets player 1
 ## as a new character at the world spawn; one without NPC bookkeeping gets the NPCs of
-## a new game.
+## a new game. A Frozen North world whose map has a home for an NPC it lacks (saved before
+## the Ranger existed) gets that NPC; original worlds are left as they are.
 static func from_dict(d: Dictionary) -> LoadResult:
 	var result: LoadResult = LoadResult.new()
 	result.error = check_version(d)
@@ -122,6 +123,8 @@ static func from_dict(d: Dictionary) -> LoadResult:
 	if not current.get("npcs") is Dictionary:
 		Npcs.create_all(state)
 	result.warnings = SaveSanitizer.drop_unknown_content(state)
+	if state.world.gen_version >= WorldGen.VERSION_FROZEN_NORTH:
+		Npcs.place_missing(state)
 	result.info = SaveInfo.from_dict(current)
 	result.state = state
 	return result

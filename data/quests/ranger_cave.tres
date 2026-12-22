@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_cave"
+giver = &"ranger"
+title = "The Ice Cave"
+description = "Find the ice cave."
+prerequisites = Array[StringName]([&"ranger_lanterns"])
+objectives = Array[Dictionary]([{
+"type": &"reach",
+"target": &"ice_cave",
+"count": 1,
+"radius": 6
+}])
+reward_xp = 100
+reward_items = Dictionary[StringName, int]({
+&"frost_bar": 3,
+&"health_potion": 3,
+&"coin": 20
+})
+offer_node = &"cave_offer"
+progress_node = &"cave_progress"
+complete_node = &"cave_done"

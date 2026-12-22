@@ -70,7 +70,7 @@
 - `src/core/data/enemy_def.gd` — `EnemyDef`: hp, strength/defense/agility, speed, sight_radius_px, body_radius_px, `attacks` entries (melee/projectile, range, windup, cooldown, arc, power), xp, loot, biomes (empty = lair only), night_only, pack size + `pack_alert`, flee_below_hp_fraction, `move_style` (walk/hop/fly), keep band, `spawn_weights` per ring, `lair_boss`, attack `projectile_item`
 - `src/core/data/skill_def.gd` — `SkillDef`: shape arc/circle/dash/heal, stamina_cost, cooldown_ticks, power, arc_degrees, reach_px, dash_px, heal_fraction, unlock_level
 - `src/core/data/npc_def.gd` — `NpcDef`: id, name, sheet, home dwelling, dialogue, shop, wander radius/speed
-- `src/core/data/dialogue_def.gd` — `DialogueDef`: nodes, choices, condition/action types, validate
+- `src/core/data/dialogue_def.gd` — `DialogueDef`: nodes, text variants, choices, condition/action types (`place` = that dwelling or lair is on this map), validate
 - `src/core/data/quest_def.gd` — `QuestDef`: prerequisites, objectives (gather/kill/build/deliver/reach), rewards (xp, items, recipe unlocks), dialogue node ids
 - `src/core/data/shop_def.gd` — `ShopDef`: coin prices, buy/sell entries
 - `src/core/data/recipe_def.gd` — `RecipeDef`: inputs {item_id: count}, output + count, station (hand/workbench/campfire/furnace), unlocked
@@ -88,10 +88,10 @@
 - `src/core/systems/spawn_system.gd` — `SpawnSystem`: spawn budget (day 6 / night 10 within 25 tiles), 14–20 tile band, biome/ring weights, packs, safe zones, closed rooms, despawn beyond 32 tiles; stream `spawn`; runs the boss check
 - `src/core/systems/lair_boss.gd` — `LairBoss`: each lair's boss (`EnemyDef.lair`: troll at `lair`, yeti at `ice_cave`) spawns once near it, `on_killed` → `WorldState.defeated_bosses` + `boss_defeated` event
 - `src/core/systems/progression.gd` — `Progression`: XP curve `5*(L²+L+2)` to cap 20, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
-- `src/core/systems/npcs.gd` / `npc_system.gd` — `Npcs`: create/spawn/despawn, lookups, talk reach, found flag; `NpcSystem`: wandering (stream `npc`), dialogue auto-close, found-by-distance
+- `src/core/systems/npcs.gd` / `npc_system.gd` — `Npcs`: create/spawn/despawn, `place_missing` (new game, and version 2 worlds older than an NPC), lookups, talk reach, found flag; `NpcSystem`: wandering (stream `npc`), dialogue auto-close, found-by-distance
 - `src/core/systems/trader_system.gd` — `TraderSystem`: daily ~20% visit (stream `trader`) within 20 tiles of the bed, leaves at dusk
 - `src/core/systems/quests.gd` / `quest_system.gd` — `Quests`: status, start, turn in, rewards, progress, reach; `QuestSystem.process`: progress from a step's events
-- `src/core/systems/dialogue.gd` — `Dialogue`: conditions, offered choices, actions, `format(state, text)` direction tokens ({smith_dir} …)
+- `src/core/systems/dialogue.gd` — `Dialogue`: conditions, node text variants, offered choices, actions, `place_rect`, `format(state, text)` direction tokens ({smith_dir} …)
 - `src/core/systems/trading.gd` — `Trading`: coin buy/sell rules and apply
 - `src/core/systems/crafting.gd` — `Crafting`: station range (48 px), missing inputs, outputs-fit, `check()`, `available()` for the crafting panel
 - `src/core/systems/farming.gd` — `Farming`: farming action checks, watering-can uses, water detection, `roll_harvest` (stream `farm`)
@@ -210,7 +210,7 @@
 - `data/structures/` — `StructureDef` .tres (wall, fence, floor, door, chest, workbench, campfire, furnace, bed, torch)
 - `data/enemies/` — `EnemyDef` .tres (slime, wolf, skeleton, goblin, cave_bat, forest_troll)
 - `data/skills/` — `SkillDef` .tres (power_strike, lunge, spin_slash, second_wind)
-- `data/npcs/`, `data/dialogue/`, `data/quests/`, `data/shops/`, `data/items/coin.tres` — story content (Hermit chain of 6, Smith/Farmer side quests, shops)
+- `data/npcs/`, `data/dialogue/`, `data/quests/`, `data/shops/`, `data/items/coin.tres` — story content (Hermit chain of 6, Ranger chain of 5, Smith/Farmer side quests, shops)
 - `data/recipes/` — `RecipeDef` .tres (id = output item id)
 - `data/crops/` — `CropDef` .tres (wheat, carrot, berry_bush)
 - `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
@@ -237,7 +237,10 @@
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
 - `tests/core/test_warmth.gd`, `test_frozen_north.gd` — cold rule; Frozen North data and rules
 - `tests/core/test_progression.gd` — task 17a rules (curve, cap, skill unlock/auto-assign, stat points, equip/unequip, equipped weapon, XP sources)
-- `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs
+- `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs; `NpcFixture.new(seed, true)` adds the Ranger and the ice cave
+- `tests/core/test_ranger.gd` — Ranger chain through commands, greeting, Hermit hint, Farmer pumpkins, missing Ranger placed on load
+- `tests/core/test_ranger_playthrough.gd` — `PlaythroughBot` plays the Ranger chain in a real version 2 world (`PLAYTHROUGH_SEED`, `PLAYTHROUGH_TRACE=1`)
+- `tests/game/test_dialogue_fit.gd` — every dialogue line at most 4 lines in the dialogue box, every choice on one line
 - `tests/core/test_{npcs,trader,dialogue,quests,trading}.gd`, `data/test_story_content.gd` — task 18 rules and content
 - `tests/core/save_fixture.gd` / `test_save_load.gd` — populated seed-42 game; save → load → 2000-tick determinism, migration, refusal, defaults, dropped content, exact floats
 - `tests/core/playthrough_bot.gd` / `test_playthrough.gd` — `PlaythroughBot`: scripted commands-only player (A* paths, gather/craft/build/fight/talk, reflexes, timeline); SPEC 7 playthrough on seed 42 + troll balance probes (`PLAYTHROUGH_PROBES=1`, `PLAYTHROUGH_TRACE=1`)

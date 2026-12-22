@@ -1,0 +1,371 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/dialogue_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger"
+start = &"greet"
+nodes = Array[Dictionary]([{
+"id": &"greet",
+"speaker": &"ranger",
+"text": "I watched you come across the snow. You walk loud.",
+"variants": [{
+"text": "Quiet out there. I might even sleep tonight. Don't tell anyone.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"yeti"
+}]
+}],
+"choices": [{
+"text": "I picked the snowberries.",
+"next": &"snowberries_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_snowberries",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"ranger_snowberries"
+}]
+}, {
+"text": "The wolves are dead.",
+"next": &"wolves_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_wolves",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"ranger_wolves"
+}]
+}, {
+"text": "The lanterns are up.",
+"next": &"lanterns_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_lanterns",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"ranger_lanterns"
+}]
+}, {
+"text": "I found the ice cave.",
+"next": &"cave_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_cave",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"ranger_cave"
+}]
+}, {
+"text": "The yeti is dead.",
+"next": &"yeti_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_yeti",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"ranger_yeti"
+}]
+}, {
+"text": "About the snowberries...",
+"next": &"snowberries_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_snowberries",
+"state": &"active"
+}]
+}, {
+"text": "About the wolves...",
+"next": &"wolves_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_wolves",
+"state": &"active"
+}]
+}, {
+"text": "About the lanterns...",
+"next": &"lanterns_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_lanterns",
+"state": &"active"
+}]
+}, {
+"text": "About the ice cave...",
+"next": &"cave_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_cave",
+"state": &"active"
+}]
+}, {
+"text": "About the yeti...",
+"next": &"yeti_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_yeti",
+"state": &"active"
+}]
+}, {
+"text": "Can I help with anything?",
+"next": &"snowberries_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_snowberries",
+"state": &"available"
+}]
+}, {
+"text": "What's out there howling?",
+"next": &"wolves_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_wolves",
+"state": &"available"
+}]
+}, {
+"text": "It gets dark up here.",
+"next": &"lanterns_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_lanterns",
+"state": &"available"
+}]
+}, {
+"text": "What are you watching for?",
+"next": &"cave_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_cave",
+"state": &"available"
+}]
+}, {
+"text": "What do we do about the yeti?",
+"next": &"yeti_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"ranger_yeti",
+"state": &"available"
+}]
+}, {
+"text": "How do I stay warm?",
+"next": &"warmth"
+}, {
+"text": "Is there anything worth finding?",
+"next": &"crystals"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"warmth",
+"speaker": &"ranger",
+"text": "Snow is cold. You get hungry twice as fast, and your breath comes back slower. Fur armor stops that. So does a campfire, if you stay within a few steps of it.",
+"choices": [{
+"text": "Good to know.",
+"next": &"greet"
+}]
+}, {
+"id": &"crystals",
+"speaker": &"ranger",
+"text": "Frost crystals, far out in the snow. You need an iron pickaxe to break them. Smelt two with an iron bar and you get a frost bar. Nothing holds a better edge.",
+"choices": [{
+"text": "Good to know.",
+"next": &"greet"
+}]
+}, {
+"id": &"snowberries_offer",
+"speaker": &"ranger",
+"text": "You can eat. The cold makes you hungry, and hungry people make mistakes. Pick 8 snowberries from the bushes out here. Keep them.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"ranger_snowberries"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"snowberries_progress",
+"speaker": &"ranger",
+"text": "Low bushes, out in the snow. Pick 8. If you get cold, make a campfire and stand by it.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"snowberries_done",
+"speaker": &"ranger",
+"text": "Good. You listen. This is stew, still hot. Eat some before you meet the wolves.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"wolves_offer",
+"speaker": &"ranger",
+"text": "Frost wolves. They come in twos and threes, and they bite harder than the ones in the forest. Kill 4. Keep the pelts.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"ranger_wolves"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"wolves_progress",
+"speaker": &"ranger",
+"text": "Put your back to a tree so they can't get around you. Kill 4, and keep the pelts. You'll want them.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"wolves_done",
+"speaker": &"ranger",
+"text": "Fewer teeth out there tonight. Take this leather. With four frost pelts it makes fur armor, at a workbench. Wear it. The iron is for later.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"lanterns_offer",
+"speaker": &"ranger",
+"text": "It does. People get lost in it. Put up 2 lanterns, so there's something to walk toward. Each one takes an iron bar, two ice gel and some wood.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"ranger_lanterns"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"lanterns_progress",
+"speaker": &"ranger",
+"text": "Ice slimes drop the gel. Make the lanterns at a workbench and put up 2. Anywhere someone might pass.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"lanterns_done",
+"speaker": &"ranger",
+"text": "Good. If anyone is out there, they have a light now. Here, stew and potions. Your next walk is longer.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"cave_offer",
+"speaker": &"ranger",
+"text": "Something big. Its tracks go to a cave in the ice, {ice_cave_dir} of here. Find the cave, then come back. Don't fight what lives in it. Not yet.",
+"variants": [{
+"text": "Something big. Its tracks go to a cave in the ice, {ice_cave_dir} of here, and there are no new ones. Go and look, then tell me what it was.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"yeti"
+}]
+}],
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"ranger_cave"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"cave_progress",
+"speaker": &"ranger",
+"text": "The ice cave is {ice_cave_dir} of here. Wear your fur armor. If something big comes out, leave. You're faster.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"cave_done",
+"speaker": &"ranger",
+"text": "A yeti, then. I hoped it was a bear. Take these frost bars. Three of them and some wood make a good sword.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"yeti_offer",
+"speaker": &"ranger",
+"text": "Kill it, before it finds my door. Or yours. When it winds up to slam, step out of the circle. When it throws a boulder, step to the side.",
+"variants": [{
+"text": "The tracks go into the cave, and nothing comes out anymore. Someone got there before I could ask.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"yeti"
+}]
+}],
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"yeti",
+"value": false
+}],
+"actions": [{
+"type": &"start_quest",
+"quest": &"ranger_yeti"
+}]
+}, {
+"text": "That was me.",
+"next": &"greet",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"yeti"
+}],
+"actions": [{
+"type": &"start_quest",
+"quest": &"ranger_yeti"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"yeti_progress",
+"speaker": &"ranger",
+"text": "Slam: get out of the circle. Boulder: step to the side. Hit it in between. Eat first, and carry potions.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"yeti_done",
+"speaker": &"ranger",
+"text": "So it's done. Take my shield. I was saving it for the day I'd have to go in there myself. I'm glad you came back.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}])

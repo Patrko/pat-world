@@ -104,7 +104,7 @@ func test_populated_game_continues_identically_after_load() -> void:
 			windup = true
 	assert_true(kinds.get(EntityState.KIND_GROUND_ITEM, 0) >= 1, "ground items")
 	assert_true(kinds.get(EntityState.KIND_ENEMY, 0) >= 2, "enemies")
-	assert_eq(kinds.get(EntityState.KIND_NPC, 0), 4, "three dwelling NPCs and the trader")
+	assert_eq(kinds.get(EntityState.KIND_NPC, 0), 5, "four dwelling NPCs and the trader")
 	assert_true(windup, "an enemy is winding up")
 	var p: PlayerState = original.players[1]
 	assert_false(p.quests.active.is_empty(), "quests active")
@@ -411,8 +411,12 @@ func test_save_keeps_dictionary_order() -> void:
 		var e: EntityState = EntityState.new(id, EntityState.KIND_GROUND_ITEM, &"wood")
 		e.data = {GroundItems.KEY_COUNT: 1.0}
 		state.entities[id] = e
+	state.next_entity_id = 101
+	Npcs.create_all(state) # a world without them gets them on loading
+	var saved: Array[int] = state.entities.keys()
+	assert_eq(saved.slice(0, 4), [12, 3, 100, 7] as Array[int])
 	var loaded: GameState = SaveFormat.decode(SaveFormat.encode(state, _info())).state
-	assert_eq(loaded.entities.keys(), [12, 3, 100, 7], "entities in the order they were saved")
+	assert_eq(loaded.entities.keys(), saved, "entities in the order they were saved")
 
 
 func test_save_size_and_time() -> void:

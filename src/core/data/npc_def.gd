@@ -4,8 +4,8 @@ extends Resource
 ## loaded and validated by ContentDB. Rules live in Npcs, NpcSystem and TraderSystem.
 ##
 ## A dwelling NPC (home_dwelling set) lives at its WorldMap dwelling from the start of a
-## new game; a visitor (home_dwelling empty: the wandering trader) only appears when
-## TraderSystem brings it.
+## new game (or from the next load, when the world is older than the NPC); a visitor
+## (home_dwelling empty: the wandering trader) only appears when TraderSystem brings it.
 
 ## Dwelling ids an NPC can live in (WorldGen.DWELLING_NPCS); &"" = a visitor.
 const HOMES: Array[StringName] = [&"", &"hermit", &"smith", &"farmer", &"ranger"]

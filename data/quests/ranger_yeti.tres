@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_yeti"
+giver = &"ranger"
+title = "The Yeti"
+description = "Defeat the yeti."
+prerequisites = Array[StringName]([&"ranger_cave"])
+objectives = Array[Dictionary]([{
+"type": &"kill",
+"target": &"yeti",
+"count": 1
+}])
+reward_xp = 450
+reward_items = Dictionary[StringName, int]({
+&"frost_shield": 1,
+&"coin": 100
+})
+offer_node = &"yeti_offer"
+progress_node = &"yeti_progress"
+complete_node = &"yeti_done"

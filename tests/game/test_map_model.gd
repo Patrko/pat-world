@@ -196,7 +196,7 @@ func test_every_marker_key_and_item_icon_has_art() -> void:
 	for key: StringName in [&"player_down", &"player_left", &"player_up", &"player_right", &"home", &"lair"]:
 		assert_true(UiAssets.has_map_marker(key), "marker %s" % key)
 	for npc_id: StringName in ContentDB.npc_ids():
-		assert_true(UiAssets.has_map_marker(npc_id), "marker for NPC %s" % npc_id)
+		assert_true(UiAssets.has_map_marker(npc_id) or ArtStandIns.MARKERS.has(npc_id), "marker for NPC %s" % npc_id)
 	for key: StringName in [&"ice_cave", &"ranger"]:
 		assert_not_null(UiAssets.map_marker(key), "marker %s (or its stand-in)" % key)
 	for item_id: StringName in ContentDB.item_ids():

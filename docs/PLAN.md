@@ -229,7 +229,7 @@ and `filemap.md` is updated for added or moved files.
 - [ ] **26b. Frozen North art** · game-design · after: 24a, 26a
   SPEC 10.2 look: terrain, nodes, creatures, Ranger, cabin, cave, items, cold badge.
   Verify: generator, contact sheet, snow captures by day and night.
-- [ ] **26c. Ranger and quests** · game-core · after: 26a
+- [x] **26c. Ranger and quests** · game-core · after: 26a
   SPEC 10.2 story content, Hermit hint, Farmer pumpkin quest and seeds.
   Verify: story tests, bot run through the Ranger chain.
 - [ ] **27a. Co-op core and network** · savvy-heavy · after: 26c

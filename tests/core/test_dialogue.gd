@@ -59,6 +59,16 @@ func test_conditions() -> void:
 	assert_true(_met({"type": &"flag", "flag": &"x", "set": false}))
 	p.quests.flags[&"x"] = true
 	assert_true(_met(flag))
+	var north: Dictionary = {"type": &"place", "place": &"ranger"}
+	assert_false(_met(north), "no Ranger on this map")
+	assert_true(_met({"type": &"place", "place": &"hermit"}), "a dwelling")
+	assert_true(_met({"type": &"place", "place": &"lair"}), "a lair")
+	assert_false(_met({"type": &"place", "place": &"ice_cave"}), "a lair this map lacks")
+	f.state.world.map.dwellings[&"ranger"] = NpcFixture.RANGER_RECT
+	assert_true(_met(north), "on the map")
+	assert_false(_met({"type": &"place", "place": &"moon"}))
+	f.state.world.map = null
+	assert_false(_met(north), "no map")
 	assert_false(_met({"type": &"nonsense"}), "unknown types never hold")
 
 
