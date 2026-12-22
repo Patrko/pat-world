@@ -13,6 +13,7 @@ func build() -> void:
 	_bushes()
 	_fiber_grass()
 	_clay_patch()
+	_frozen_north()
 	_crops()
 
 
@@ -94,8 +95,8 @@ func oak() -> Canvas:
 
 
 ## Pine: three stacked tiers (bottom first, so each upper tier's outline overlaps the
-## one below), a 2 px trunk under them.
-func pine() -> Canvas:
+## one below), a 2 px trunk under them; `snowy` lays snow on every tier.
+func pine(snowy: bool = false) -> Canvas:
 	var cv: Canvas = canvas(24, 48)
 	var trunk: Canvas = canvas(24, 48)
 	trunk.box(11, 38, 12, 44, c("WOOD"))
@@ -103,9 +104,9 @@ func pine() -> Canvas:
 	trunk.px(12, 44, c("WOOD_LO"))
 	trunk.outline(c("INK"))
 	cv.blit_image(trunk.img, 0, 0)
-	_pine_tier(cv, 27, 40, 9)
-	_pine_tier(cv, 21, 32, 7)
-	_pine_tier(cv, 15, 25, 5)
+	_pine_tier(cv, 27, 40, 9, snowy)
+	_pine_tier(cv, 21, 32, 7, snowy)
+	_pine_tier(cv, 15, 25, 5, snowy)
 	shadow(cv, 12.0, 45.0, 9.0, 2.5)
 	return cv
 
@@ -113,7 +114,7 @@ func pine() -> Canvas:
 ## One pine tier: a triangle from a 2 px apex at row `top` to row `bottom`, `hw` px
 ## either side of the centre line x = 12; PINE_LO, the left half PINE, the lit left edge
 ## PINE_HI; outlined in INK on its own, then laid over the canvas.
-func _pine_tier(cv: Canvas, top: int, bottom: int, hw: int) -> void:
+func _pine_tier(cv: Canvas, top: int, bottom: int, hw: int, snowy: bool) -> void:
 	var tier: Canvas = canvas(cv.w, cv.h)
 	var cx: int = 12
 	for y: int in range(top, bottom + 1):
@@ -128,6 +129,8 @@ func _pine_tier(cv: Canvas, top: int, bottom: int, hw: int) -> void:
 		if (y - top) % 3 == 2 and w > 2:
 			tier.px(cx - w + 1, y, c("PINE_HI"))
 	tier.px(cx - 1, top, c("PINE_HI"))
+	if snowy:
+		_tier_snow(tier, top, bottom, hw)
 	tier.outline(c("INK"))
 	cv.blit_image(tier.img, 0, 0)
 
@@ -247,6 +250,91 @@ func _clay_patch() -> void:
 	add_png("nodes/clay_patch.png", cv, _node_meta("clay patch on the beach (dig by hand/hoe): clay"))
 
 
+# --- The Frozen North (SPEC 10.2) ----------------------------------------------------
+
+func _frozen_north() -> void:
+	var p: Canvas = _trim_top(pine(true))
+	add_png("nodes/snowy_pine.png", p, {"purpose": "snow-covered pine resource node of the snow (chop with axe); same size and placement as pine_tree", "cell": [p.w, p.h], "anchor": [p.w / 2, p.h - 1]})
+	add_png("nodes/snowberry_bush.png", _snowberry_bush(true), _node_meta("snowberry bush with pale icy berries (gather by hand): snowberries"))
+	add_png("nodes/snowberry_bush_picked.png", _snowberry_bush(false), _node_meta("snowberry bush after picking (berries regrow)"))
+	add_png("nodes/frost_crystal_rock.png", _frost_crystal_rock(), _node_meta("frost crystal rock (pickaxe tier iron+): frost crystals"))
+
+
+## Snow on a pine tier: SNOW on the lit half, SNOW_LO on the other, WHITE along the lit
+## edge; it covers the upper part of the tier and hangs down in uneven tongues.
+func _tier_snow(tier: Canvas, top: int, bottom: int, hw: int) -> void:
+	var tongues: PackedInt32Array = [2, 1, 0, 1, 2, 2, 1, 0]
+	var cx: int = 12
+	for y: int in range(top, bottom + 1):
+		for x: int in range(cx - hw - 1, cx + hw + 1):
+			if not tier.solid(x, y):
+				continue
+			# The wider the tier, the more of its top hides under the tier above.
+			var depth: float = float(hw) * 0.75 + 1.0 + float(tongues[posmod(x + top, tongues.size())]) + absf(float(x) + 0.5 - float(cx)) * 0.35
+			if float(y - top) > depth:
+				continue
+			var col: String = "SNOW" if x < cx + 1 else "SNOW_LO"
+			if x < cx and not tier.solid(x - 1, y):
+				col = "WHITE"
+			tier.px(x, y, c(col))
+
+
+## Low evergreen bush in pine greens with a snow cap; `berries` adds the icy berries.
+func _snowberry_bush(berries: bool) -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	var clumps: Array[Vector3] = [Vector3(4.8, 10.0, 3.8), Vector3(11.2, 10.0, 3.8), Vector3(8.0, 7.5, 4.2), Vector3(8.0, 10.8, 3.6)]
+	for k: Vector3 in clumps:
+		cv.ellipse(k.x, k.y, k.z, k.z, c("PINE_LO"))
+	for k2: Vector3 in clumps:
+		cv.ellipse(k2.x - 0.8, k2.y - 0.9, k2.z - 1.3, k2.z - 1.3, c("PINE"))
+	for s: Vector2i in [Vector2i(4, 11), Vector2i(8, 9), Vector2i(10, 12), Vector2i(12, 9)]:
+		cv.px(s.x, s.y, c("PINE_HI"))
+	# Snow resting on the top and on the shoulders.
+	cv.stamp(PackedStringArray([
+		"....wwSS...",
+		"..wwSSSSSs.",
+		".wSSSSSSSss",
+		".SS.SSs.Ss.",
+		"....s......",
+	]), 3, 3, legend({"w": "WHITE", "S": "SNOW", "s": "SNOW_LO"}))
+	cv.stamp(PackedStringArray(["wS", "S."]), 2, 7, legend({"w": "WHITE", "S": "SNOW"}))
+	if berries:
+		for b: Vector2i in [Vector2i(3, 9), Vector2i(7, 8), Vector2i(11, 9), Vector2i(6, 12), Vector2i(10, 12)]:
+			cv.px(b.x, b.y, c("WHITE"))
+			cv.px(b.x + 1, b.y, c("SKY"))
+			cv.px(b.x, b.y + 1, c("SKY"))
+			cv.px(b.x + 1, b.y + 1, c("BLUE"))
+	cv.outline(c("INK"))
+	shadow(cv, 8.0, 14.0, 7.0, 2.0)
+	return cv
+
+
+## Ice crystal: a shard from its base (x0..x1 at y1) to its tip, split into a lit and a
+## shaded facet.
+func _shard(cv: Canvas, base0: Vector2, base1: Vector2, tip: Vector2, mid: String, lo: String) -> void:
+	poly(cv, PackedVector2Array([base0, base1, tip]), c(mid))
+	poly(cv, PackedVector2Array([base0.lerp(base1, 0.5), base1, tip]), c(lo))
+
+
+func _frost_crystal_rock() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	# Shards behind, the rock, then the big shards in front of it.
+	_shard(cv, Vector2(9.5, 11.0), Vector2(13.5, 11.0), Vector2(14.2, 3.5), "BLUE_HI", "BLUE")
+	_shard(cv, Vector2(2.5, 11.0), Vector2(6.0, 11.0), Vector2(2.2, 4.5), "SKY", "BLUE_HI")
+	lump(cv, 8.5, 11.3, 6.5, 3.6, "STONE_LO", "STONE", "STONE_HI")
+	_shard(cv, Vector2(5.0, 12.0), Vector2(10.5, 12.0), Vector2(8.0, 0.5), "SKY", "BLUE_HI")
+	_shard(cv, Vector2(9.5, 13.0), Vector2(13.0, 13.0), Vector2(12.0, 7.0), "SKY", "BLUE")
+	cv.vline(7, 4, 7, c("WHITE"))
+	cv.px(6, 8, c("WHITE"))
+	cv.px(6, 9, c("WHITE"))
+	cv.px(3, 7, c("WHITE"))
+	cv.px(3, 8, c("WHITE"))
+	cv.px(11, 10, c("WHITE"))
+	cv.outline(c("INK"))
+	shadow(cv, 8.0, 14.0, 7.5, 2.0)
+	return cv
+
+
 # --- Crops -------------------------------------------------------------------------
 
 func _crops() -> void:
@@ -254,6 +342,7 @@ func _crops() -> void:
 		"wheat": [_wheat(0), _wheat(1), _wheat(2), _wheat(3)],
 		"carrot": [_carrot(0), _carrot(1), _carrot(2), _carrot(3)],
 		"berry_bush": [_berry_crop(0), _berry_crop(1), _berry_crop(2), _berry_crop(3)],
+		"pumpkin": [_pumpkin(0), _pumpkin(1), _pumpkin(2), _pumpkin(3)],
 	}
 	for crop: String in stages:
 		var frames: Array[Canvas] = []
@@ -357,3 +446,37 @@ func _berry_crop(stage: int) -> Canvas:
 				cv.box(s.x, s.y, s.x + 1, s.y + 1, c("BERRY"))
 				cv.px(s.x, s.y, c("WHITE"))
 	return cv
+
+
+## Pumpkin vine: sprout, a leafy vine, a bigger one in flower with a small green fruit, and
+## the ripe orange pumpkin filling most of the tile.
+func _pumpkin(stage: int) -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	match stage:
+		0:
+			_sprout(cv, 6, 13)
+			_sprout(cv, 10, 13)
+		1:
+			cv.line(4, 13, 12, 12, c("LEAF_LO"))
+			_vine_leaf(cv, 3, 9)
+			_vine_leaf(cv, 8, 8)
+			cv.px(13, 11, c("LEAF_HI"))
+		2:
+			cv.line(2, 13, 13, 13, c("LEAF_LO"))
+			_vine_leaf(cv, 1, 8)
+			_vine_leaf(cv, 6, 5)
+			_vine_leaf(cv, 10, 8)
+			lump(cv, 6.5, 12.0, 2.6, 2.2, "LEAF_LO", "OLIVE", "LIME")
+			# A yellow blossom.
+			cv.stamp(PackedStringArray([".y.", "yoy", ".y."]), 11, 4, legend({"y": "GOLD", "o": "ORANGE"}))
+		3:
+			_vine_leaf(cv, 0, 4)
+			_vine_leaf(cv, 11, 3)
+			big_pumpkin(cv, 8.0, 9.8, 6.6, 4.8)
+	return cv
+
+
+## Broad vine leaf, 5x5, its top-left at (x, y).
+func _vine_leaf(cv: Canvas, x: int, y: int) -> void:
+	cv.stamp(PackedStringArray([".HLL.", "HLLLD", "LLDLD", ".LDD.", "..D.."]), x, y,
+			legend({"H": "LEAF_HI", "L": "LEAF", "D": "LEAF_LO"}))

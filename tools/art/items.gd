@@ -29,6 +29,26 @@ const SWORD: PackedStringArray = [
 	"................",
 ]
 
+## Broader than the metal swords, with a barbed edge of ice.
+const FROST_SWORD: PackedStringArray = [
+	"................",
+	"............aab.",
+	"...........aabb.",
+	"..........aabbc.",
+	"......a..aabbc..",
+	"......aaaabbc...",
+	".......aabbc....",
+	"......aabbccc...",
+	"...a.aabbc.c....",
+	"..gaaabbc.......",
+	"...gabbc........",
+	"....ggc.........",
+	"...de.gg........",
+	"..de............",
+	".pp.............",
+	"................",
+]
+
 const AXE: PackedStringArray = [
 	"................",
 	"....aa..........",
@@ -242,6 +262,25 @@ func build() -> void:
 		["bed", st.bed_tile()],
 		# Task 19a: the trade currency (appended so every other icon keeps its cell).
 		["coin", _coin()],
+		# Task 26b, the Frozen North (appended too).
+		["ice_gel", _slime_gel(["BLUE", "BLUE_HI", "SKY"], true)],
+		["frost_pelt", _wolf_pelt(["BLUE", "BLUE_HI", "ICE", "SNOW"])],
+		["frost_crystal", _frost_crystal()],
+		["yeti_horn", _yeti_horn()],
+		["frost_bar", _ingot(["SNOW", "SKY", "BLUE"])],
+		["snowberries", _berries(["BLUE", "SKY", "SNOW"], "PINE", "PINE_HI")],
+		["snowberry_jam", _jam_jar()],
+		["hot_stew", _hot_stew()],
+		["pumpkin", _pumpkin()],
+		["pumpkin_soup", _pumpkin_soup()],
+		["pumpkin_seeds", _seed_packet("pumpkin")],
+		["frost_sword", _tiered(FROST_SWORD, "frost", {"g": "BLUE", "p": "SKY"})],
+		["frost_axe", _tiered(AXE, "frost", {})],
+		["frost_pickaxe", _tiered(PICKAXE, "frost", {})],
+		["frost_shield", _frost_shield()],
+		["fur_armor", _fur_armor()],
+		["lantern", st.lantern_tile(0)],
+		["ice_boulder", _ice_boulder_icon()],
 	])
 	for e: String in st.errors:
 		errors.append(e)
@@ -295,6 +334,8 @@ static func tier_ramp(tier: String) -> PackedStringArray:
 			return PackedStringArray(["STONE_HI", "STONE", "STONE_LO"])
 		"copper":
 			return PackedStringArray(["AMBER", "COPPER", "WOOD_LO"])
+		"frost":
+			return PackedStringArray(["WHITE", "SKY", "BLUE"])
 	return PackedStringArray(["WHITE", "STEEL", "STONE"])
 
 
@@ -383,14 +424,14 @@ func _fiber() -> Canvas:
 	return cv
 
 
-func _berries() -> Canvas:
+func _berries(fruit: PackedStringArray = ["RED_LO", "BERRY", "BLUSH"], leaf: String = "LEAF", leaf_hi: String = "LEAF_HI") -> Canvas:
 	var cv: Canvas = canvas(16, 16)
 	cv.line(8, 4, 10, 2, c("WOOD_LO"))
-	poly(cv, PackedVector2Array([Vector2(10, 2), Vector2(14, 1), Vector2(13, 4)]), c("LEAF"))
-	cv.px(12, 2, c("LEAF_HI"))
-	lump(cv, 8.0, 7.0, 2.8, 2.8, "RED_LO", "BERRY", "BLUSH")
-	lump(cv, 5.0, 11.0, 2.8, 2.8, "RED_LO", "BERRY", "BLUSH")
-	lump(cv, 11.0, 11.0, 2.8, 2.8, "RED_LO", "BERRY", "BLUSH")
+	poly(cv, PackedVector2Array([Vector2(10, 2), Vector2(14, 1), Vector2(13, 4)]), c(leaf))
+	cv.px(12, 2, c(leaf_hi))
+	lump(cv, 8.0, 7.0, 2.8, 2.8, fruit[0], fruit[1], fruit[2])
+	lump(cv, 5.0, 11.0, 2.8, 2.8, fruit[0], fruit[1], fruit[2])
+	lump(cv, 11.0, 11.0, 2.8, 2.8, fruit[0], fruit[1], fruit[2])
 	for h: Vector2i in [Vector2i(7, 6), Vector2i(4, 10), Vector2i(10, 10)]:
 		cv.px(h.x, h.y, c("WHITE"))
 	cv.outline(c("INK"))
@@ -543,6 +584,13 @@ func _seed_packet(kind: String) -> Canvas:
 			cv.px(7, 9, c("RED_LO"))
 			cv.px(9, 11, c("RED_LO"))
 			cv.hline(8, 9, 7, c("LEAF"))
+		"pumpkin":
+			cv.box(5, 8, 10, 11, c("ORANGE"))
+			cv.hline(6, 9, 12, c("ORANGE"))
+			cv.vline(6, 8, 10, c("AMBER"))
+			cv.vline(7, 9, 11, c("COPPER"))
+			cv.vline(9, 9, 11, c("COPPER"))
+			cv.box(7, 6, 8, 7, c("LEAF_LO"))
 	cv.outline(c("INK"))
 	return cv
 
@@ -674,18 +722,24 @@ func _armor(t: PackedStringArray, metal: bool) -> Canvas:
 
 # --- Monster drops -----------------------------------------------------------------
 
-func _slime_gel() -> Canvas:
+## Blob of gel in the slime's colours; `frozen` = the ice slime's: ice shards stick out.
+func _slime_gel(t: PackedStringArray = ["PINK_LO", "PINK", "BLUSH"], frozen: bool = false) -> Canvas:
 	var cv: Canvas = canvas(16, 16)
-	lump(cv, 8.0, 10.0, 5.5, 3.8, "PINK_LO", "PINK", "BLUSH")
-	lump(cv, 7.0, 7.0, 3.0, 2.8, "PINK_LO", "PINK", "BLUSH")
+	if frozen:
+		for s: Vector3i in [Vector3i(10, 3, 5), Vector3i(12, 5, 4), Vector3i(3, 6, 3)]:
+			cv.vline(s.x, s.y, s.y + s.z, c("WHITE"))
+			cv.vline(s.x + 1, s.y + 1, s.y + s.z, c("SKY"))
+	lump(cv, 8.0, 10.0, 5.5, 3.8, t[0], t[1], t[2])
+	lump(cv, 7.0, 7.0, 3.0, 2.8, t[0], t[1], t[2])
 	cv.box(5, 5, 6, 6, c("WHITE"))
 	cv.px(7, 5, c("WHITE"))
-	cv.px(11, 14, c("PINK"))
+	cv.px(11, 14, c(t[1]))
 	cv.outline(c("INK"))
 	return cv
 
 
-func _wolf_pelt() -> Canvas:
+## Hide in the wolf's colours: `t` = fur dark, mid, light and the pale belly.
+func _wolf_pelt(t: PackedStringArray = ["STONE_LO", "STONE", "STONE_HI", "CREAM"]) -> Canvas:
 	var cv: Canvas = canvas(16, 16)
 	# Stretched hide: head flap on top, four leg flaps, tail at the bottom.
 	poly(cv, PackedVector2Array([
@@ -693,15 +747,15 @@ func _wolf_pelt() -> Canvas:
 		Vector2(11.5, 6.5), Vector2(11.5, 10), Vector2(14.5, 11), Vector2(13.5, 13.5), Vector2(10, 12),
 		Vector2(9, 15), Vector2(7, 15), Vector2(6, 12), Vector2(2.5, 13.5), Vector2(1.5, 11),
 		Vector2(4.5, 10), Vector2(4.5, 6.5), Vector2(1.5, 5.5), Vector2(2.5, 2.5), Vector2(6, 3.5),
-	]), c("STONE"))
-	cv.bevel(c("STONE"), c("STONE_HI"), c("STONE_LO"))
+	]), c(t[1]))
+	cv.bevel(c(t[1]), c(t[2]), c(t[0]))
 	# Wolf colours (creatures.gd): grey-blue fur with a dark spine, the pale belly
 	# showing on the flanks and a pale tail tip.
-	cv.box(7, 3, 8, 12, c("STONE_LO"))
-	cv.px(7, 2, c("STONE_LO"))
-	cv.box(5, 7, 6, 9, c("CREAM"))
-	cv.box(9, 7, 10, 9, c("CREAM"))
-	cv.hline(7, 8, 14, c("CREAM"))
+	cv.box(7, 3, 8, 12, c(t[0]))
+	cv.px(7, 2, c(t[0]))
+	cv.box(5, 7, 6, 9, c(t[3]))
+	cv.box(9, 7, 10, 9, c(t[3]))
+	cv.hline(7, 8, 14, c(t[3]))
 	cv.outline(c("INK"))
 	return cv
 
@@ -733,6 +787,169 @@ func _leather() -> Canvas:
 	for s: Vector2i in [Vector2i(5, 5), Vector2i(7, 5), Vector2i(9, 5), Vector2i(11, 6), Vector2i(11, 8), Vector2i(11, 10), Vector2i(4, 7), Vector2i(4, 9)]:
 		cv.px(s.x, s.y, c("WOOD_LO"))
 	cv.line(6, 11, 10, 8, c("WOOD_HI"))
+	cv.outline(c("INK"))
+	return cv
+
+
+# --- The Frozen North (SPEC 10.2) ----------------------------------------------------
+
+## Cluster of three pointed ice crystals.
+func _frost_crystal() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	cv.stamp(PackedStringArray([
+		"................",
+		".......w........",
+		"......wsb.......",
+		"......wsb.......",
+		".....wssbb......",
+		".....wssbb..w...",
+		"..w..wssbb.wsb..",
+		".wsb.wssbb.wsb..",
+		".wsb.wssbbwssb..",
+		".wssbwssbbwssb..",
+		"..wsbwssbbwsb...",
+		"..wssbssbbwsb...",
+		"...wsbssbwsb....",
+		"....sbssbsb.....",
+		"......bbb.......",
+	]), 0, 0, legend({"w": "WHITE", "s": "SKY", "b": "BLUE"}))
+	cv.outline(c("INK"))
+	return cv
+
+
+## Heavy curved horn, point up right, with ridges and a tuft of pale blue fur at its base.
+func _yeti_horn() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	_curve(cv, Vector2(4.5, 11.0), Vector2(14.5, 12.5), Vector2(12.5, 2.5), 0.6, 3.0, c("PARCHMENT"), true)
+	cv.bevel(c("PARCHMENT"), c("CREAM"), c("TAN"))
+	for r: Array in [[7, 9, 7, 13], [9, 9, 10, 12], [11, 7, 12, 10]]:
+		cv.line(r[0], r[1], r[2], r[3], c("TAN"))
+	cv.stamp(PackedStringArray([".hi.", "hiib", "iiib", "hiib", "iibb", ".ib."]), 1, 8, legend({"h": "SNOW", "i": "ICE", "b": "BLUE_HI"}))
+	cv.outline(c("INK"))
+	return cv
+
+
+## Glass jar of blue snowberry jam under a red cloth lid.
+func _jam_jar() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	cv.box(4, 6, 11, 13, c("BLUE_HI"))
+	cv.box(3, 7, 12, 12, c("BLUE_HI"))
+	cv.vline(12, 7, 12, c("BLUE"))
+	cv.hline(4, 11, 13, c("BLUE"))
+	cv.vline(11, 11, 13, c("BLUE"))
+	cv.vline(4, 7, 10, c("WHITE"))
+	# Berries behind the glass, a paper label.
+	for b: Vector2i in [Vector2i(6, 7), Vector2i(10, 8), Vector2i(8, 6)]:
+		cv.px(b.x, b.y, c("SNOW"))
+	cv.box(6, 9, 10, 11, c("CREAM"))
+	cv.box(7, 10, 8, 10, c("BLUE"))
+	# Cloth lid tied with a string.
+	cv.box(4, 2, 11, 3, c("RED"))
+	cv.hline(5, 9, 2, c("RED_HI"))
+	cv.hline(4, 11, 4, c("CREAM"))
+	cv.box(3, 5, 12, 5, c("RED"))
+	cv.px(11, 3, c("RED_LO"))
+	cv.px(12, 5, c("RED_LO"))
+	cv.px(6, 5, c("RED_LO"))
+	cv.px(9, 5, c("RED_LO"))
+	cv.outline(c("INK"))
+	return cv
+
+
+## Wooden bowl of meat stew with carrot and herbs, steam curling up from it.
+func _hot_stew() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	cv.ellipse(8.0, 8.5, 6.5, 2.6, c("WOOD_HI"))
+	for y: int in range(9, 15):
+		var half: int = [6, 6, 6, 5, 4, 3][y - 9]
+		cv.hline(8 - half, 7 + half, y, c("WOOD"))
+		cv.px(8 - half, y, c("WOOD_HI"))
+		cv.hline(8 + half / 2, 7 + half, y, c("WOOD_LO"))
+	cv.ellipse(8.0, 8.5, 5.4, 1.9, c("COPPER"))
+	cv.box(4, 8, 5, 8, c("AMBER"))
+	cv.box(9, 9, 10, 9, c("AMBER"))
+	cv.box(6, 8, 7, 9, c("WOOD_LO"))
+	cv.box(10, 7, 11, 8, c("WOOD_LO"))
+	cv.px(8, 7, c("LEAF"))
+	cv.px(12, 8, c("LEAF"))
+	cv.outline(c("INK"))
+	# Steam, not outlined: two curls.
+	cv.stamp(PackedStringArray([".w...w.", "w...w..", "w...w..", ".w...w.", ".w...w."]), 4, 0, legend({"w": "CREAM"}))
+	return cv
+
+
+func _pumpkin() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	big_pumpkin(cv, 8.0, 9.2, 6.2, 5.0)
+	cv.px(10, 2, c("LEAF"))
+	cv.px(11, 3, c("LEAF"))
+	cv.outline(c("INK"))
+	return cv
+
+
+## Orange soup in a hollowed pumpkin, a swirl of cream on it, the lid leaning behind.
+func _pumpkin_soup() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	big_pumpkin(cv, 8.0, 10.2, 6.2, 4.4)
+	# Cut off the top: open shell with a pale rim.
+	cv.rect(0, 0, 16, 7, CLEAR_PX)
+	cv.ellipse(8.0, 7.5, 6.3, 2.5, c("WOOD_PALE"))
+	cv.ellipse(8.0, 7.6, 5.2, 1.7, c("AMBER"))
+	cv.stamp(PackedStringArray([".www.", "w...w", "..ww."]), 5, 6, legend({"w": "CREAM"}))
+	# Lid with its stem.
+	var lid: Canvas = canvas(16, 16)
+	lump(lid, 11.5, 3.6, 3.2, 1.9, "COPPER", "ORANGE", "AMBER")
+	lid.box(11, 1, 12, 2, c("LEAF_LO"))
+	lid.outline(c("INK"))
+	var bowl: Canvas = canvas(16, 16)
+	bowl.blit_image(cv.img, 0, 0)
+	bowl.outline(c("INK"))
+	lid.blit_image(bowl.img, 0, 0)
+	return lid
+
+
+## Kite shield of blue ice with a white snowflake.
+func _frost_shield() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	poly(cv, PackedVector2Array([Vector2(3, 2), Vector2(8, 1), Vector2(13, 2), Vector2(13.5, 8), Vector2(8, 14.8), Vector2(2.5, 8)]), c("BLUE_HI"))
+	cv.bevel(c("BLUE_HI"), c("SNOW"), c("BLUE"))
+	for y: int in range(3, 13):
+		for x: int in range(8, 13):
+			if cv.get_c(x, y) == c("BLUE_HI") and x + y > 13:
+				cv.px(x, y, c("BLUE"))
+	cv.stamp(PackedStringArray(["...w...", ".w.w.w.", "..www..", "wwwswww", "..www..", ".w.w.w.", "...w..."]), 5, 4, legend({"w": "WHITE", "s": "SKY"}))
+	cv.outline(c("INK"))
+	return cv
+
+
+## Leather jerkin with thick pale fur on collar, sleeves and hem.
+func _fur_armor() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	cv.stamp(PackedStringArray([
+		"................",
+		"...ww......wS...",
+		"..wwSSw..wSSSs..",
+		".wwSSSSSSSSSSss.",
+		".wSSSSsSSsSSSSs.",
+		"wSSSsHWssWWsSSSs",
+		"wSSssHWWWWLssSSs",
+		".ss.HWWWWWWL.ss.",
+		"....HWWWWWWL....",
+		"....uuuggUUU....",
+		"....HWWWWWWL....",
+		"....HWWWWWLL....",
+		"...wSSwSSSSSs...",
+		"...SSsSSsSSss...",
+		"...s.s.ss.s.s...",
+	]), 0, 0, legend({"w": "WHITE", "S": "SNOW", "s": "SNOW_LO", "H": "WOOD_HI", "W": "WOOD", "L": "WOOD_LO",
+		"u": "WOOD_LO", "U": "UMBER", "g": "GOLD"}))
+	cv.outline(c("INK"))
+	return cv
+
+
+func _ice_boulder_icon() -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	ice_boulder(cv, 8.0, 8.0, 6.2)
 	cv.outline(c("INK"))
 	return cv
 

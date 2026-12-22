@@ -92,6 +92,13 @@ const PALETTE: Dictionary[String, Color] = {
 	"PURPLE_LO": Color("4a3a6a"),
 	"PURPLE": Color("8a5ad0"),
 	"WHITE": Color("ffffff"),
+	# The Frozen North (SPEC 10.2).
+	"SNOW": Color("e4f0ff"), # large snow areas, pale fur
+	"SNOW_LO": Color("b8d0f0"), # snow shade
+	"ICE": Color("96c8ff"), # yeti fur, frosted steel; between SNOW_LO and BLUE_HI
+	"CLOAK_LO": Color("3f5650"), # the Ranger's green-grey cloak
+	"CLOAK": Color("5f7d6e"),
+	"CLOAK_HI": Color("8fae98"),
 	# UI.
 	"UI_EDGE": Color("0e0a1c"), # UI outer line, text outline
 	"UI_INK": Color("241a3a"), # UI panel fill
@@ -125,6 +132,7 @@ const MODULE_PATHS: Array[String] = [
 	"res://tools/art/items.gd",
 	"res://tools/art/characters.gd",
 	"res://tools/art/creatures.gd",
+	"res://tools/art/yeti.gd",
 	"res://tools/art/fx.gd",
 	"res://tools/art/ui.gd",
 ]

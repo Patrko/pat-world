@@ -29,6 +29,9 @@ func build() -> void:
 	_hermit_cabin()
 	_smith_camp()
 	_farmer_homestead()
+	_lantern()
+	_ice_cave()
+	_ranger_cabin()
 
 
 func _meta(purpose: String, cell: Vector2i, frames: int, extra: Dictionary = {}) -> Dictionary:
@@ -723,6 +726,210 @@ func _farmer_homestead() -> void:
 	cv.outline(c("INK"))
 	shadow(cv, 24.0, 46.0, 23.0, 2.0)
 	add_png("structures/farmer_homestead.png", cv, _dwelling_meta("farmer's homestead on the far grassland (NPC dwelling)"))
+
+
+# --- The Frozen North (SPEC 10.2) ----------------------------------------------------
+
+## Iron lantern standing on the ground: ring handle, cap, glass with a steady flame
+## (`frame` 0-2 only shifts its tip and glow), base.
+func lantern_tile(frame: int) -> Canvas:
+	var cv: Canvas = canvas(16, 16)
+	# Handle ring and cap.
+	cv.hline(7, 8, 1, c("STONE"))
+	cv.px(6, 2, c("STONE_HI"))
+	cv.px(9, 2, c("STONE_LO"))
+	cv.box(6, 3, 9, 3, c("STONE"))
+	cv.box(5, 4, 10, 5, c("STONE"))
+	cv.hline(5, 8, 4, c("STONE_HI"))
+	cv.hline(6, 10, 5, c("STONE_LO"))
+	# Glass and flame.
+	cv.box(5, 6, 10, 11, c("AMBER"))
+	cv.box(6, 6, 9, 11, c("GOLD"))
+	cv.box(7, 8, 8, 10, c("CREAM"))
+	cv.px([7, 8, 7][frame % 3], 7, c("CREAM"))
+	cv.px([9, 6, 6][frame % 3], [9, 10, 8][frame % 3], c("CREAM"))
+	cv.px(5, 6, c("CREAM"))
+	# Corner bars and base.
+	cv.vline(4, 6, 11, c("STONE"))
+	cv.vline(11, 6, 11, c("STONE_LO"))
+	cv.box(4, 12, 11, 13, c("STONE"))
+	cv.hline(4, 9, 12, c("STONE_HI"))
+	cv.hline(5, 11, 13, c("STONE_LO"))
+	cv.outline(c("INK"))
+	return cv
+
+
+func _lantern() -> void:
+	var frames: Array[Canvas] = []
+	for f: int in range(3):
+		frames.append(_shadowed(lantern_tile(f), 5.5, 14.5, 1.5))
+	add_png("structures/lantern.png", strip(frames), _meta("standing lantern (light source, brighter and steadier than the torch): 3-frame loop", Vector2i(16, 16), 3))
+
+
+## Ice crystal column `w` px wide from row `top` (its point) down to `bottom`, outlined on
+## its own: left edge at column `x` at the bottom, leaning `lean` px over its height; lit
+## left facet, shaded right one.
+func _crystal(cv: Canvas, x: int, w: int, top: int, bottom: int, lean: int) -> void:
+	var shard: Canvas = canvas(cv.w, cv.h)
+	for y: int in range(top, bottom + 1):
+		var width: int = mini(w, 1 + (y - top))
+		var left: int = x + (w - width) / 2 + roundi(float(lean) * float(bottom - y) / float(bottom - top))
+		for i: int in range(width):
+			var col: String = "SKY" if i * 2 < width else "BLUE_HI"
+			if i == width - 1 and width > 2:
+				col = "BLUE"
+			elif i == 0 and y < top + w + 3:
+				col = "WHITE"
+			shard.px(left + i, y, c(col))
+	shard.outline(c("INK"))
+	cv.blit_image(shard.img, 0, 0)
+
+
+## Hanging icicles along row `y`: [x, length] pairs.
+func _icicles(cv: Canvas, y: int, spikes: Array[Vector2i]) -> void:
+	for s: Vector2i in spikes:
+		cv.vline(s.x, y, y + s.y - 1, c("SKY"))
+		cv.px(s.x, y, c("WHITE"))
+		if s.y > 2:
+			cv.vline(s.x + 1, y, y + s.y - 3, c("BLUE_HI"))
+
+
+func _ice_cave() -> void:
+	var cv: Canvas = canvas(32, 32)
+	# Crystals behind the mound.
+	_crystal(cv, 3, 7, 3, 20, -1)
+	_crystal(cv, 18, 8, 1, 16, 2)
+	_crystal(cv, 24, 6, 8, 20, 1)
+	# Blue ice mound.
+	var mound: Canvas = canvas(32, 32)
+	lump(mound, 12.5, 14.0, 7.0, 6.5, "BLUE", "BLUE_HI", "SKY")
+	lump(mound, 20.0, 15.5, 6.5, 6.0, "BLUE", "BLUE_HI", "SKY")
+	lump(mound, 16.0, 20.5, 13.5, 9.0, "BLUE", "BLUE_HI", "SKY")
+	mound.outline(c("INK"))
+	# Facet lines in the ice.
+	mound.line(4, 21, 6, 25, c("BLUE"))
+	mound.line(27, 20, 25, 24, c("WATER_DEEP"))
+	mound.line(5, 20, 7, 18, c("WHITE"))
+	# Snow cap with uneven tongues.
+	var hang: PackedInt32Array = [2, 3, 3, 2, 1, 1, 2, 4, 4, 3, 1, 0, 1, 3, 4, 3]
+	for x: int in range(3, 29):
+		var top: int = -1
+		for y: int in range(3, 20):
+			if mound.solid(x, y) and mound.get_c(x, y) != c("INK"):
+				top = y
+				break
+		if top < 0:
+			continue
+		var bottom: int = top + 2 + hang[x % hang.size()]
+		for y2: int in range(top, bottom + 1):
+			var col: String = "SNOW" if x < 20 else "SNOW_LO"
+			if y2 == top and x < 18:
+				col = "WHITE"
+			elif y2 == bottom:
+				col = "SNOW_LO"
+			mound.px(x, y2, c(col))
+	cv.blit_image(mound.img, 0, 0)
+	# Cave mouth: dark arch, a darker ice rim, icicle teeth.
+	cv.ellipse(16.0, 24.0, 8.0, 7.5, c("WATER_DEEP"))
+	cv.ellipse(16.0, 25.0, 6.6, 6.6, c("INK"))
+	cv.rect(7, 30, 18, 2, CLEAR_C)
+	cv.hline(10, 22, 29, c("PURPLE_LO"))
+	_icicles(cv, 18, [Vector2i(12, 5), Vector2i(15, 3), Vector2i(18, 6), Vector2i(20, 3)])
+	# Cold eyes deep inside.
+	cv.px(14, 25, c("SKY"))
+	cv.px(17, 25, c("SKY"))
+	# Snow heaped at the foot, small crystals by the entrance.
+	var heaps: Canvas = canvas(32, 32)
+	lump(heaps, 5.0, 28.0, 4.2, 2.4, "SNOW_LO", "SNOW", "WHITE")
+	lump(heaps, 27.0, 28.2, 4.0, 2.2, "SNOW_LO", "SNOW", "WHITE")
+	heaps.outline(c("INK"))
+	cv.blit_image(heaps.img, 0, 0)
+	cv.hline(9, 23, 30, c("INK"))
+	_crystal(cv, 24, 4, 21, 29, 1)
+	shadow(cv, 16.0, 30.0, 15.5, 2.0)
+	add_png("structures/ice_cave.png", cv, _meta("yeti's ice cave entrance (2x2 tiles); the cave mouth is the bottom center", Vector2i(32, 32), 1, {"footprint_tiles": [2, 2], "footprint_offset_tiles": [0, 0]}))
+
+
+## Log cabin under a thick snow roof (same roof, walls and door places as the hermit's):
+## dark boards and icicles under the eaves, warm windows, antlers over the door, a lit
+## lantern on the wall and snow at the foot.
+func _ranger_cabin() -> void:
+	var cv: Canvas = canvas(48, 48)
+	# Stone chimney with its own snow cap.
+	cv.box(9, 2, 14, 14, c("STONE"))
+	cv.vline(9, 2, 14, c("STONE_HI"))
+	cv.vline(14, 2, 14, c("STONE_LO"))
+	for y: int in [6, 9]:
+		cv.hline(10, 13, y, c("STONE_LO"))
+	cv.box(8, 1, 15, 2, c("SNOW"))
+	cv.hline(8, 12, 1, c("WHITE"))
+	cv.hline(11, 15, 3, c("SNOW_LO"))
+	# Log walls, darker than the hermit's.
+	for y: int in range(24, 45):
+		cv.hline(5, 42, y, c(["WOOD", "WOOD_LO", "UMBER"][(y - 24) % 3]))
+	cv.vline(5, 24, 44, c("WOOD_HI"))
+	# Roof boards seen under the snow.
+	for y: int in range(20, 27):
+		cv.hline(2, 45, y, c("CLOAK" if y % 3 != 2 else "CLOAK_LO"))
+	cv.hline(2, 45, 26, c("CLOAK_LO"))
+	# Snow blanket: ridge at the top, soft lit left, shaded right, uneven lower edge.
+	var hang: PackedInt32Array = [0, 1, 2, 2, 1, 0, 0, 1, 1, 2, 3, 3, 2, 1, 1, 0]
+	for y: int in range(5, 26):
+		var t: int = y - 5
+		var x0: int = 9 - mini(t, 7)
+		var x1: int = 38 + mini(t, 7)
+		for x: int in range(x0, x1 + 1):
+			var edge: int = 20 + hang[(x * 5 / 7) % hang.size()]
+			if y > edge:
+				continue
+			var col: String = "SNOW"
+			if x >= x1 - 5 + (y % 5) / 2 or y >= edge - 1:
+				col = "SNOW_LO"
+			if t <= 1 and x < 34 or x <= x0 + 1:
+				col = "WHITE"
+			cv.px(x, y, c(col))
+	# Two soft folds in the blanket.
+	cv.line(12, 12, 20, 13, c("SNOW_LO"))
+	cv.line(21, 13, 25, 12, c("SNOW_LO"))
+	cv.line(27, 16, 35, 17, c("SNOW_LO"))
+	_icicles(cv, 27, [Vector2i(4, 3), Vector2i(7, 4), Vector2i(16, 3), Vector2i(30, 4), Vector2i(41, 3), Vector2i(44, 4)])
+	# Door and windows.
+	cv.box(20, 31, 27, 44, c("UMBER"))
+	cv.box(21, 32, 26, 44, c("WOOD"))
+	cv.vline(21, 32, 44, c("WOOD_HI"))
+	cv.vline(23, 32, 44, c("WOOD_LO"))
+	cv.vline(26, 32, 44, c("WOOD_LO"))
+	cv.px(25, 38, c("GOLD"))
+	_window(cv, 8, 31, true)
+	_window(cv, 33, 31, true)
+	for wx: int in [8, 33]:
+		cv.hline(wx, wx + 6, 37, c("SNOW"))
+	# Antlers over the door.
+	cv.stamp(PackedStringArray(["p..p..p..p", "pp.p..p.pp", ".ppptpppp.", "...pttp..."]), 19, 27, legend({"p": "PARCHMENT", "t": "TAN"}))
+	# Lantern on the wall right of the door.
+	cv.box(29, 34, 30, 34, c("STONE"))
+	cv.box(29, 35, 30, 37, c("GOLD"))
+	cv.px(29, 35, c("CREAM"))
+	cv.hline(29, 30, 38, c("STONE_LO"))
+	# Log ends at the corners.
+	for y: int in range(28, 44, 3):
+		cv.box(4, y, 5, y + 1, c("WOOD_PALE"))
+		cv.px(5, y + 1, c("WOOD_HI"))
+		cv.box(42, y, 43, y + 1, c("WOOD_HI"))
+		cv.px(43, y + 1, c("WOOD"))
+	# Doorstep, split firewood and snow heaped against the walls.
+	cv.box(19, 45, 28, 46, c("STONE"))
+	cv.hline(19, 28, 45, c("STONE_HI"))
+	for lp: Vector2i in [Vector2i(33, 41), Vector2i(36, 41), Vector2i(39, 41)]:
+		cv.box(lp.x, lp.y, lp.x + 2, lp.y + 2, c("WOOD"))
+		cv.px(lp.x + 1, lp.y + 1, c("WOOD_PALE"))
+		cv.hline(lp.x, lp.x + 2, lp.y - 1, c("SNOW"))
+	lump(cv, 8.0, 45.0, 6.5, 2.4, "SNOW_LO", "SNOW", "WHITE")
+	lump(cv, 14.5, 45.6, 4.0, 1.6, "SNOW_LO", "SNOW", "WHITE")
+	lump(cv, 39.0, 45.4, 6.5, 2.0, "SNOW_LO", "SNOW", "WHITE")
+	cv.outline(c("INK"))
+	shadow(cv, 24.0, 46.0, 22.0, 2.0)
+	add_png("structures/ranger_cabin.png", cv, _dwelling_meta("Ranger's snowed-in cabin in the far north (NPC dwelling)"))
 
 
 func _dwelling_meta(purpose: String) -> Dictionary:

@@ -67,6 +67,7 @@ const SPEAR_SE: PackedStringArray = [
 func build() -> void:
 	_projectile("arrow", ARROW_E, ARROW_SE, {"r": "RED", "w": "WHITE", "d": "WOOD", "a": "STONE_HI", "b": "STONE"}, "arrow projectile (bow)")
 	_projectile("goblin_spear", SPEAR_E, SPEAR_SE, {"r": "RED", "d": "WOOD_LO", "a": "STONE", "b": "STONE_LO"}, "goblin's thrown spear projectile")
+	_ice_boulder()
 	_hit_spark()
 	_dust_puff()
 	_death_poof()
@@ -98,6 +99,28 @@ func _projectile(id: String, east: PackedStringArray, south_east: PackedStringAr
 	meta["directions"] = Array(DIRS)
 	meta["direction_rule"] = "frame i points i*45 degrees clockwise from east (screen y down)"
 	add_png("fx/%s.png" % id, strip(frames), meta)
+
+
+## The yeti's thrown ice boulder. Drawn per direction instead of turned, so its light stays
+## top-left; ice chips trail behind it.
+func _ice_boulder() -> void:
+	var frames: Array[Canvas] = []
+	for i: int in range(8):
+		var dir: Vector2 = Vector2.from_angle(float(i) * PI / 4.0)
+		var side: Vector2 = dir.orthogonal()
+		var cv: Canvas = canvas(16, 16)
+		var centre: Vector2 = Vector2(8.0, 8.0) + (dir * 1.5).round()
+		ice_boulder(cv, centre.x, centre.y, 5.2)
+		cv.outline(c("INK"))
+		for chip: Vector2 in [Vector2(-7.0, 1.6), Vector2(-6.0, -3.6), Vector2(-7.4, -1.4), Vector2(-5.4, 4.6)]:
+			var p: Vector2i = Vector2i((Vector2(7.5, 7.5) + dir * chip.x + side * chip.y).round())
+			if not cv.solid(p.x, p.y):
+				cv.px(p.x, p.y, c("BLUE" if chip.x < -6.5 else "BLUE_HI"))
+		frames.append(cv)
+	var meta: Dictionary = _fx_meta("ice boulder projectile (yeti's throw); 8 directions", 8)
+	meta["directions"] = Array(DIRS)
+	meta["direction_rule"] = "frame i flies i*45 degrees clockwise from east (screen y down)"
+	add_png("fx/ice_boulder.png", strip(frames), meta)
 
 
 func _star(cv: Canvas, cx: int, cy: int, arm: int, core: String, ray: String) -> void:

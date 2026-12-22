@@ -1,5 +1,5 @@
 {
-  "columns": 10,
+  "columns": 12,
   "coords": "atlas coords in cells: [column, row]",
   "icons": {
     "farmer": [
@@ -12,6 +12,10 @@
     ],
     "home": [
       4,
+      0
+    ],
+    "ice_cave": [
+      10,
       0
     ],
     "lair": [
@@ -32,6 +36,10 @@
     ],
     "player_up": [
       2,
+      0
+    ],
+    "ranger": [
+      11,
       0
     ],
     "smith": [

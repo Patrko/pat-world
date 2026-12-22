@@ -1,0 +1,37 @@
+{
+  "actions": {
+    "attack": [
+      6,
+      3
+    ],
+    "hurt": [
+      9,
+      1
+    ],
+    "idle": [
+      0,
+      2
+    ],
+    "walk": [
+      2,
+      4
+    ]
+  },
+  "anchor": [
+    8,
+    15
+  ],
+  "cell": [
+    16,
+    16
+  ],
+  "columns": 10,
+  "image": "chars/frost_wolf.png",
+  "rows": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "windup_frame": "frame 0 of every attack action is the wind-up pose (hold it as the telegraph)"
+}

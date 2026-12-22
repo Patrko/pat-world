@@ -227,11 +227,13 @@ const ICONS: Dictionary[String, String] = {
 	"cursor": "kk......,kwk.....,kwwk....,kwwwk...,kwwwwk..,kwkkkk..,kk......",
 	"coin": "..kkk..,.kwyyk.,kwyyyak,kyyayak,kyyyaak,.kaaak.,..kkk..",
 	"track": "kk...,kyk..,kyyk.,kyyyk,kyyk.,kyk..,kk...",
+	"snowflake": "...s...,.s.w.s.,..sws..,swwwwws,..sws..,.s.w.s.,...s...",
 }
 
 ## Map markers (task 19a), 11x11 cells in ui/map_markers.png: the player arrow per facing
 ## (CREAM, INK outline), home (red roof), one letter badge per NPC (bright fill, INK
-## border and letter; the trader's letter CREAM) and the troll lair skull.
+## border and letter; the dark badges' letter CREAM), the troll lair skull and the ice
+## cave's horned skull in ice blue.
 const MARKER_CELL: int = 11
 const PLAYER_ARROW: PackedStringArray = [
 	".........",
@@ -279,12 +281,28 @@ const LAIR_MARKER: PackedStringArray = [
 	"..kpkpk..",
 	"...kkk...",
 ]
+const ICE_CAVE_MARKER: PackedStringArray = [
+	"k.......k",
+	"kk.kkk.kk",
+	"kckiiikck",
+	".kiiiiik.",
+	"kikkikkbk",
+	"kikkikkbk",
+	"kiiikibbk",
+	".kiiibbk.",
+	"..kikik..",
+	"..kkkkk..",
+]
 ## Badge key -> [letter, fill color, letter color].
 const NPC_BADGES: Dictionary[String, Array] = {
 	"hermit": ["H", "LIME", "INK"],
 	"smith": ["S", "STEEL", "INK"],
 	"farmer": ["F", "GOLD", "INK"],
 	"trader": ["T", "PURPLE", "CREAM"],
+}
+## Badges added after the lair marker, so the older markers keep their cells.
+const LATE_BADGES: Dictionary[String, Array] = {
+	"ranger": ["R", "CLOAK", "CREAM"],
 }
 
 
@@ -537,6 +555,7 @@ func _icons() -> void:
 		"cursor": "mouse cursor, hotspot at (0, 0)",
 		"coin": "coin next to prices and the coin count (trade window)",
 		"track": "tracked-quest marker (quest log list)",
+		"snowflake": "cold icon, snowflake (HUD badge)",
 	}
 	for icon_name: String in ICONS:
 		var file_name: String = "cursor" if icon_name == "cursor" else "icon_" + icon_name
@@ -547,7 +566,7 @@ func _icons() -> void:
 func _icon_legend(starving: bool = false) -> Dictionary[String, Color]:
 	var lg: Dictionary[String, Color] = legend({
 		"k": "UI_EDGE", "r": "RED", "R": "RED_LO", "w": "CREAM", "a": "AMBER", "W": "AMBER_LO",
-		"c": "CREAM", "g": "GREEN", "m": "STONE_HI", "y": "GOLD",
+		"c": "CREAM", "g": "GREEN", "m": "STONE_HI", "y": "GOLD", "s": "SKY",
 	})
 	return lg if not starving else legend({
 		"k": "UI_EDGE", "a": "RED", "W": "RED_LO", "w": "RED_HI", "c": "CREAM",
@@ -581,6 +600,7 @@ func _badges() -> void:
 	var looks: Array[Array] = [
 		["badge_health", "heart", false], ["badge_hunger", "hunger", false],
 		["badge_hunger_starving", "hunger", true], ["badge_stamina", "stamina", false],
+		["badge_cold", "snowflake", false],
 	]
 	for look: Array in looks:
 		var icon: Canvas = _icon(look[1], look[2])
@@ -637,13 +657,18 @@ func _map_markers() -> void:
 	var lair: Canvas = canvas(MARKER_CELL, MARKER_CELL)
 	lair.stamp(LAIR_MARKER, 1, 1, lg)
 	icons.append(["lair", lair])
+	var cave: Canvas = canvas(MARKER_CELL, MARKER_CELL)
+	cave.stamp(ICE_CAVE_MARKER, 1, 0, legend({"k": "INK", "i": "SKY", "b": "BLUE_HI", "c": "CREAM"}))
+	icons.append(["ice_cave", cave])
+	for late: String in LATE_BADGES:
+		icons.append([late, _badge(LATE_BADGES[late])])
 	var frames: Array[Canvas] = []
 	var coords: Dictionary = {}
 	for i: int in icons.size():
 		frames.append(icons[i][1])
 		coords[icons[i][0]] = [i, 0]
 	add_png("ui/map_markers.png", strip(frames), {
-		"purpose": "world map markers (%d, %dx%d): player arrow per facing, home, NPC letter badges, lair; see map_markers.json"
+		"purpose": "world map markers (%d, %dx%d): player arrow per facing, home, NPC letter badges, lair, ice cave; see map_markers.json"
 				% [frames.size(), MARKER_CELL, MARKER_CELL],
 		"cell": [MARKER_CELL, MARKER_CELL], "columns": frames.size(),
 	})

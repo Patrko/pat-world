@@ -6,7 +6,7 @@ extends RefCounted
 ## Tooltip lines, in order: the name (STYLE_TITLE, highlight color), the category
 ## (STYLE_MUTED), then the key stats that apply, one per line (STYLE_NORMAL): tool tier
 ## (axes and pickaxes), watering can water left, damage, ammo, defense, block share,
-## food and health restored.
+## warmth, food and health restored.
 
 const STYLE_TITLE: StringName = &"title"
 const STYLE_MUTED: StringName = &"muted"
@@ -56,6 +56,8 @@ static func tooltip_lines(stack: ItemStack) -> Array[Dictionary]:
 		out.append(_line("Defense %d" % def.defense, STYLE_NORMAL))
 	if def.block_fraction > 0.0:
 		out.append(_line("Blocks %d%%" % roundi(def.block_fraction * 100.0), STYLE_NORMAL))
+	if def.warmth > 0:
+		out.append(_line("Warmth %d" % def.warmth, STYLE_NORMAL))
 	if def.food_value > 0.0:
 		out.append(_line("Food +%d" % roundi(def.food_value), STYLE_NORMAL))
 	if def.heal_value > 0:

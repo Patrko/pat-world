@@ -32,6 +32,25 @@ func test_stand_ins_exist() -> void:
 	assert_eq(ArtStandIns.file("res://nowhere.png"), "res://nowhere.png", "unknown files are left alone")
 
 
+## The Frozen North has its own art since task 26b: every icon, marker, sheet and file is
+## there without a stand-in.
+func test_frozen_north_uses_its_own_art() -> void:
+	for path: String in ["nodes/snowy_pine", "nodes/snowberry_bush", "nodes/snowberry_bush_picked", "nodes/frost_crystal_rock",
+			"structures/ranger_cabin", "structures/ice_cave", "structures/lantern", "crops/pumpkin", "fx/ice_boulder"]:
+		assert_true(ResourceLoader.exists("%s%s.png" % [ArtStandIns.ART, path]), path)
+	for item_id: StringName in ContentDB.item_ids():
+		assert_true(UiAssets.has_item_icon(ContentDB.item(item_id).icon), "icon of %s" % item_id)
+	for enemy_id: StringName in ContentDB.enemy_ids():
+		var id: StringName = ContentDB.enemy(enemy_id).sprite
+		assert_true(ResourceLoader.exists("%schars/%s.png" % [ArtStandIns.ART, id]), "sheet of %s" % enemy_id)
+	for npc_id: StringName in ContentDB.npc_ids():
+		assert_true(ResourceLoader.exists("%schars/%s.png" % [ArtStandIns.ART, ContentDB.npc(npc_id).sheet]), "sheet of %s" % npc_id)
+		assert_true(UiAssets.has_map_marker(npc_id), "marker of %s" % npc_id)
+	assert_true(UiAssets.has_map_marker(&"ice_cave"), "marker of the ice cave")
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TerrainTiles.TERRAIN_JSON))
+	assert_true((info["transitions"] as Dictionary).has("snow_over_grass") and (info["patterns"] as Dictionary).has("snow"), "snow ground")
+
+
 func test_every_enemy_has_a_sheet() -> void:
 	for id: StringName in ContentDB.enemy_ids():
 		var def: EnemyDef = ContentDB.enemy(id)

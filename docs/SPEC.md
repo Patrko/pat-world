@@ -423,7 +423,8 @@ longer non-goals).
   quest. In version 1 worlds the Ranger, the hint and the lair do not exist.
 - Look: snow is `WHITE`/cool `SKY`-tinted shades, never glaring (large areas about
   `#e4f0ff`, shade `#b8d0f0`), with rare tufts and sparkles; ice creatures are `BLUE_HI`/`SKY`
-  with the same chunky outlined style.
+  with the same chunky outlined style. Extra palette names: SNOW `#e4f0ff`, SNOW_LO `#b8d0f0`,
+  ICE `#96c8ff`, CLOAK_LO `#3f5650`, CLOAK `#5f7d6e`, CLOAK_HI `#8fae98`.
 
 ### 10.3 Online co-op
 

@@ -99,6 +99,35 @@ func poly(cv: Canvas, pts: PackedVector2Array, col: Color) -> void:
 				cv.px(x, y, col)
 
 
+## Ball of ice without its outline (the yeti's boulder: in its hands, in flight, as an
+## item icon): lump shading with straight white facet lines and a cracked shaded side.
+func ice_boulder(cv: Canvas, cx: float, cy: float, r: float) -> void:
+	lump(cv, cx, cy, r, r, "BLUE", "SKY", "SNOW")
+	var x: int = floori(cx)
+	var y: int = floori(cy)
+	var n: int = roundi(r * 0.5)
+	cv.line(x - n, y - 1, x - 1, y - n - 1, c("WHITE"))
+	cv.px(x - n, y, c("WHITE"))
+	cv.line(x, y + 1, x + n, y - n + 2, c("BLUE_HI"))
+	cv.line(x, y + 1, x - 1, y + n + 1, c("BLUE_HI"))
+	cv.px(x + n - 1, y + n - 1, c("WATER_DEEP"))
+
+
+## Orange pumpkin with darker ribs and a green stem (the ripe crop and the item icon).
+func big_pumpkin(cv: Canvas, cx: float, cy: float, rx: float, ry: float) -> void:
+	lump(cv, cx - rx * 0.45, cy, rx * 0.55, ry, "COPPER", "ORANGE", "AMBER")
+	lump(cv, cx + rx * 0.45, cy, rx * 0.55, ry, "COPPER", "ORANGE", "ORANGE")
+	lump(cv, cx, cy + 0.2, rx * 0.5, ry, "COPPER", "ORANGE", "AMBER")
+	var left: int = roundi(cx - rx * 0.5) - 1
+	var right: int = roundi(cx + rx * 0.5)
+	cv.vline(left, roundi(cy - ry * 0.45), roundi(cy + ry * 0.55), c("COPPER"))
+	cv.vline(right, roundi(cy - ry * 0.45), roundi(cy + ry * 0.55), c("COPPER"))
+	var stem: int = roundi(cy - ry)
+	cv.box(roundi(cx) - 1, stem - 2, roundi(cx), stem, c("LEAF_LO"))
+	cv.px(roundi(cx) - 1, stem - 2, c("LEAF"))
+	cv.px(roundi(cx) + 1, stem - 2, c("LEAF"))
+
+
 func canvas(width: int, height: int) -> Canvas:
 	return Canvas.new(width, height)
 

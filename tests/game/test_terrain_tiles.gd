@@ -107,6 +107,7 @@ func test_ground_variants() -> void:
 	_assert_weights(Terrain.DIRT, [["dirt", 3], ["dirt_1", 1]])
 	_assert_weights(Terrain.WATER_SHALLOW, [["water_shallow_0", 5], ["water_shallow_s_0", 1]])
 	_assert_weights(Terrain.WATER_DEEP, [["water_deep_0", 6], ["water_deep_s_0", 1]])
+	_assert_weights(Terrain.SNOW, [["snow_0", 14], ["snow_1", 1], ["snow_2", 1]])
 	assert_eq(_tiles.edge_ground, _tiles.coords[&"water_shallow_0"])
 	for terrain: int in Terrain.GENERATED:
 		for c: Vector2i in _tiles.ground[terrain]:
@@ -161,9 +162,47 @@ func test_rocky_ground_pattern() -> void:
 	assert_eq(_tiles.ground_coords(Terrain.ROCKY, Vector2i(-1, -1)), first + Vector2i(7, 11))
 
 
+## Snow has its own pattern block below the rocky one (rows 23-34), used the same way.
+func test_snow_ground_pattern() -> void:
+	var first: Vector2i = _tiles.ground_coords(Terrain.SNOW, Vector2i.ZERO)
+	assert_eq(first, Vector2i(0, 23), "origin")
+	var plain: int = 0
+	var base: Color = _pixel(_tiles.coords[&"snow_0"], 0, 0)
+	for y: int in 12:
+		for x: int in 16:
+			var c: Vector2i = _tiles.ground_coords(Terrain.SNOW, Vector2i(x, y))
+			assert_eq(c, first + Vector2i(x, y), "tiles in world order")
+			assert_true(_source().has_tile(c), "atlas tile %s" % c)
+			assert_eq(_alpha_count(c), Vector2i(0, 256), "opaque")
+			for py: int in TerrainTiles.TILE:
+				for px: int in TerrainTiles.TILE:
+					plain += 1 if _pixel(c, px, py) == base else 0
+	assert_eq(_tiles.ground_coords(Terrain.SNOW, Vector2i(8, 12)), first, "next repeat is shifted 8 tiles")
+	# SPEC 10.2: mostly plain snow, but not empty.
+	var share: float = float(plain) / float(192 * 256)
+	assert_true(share > 0.9 and share < 0.99, "plain share %.3f" % share)
+	assert_true(base.get_luminance() < 0.95, "never glaring white: %s" % base.to_html(false))
+
+
+## Snow is drawn last and overlaps its neighbours a little, so no line of grass is left
+## between snow and rocky ground: with the same mask, rock and snow meet or overlap.
+func test_snow_covers_the_grass_rim_of_rocky_ground() -> void:
+	var snow: int = _row_of("snow_over_grass")
+	var rocky: int = _row_of("rocky_over_grass")
+	for mask: int in range(1, 15):
+		var gaps: int = 0
+		for y: int in TerrainTiles.TILE:
+			for x: int in TerrainTiles.TILE:
+				# Snow on the corners of `mask`, rock on all the others.
+				if _pixel(Vector2i(mask, snow), x, y).a == 0.0 and _pixel(Vector2i(15 - mask, rocky), x, y).a == 0.0:
+					gaps += 1
+		assert_true(gaps <= 8, "mask %d: %d uncovered pixels" % [mask, gaps])
+
+
 func test_transition_rows_and_fills() -> void:
-	assert_eq(_tiles.transition_rows.slice(0, 6), PackedInt32Array([6, 1, 2, 5, 3, 4]))
-	assert_eq(_tiles.transition_rows.size(), DualGrid.LAYER_COUNT, "snow has a set (or its stand-in)")
+	assert_eq(_tiles.transition_rows, PackedInt32Array([6, 1, 2, 5, 3, 4, 21]))
+	assert_eq(_tiles.transition_rows.size(), DualGrid.LAYER_COUNT)
+	assert_eq(_tiles.edge_coords(DualGrid.LAYER_SNOW, Vector2i(5, 7), 6), Vector2i(6, 21))
 	assert_eq(_tiles.edge_coords(DualGrid.LAYER_GRASS, Vector2i(5, 7), 6), Vector2i(6, 2))
 	assert_eq(_tiles.edge_coords(DualGrid.LAYER_DIRT, Vector2i(5, 7), 3), Vector2i(3, 5))
 	assert_eq(_tiles.edge_coords(DualGrid.LAYER_DEEP, Vector2i(5, 7), 9), Vector2i(9, 6))
@@ -188,7 +227,9 @@ func test_lower_material_of_transitions_is_transparent() -> void:
 				var counts: Vector2i = _alpha_count(Vector2i(mask, r))
 				assert_eq(counts.x + counts.y, 256, "%s mask %d: alpha is 0 or 1 only" % [set_name, mask])
 			var half: Vector2i = _alpha_count(Vector2i(5, r))
-			assert_true(half.x > 70 and half.y > 70, "%s mask 5 is half and half: %s" % [set_name, half])
+			# Snow lies about 3 px over its neighbour, the others end near the tile border.
+			var least: int = 60 if set_name == "snow_over_grass" else 71
+			assert_true(half.x >= least and half.y >= least, "%s mask 5 is about half and half: %s" % [set_name, half])
 	assert_eq(_alpha_count(_tiles.coords[&"grass_0"]), Vector2i(0, 256), "base tiles stay opaque")
 
 

@@ -8,7 +8,9 @@ extends "res://tools/art/art_module.gd"
 ## rocky ground; light specks on sand). Rocky ground is cool grey split by clean 1 px
 ## cracks into irregular plates, some lit on their far edge: one large pattern cut into
 ## tiles by world position (ROCK_*, terrain.json "patterns"), so cracks run on from tile
-## to tile and nothing repeats at tile size; next to other materials it is plain. Water:
+## to tile and nothing repeats at tile size; next to other materials it is plain. Snow
+## (SPEC 10.2) works the same way: a mostly plain block with a few low drifts, tufts and
+## sparkles placed freely (SNOW_*), so nothing sits on the tile grid. Water:
 ## deep core, shallow water with ripple dashes and sparkles (2 animation frames), a
 ## lighter shallow band and a dashed foam line along the shore.
 ##
@@ -21,7 +23,10 @@ extends "res://tools/art/art_module.gd"
 ## (LAND_SALT), a child set's threshold is never below its parent's, and every child
 ## pixel (rim included) is clipped to its parent's upper area: a child tile only covers
 ## pixels that its parent's tile with the same mask covers, and where water, sand and
-## grass meet, a line of sand always stays between the grass and the water.
+## grass meet, a line of sand always stays between the grass and the water. Snow is the
+## exception (SNOW_TRANSITION): the top layer, it lies about 3 px over whatever is next to
+## it (SNOW_EDGE), with a lumpier edge of its own (_field()), so it is not clipped; in the
+## rare places where snow meets water directly it covers the shore's foam line.
 
 const T: int = 16
 const ATLAS_COLS: int = 16
@@ -58,6 +63,13 @@ const EXTRA_TILES: Array[Array] = [
 	["grass_5", "grass", 5, 0],
 	["grass_6", "grass", 6, 0],
 ]
+## Snow base tiles (their own atlas row), same fields: used next to borders; elsewhere
+## snow shows its pattern.
+const SNOW_TILES: Array[Array] = [
+	["snow_0", "snow", 0, 0],
+	["snow_1", "snow", 1, 0],
+	["snow_2", "snow", 2, 0],
+]
 ## Variant groups (first = the plain tile) and their weights: details stay rare.
 const VARIANTS: Dictionary = {
 	"grass": ["grass_0", "grass_1", "grass_2", "grass_3", "grass_4", "grass_5", "grass_6"],
@@ -67,6 +79,7 @@ const VARIANTS: Dictionary = {
 	"dirt": ["dirt", "dirt_1"],
 	"water_shallow": ["water_shallow_0", "water_shallow_s_0"],
 	"water_deep": ["water_deep_0", "water_deep_s_0"],
+	"snow": ["snow_0", "snow_1", "snow_2"],
 }
 const VARIANT_WEIGHTS: Dictionary = {
 	# Plain, tuft, soft patch, then one single flower each: white, pink, gold, sky.
@@ -77,6 +90,7 @@ const VARIANT_WEIGHTS: Dictionary = {
 	"dirt": [3, 1],
 	"water_shallow": [5, 1],
 	"water_deep": [6, 1],
+	"snow": [14, 1, 1],
 }
 
 ## Edge noise of the land sets (shared, see above) and of deep water.
@@ -92,6 +106,9 @@ const NOISE_AMP: float = 0.09
 const EDGE: float = 0.5
 const GRASS_EDGE: float = 0.62
 const CHILD_EDGE: float = GRASS_EDGE
+## Snow lies about 3 px beyond the tile border: over the grass edge and just onto the rim
+## of rocky ground, so no thin green line stays between rock and snow.
+const SNOW_EDGE: float = 0.33
 ## Padding of the edge grids around a tile (px): the widest decoration (the shore band)
 ## plus the distance search.
 const PAD: int = 5
@@ -107,12 +124,15 @@ const TRANSITIONS: Array[Array] = [
 	["dirt_over_grass", "grass", "dirt", LAND_SALT, CHILD_EDGE, 1, "grass_over_sand"],
 	["deep_over_shallow", "water_shallow", "water_deep", DEEP_SALT, EDGE, 2, ""],
 ]
+## Snow over grass, drawn last; its row lies below the rocky pattern (atlas row 21).
+const SNOW_TRANSITION: Array = ["snow_over_grass", "grass", "snow", SNOW_SALT, SNOW_EDGE, 1, ""]
 ## Rim colour (1 px on the lower material's side) per transition set; "" = none.
 const RIMS: Dictionary = {
 	"grass_over_sand": "SAND_LO",
 	"forest_over_grass": "GRASS_LO",
 	"rocky_over_grass": "GRASS_LO",
 	"dirt_over_grass": "GRASS_LO",
+	"snow_over_grass": "SNOW_LO",
 }
 ## Materials whose transition texture is drawn in world phase (shifted half a tile, like
 ## the display cell), so it lines up with the base tiles on the normal grid. Needed for
@@ -134,6 +154,17 @@ const RIPPLES_SHALLOW: Array[Array] = [
 const TUFT: PackedStringArray = ["H.H.H", ".PPP.", ".BBB."]
 const TUFT_SMALL: PackedStringArray = ["H.H", ".B."]
 const FLOWER: PackedStringArray = [".c.", "cyc", ".c.", ".s."]
+## Snow details: s SNOW_LO, w WHITE, b SKY (sparkle rays), H / P frosted grass tips.
+const SNOW_RIPPLE_ROWS: Array[PackedStringArray] = [
+	["..wwww........", "wwssssww..wwww", "ss....ssssssss"],
+	["wwww....", "ssssww..", "....ssss"],
+	[".wwwww....", "wsssssww..", "s.....ssss"],
+]
+const SNOW_TUFT_ROWS: Array[PackedStringArray] = [
+	["H..H.", ".P.PH", ".PPP.", "sssss"],
+	["..H..", "H.P.H", ".PPP.", "sssss"],
+]
+const SNOW_SPARKLE_ROWS: PackedStringArray = [".b.", "bwb", ".b."]
 
 ## Rocky ground pattern: size in tiles (the bottom atlas rows; width = ATLAS_COLS) and
 ## the shift in tiles of each repeat below the last one, so repeats never line up in a
@@ -157,6 +188,19 @@ const ROCK_PLAIN: int = 0
 const ROCK_CRACK: int = 1
 const ROCK_LIT: int = 2
 
+## Snow: noise salt, how far its edge wobbles and the share of finer lobes in that (field
+## units, see NOISE_AMP), and the pattern block, the same size and shift as the rocky one
+## (so _rock_at() and _rock_wraps() serve both). Its details keep SNOW_GAP px apart.
+const SNOW_SALT: int = 307
+const SNOW_AMP: float = 0.1
+const SNOW_LOBES: float = 0.07
+const SNOW_GAP: float = 9.0
+## Details of the snow pattern: how many of each kind.
+const SNOW_DRIFTS: int = 15
+const SNOW_RIPPLES: int = 10
+const SNOW_TUFTS: int = 7
+const SNOW_SPARKLES: int = 9
+
 
 func build() -> void:
 	var rows: int = 2
@@ -165,6 +209,10 @@ func build() -> void:
 	var extra_row: int = rows - 1
 	var rock_row: int = rows
 	rows += ROCK_TILES.y
+	var snow_edge_row: int = rows
+	var snow_base_row: int = rows + 1
+	var snow_row: int = rows + 2
+	rows += 2 + ROCK_TILES.y
 	var atlas: Canvas = canvas(ATLAS_COLS * T, rows * T)
 	var tiles: Dictionary = {}
 	for i: int in range(BASE_TILES.size()):
@@ -176,6 +224,11 @@ func build() -> void:
 		atlas.blit_image(base_tile(spec2[1], spec2[2], spec2[3]).img, i * T, extra_row * T)
 		tiles[spec2[0]] = [i, extra_row]
 	atlas.blit_image(_rock_pattern().img, 0, rock_row * T)
+	for i: int in range(SNOW_TILES.size()):
+		var spec3: Array = SNOW_TILES[i]
+		atlas.blit_image(base_tile(spec3[1], spec3[2], spec3[3]).img, i * T, snow_base_row * T)
+		tiles[spec3[0]] = [i, snow_base_row]
+	atlas.blit_image(_snow_pattern().img, 0, snow_row * T)
 	var transitions: Dictionary = {}
 	var animations: Dictionary = {
 		"water_deep": ["water_deep_0", "water_deep_1"],
@@ -205,8 +258,13 @@ func build() -> void:
 		var fill: String = upper if frames == 1 else "%s_15" % set_name
 		transitions[set_name] = {"lower": lower, "upper": upper, "row": row, "fill": fill}
 		row += frames
+	var snow_set: String = SNOW_TRANSITION[0]
+	for mask: int in range(16):
+		atlas.blit_image(_transition_tile(SNOW_TRANSITION, mask, 0).img, mask * T, snow_edge_row * T)
+		tiles["%s_%d" % [snow_set, mask]] = [mask, snow_edge_row]
+	transitions[snow_set] = {"lower": SNOW_TRANSITION[1], "upper": SNOW_TRANSITION[2], "row": snow_edge_row, "fill": SNOW_TRANSITION[2]}
 	add_png("terrain/terrain.png", atlas, {
-		"purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8) and the rocky ground pattern (rows 9-20); lower-material areas are transparent; see terrain.json",
+		"purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8), the rocky ground pattern (rows 9-20), the snow_over_grass set (row 21), snow base tiles (row 22) and the snow pattern (rows 23-34); lower-material areas are transparent; see terrain.json",
 		"tile_size": [T, T],
 	})
 	add_json("terrain/terrain.json", {
@@ -220,6 +278,7 @@ func build() -> void:
 		"variant_weights": VARIANT_WEIGHTS,
 		"patterns": {
 			"rocky": {"origin": [0, rock_row], "size": [ROCK_TILES.x, ROCK_TILES.y], "row_shift": ROCK_SHIFT},
+			"snow": {"origin": [0, snow_row], "size": [ROCK_TILES.x, ROCK_TILES.y], "row_shift": ROCK_SHIFT},
 		},
 		"patterns_note": "a material drawn from one large seamless block of tiles instead of its variants, by world position: tile (x, y) shows origin + ((x - row_shift * floor(y / size[1])) mod size[0], y mod size[1]); its variants (plain edges) are used next to borders",
 		"transitions": transitions,
@@ -267,6 +326,8 @@ func _tex(mat: String, frame: int, x: int, y: int) -> Color:
 			return c("DIRT")
 		"rocky":
 			return c("ROCK")
+		"snow":
+			return c("SNOW")
 		"tilled_dry":
 			return _tilled(y, "DIRT_HI", "DIRT", "DIRT_LO")
 		"tilled_wet":
@@ -345,6 +406,12 @@ func _details(tile: Canvas, mat: String, variant: int, frame: int) -> void:
 				# Two loose pebbles.
 				_pebble(tile, 7, 11, 2, "ROCK_HI", "ROCK_LO")
 				_pebble(tile, 13, 6, 1, "ROCK_HI", "ROCK_LO")
+		"snow":
+			match variant:
+				1:
+					tile.stamp(SNOW_RIPPLE_ROWS[1], 3, 6, legend({"s": "SNOW_LO", "w": "WHITE"}))
+				2:
+					tile.stamp(SNOW_SPARKLE_ROWS, 9, 5, legend({"w": "WHITE", "b": "SKY"}))
 
 
 ## Single flower: a plus of petals around a centre, a dark stem pixel under it; (x, y)
@@ -526,6 +593,86 @@ func _rock_pebbles(marks: PackedByteArray) -> void:
 				marks[_rock_at(x + dx, y + 1)] = ROCK_CRACK
 
 
+# --- Snow pattern --------------------------------------------------------------------
+
+## The whole snow block: plain SNOW with a few low drifts, wind ripples, frosted tufts and
+## sparkles, spread by dart throwing (never closer than SNOW_GAP px, wrapping like the
+## tiles do).
+func _snow_pattern() -> Canvas:
+	var w: int = ROCK_TILES.x * T
+	var h: int = ROCK_TILES.y * T
+	var out: Canvas = canvas(w, h)
+	out.img.fill(c("SNOW"))
+	var wraps: Array[Vector2] = _rock_wraps()
+	var taken: Array[Vector3] = []
+	# [kind, count, reach (px around its centre)], the largest first.
+	var kinds: Array[Array] = [["drift", SNOW_DRIFTS, 13.0], ["ripple", SNOW_RIPPLES, 8.0],
+			["tuft", SNOW_TUFTS, 5.0], ["sparkle", SNOW_SPARKLES, 4.0]]
+	var k: int = 0
+	for kind: Array in kinds:
+		var left: int = kind[1]
+		var reach: float = kind[2]
+		for _try: int in range(4000):
+			if left == 0:
+				break
+			k += 1
+			var p: Vector2 = Vector2(floorf(Canvas.hash01(k, 1, SNOW_SALT) * float(w)),
+					floorf(Canvas.hash01(k, 2, SNOW_SALT) * float(h)))
+			var free: bool = true
+			for q: Vector3 in taken:
+				for wrap: Vector2 in wraps:
+					if p.distance_to(Vector2(q.x, q.y) + wrap) < reach + q.z + SNOW_GAP:
+						free = false
+			if not free:
+				continue
+			taken.append(Vector3(p.x, p.y, reach))
+			left -= 1
+			_snow_detail(out, str(kind[0]), Vector2i(p), k)
+		if left > 0:
+			errors.append("no room for %d snow %ss" % [left, kind[0]])
+	return out
+
+
+## One detail of the snow pattern centred on `at` (its look picked by `k`).
+func _snow_detail(out: Canvas, kind: String, at: Vector2i, k: int) -> void:
+	var art: Canvas = canvas(32, 16)
+	match kind:
+		"drift":
+			_snow_drift(art, 16.0, 8.0, 6.5 + 4.0 * Canvas.hash01(k, 3, SNOW_SALT), Canvas.hash01(k, 4, SNOW_SALT) < 0.5)
+		"ripple":
+			var rows: PackedStringArray = SNOW_RIPPLE_ROWS[k % SNOW_RIPPLE_ROWS.size()]
+			art.stamp(rows, 16 - rows[0].length() / 2, 7, legend({"s": "SNOW_LO", "w": "WHITE"}))
+		"tuft":
+			var tuft: PackedStringArray = SNOW_TUFT_ROWS[k % SNOW_TUFT_ROWS.size()]
+			art.stamp(tuft, 14, 6, legend({"H": "PINE_HI", "P": "PINE", "s": "SNOW_LO", "w": "WHITE"}))
+		"sparkle":
+			art.stamp(SNOW_SPARKLE_ROWS, 15, 7, legend({"w": "WHITE", "b": "SKY"}))
+	for y: int in range(art.h):
+		for x: int in range(art.w):
+			if art.solid(x, y):
+				var i: int = _rock_at(at.x + x - 16, at.y + y - 8)
+				out.px(i % out.w, i / out.w, art.get_c(x, y))
+
+
+## A low drift: one or two flat mounds, each a SNOW_LO crescent on the lower right and a
+## WHITE line on the upper left; the mounds themselves stay plain snow.
+func _snow_drift(art: Canvas, cx: float, cy: float, rx: float, two: bool) -> void:
+	var mounds: Array[Vector4] = [Vector4(cx, cy, rx, rx * 0.36)]
+	if two:
+		mounds.append(Vector4(cx + rx * 0.75, cy + 2.2, rx * 0.62, rx * 0.25))
+	for m: Vector4 in mounds:
+		for y: int in range(art.h):
+			for x: int in range(art.w):
+				if not Canvas.in_ellipse(x, y, m.x, m.y, m.z, m.w):
+					continue
+				var col: String = "SNOW"
+				if not Canvas.in_ellipse(x, y, m.x - 1.4, m.y - 1.1, m.z, m.w):
+					col = "SNOW_LO"
+				elif not Canvas.in_ellipse(x, y, m.x + 1.0, m.y + 0.9, m.z, m.w):
+					col = "WHITE"
+				art.px(x, y, c(col))
+
+
 # --- Transitions -------------------------------------------------------------------
 
 ## Smooth periodic noise in about [-1, 1] with period 16 on both axes: low frequencies
@@ -541,7 +688,18 @@ static func pnoise(x: float, y: float, salt: int) -> float:
 	return total / 1.25
 
 
-## Field value: bilinear blend of the 4 corner bits plus periodic noise.
+## Finer periodic noise in about [-1, 1]: two or three lobes per tile side.
+static func lobes(x: float, y: float, salt: int) -> float:
+	var total: float = 0.0
+	var freqs: Array[Vector2i] = [Vector2i(2, 1), Vector2i(1, -2), Vector2i(3, 0), Vector2i(0, 3)]
+	for i: int in range(freqs.size()):
+		var phase: float = Canvas.hash01(i, salt, 79) * TAU
+		total += 0.35 * sin(TAU * (float(freqs[i].x) * x + float(freqs[i].y) * y) / float(T) + phase)
+	return total
+
+
+## Field value: bilinear blend of the 4 corner bits plus periodic noise (snow: its own,
+## with finer lobes).
 func _field(mask: int, x: int, y: int, salt: int) -> float:
 	var u: float = clampf((float(x) + 0.5) / float(T), 0.0, 1.0)
 	var v: float = clampf((float(y) + 0.5) / float(T), 0.0, 1.0)
@@ -550,6 +708,8 @@ func _field(mask: int, x: int, y: int, salt: int) -> float:
 	var bl: float = 1.0 if mask & 4 else 0.0
 	var br: float = 1.0 if mask & 8 else 0.0
 	var f: float = tl * (1.0 - u) * (1.0 - v) + tr * u * (1.0 - v) + bl * (1.0 - u) * v + br * u * v
+	if salt == SNOW_SALT:
+		return f + SNOW_AMP * pnoise(float(x), float(y), salt) + SNOW_LOBES * lobes(float(x), float(y), salt)
 	return f + NOISE_AMP * pnoise(float(x), float(y), salt)
 
 
@@ -636,6 +796,9 @@ func _transition_tile(tr: Array, mask: int, frame: int) -> Canvas:
 			var p: Vector2i = Vector2i(x, y)
 			if grid[p]:
 				tile.px(x, y, _tex(upper, frame, x + phase, y + phase))
+				if upper == "snow" and not (grid[p + Vector2i(0, 1)] and grid[p + Vector2i(1, 0)]):
+					# The snow's thickness, on the sides facing away from the light.
+					tile.px(x, y, c("SNOW_LO"))
 				continue
 			var d: int = _dist_to_other(grid, p)
 			if name == "sand_over_water":

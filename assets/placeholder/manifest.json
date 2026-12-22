@@ -118,6 +118,76 @@
         128
       ]
     },
+    "chars/frost_archer.json": {
+      "purpose": "frame layout for chars/frost_archer.png"
+    },
+    "chars/frost_archer.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 10,
+      "purpose": "frost archer enemy of the snow (night, shoots arrows, keeps its distance)",
+      "rows": 4,
+      "sidecar": "chars/frost_archer.json",
+      "size": [
+        160,
+        96
+      ]
+    },
+    "chars/frost_wolf.json": {
+      "purpose": "frame layout for chars/frost_wolf.png"
+    },
+    "chars/frost_wolf.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 10,
+      "purpose": "frost wolf enemy of the snow (packs of 2-3): blue coat, ice shards down the back",
+      "rows": 4,
+      "sidecar": "chars/frost_wolf.json",
+      "size": [
+        160,
+        64
+      ]
+    },
     "chars/goblin.json": {
       "purpose": "frame layout for chars/goblin.png"
     },
@@ -184,6 +254,41 @@
         96
       ]
     },
+    "chars/ice_slime.json": {
+      "purpose": "frame layout for chars/ice_slime.png"
+    },
+    "chars/ice_slime.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "move": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 10,
+      "purpose": "ice slime enemy of the snow (hops); no facing, one row",
+      "rows": 1,
+      "sidecar": "chars/ice_slime.json",
+      "size": [
+        160,
+        16
+      ]
+    },
     "chars/player.json": {
       "purpose": "frame layout for chars/player.png"
     },
@@ -216,6 +321,37 @@
       "sidecar": "chars/player.json",
       "size": [
         160,
+        96
+      ]
+    },
+    "chars/ranger.json": {
+      "purpose": "frame layout for chars/ranger.png"
+    },
+    "chars/ranger.png": {
+      "actions": {
+        "idle": [
+          0,
+          2
+        ],
+        "talk": [
+          6,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 8,
+      "purpose": "Ranger NPC (lone cabin in the snow): green-grey hooded cloak, fur trim, red scarf, quiver",
+      "rows": 4,
+      "sidecar": "chars/ranger.json",
+      "size": [
+        128,
         96
       ]
     },
@@ -386,6 +522,45 @@
         64
       ]
     },
+    "chars/yeti.json": {
+      "purpose": "frame layout for chars/yeti.png"
+    },
+    "chars/yeti.png": {
+      "actions": {
+        "attack_a": [
+          6,
+          4
+        ],
+        "attack_b": [
+          10,
+          4
+        ],
+        "hurt": [
+          14,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        32,
+        32
+      ],
+      "columns": 15,
+      "purpose": "yeti boss (ice cave): attack_a = two-fisted ground slam, attack_b = ice boulder throw",
+      "rows": 4,
+      "sidecar": "chars/yeti.json",
+      "size": [
+        480,
+        128
+      ]
+    },
     "crops/berry_bush.png": {
       "anchor": [
         8,
@@ -413,6 +588,22 @@
       ],
       "frames": 4,
       "purpose": "carrot crop growth stages 0-3 (3 = ripe), drawn over tilled soil",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "crops/pumpkin.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 4,
+      "purpose": "pumpkin crop growth stages 0-3 (3 = ripe), drawn over tilled soil",
       "size": [
         64,
         16
@@ -580,6 +771,33 @@
         16
       ]
     },
+    "fx/ice_boulder.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frames": 8,
+      "purpose": "ice boulder projectile (yeti's throw); 8 directions",
+      "size": [
+        128,
+        16
+      ]
+    },
     "fx/pickup_sparkle.png": {
       "anchor": [
         8,
@@ -621,10 +839,10 @@
         16
       ],
       "columns": 8,
-      "purpose": "item icon atlas (60 icons); see items.json",
+      "purpose": "item icon atlas (78 icons); see items.json",
       "size": [
         128,
-        128
+        160
       ]
     },
     "nodes/berry_bush.png": {
@@ -682,6 +900,21 @@
         16
       ],
       "purpose": "fiber grass (gather by hand): fiber, sometimes seeds",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/frost_crystal_rock.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "frost crystal rock (pickaxe tier iron+): frost crystals",
       "size": [
         16,
         16
@@ -760,6 +993,51 @@
       "size": [
         16,
         16
+      ]
+    },
+    "nodes/snowberry_bush.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "snowberry bush with pale icy berries (gather by hand): snowberries",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/snowberry_bush_picked.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "snowberry bush after picking (berries regrow)",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/snowy_pine.png": {
+      "anchor": [
+        12,
+        33
+      ],
+      "cell": [
+        24,
+        34
+      ],
+      "purpose": "snow-covered pine resource node of the snow (chop with axe); same size and placement as pine_tree",
+      "size": [
+        24,
+        34
       ]
     },
     "nodes/stump.png": {
@@ -906,6 +1184,73 @@
       ],
       "note": "3x3 tile sprite; the bottom 3x2 tiles block movement, the top row is roof overhang; door_tile is where the NPC/entrance is (tile coords within the sprite)",
       "purpose": "hermit's forest cabin (NPC dwelling)",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "structures/ice_cave.png": {
+      "anchor": [
+        16,
+        31
+      ],
+      "cell": [
+        32,
+        32
+      ],
+      "footprint_offset_tiles": [
+        0,
+        0
+      ],
+      "footprint_tiles": [
+        2,
+        2
+      ],
+      "purpose": "yeti's ice cave entrance (2x2 tiles); the cave mouth is the bottom center",
+      "size": [
+        32,
+        32
+      ]
+    },
+    "structures/lantern.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "purpose": "standing lantern (light source, brighter and steadier than the torch): 3-frame loop",
+      "size": [
+        48,
+        16
+      ]
+    },
+    "structures/ranger_cabin.png": {
+      "anchor": [
+        24,
+        47
+      ],
+      "cell": [
+        48,
+        48
+      ],
+      "door_tile": [
+        1,
+        2
+      ],
+      "footprint_offset_tiles": [
+        0,
+        1
+      ],
+      "footprint_tiles": [
+        3,
+        2
+      ],
+      "note": "3x3 tile sprite; the bottom 3x2 tiles block movement, the top row is roof overhang; door_tile is where the NPC/entrance is (tile coords within the sprite)",
+      "purpose": "Ranger's snowed-in cabin in the far north (NPC dwelling)",
       "size": [
         48,
         48
@@ -1064,10 +1409,10 @@
       "purpose": "terrain atlas names -> coords, animations, variants, patterns, dual-grid mask order"
     },
     "terrain/terrain.png": {
-      "purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8) and the rocky ground pattern (rows 9-20); lower-material areas are transparent; see terrain.json",
+      "purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8), the rocky ground pattern (rows 9-20), the snow_over_grass set (row 21), snow base tiles (row 22) and the snow pattern (rows 23-34); lower-material areas are transparent; see terrain.json",
       "size": [
         256,
-        336
+        560
       ],
       "tile_size": [
         16,
@@ -1076,6 +1421,13 @@
     },
     "ui/badge.png": {
       "purpose": "HUD stat icon badge 11x11 (small panel: UI_EDGE line, UI_INK fill, UI_INK_HI top row)",
+      "size": [
+        11,
+        11
+      ]
+    },
+    "ui/badge_cold.png": {
+      "purpose": "HUD stat badge 11x11 with the snowflake icon",
       "size": [
         11,
         11
@@ -1296,6 +1648,13 @@
         8
       ]
     },
+    "ui/icon_snowflake.png": {
+      "purpose": "cold icon, snowflake (HUD badge)",
+      "size": [
+        8,
+        8
+      ]
+    },
     "ui/icon_stamina.png": {
       "purpose": "stamina icon, lightning (HUD badge)",
       "size": [
@@ -1332,10 +1691,10 @@
         11,
         11
       ],
-      "columns": 10,
-      "purpose": "world map markers (10, 11x11): player arrow per facing, home, NPC letter badges, lair; see map_markers.json",
+      "columns": 12,
+      "purpose": "world map markers (12, 11x11): player arrow per facing, home, NPC letter badges, lair, ice cave; see map_markers.json",
       "size": [
-        110,
+        132,
         11
       ]
     },
@@ -1504,6 +1863,9 @@
     "BLUE": "#2f7de0",
     "BLUE_HI": "#5aa8ff",
     "BLUSH": "#ff8fa8",
+    "CLOAK": "#5f7d6e",
+    "CLOAK_HI": "#8fae98",
+    "CLOAK_LO": "#3f5650",
     "COPPER": "#e0703a",
     "CREAM": "#fff6e0",
     "DIRT": "#d08848",
@@ -1520,6 +1882,7 @@
     "GREEN": "#5de05a",
     "GREEN_HI": "#b8ff90",
     "GREEN_LO": "#2fa03a",
+    "ICE": "#96c8ff",
     "INK": "#1a1230",
     "LEAF": "#4cc04a",
     "LEAF_HI": "#96e650",
@@ -1548,6 +1911,8 @@
     "SKIN": "#ffd2a8",
     "SKIN_LO": "#e8a078",
     "SKY": "#6fd0ff",
+    "SNOW": "#e4f0ff",
+    "SNOW_LO": "#b8d0f0",
     "STEEL": "#b8c8e0",
     "STONE": "#8c9cc8",
     "STONE_HI": "#cdd8f5",

@@ -226,7 +226,7 @@ and `filemap.md` is updated for added or moved files.
 - [x] **26a. Frozen North rules** · game-core · after: 23d (parallel with 24a, 24b)
   SPEC 10.2: worldgen version 2, snow, cold, nodes, enemies, lair list, items, recipes, crop.
   Verify: version 1 worlds hash unchanged, placement over 10 seeds, tests.
-- [ ] **26b. Frozen North art** · game-design · after: 24a, 26a
+- [x] **26b. Frozen North art** · game-design · after: 24a, 26a
   SPEC 10.2 look: terrain, nodes, creatures, Ranger, cabin, cave, items, cold badge.
   Verify: generator, contact sheet, snow captures by day and night.
 - [x] **26c. Ranger and quests** · game-core · after: 26a

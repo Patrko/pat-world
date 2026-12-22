@@ -90,6 +90,38 @@
       2,
       0
     ],
+    "frost_axe": [
+      0,
+      9
+    ],
+    "frost_bar": [
+      0,
+      8
+    ],
+    "frost_crystal": [
+      6,
+      7
+    ],
+    "frost_pelt": [
+      5,
+      7
+    ],
+    "frost_pickaxe": [
+      1,
+      9
+    ],
+    "frost_shield": [
+      2,
+      9
+    ],
+    "frost_sword": [
+      7,
+      8
+    ],
+    "fur_armor": [
+      3,
+      9
+    ],
     "furnace": [
       1,
       7
@@ -109,6 +141,18 @@
     "hoe": [
       3,
       4
+    ],
+    "hot_stew": [
+      3,
+      8
+    ],
+    "ice_boulder": [
+      5,
+      9
+    ],
+    "ice_gel": [
+      4,
+      7
     ],
     "iron_armor": [
       2,
@@ -138,6 +182,10 @@
       1,
       3
     ],
+    "lantern": [
+      4,
+      9
+    ],
     "leather": [
       1,
       6
@@ -146,6 +194,18 @@
       1,
       5
     ],
+    "pumpkin": [
+      4,
+      8
+    ],
+    "pumpkin_seeds": [
+      6,
+      8
+    ],
+    "pumpkin_soup": [
+      5,
+      8
+    ],
     "raw_meat": [
       2,
       1
@@ -153,6 +213,14 @@
     "slime_gel": [
       4,
       5
+    ],
+    "snowberries": [
+      1,
+      8
+    ],
+    "snowberry_jam": [
+      2,
+      8
     ],
     "spear": [
       2,
@@ -241,6 +309,10 @@
     "workbench": [
       7,
       6
+    ],
+    "yeti_horn": [
+      7,
+      7
     ]
   },
   "image": "items/items.png",

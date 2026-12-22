@@ -95,6 +95,17 @@
         16,
         12
       ]
+    },
+    "snow": {
+      "origin": [
+        0,
+        23
+      ],
+      "row_shift": 8,
+      "size": [
+        16,
+        12
+      ]
     }
   },
   "patterns_note": "a material drawn from one large seamless block of tiles instead of its variants, by world position: tile (x, y) shows origin + ((x - row_shift * floor(y / size[1])) mod size[0], y mod size[1]); its variants (plain edges) are used next to borders",
@@ -608,6 +619,82 @@
       9,
       1
     ],
+    "snow_0": [
+      0,
+      22
+    ],
+    "snow_1": [
+      1,
+      22
+    ],
+    "snow_2": [
+      2,
+      22
+    ],
+    "snow_over_grass_0": [
+      0,
+      21
+    ],
+    "snow_over_grass_1": [
+      1,
+      21
+    ],
+    "snow_over_grass_10": [
+      10,
+      21
+    ],
+    "snow_over_grass_11": [
+      11,
+      21
+    ],
+    "snow_over_grass_12": [
+      12,
+      21
+    ],
+    "snow_over_grass_13": [
+      13,
+      21
+    ],
+    "snow_over_grass_14": [
+      14,
+      21
+    ],
+    "snow_over_grass_15": [
+      15,
+      21
+    ],
+    "snow_over_grass_2": [
+      2,
+      21
+    ],
+    "snow_over_grass_3": [
+      3,
+      21
+    ],
+    "snow_over_grass_4": [
+      4,
+      21
+    ],
+    "snow_over_grass_5": [
+      5,
+      21
+    ],
+    "snow_over_grass_6": [
+      6,
+      21
+    ],
+    "snow_over_grass_7": [
+      7,
+      21
+    ],
+    "snow_over_grass_8": [
+      8,
+      21
+    ],
+    "snow_over_grass_9": [
+      9,
+      21
+    ],
     "tilled_dry": [
       13,
       0
@@ -699,6 +786,12 @@
       "lower": "water_shallow",
       "row": 1,
       "upper": "sand"
+    },
+    "snow_over_grass": {
+      "fill": "snow",
+      "lower": "grass",
+      "row": 21,
+      "upper": "snow"
     }
   },
   "variant_weights": {
@@ -725,6 +818,11 @@
     ],
     "sand": [
       3,
+      1
+    ],
+    "snow": [
+      14,
+      1,
       1
     ],
     "water_deep": [
@@ -761,6 +859,11 @@
     "sand": [
       "sand",
       "sand_1"
+    ],
+    "snow": [
+      "snow_0",
+      "snow_1",
+      "snow_2"
     ],
     "water_deep": [
       "water_deep_0",

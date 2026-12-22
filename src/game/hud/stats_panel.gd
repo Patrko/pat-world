@@ -8,11 +8,14 @@ extends PanelContainer
 ## is fine); the shown values ease towards them (SMOOTHING) so the 20 Hz state updates
 ## look continuous. set_starving(true) blinks the hunger badge to its red version
 ## (badge_hunger_starving.png; hard on/off every BLINK_SECONDS, starting on).
+## set_cold(true) shows a snowflake badge right after the hunger bar (SPEC 10.2: cold makes
+## hunger drain faster); it fades in and out with the bars' ease, without blinking.
 
 const BADGE_HEALTH: Texture2D = preload("res://assets/placeholder/ui/badge_health.png")
 const BADGE_HUNGER: Texture2D = preload("res://assets/placeholder/ui/badge_hunger.png")
 const BADGE_HUNGER_STARVING: Texture2D = preload("res://assets/placeholder/ui/badge_hunger_starving.png")
 const BADGE_STAMINA: Texture2D = preload("res://assets/placeholder/ui/badge_stamina.png")
+const BADGE_COLD: Texture2D = preload("res://assets/placeholder/ui/badge_cold.png")
 
 const BAR_WIDTH: int = 56
 ## Gap between a badge and its bar, and between rows.
@@ -23,6 +26,8 @@ const ROW_GAP: int = 2
 const SMOOTHING: float = 20.0
 ## Gaps below this snap to the target.
 const SNAP: float = 0.05
+## The same for the cold badge's alpha.
+const FADE_SNAP: float = 0.02
 const BLINK_SECONDS: float = 0.4
 
 var health_bar: ProgressBar = null
@@ -30,11 +35,14 @@ var hunger_bar: ProgressBar = null
 var stamina_bar: ProgressBar = null
 ## The hunger badge (swaps to BADGE_HUNGER_STARVING while blinking on).
 var hunger_icon: TextureRect = null
+## The snowflake after the hunger bar (hidden while warm).
+var cold_icon: TextureRect = null
 
 var _bars: Array[ProgressBar] = []
 var _targets: Array[float] = [0.0, 0.0, 0.0]
 var _has_values: bool = false
 var _starving: bool = false
+var _cold: bool = false
 var _blink_time: float = 0.0
 
 
@@ -51,6 +59,10 @@ func _init() -> void:
 	hunger_bar = _add_row(rows, "Hunger", BADGE_HUNGER, &"HungerBar")
 	stamina_bar = _add_row(rows, "Stamina", BADGE_STAMINA, &"StaminaBar")
 	hunger_icon = rows.get_node(^"Hunger/Icon") as TextureRect
+	cold_icon = _make_badge("Cold", BADGE_COLD)
+	cold_icon.modulate.a = 0.0
+	cold_icon.visible = false
+	rows.get_node(^"Hunger").add_child(cold_icon)
 	_bars = [health_bar, hunger_bar, stamina_bar]
 
 
@@ -85,6 +97,15 @@ func is_starving() -> bool:
 	return _starving
 
 
+## Cold badge on/off (eased, see SMOOTHING).
+func set_cold(on: bool) -> void:
+	_cold = on
+
+
+func is_cold() -> bool:
+	return _cold
+
+
 func _process(delta: float) -> void:
 	var k: float = 1.0 - exp(-SMOOTHING * delta)
 	for i: int in _bars.size():
@@ -92,9 +113,19 @@ func _process(delta: float) -> void:
 		var gap: float = _targets[i] - bar.value
 		if gap != 0.0:
 			bar.value = _targets[i] if absf(gap) < SNAP else bar.value + gap * k
+	_ease_cold(k)
 	if _starving:
 		_blink_time += delta
 		_update_blink()
+
+
+func _ease_cold(k: float) -> void:
+	var target: float = 1.0 if _cold else 0.0
+	var gap: float = target - cold_icon.modulate.a
+	if gap == 0.0:
+		return
+	cold_icon.modulate.a = target if absf(gap) < FADE_SNAP else cold_icon.modulate.a + gap * k
+	cold_icon.visible = cold_icon.modulate.a > 0.0
 
 
 func _set_target(index: int, value: float, max_value: float) -> void:
@@ -116,12 +147,7 @@ func _add_row(rows: VBoxContainer, row_name: String, badge: Texture2D, style: St
 	row.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", BADGE_GAP)
 	rows.add_child(row)
-	var icon_rect: TextureRect = TextureRect.new()
-	icon_rect.name = "Icon"
-	icon_rect.texture = badge
-	icon_rect.mouse_filter = MOUSE_FILTER_IGNORE
-	icon_rect.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(icon_rect)
+	row.add_child(_make_badge("Icon", badge))
 	var bar: ProgressBar = ProgressBar.new()
 	bar.name = "Bar"
 	bar.theme_type_variation = style
@@ -132,3 +158,12 @@ func _add_row(rows: VBoxContainer, row_name: String, badge: Texture2D, style: St
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(bar)
 	return bar
+
+
+func _make_badge(badge_name: String, badge: Texture2D) -> TextureRect:
+	var icon_rect: TextureRect = TextureRect.new()
+	icon_rect.name = badge_name
+	icon_rect.texture = badge
+	icon_rect.mouse_filter = MOUSE_FILTER_IGNORE
+	icon_rect.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return icon_rect

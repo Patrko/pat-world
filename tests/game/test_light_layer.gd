@@ -151,10 +151,11 @@ func test_flicker_bounds_and_determinism() -> void:
 	assert_ne(LightLayer.flicker_params(Vector2i(1, 2)), LightLayer.flicker_params(Vector2i(2, 1)), "differs per tile")
 
 
-func test_flicker_on_campfire_and_torch_furnace_steady() -> void:
+func test_flicker_on_campfire_and_torch_furnace_and_lantern_steady() -> void:
 	_put(Vector2i(2, 2), &"campfire")
 	_put(Vector2i(5, 5), &"torch")
 	_put(Vector2i(8, 8), &"furnace")
+	_put(Vector2i(11, 11), &"lantern")
 	_layer.build(_state.world)
 	var seen: Dictionary = {}
 	for tile: Vector2i in _layer.tiles():
@@ -168,7 +169,37 @@ func test_flicker_on_campfire_and_torch_furnace_steady() -> void:
 	assert_true(seen[Vector2i(2, 2)].size() > 10, "campfire flickers")
 	assert_true(seen[Vector2i(5, 5)].size() > 10, "torch flickers")
 	assert_eq(seen[Vector2i(8, 8)].size(), 1, "furnace steady")
+	assert_eq(seen[Vector2i(11, 11)].size(), 1, "lantern steady")
 	assert_almost_eq(_layer.light_at(Vector2i(8, 8)).texture_scale, 1.0, EPS)
+
+
+func test_lantern_reaches_farther_and_is_paler_than_the_torch() -> void:
+	_put(Vector2i(4, 4), &"lantern")
+	_put(Vector2i(12, 4), &"torch")
+	_layer.build(_state.world)
+	var radius: int = ContentDB.structure(&"lantern").light_radius_tiles
+	assert_eq(_layer.light_at(Vector2i(4, 4)).texture.get_size(), Vector2.ONE * float(radius * 2 * LightLayer.TILE), "radius from its data")
+	assert_true(LightLayer.LOOKS.has(&"lantern"), "a look of its own")
+	var lantern: Dictionary = LightLayer.look_for(&"lantern")
+	var torch: Dictionary = LightLayer.look_for(&"torch")
+	assert_true(float(lantern["glow_tiles"]) > float(torch["glow_tiles"]), "bigger pool")
+	assert_true((lantern["glow"] as Color).s < (torch["glow"] as Color).s, "paler glow")
+
+
+## On snow (SPEC 10.2) the core of every light is clearly warm and bright, and a light
+## never reaches past its glow: bright ground would show that as a pale disc.
+func test_lights_on_snow() -> void:
+	var snow: Color = Color("e4f0ff")
+	var night: Color = Color(snow.r * NightTint.NIGHT.r, snow.g * NightTint.NIGHT.g, snow.b * NightTint.NIGHT.b)
+	assert_true(night.get_luminance() < 0.45 and night.b > night.r * 1.8, "unlit snow is dim and blue: %s" % night.to_html(false))
+	var last: float = LightLayer.LIGHT_BANDS[LightLayer.LIGHT_BANDS.size() - 1][0]
+	for id: StringName in [&"campfire", &"torch", &"furnace", &"lantern"]:
+		var core: Color = _lit(snow, id, LightLayer.GLOW_BANDS[0], 1.0)
+		assert_true(core.r > core.b * 1.4 and core.s > 0.35, "%s core is warm: %s" % [id, core.to_html(false)])
+		assert_true(core.get_luminance() > night.get_luminance() + 0.12, "%s core is clearly lit: %s" % [id, core.to_html(false)])
+		var def: StructureDef = ContentDB.structure(id)
+		assert_true(float(def.light_radius_tiles) * last <= float(LightLayer.look_for(id)["glow_tiles"]) + EPS,
+				"%s: the light ends inside its glow" % id)
 
 
 func test_each_light_has_an_unshaded_glow_mixed_toward_its_orange() -> void:
@@ -247,7 +278,7 @@ func test_every_lit_pixel_is_orange_never_olive() -> void:
 	# Palette GRASS, GRASS_LO, FOREST, FOREST_LO, DIRT, SAND, ROCK (SPEC 9.1).
 	var grounds: Array[Color] = [Color("58b848"), Color("46a040"), Color("3d9a4a"), Color("28703a"),
 			Color("d08848"), Color("f7d98a"), Color("7d88a0")]
-	for id: StringName in [&"campfire", &"torch", &"furnace"]:
+	for id: StringName in [&"campfire", &"torch", &"furnace", &"lantern"]:
 		for band: Array in LightLayer.GLOW_BANDS:
 			for light_band: Array in LightLayer.LIGHT_BANDS:
 				for ground: Color in grounds:
@@ -262,7 +293,7 @@ func test_every_lit_pixel_is_orange_never_olive() -> void:
 
 
 func test_overlapping_pools_converge_on_orange_not_red() -> void:
-	for id: StringName in [&"campfire", &"torch", &"furnace"]:
+	for id: StringName in [&"campfire", &"torch", &"furnace", &"lantern"]:
 		for band: Array in LightLayer.GLOW_BANDS:
 			var glow: Color = LightLayer.look_for(id)["glow"]
 			glow.g *= float(band[2])

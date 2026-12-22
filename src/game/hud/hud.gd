@@ -163,6 +163,7 @@ func _update() -> void:
 	stats.set_values(player.hp, player.max_hp, player.hunger, SurvivalSystem.HUNGER_MAX,
 			player.stamina, player.max_stamina)
 	stats.set_starving(player.starving)
+	stats.set_cold(Warmth.is_cold(state, player_id))
 	clock.set_clock(HudModel.clock_text(state.clock), HudModel.shows_moon(state.clock.phase()))
 	fainted_message.visible = player.fainted
 	points_hint.set_points(player.stat_points)

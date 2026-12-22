@@ -1,5 +1,6 @@
 extends "res://tools/art/art_module.gd"
-## Humanoid sheets (chars/): player, hermit, smith, farmer, trader, skeleton, goblin, in
+## Humanoid sheets (chars/): player, hermit, smith, farmer, trader, skeleton, goblin, and
+## the snow's Ranger and frost archer, in
 ## the Pat World "Big head" style (docs/SPEC.md 9.2): about 17 px tall in the 16x24 cell,
 ## a head of 11 rows (hair cap, big 2x2 eyes with a WHITE highlight, BLUSH cheeks, small
 ## mouth) over a body of 6 rows, 1 px INK outline, lit from the top-left.
@@ -27,7 +28,7 @@ extends "res://tools/art/art_module.gd"
 ##   A a     apron / overalls / strap light, shade   g     button, buckle, clasp
 ##   W V     beard light, shade                      R r   headband / hat band
 ##   p q f   legs light, shade, boots                k     bone light, extra light
-##   Y y Z   hat mid, shade, light
+##   Y y Z   hat mid, shade, light                   C     fringe under a hood
 
 const CELL: Vector2i = Vector2i(16, 24)
 const DOWN: int = 0
@@ -127,6 +128,21 @@ func _specs() -> Array[Dictionary]:
 			"colors": {"k": "LIME", "s": "OLIVE", "S": "LEAF", "m": "INK", "W": "CREAM",
 				"t": "OLIVE", "T": "OLIVE", "A": "WOOD", "a": "WOOD_LO", "b": "WOOD_LO", "g": "RED",
 				"p": "OLIVE", "q": "LEAF", "f": "LEAF_LO"},
+		},
+		{
+			"id": "ranger", "kind": "npc", "torso": "cloak", "legs": "robe", "quiver": true,
+			"purpose": "Ranger NPC (lone cabin in the snow): green-grey hooded cloak, fur trim, red scarf, quiver",
+			"colors": {"H": "CLOAK_HI", "h": "CLOAK", "d": "CLOAK_LO", "s": "SKIN", "S": "SKIN_LO",
+				"W": "CREAM", "V": "TAN", "C": "WOOD_LO", "R": "RED", "r": "RED_LO",
+				"t": "CLOAK_LO", "T": "WOOD_LO", "a": "CLOAK_LO", "b": "UMBER",
+				"p": "CLOAK", "q": "CLOAK_LO", "f": "UMBER"},
+		},
+		{
+			"id": "frost_archer", "kind": "fighter", "torso": "archer", "legs": "bones", "weapon": "bow", "quiver": true,
+			"purpose": "frost archer enemy of the snow (night, shoots arrows, keeps its distance)",
+			"colors": {"H": "BLUE_HI", "h": "BLUE", "d": "WATER_DEEP", "k": "WHITE", "s": "SNOW", "S": "SNOW_LO",
+				"w": "SKY", "m": "INK", "t": "WATER_DEEP", "T": "BLUE", "a": "WOOD", "b": "SKY",
+				"p": "SNOW", "q": "SNOW_LO", "f": "SNOW"},
 		},
 	]
 
@@ -451,6 +467,103 @@ func _head(id: String, view: String) -> Dictionary:
 				"...SSssssSS...",
 				"....SSSSSS....",
 			]}
+		"ranger":
+			match view:
+				"down":
+					return {"top": 0, "rows": [
+						"....oooooo....",
+						"..ooHHHHHHoo..",
+						".oHHHhhhhhhho.",
+						".oHhWWWWWWhdo.",
+						"oHhWCCCCCCWhdo",
+						"ohWCCssCssCWdo",
+						"ohWswesswesWdo",
+						"ohWseesseesWdo",
+						"ohWPssssssPWdo",
+						".ohWssmmssWdo.",
+						"..oRRRRRRRRo..",
+						"...rRRRRRRr...",
+						"....rrrRRr....",
+						".......RRr....",
+					]}
+				"side":
+					return {"top": 0, "rows": [
+						"....oooooo....",
+						"..ooHHHHHHoo..",
+						".oWHHHhhhhhho.",
+						".oWWWhhhhhhhho",
+						"oCCCCWWhhhhhdo",
+						"osssCCWhhhhhdo",
+						"oswesssWhhhhdo",
+						"oseesssWhhhhdo",
+						"osssPssWhhhddo",
+						".omsssWWhhddo.",
+						"..oRRRRRRRRRRr",
+						"...rRRRRrrrRRr",
+						"............rr",
+					]}
+			return {"top": 0, "rows": [
+				"....oooooo....",
+				"..ooHHHHHHoo..",
+				".oHHHhhhhhhho.",
+				".oHhhhhhhhhdo.",
+				"oHhhhhhhhhhhdo",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhddo",
+				"ohhhhhhhhhhddo",
+				".ohhhhhhhhddo.",
+				"..oRRRRRRRro..",
+				"...rrRRRrrr...",
+				"....RRr.......",
+				"....rRr.......",
+			]}
+		"frost_archer":
+			match view:
+				"down":
+					return {"top": -1, "rows": [
+						"......oo......",
+						"....ooHHoo....",
+						"..ooHHHhhhoo..",
+						".oHHHHhhhhhho.",
+						".oHhhhhhhhhdo.",
+						"ohhddddddddhdo",
+						"ohdkkkkksssddo",
+						"ohdkwesswesddo",
+						"ohdkeesseeSddo",
+						"ohdsssSSssSddo",
+						".ohSkekekeSdo.",
+						"..ohSSSSSSdo..",
+					]}
+				"side":
+					return {"top": -1, "rows": [
+						"..........oo..",
+						"......ooooHho.",
+						"..ooHHHHHHhho.",
+						".oHHHHHhhhhhdo",
+						".oHhhhhhhhhhdo",
+						"ohddddddhhhhdo",
+						"okkkssssdhhhdo",
+						"oswessssdhhhdo",
+						"oseesssSdhhhdo",
+						"oesssSSSdhhddo",
+						".okekekSdhddo.",
+						"..oSSSSSdddo..",
+					]}
+			return {"top": -1, "rows": [
+				"......oo......",
+				"....ooHHoo....",
+				"..ooHHHhhhoo..",
+				".oHHHHhhhhhho.",
+				".oHhhhhhhhhdo.",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhddo",
+				"ohhhhhhhhhhddo",
+				".ohhhhhhhhddo.",
+				"..ohhhhhhddo..",
+			]}
 	errors.append("no head for " + id)
 	return {"top": 0, "rows": []}
 
@@ -550,6 +663,20 @@ func _torso(style: String, view: String) -> PackedStringArray:
 				"side":
 					return ["....oksSo.....", "....osSSo.....", "....oaAAo.....", ".....Aa......."]
 			return ["...oksssSo....", "...osssSSo....", "...oaAAAAao...", "...aAAAAAa...."]
+		"cloak":
+			match view:
+				"down":
+					return ["..ohhaTTahho..", ".oHhhaTTahhdo.", ".ohhhabbahhdo."]
+				"side":
+					return ["..ohhhhhhhho..", "..oHhhhhhhhdo.", "..ohhhhhhhhdo."]
+			return ["..ohhhhhhhho..", ".oHhhhhhhhhdo.", ".ohhhhhhhhhdo."]
+		"archer":
+			match view:
+				"down":
+					return ["..otaTTTTTto..", "..otTaTTTTto..", "...obbbbbbo..."]
+				"side":
+					return ["...otTTTTto...", "...otTTTTto...", "....obbbbo...."]
+			return ["..otTTTTTTto..", "..otTTTTTTto..", "...obbbbbbo..."]
 	errors.append("no torso " + style)
 	return []
 
@@ -701,6 +828,47 @@ func _draw_arm(cv: Canvas, lg: Dictionary[String, Color], pixels: Array[Array], 
 
 # --- Props -------------------------------------------------------------------------
 
+## Quiver on the back with two fletched arrows: behind the body only the feathers show
+## over the shoulder (and the quiver's end, side view); from behind (up) all of it.
+func _quiver(cv: Canvas, view: String, dx: int, dy: int) -> void:
+	var lg: Dictionary[String, Color] = legend({"F": "ORANGE", "f": "RED", "s": "WOOD_PALE",
+		"Q": "WOOD", "q": "WOOD_LO", "g": "GOLD"})
+	match view:
+		"down":
+			_stamp_art(cv, ["F.F", "FfF", ".sf", ".s."], dx + 11, dy - 1, lg)
+		"side":
+			_stamp_art(cv, ["F.F", "FfF", ".sf", ".s."], dx + 12, dy - 1, lg)
+			_stamp_art(cv, ["Qq", "Qq", "Qq", "qq"], dx + 10, dy + 11, lg)
+		_:
+			_stamp_art(cv, [
+				".......F.F",
+				".......FfF",
+				"......s.f.",
+				".....ggs..",
+				"....QQqg..",
+				"...QQqq...",
+				"..QQqq....",
+				"..Qqq.....",
+			], dx + 3, dy + 5, lg)
+
+
+## String of the bow (drawn after the outline: a bare 1 px line), from its limb tips to the
+## drawing hand; drawn only in the wind-up.
+func _bow_string(cv: Canvas, view: String, state: String, dx: int, dy: int) -> void:
+	if state != "windup":
+		return
+	var ends: Array[Vector2i] = []
+	match view:
+		"side":
+			ends = [Vector2i(2, 5), Vector2i(8, 11), Vector2i(2, 16)]
+		"down":
+			ends = [Vector2i(1, 13), Vector2i(6, 11), Vector2i(12, 13)]
+		_:
+			return
+	for i: int in 2:
+		cv.line(ART_X + ends[i].x + dx, ART_Y + ends[i].y + dy, ART_X + ends[i + 1].x + dx, ART_Y + ends[i + 1].y + dy, c("STONE_HI"))
+
+
 ## Trader's backpack: a bedroll peeking out behind the shoulders (front), the pack
 ## behind the back (side), or covering the back (up, drawn over the head's nape).
 func _backpack(cv: Canvas, view: String, dx: int, dy: int) -> void:
@@ -740,6 +908,8 @@ func _backpack(cv: Canvas, view: String, dx: int, dy: int) -> void:
 func _weapon_behind(kind: String, view: String, state: String) -> bool:
 	if view == "up":
 		return state != "strike"
+	if kind == "bow":
+		return false
 	if kind == "spear":
 		return view == "side" and state != "windup"
 	return state == "windup"
@@ -755,6 +925,9 @@ func _weapon(cv: Canvas, kind: String, view: String, state: String, dx: int, dy:
 	var rows: PackedStringArray = []
 	var x: int = 0
 	var y: int = 0
+	if kind == "bow":
+		_bow(cv, view, state, dx, dy)
+		return
 	if kind == "sword":
 		match [view, state]:
 			["down", "hold"], ["up", "hold"]:
@@ -817,6 +990,35 @@ func _weapon(cv: Canvas, kind: String, view: String, state: String, dx: int, dy:
 	_stamp_art(cv, rows, x + dx, y + dy, lg)
 
 
+## The frost archer's bow: carried upright beside the body; aimed at the target with an
+## arrow on it in the wind-up (side: in front of the face, down: across the chest, up:
+## over the head), the arrow gone in the strike. Stamps include the hands on it (G, l).
+func _bow(cv: Canvas, view: String, state: String, dx: int, dy: int) -> void:
+	var lg: Dictionary[String, Color] = legend({"B": "WOOD_HI", "b": "WOOD", "h": "RED", "G": "WHITE", "l": "SNOW_LO",
+		"s": "WOOD_PALE", "a": "STEEL", "w": "WHITE", "f": "ORANGE"})
+	var aiming: bool = state == "windup" or state == "strike"
+	var arrow: bool = state == "windup"
+	if not aiming:
+		if view == "side":
+			_stamp_art(cv, ["..B", ".B.", "B..", "B..", "h..", "hG.", "b..", "b..", ".b.", "..b"], 1 + dx, 7 + dy, lg)
+		else:
+			_stamp_art(cv, ["B..", ".B.", "..B", "..B", "..h", ".Gh", "..b", "..b", ".b.", "b.."], 11 + dx, 7 + dy, lg)
+		return
+	match view:
+		"side":
+			_stamp_art(cv, ["...B", "..B.", ".B..", ".B..", ".B..", ".B..", ".hGl", ".b..", ".b..", ".b..", "..b.", "...b"], -1 + dx, 5 + dy, lg)
+			if arrow:
+				_stamp_art(cv, ["wassssssGl"], -1 + dx, 11 + dy, lg)
+		"down":
+			_stamp_art(cv, ["B..........b", ".BB......bb.", "...BBhGbb..."], 1 + dx, 13 + dy, lg)
+			if arrow:
+				_stamp_art(cv, ["Gl", "s.", "s.", "s.", "a.", "w."], 6 + dx, 11 + dy, lg)
+		_:
+			_stamp_art(cv, ["...BBhGbb...", ".BB......bb.", "B..........b"], 1 + dx, -5 + dy, lg)
+			if arrow:
+				_stamp_art(cv, ["w", "a", "s", "s", "s", "s"], 6 + dx, -7 + dy, lg)
+
+
 # --- Frame composition -------------------------------------------------------------
 
 func _frame(spec: Dictionary, lg: Dictionary[String, Color], dir: int, action: String, f: int) -> Canvas:
@@ -828,7 +1030,14 @@ func _frame(spec: Dictionary, lg: Dictionary[String, Color], dir: int, action: S
 	var weapon: String = spec.get("weapon", "")
 	var wstate: String = p["weapon"]
 	var pack: bool = spec.get("pack", false)
+	var quiver: bool = spec.get("quiver", false)
+	if weapon == "bow" and wstate in ["windup", "strike"]:
+		# Both hands are on the bow (its stamp).
+		p["arm_l"] = "hidden"
+		p["arm_r"] = "hidden"
 
+	if quiver and view != "up":
+		_quiver(cv, view, dx, dy)
 	if pack and view == "side":
 		_backpack(cv, view, dx, dy)
 	if weapon != "" and _weapon_behind(weapon, view, wstate):
@@ -847,12 +1056,16 @@ func _frame(spec: Dictionary, lg: Dictionary[String, Color], dir: int, action: S
 
 	if pack and view == "up":
 		_backpack(cv, view, dx, dy)
+	if quiver and view == "up":
+		_quiver(cv, view, dx, dy)
 	if view == "side" and _arm_over_head(p["arm_r"]):
 		_draw_arm(cv, lg, _arm(view, p["arm_r"], true), dx, dy)
 	if weapon != "" and not _weapon_behind(weapon, view, wstate):
 		_weapon(cv, weapon, view, wstate, dx, dy)
 
 	cv.outline(c("INK"))
+	if weapon == "bow":
+		_bow_string(cv, view, wstate, dx, dy)
 	_square_feet(cv)
 	if dir == RIGHT:
 		cv.flip_x()

@@ -3,7 +3,9 @@ extends "res://tools/art/art_module.gd"
 ## World style (docs/SPEC.md 9.2): chunky round shapes lit from the top-left with clean
 ## colour bands (lump()), big 2x2 eyes, a 1 px INK outline, no baked ground shadow (the
 ## views draw shadows). Silhouettes and colours differ at a glance: pink blob, grey-blue
-## wolf, purple bat, big grey-blue brute with moss and a wooden club.
+## wolf, purple bat, big grey-blue brute with moss and a wooden club. The ice slime and the
+## frost wolf (SPEC 10.2) are the slime and the wolf in clear blue with ice shards on top;
+## the yeti has its own module (yeti.gd).
 
 const CLEAR: Color = Color(0, 0, 0, 0)
 ## Wolf colours (the wolf_pelt item uses the same).
@@ -11,6 +13,9 @@ const FUR_LO: String = "STONE_LO"
 const FUR: String = "STONE"
 const FUR_HI: String = "STONE_HI"
 const PALE: String = "CREAM"
+## Wolf coats: fur light / mid / dark, pale parts, eye glint, ice shards down the back.
+const WOLF_COAT: Dictionary = {"hi": FUR_HI, "mid": FUR, "lo": FUR_LO, "pale": PALE, "glint": "GOLD", "ice": false}
+const FROST_COAT: Dictionary = {"hi": "ICE", "mid": "BLUE_HI", "lo": "BLUE", "pale": "SNOW", "glint": "WHITE", "ice": true}
 
 
 func build() -> void:
@@ -18,6 +23,8 @@ func build() -> void:
 	_wolf()
 	_bat()
 	_troll()
+	_ice_slime()
+	_frost_wolf()
 
 
 func _sheet_meta(id: String, cell: Vector2i, rows: PackedStringArray, actions: Array[Array]) -> void:
@@ -82,36 +89,54 @@ func _eye(cv: Canvas, x: int, y: int, kind: String, left: bool, glint: String = 
 # --- Slime -------------------------------------------------------------------------
 
 ## Round pink dome resting on `bottom`; eyes "open", "angry" or "hurt"; mouth "smile",
-## "open" or "none".
-func _slime_frame(rx: float, ry: float, bottom: int, eyes: String, mouth: String) -> Canvas:
+## "open" or "none". `ramp_names` = body dark, mid, light; `shards` ice shards stand on it.
+func _slime_frame(rx: float, ry: float, bottom: int, eyes: String, mouth: String,
+		ramp_names: PackedStringArray = ["PINK_LO", "PINK", "BLUSH"], shards: bool = false) -> Canvas:
 	var cv: Canvas = canvas(16, 16)
 	var cy: float = float(bottom) + 1.0 - ry
-	lump(cv, 8.0, cy, rx, ry, "PINK_LO", "PINK", "BLUSH")
+	if shards:
+		_slime_shards(cv, rx, cy, ry)
+	lump(cv, 8.0, cy, rx, ry, ramp_names[0], ramp_names[1], ramp_names[2])
 	# Flat base: nothing below the resting row, a darker row on it.
 	for y: int in range(bottom + 1, 16):
 		cv.hline(0, 15, y, CLEAR)
 	for x: int in range(16):
 		if cv.solid(x, bottom):
-			cv.px(x, bottom, c("PINK_LO"))
+			cv.px(x, bottom, c(ramp_names[0]))
 	# Shine on the top-left.
 	var top: int = roundi(cy - ry)
 	var sx: int = roundi(8.0 - rx * 0.55)
 	cv.px(sx + 1, top + 1, c("WHITE"))
 	cv.px(sx, top + 2, c("WHITE"))
-	cv.px(sx, top + 3, c("BLUSH"))
+	cv.px(sx, top + 3, c(ramp_names[2]))
 	# Big eyes and a small mouth.
 	var ey: int = roundi(cy) - 1
 	_eye(cv, 5, ey, eyes, true)
 	_eye(cv, 9, ey, eyes, false)
 	match mouth:
 		"smile":
-			cv.hline(7, 8, ey + 3, c("PINK_LO"))
+			cv.hline(7, 8, ey + 3, c(ramp_names[0]))
 		"open":
 			cv.hline(7, 8, ey + 2, c("INK"))
 			cv.hline(6, 9, ey + 3, c("INK"))
 			cv.hline(7, 8, ey + 3, c("RED_LO"))
 	cv.outline(c("INK"))
 	return cv
+
+
+## Crown of three ice shards growing out of the top of a slime body (drawn before it):
+## a tall one in the middle, the outer two leaning away.
+func _slime_shards(cv: Canvas, rx: float, cy: float, ry: float) -> void:
+	for side: int in [-1, 1, 0]:
+		var off: float = 3.0 * float(side)
+		var root: int = roundi(cy - ry * sqrt(maxf(1.0 - off * off / (rx * rx), 0.0))) + 1
+		var x: int = 7 + 3 * side
+		var tall: int = 4 if side == 0 else 3
+		for i: int in range(tall + 1):
+			var lean: int = side if i >= 2 else 0
+			cv.px(x + lean, root - i, c("WHITE"))
+			if i < tall:
+				cv.px(x + 1 + lean, root - i, c("SKY" if i > 0 else "BLUE_HI"))
 
 
 func _slime() -> void:
@@ -133,6 +158,25 @@ func _slime() -> void:
 	]
 	var actions: Array[Array] = [["idle", 2], ["move", 4], ["attack", 3], ["hurt", 1]]
 	_add_sheet("slime", frames, frames.size(), Vector2i(16, 16), ["any"], actions, "slime enemy (hops); no facing, one row")
+
+
+## The slime of the snow: clear blue, a little lower (room for its shards).
+func _ice_slime() -> void:
+	var body: PackedStringArray = ["BLUE", "BLUE_HI", "SKY"]
+	var frames: Array[Canvas] = [
+		_slime_frame(5.6, 4.3, 14, "open", "smile", body, true),
+		_slime_frame(6.1, 3.9, 14, "open", "smile", body, true),
+		_slime_frame(6.6, 3.6, 14, "open", "smile", body, true),
+		_slime_frame(5.0, 4.6, 13, "open", "smile", body, true),
+		_slime_frame(5.3, 4.0, 12, "open", "smile", body, true),
+		_slime_frame(6.1, 3.9, 14, "open", "smile", body, true),
+		_slime_frame(7.1, 3.4, 14, "angry", "none", body, true),
+		_slime_frame(5.2, 5.0, 14, "angry", "open", body, true),
+		_slime_frame(6.1, 4.2, 14, "open", "smile", body, true),
+		_slime_frame(6.8, 3.6, 14, "hurt", "open", body, true),
+	]
+	var actions: Array[Array] = [["idle", 2], ["move", 4], ["attack", 3], ["hurt", 1]]
+	_add_sheet("ice_slime", frames, frames.size(), Vector2i(16, 16), ["any"], actions, "ice slime enemy of the snow (hops); no facing, one row")
 
 
 # --- Wolf --------------------------------------------------------------------------
@@ -238,15 +282,15 @@ func _wolf_pose(action: String, f: int) -> Dictionary:
 
 ## One leg, 2 px wide, from (x_top, top) to (x_bottom, 14): near legs light then dark,
 ## far legs dark.
-func _wolf_leg(cv: Canvas, x_top: int, x_bottom: int, top: int, far: bool) -> void:
+func _wolf_leg(cv: Canvas, coat: Dictionary, x_top: int, x_bottom: int, top: int, far: bool) -> void:
 	var rows: int = maxi(14 - top, 1)
 	for y: int in range(top, 15):
 		var x: int = x_top + roundi(float(x_bottom - x_top) * float(y - top) / float(rows))
-		cv.px(x, y, c(FUR_LO if far else FUR))
-		cv.px(x + 1, y, c(FUR_LO))
+		cv.px(x, y, c(coat["lo"] if far else coat["mid"]))
+		cv.px(x + 1, y, c(coat["lo"]))
 
 
-func _wolf_frame(dir: int, action: String, f: int) -> Canvas:
+func _wolf_frame(coat: Dictionary, dir: int, action: String, f: int) -> Canvas:
 	var p: Dictionary = _wolf_pose(action, f)
 	var cv: Canvas = canvas(16, 16)
 	var bx: int = p["bx"]
@@ -256,7 +300,10 @@ func _wolf_frame(dir: int, action: String, f: int) -> Canvas:
 	var legs: String = p["legs"]
 	var eyes: String = p["eyes"]
 	var tail: int = p["tail"]
-	var lg: Dictionary[String, Color] = legend({"H": FUR_HI, "h": FUR, "d": FUR_LO, "C": PALE, "e": "INK"})
+	var lg: Dictionary[String, Color] = legend({"H": coat["hi"], "h": coat["mid"], "d": coat["lo"], "C": coat["pale"], "e": "INK"})
+	var shard: Dictionary[String, Color] = legend({"w": "WHITE", "s": "SKY"})
+	var ice: bool = coat["ice"]
+	var glint: String = coat["glint"]
 	var top: int = 12 + by + (1 if legs == "crouch" else 0)
 	if dir == 1 or dir == 2:
 		# Side view, facing left. Legs [top x, bottom x]: far front, far back, near front,
@@ -270,19 +317,22 @@ func _wolf_frame(dir: int, action: String, f: int) -> Canvas:
 			"lunge":
 				lx = [[6, 4], [11, 13], [3, 1], [12, 13]]
 		for i: int in 2:
-			_wolf_leg(cv, int(lx[i][0]) + bx, int(lx[i][1]) + bx, top, true)
+			_wolf_leg(cv, coat, int(lx[i][0]) + bx, int(lx[i][1]) + bx, top, true)
 		cv.stamp(WOLF_SIDE_BODY, bx, 6 + by, lg)
 		if tail != 0:
 			# Tail raised (or tucked): the tip moves a row.
-			cv.px(15 + bx, 8 + by - tail, c(FUR_HI))
+			cv.px(15 + bx, 8 + by - tail, c(coat["hi"]))
+		if ice:
+			# Ice shards along the back, leaning to the tail.
+			cv.stamp(PackedStringArray(["..w...w..", ".ws..ws..", ".ws..ws.w"]), 6 + bx, 4 + by, shard)
 		for i2: int in range(2, 4):
-			_wolf_leg(cv, int(lx[i2][0]) + bx, int(lx[i2][1]) + bx, top, false)
+			_wolf_leg(cv, coat, int(lx[i2][0]) + bx, int(lx[i2][1]) + bx, top, false)
 		cv.stamp(WOLF_SIDE_HEAD, hx, 2 + hy, lg)
 		if p["mouth"]:
 			cv.hline(1 + hx, 3 + hx, 9 + hy, c("INK"))
 			cv.px(1 + hx, 10 + hy, c("WHITE"))
 			cv.px(2 + hx, 10 + hy, c("RED_LO"))
-		_eye(cv, 2 + hx, 6 + hy, eyes, false, "GOLD")
+		_eye(cv, 2 + hx, 6 + hy, eyes, false, glint)
 		cv.outline(c("INK"))
 		if dir == 2:
 			cv.flip_x()
@@ -292,8 +342,8 @@ func _wolf_frame(dir: int, action: String, f: int) -> Canvas:
 		var l_lift: int = 1 if legs == "b" else 0
 		var r_lift: int = 1 if legs == "a" else 0
 		cv.stamp(WOLF_FRONT_BODY, 0, 10 + by, lg)
-		_wolf_leg(cv, 4, 4, top + l_lift, false)
-		_wolf_leg(cv, 10, 10, top + r_lift, false)
+		_wolf_leg(cv, coat, 4, 4, top + l_lift, false)
+		_wolf_leg(cv, coat, 10, 10, top + r_lift, false)
 		if l_lift > 0:
 			cv.hline(4, 5, 14, CLEAR)
 		if r_lift > 0:
@@ -304,16 +354,18 @@ func _wolf_frame(dir: int, action: String, f: int) -> Canvas:
 			cv.px(6, 11 + hy, c("WHITE"))
 			cv.px(9, 11 + hy, c("WHITE"))
 			cv.hline(7, 8, 11 + hy, c("RED_LO"))
-		_eye(cv, 4, 6 + hy, eyes, true, "GOLD")
-		_eye(cv, 10, 6 + hy, eyes, false, "GOLD")
+		if ice:
+			cv.stamp(PackedStringArray(["w..", "ws.", "wsw", "ws."]), 7, 1 + hy, shard)
+		_eye(cv, 4, 6 + hy, eyes, true, glint)
+		_eye(cv, 10, 6 + hy, eyes, false, glint)
 		cv.outline(c("INK"))
 		return cv
 	# Facing away: ears and the back of the head, a dark stripe down the back, a bushy
 	# wagging tail with a pale tip, hind legs.
 	var l2: int = 1 if legs == "a" else 0
 	var r2: int = 1 if legs == "b" else 0
-	_wolf_leg(cv, 4, 4, top + l2, false)
-	_wolf_leg(cv, 10, 10, top + r2, false)
+	_wolf_leg(cv, coat, 4, 4, top + l2, false)
+	_wolf_leg(cv, coat, 10, 10, top + r2, false)
 	if l2 > 0:
 		cv.hline(4, 5, 14, CLEAR)
 	if r2 > 0:
@@ -322,18 +374,28 @@ func _wolf_frame(dir: int, action: String, f: int) -> Canvas:
 	cv.stamp(WOLF_BACK_HEAD, 0, 1 + hy, lg)
 	var wag: int = [0, -1, 0, 1][f % 4] if action == "walk" else 0
 	cv.stamp(PackedStringArray(["hd", "hd", "CC", "CC"]), 7 + wag, 11 + by - tail, lg)
+	if ice:
+		cv.stamp(PackedStringArray(["w..", "ws.", "wsw", "ws.", "...", "w..", "ws.", "ws."]), 7, 1 + hy, shard)
 	cv.outline(c("INK"))
 	return cv
 
 
 func _wolf() -> void:
+	_wolf_sheet("wolf", WOLF_COAT, "wolf enemy (fast, packs of 2-3)")
+
+
+func _frost_wolf() -> void:
+	_wolf_sheet("frost_wolf", FROST_COAT, "frost wolf enemy of the snow (packs of 2-3): blue coat, ice shards down the back")
+
+
+func _wolf_sheet(id: String, coat: Dictionary, purpose: String) -> void:
 	var actions: Array[Array] = [["idle", 2], ["walk", 4], ["attack", 3], ["hurt", 1]]
 	var frames: Array[Canvas] = []
 	for dir: int in range(4):
 		for a: Array in actions:
 			for f: int in range(int(a[1])):
-				frames.append(_wolf_frame(dir, a[0], f))
-	_add_sheet("wolf", frames, 10, Vector2i(16, 16), ["down", "left", "right", "up"], actions, "wolf enemy (fast, packs of 2-3)")
+				frames.append(_wolf_frame(coat, dir, a[0], f))
+	_add_sheet(id, frames, 10, Vector2i(16, 16), ["down", "left", "right", "up"], actions, purpose)
 
 
 # --- Cave bat ----------------------------------------------------------------------

@@ -42,6 +42,7 @@ func test_tool_tier_only_for_axes_and_pickaxes() -> void:
 func test_armor_shield_food_and_healing_lines() -> void:
 	assert_eq(_texts(_lines(&"iron_armor")), ["Iron Armor", "Armor", "Defense 7"])
 	assert_eq(_texts(_lines(&"iron_shield")), ["Iron Shield", "Armor", "Defense 5", "Blocks 70%"])
+	assert_eq(_texts(_lines(&"fur_armor")), ["Fur Armor", "Armor", "Defense 5", "Warmth 1"], "warm clothing says so")
 	assert_eq(_texts(_lines(&"cooked_meat")), ["Cooked Meat", "Food", "Food +30", "Health +5"])
 	assert_eq(_texts(_lines(&"bandage")), ["Bandage", "Misc", "Health +25"])
 

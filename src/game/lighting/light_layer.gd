@@ -16,8 +16,9 @@ extends Node2D
 ## Look:
 ## - Light texture: a radial GradientTexture2D generated once per radius (radius_tiles x
 ##   16 px, 1 texel = 1 world pixel), in LIGHT_BANDS stepped rings (constant
-##   interpolation), each about half the one inside and dark from 0.65 of the radius on,
-##   so it lifts the art near the flame and ends inside the glow (campfire: 3.25 tiles).
+##   interpolation), each about half the one inside and dark from 0.55 of the radius on,
+##   so it lifts the art near the flame and ends where the glow's rim starts to dither
+##   (campfire: 2.75 tiles); farther out it would show as a pale disc on snow (task 26b).
 ## - Colour (task 23c): a 2D light multiplies its colour by the art's own colour, so an
 ##   amber light on green grass under the blue night tint read green. So the
 ##   PointLight2D is a modest warm light that brings back the art's colours and
@@ -26,7 +27,7 @@ extends Node2D
 ##   at "glow_alpha". Mixing toward a fixed orange caps overlapping pools: two pools give
 ##   1 - (1 - a)(1 - b) of the same orange, so they read as one brighter pool and can
 ##   never pass that orange into red (additive glows stacked into saturated red). Glow
-##   reach per look ("glow_tiles"): campfire 3.25 tiles, torch 2.5, furnace 2.
+##   reach per look ("glow_tiles"): campfire 3.25 tiles, torch 2.5, furnace 2, lantern 4.
 ## - Falloff (task 24b): a thin orange over dark green grass mixes to olive (over blue
 ##   rocky ground to mauve), so the pool never gets thin: GLOW_BANDS keep every lit pixel
 ##   at a high alpha with a slightly deeper orange outward, and the pool fades by dither
@@ -38,12 +39,12 @@ extends Node2D
 ##   (the part of its reach that is lit) is the same value.
 ## - Flicker: campfire and torch light energy and scale, and glow alpha, wobble by a few
 ##   per cent (two sines with frequencies and phases seeded from the tile: deterministic
-##   per light, view only); the furnace glows steadily. The glow is never scaled (its
+##   per light, view only); furnace and lantern glow steadily. The glow is never scaled (its
 ##   dither stays on whole pixels).
 
 const TILE: int = 16
 ## Light falloff: [offset (0 = centre, 1 = rim), brightness], constant interpolation.
-const LIGHT_BANDS: Array[Array] = [[0.0, 1.0], [0.3, 0.5], [0.48, 0.25], [0.65, 0.0]]
+const LIGHT_BANDS: Array[Array] = [[0.0, 1.0], [0.3, 0.5], [0.45, 0.25], [0.55, 0.0]]
 ## Glow falloff: [start offset (0 = centre, 1 = glow_tiles), alpha, green factor (below 1
 ## = deeper orange), width of the dithered fade into the next band (RIM_FADE after the
 ## last) at the band's outer end, fraction of the reach].
@@ -56,7 +57,8 @@ const GROWTH: StringName = &"growth"
 const BAYER: PackedInt32Array = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 ## Look per structure id: light colour, peak light energy at full darkness, glow orange,
 ## its peak alpha at the centre at full darkness, glow reach in tiles, flicker on/off,
-## light centre offset from the tile's top-left (the flame of the sprite).
+## light centre offset from the tile's top-left (the flame of the sprite). The lantern (SPEC
+## 10.2) is paler than fire, burns steadily and reaches farther than the torch.
 const LOOKS: Dictionary = {
 	&"campfire": {"color": Color(1.0, 0.4, 0.2), "energy": 0.5, "glow": Color(1.0, 0.47, 0.02),
 		"glow_alpha": 0.64, "glow_tiles": 3.25, "flicker": true, "offset": Vector2(8, 10)},
@@ -64,6 +66,8 @@ const LOOKS: Dictionary = {
 		"glow_alpha": 0.64, "glow_tiles": 2.5, "flicker": true, "offset": Vector2(8, 6)},
 	&"furnace": {"color": Color(1.0, 0.34, 0.16), "energy": 0.45, "glow": Color(1.0, 0.42, 0.02),
 		"glow_alpha": 0.6, "glow_tiles": 2.0, "flicker": false, "offset": Vector2(8, 10)},
+	&"lantern": {"color": Color(1.0, 0.5, 0.25), "energy": 0.5, "glow": Color(1.0, 0.54, 0.14),
+		"glow_alpha": 0.7, "glow_tiles": 4.0, "flicker": false, "offset": Vector2(8, 9)},
 }
 ## For a light source id missing from LOOKS.
 const DEFAULT_LOOK: Dictionary = {"color": Color(1.0, 0.42, 0.22), "energy": 0.45, "glow": Color(1.0, 0.48, 0.03),

@@ -105,7 +105,7 @@
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h, version)`: island → land mass → spawn → snow (version 2) → rings → nodes → dwellings → lairs; what a released version generates must never change; retries; tuning constants at top
 - `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, BuildPreview, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay, WorldFeedback (task 14), `ground_items.animate` per frame, NpcsView in entities_root
 - `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: ground, 7 dual-grid transition layers, ground overrides (tilled soil), `Floors` layer, y-sorted `Entities` (nodes, dwellings, lair, structures, crops; add character views to `entities_root`); `build_world(world)` draws a WorldState (removed nodes skipped); `apply_event(e)` redraws only changed tiles; `node_sprite`/`structure_sprite`/`crop_sprite`
-- `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights` and picked by stable hash, `patterns` = large seamless blocks picked by world position, used by rocky ground)
+- `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights` and picked by stable hash, `patterns` = large seamless blocks picked by world position, used by rocky ground and snow)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/structure_looks.gd` — `StructureLooks`: structure id → sheet, frames, kind (autotile / door run+open / flame loop / still); `apply()` places a sprite bottom-centre; floor TileSet
 - `src/game/world/world_changes.gd` — `WorldChanges`: pure view logic: `connect_mask` (N=1 E=2 S=4 W=8; doors join walls), `door_runs_north_south`, `crop_frame`, `redraw_for(world, event)`
@@ -190,12 +190,13 @@
 - `src/game/save/user_data_migration.gd` — `UserDataMigration`: one-time copy of worlds/ and settings.cfg from the old "Survival RPG (working title)" user folder (copy only, never overwrites)
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels), `LabelWarning` (health red), `SmallButton`, HSlider (slider_grabber knob), `ListRow` (toggle list rows); SPEC 9.3 colours, tiled bar fills (default ProgressBar fill = XP ramp), `ClockPill`, `LabelOutlinedMuted`, `MenuItem`/`MenuItemFocused`
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json; `skill_icon(key)` from ui/skill_icons
-- `src/game/ui/art_stand_ins.gd` — `ArtStandIns`: existing art shown for content whose own art does not exist yet
+- `src/game/ui/art_stand_ins.gd` — `ArtStandIns`: existing art shown for content whose own art does not exist yet (empty since task 26b; add entries when content lands before its art)
 - `src/game/audio/audio_director.gd` — `AudioDirector`: all sound of a running world (events to effects, music, campfires); reads only
 - `src/game/audio/menu_audio.gd`, `ui_sounds.gd` — main menu sound; button, slider and focus sounds
 - `src/game/audio/music_deck.gd` — autoload `MusicDeck`, crossfading music player; `effect_player.gd` — voice pool, pan, loops; `sound_bank.gd` — ids, files, streams
 - `src/game/audio/{music_rules,music_fader,spatial_rules,voice_limiter,footstep_rules,sound_rules}.gd` — pure rules behind the above
 - `src/game/dev/audio_check.tscn` — checks that sound reaches the buses; `menu_pause_settings.tscn` — Settings-in-pause screenshot
+- `src/game/dev/snow_preview.gd` + `snow_{day,cabin,cave,fight,creatures,night,crops,inventory,crafting,map}.tscn` — Frozen North screenshot scenes (seed 42)
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`, `faded`, `framed`
 - `src/game/ui/text_wrap.gd` — `TextWrap`: word wrap at a pixel width for the 5×7 font
 - `src/game/menu/main_menu.tscn`, `main_menu.gd` — `MainMenu`: backdrop (dimmed) + PAT WORLD logo + screens (main / new world / load / settings), Continue, delete confirm, Esc back; sets GameServer.autostart = false
@@ -219,7 +220,7 @@
 - `data/recipes/` — `RecipeDef` .tres (id = output item id)
 - `data/crops/` — `CropDef` .tres (wheat, carrot, berry_bush)
 - `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
-- `assets/placeholder/terrain/` — `terrain.png` atlas (256×336) + `terrain.json`; row 0 base tiles (and grass variants), rows 1–5 dual-grid transition sets, rows 6–7 animated `deep_over_shallow` (one row per frame), row 8 more base variants (rare by `variant_weights`), rows 9–20 the 16×12-tile rocky ground pattern (`patterns`, each repeat below shifted 8 tiles); lower-material areas transparent (mask TL=1 TR=2 BL=4 BR=8)
+- `assets/placeholder/terrain/` — `terrain.png` atlas (256×560) + `terrain.json`; row 0 base tiles (and grass variants), rows 1–5 dual-grid transition sets, rows 6–7 animated `deep_over_shallow` (one row per frame), row 8 more base variants (rare by `variant_weights`), rows 9–20 the 16×12-tile rocky ground pattern (`patterns`, each repeat below shifted 8 tiles), row 21 `snow_over_grass`, row 22 snow base tiles, rows 23–34 the 16×12-tile snow pattern; lower-material areas transparent (mask TL=1 TR=2 BL=4 BR=8)
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (oak 32×37, pine 24×34, bottom-centre on their tile, canopy overhangs; others 16×16) with baked shadows, crop growth strips (4 stages)
 - `assets/placeholder/structures/` — walls/fences as 16-mask strips (N=1 E=2 S=4 W=8), door 4 frames (E-W closed/open, N-S closed/open), placeables, troll lair, NPC dwellings (48×48, footprint in manifest)
 - `assets/audio/{music,sfx}/`, `manifest.json` — generated audio, never hand-edit
@@ -228,7 +229,7 @@
 - `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)
 - `assets/placeholder/chars/` — character/enemy sheets + `<id>.json` sidecars (cell, rows, actions, anchor)
 - `assets/placeholder/fx/` — projectiles (8 dirs: E, SE, S, SW, W, NW, N, NE), effect strips, 2×2 particle chips
-- `assets/placeholder/ui/` — panel 9-slice + `button_hover`/`panel_inset`/`button_disabled`/`focus_ring` variants, slots, bars, 8×8 icons, cooldown overlay, `skill_icons.png/.json` (16×16), `skill_slot_selected`, `icon_coin`, `icon_track`, `slider_grabber(_hover)`, `map_markers.png/.json` (11 px), `font_5x7.fnt` pixel FontFile (1 px outline in the red channel; `outline_size` ≥ 1 draws it); `badge*.png` (11×11 stat badges, red starving hunger), `pill.png` (clock pill), `bar_fill_xp`, `prompt_pointer_{down,up,left}`, `menu_pointer_{right,left}`, `logo.png` (PAT WORLD 204×29)
+- `assets/placeholder/ui/` — panel 9-slice + `button_hover`/`panel_inset`/`button_disabled`/`focus_ring` variants, slots, bars, 8×8 icons, cooldown overlay, `skill_icons.png/.json` (16×16), `skill_slot_selected`, `icon_coin`, `icon_track`, `slider_grabber(_hover)`, `map_markers.png/.json` (11 px), `font_5x7.fnt` pixel FontFile (1 px outline in the red channel; `outline_size` ≥ 1 draws it); `badge*.png` (11×11 stat badges, red starving hunger, cold), `icon_snowflake`, `pill.png` (clock pill), `bar_fill_xp`, `prompt_pointer_{down,up,left}`, `menu_pointer_{right,left}`, `logo.png` (PAT WORLD 204×29)
 
 ## Tests and tools
 
@@ -263,6 +264,7 @@
 - `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
 - `tests/game/test_audio_{files,rules,director}.gd` — audio files within limits, pure rules, events to sounds
 - `tests/game/test_art_stand_ins.gd` — every node, enemy, structure and crop shows something
+- `tests/game/test_stats_panel.gd` — cold badge: only while `Warmth.is_cold`, fades without blinking
 - `tests/game/test_interpolation.gd` / `test_animated_character.gd` / `test_character_motion.gd` / `test_player_view.gd` — InterpolatedBody, AnimatedCharacter, player view logic
 - `tests/game/test_world_changes.gd` — autotile masks, door runs, crop frames, event redraw sets, redraw without rebuild, placement ghost
 - `tests/game/test_light_layer.gd` — LightLayer per-tile updates, darkness curve, flicker bounds, banded texture
@@ -287,6 +289,6 @@
 - `tools/art/canvas.gd` — `Canvas`: pixel drawing helpers (shapes, lit ball, bevel, outline, rotate/flip, hash noise, Bayer dither); `blit_scaled` blends alpha (contact sheet)
 - `tools/art/art_module.gd`, `art_file.gd` — generator base class (palette, ramps, packing, `lump()` clean lit shape, `shadow()` baked ground shadow at `SHADOW_ALPHA`) and one output file
 - `tools/art/font_5x7.gd` — glyph table and metrics of the 5×7 pixel font
-- `tools/art/{terrain,nodes,structures,items,characters,creatures,fx,ui}.gd` — one generator module per asset group
+- `tools/art/{terrain,nodes,structures,items,characters,creatures,yeti,fx,ui}.gd` — one generator module per asset group
 - `tools/art/characters.gd` — Big head humanoid sheets from hand-placed fill templates (head, torso, legs, arms, weapons) + INK outline; self-checks the approved player down idle frame
-- `tools/art/creatures.gd` — slime, wolf, cave bat, forest troll sheets (lit shapes or templates, big 2×2 eyes, INK outline, wind-up = attack frame 0)
+- `tools/art/creatures.gd` — slime, ice slime, wolf, frost wolf, cave bat, forest troll sheets (lit shapes or templates, big 2×2 eyes, INK outline, wind-up = attack frame 0)
