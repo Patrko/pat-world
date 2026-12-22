@@ -188,7 +188,7 @@
 - `src/game/debug/debug_overlay.gd` — `DebugOverlay`: F3 debug text (off by default)
 - `src/game/dev/player_motion_check.tscn` + `.gd` — windowed check of the player's drawn motion (even steps, camera, facing/walk timing, gather swing) at any `--max-fps`; `-- --shots` saves `task8b_gather`
 - `src/game/dev/player_walk_demo.tscn` + `.gd` — capture target: player walks a square in the game scene
-- `src/game/dev/dev_paths.gd` — `DevPaths`: BFS paths, open-area test and steering for scripted dev walks
+- `src/game/dev/dev_paths.gd` — `DevPaths`: BFS paths, open-area test and steering for scripted dev walks; `make_open_area` clears trees and rocks when a map has no clearing
 - `src/game/dev/hud_preview.gd` + `hud_{noon,dusk,night}.tscn` — dev scenes for the task 7 screenshots (stage clock/player/hotbar, then main.tscn)
 - `src/game/dev/light_preview.gd` + `light_{night,dusk,bench,grounds}.tscn`, `build_{night,noon}.tscn` — light dev scenes: test base + player by the campfire at 23:00 / 20:30; `light_bench` = 30 lights FPS; `light_grounds` = every light on grass/forest/dirt/sand/rocky strips; `build_*` = valid and invalid placement ghosts
 - `src/game/dev/panel_preview.gd` + `panels_{inventory,crafting,chest}.tscn` — panels in the real game for the task 10 screenshots
@@ -268,6 +268,7 @@
 - `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs; `NpcFixture.new(seed, true)` adds the Ranger and the ice cave
 - `tests/core/test_ranger.gd` — Ranger chain through commands, greeting, Hermit hint, Farmer pumpkins, missing Ranger placed on load
 - `tests/core/test_multiplayer.gd` — rules with several players
+- `tests/core/test_new_world_pass.gd` — new world on three seeds: day 1, save/load, cold and warm walk into the snow, Ranger reached
 - `tests/net/run_coop.gd` — co-op network test with real processes (`tools/godot.sh --headless --path . -s tests/net/run_coop.gd`, options `-- --case=quick|lan|ping|stall|walk|desync|life|four --seconds=`); uses `coop_peer*.gd`, `coop_bot.gd`, `coop_camp.gd`, `udp_relay.gd`
 - `tests/net/coop_fixture.gd`, `test_coop_session.gd`, `test_coop_audio.gd` — host and friends in one process
 - `tests/game/test_coop_{texts,news,menus,scene}.gd`, `test_player_look.gd` — co-op texts, messages, menus, colours; `test_coop_scene` runs `run_scene_cases.gd` (`coop_scene_cases.gd`) in its own process

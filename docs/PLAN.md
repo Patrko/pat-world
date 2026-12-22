@@ -238,14 +238,12 @@ and `filemap.md` is updated for added or moved files.
 - [x] **27b. Co-op views and menus** · game-design · after: 27a, 26b, 25
   Join / open screens, remote players, names, map markers, messages.
   Verify: two windowed instances on one machine, captures of both.
-- [ ] **28. Integration pass** · savvy-medium · after: all
+- [x] **28. Integration pass** · savvy-medium · after: all
   Full tests, soak, playthrough, old-world load check. Fix `story_preview.gd` staging (no open 5x5
   area near the Hermit on version 2 maps, so `story_input_check` fails since 26a). Make
   `test_enemy_ai_perf` robust against machine load (median instead of mean).
 
 ## Later
-
-- `test_enemy_ai_perf` swings 700–1400 µs/tick with machine load (core unchanged).
 
 - Task 22 tuning: XP curve factor 5→10, hunger empties in 1 day (was 1.5), troll 800 HP / strength 30 / shorter cooldowns. Bot playthrough: troll and Hermit chain done day 3, harvest day 5.
 - Art generator: a broken helper module (canvas, art_file, art_module, font) can still hang it.

@@ -53,6 +53,35 @@ static func is_open_area(state: GameState, tile: Vector2i, size: Vector2i) -> bo
 	return true
 
 
+## Nearest tile to `start` whose `size` rectangle with top-left tile + `offset` is an
+## open area. When there is none (generation 2 maps have few large clearings), makes one:
+## takes the nearest where only resource nodes stand in the way and removes those nodes
+## (changes state). Vector2i(-1, -1) when there is no room at all.
+static func make_open_area(state: GameState, start: Vector2i, offset: Vector2i, size: Vector2i) -> Vector2i:
+	var path: Array[Vector2i] = plan(state, start,
+			func(tile: Vector2i) -> bool: return is_open_area(state, tile + offset, size))
+	if not path.is_empty():
+		return path[-1]
+	path = plan(state, start, func(tile: Vector2i) -> bool: return _blocked_only_by_nodes(state, tile + offset, size))
+	if path.is_empty():
+		return Vector2i(-1, -1)
+	var corner: Vector2i = path[-1] + offset
+	for y: int in range(corner.y, corner.y + size.y):
+		for x: int in range(corner.x, corner.x + size.x):
+			if state.world.node_id_at(Vector2i(x, y)) != &"":
+				state.world.remove_node(Vector2i(x, y))
+	return path[-1]
+
+
+static func _blocked_only_by_nodes(state: GameState, corner: Vector2i, size: Vector2i) -> bool:
+	for y: int in range(corner.y, corner.y + size.y):
+		for x: int in range(corner.x, corner.x + size.x):
+			var tile: Vector2i = Vector2i(x, y)
+			if Collision.is_tile_blocked(state, tile) and not state.world.node_blocks(tile):
+				return false
+	return true
+
+
 ## The move action to hold to get from `position` to the next waypoint of `path` at
 ## or after `index` (one axis at a time), and the waypoint index reached: [action, index].
 ## Action &"" = arrived at the last tile.

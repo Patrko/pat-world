@@ -10,7 +10,7 @@ extends Node
 ##
 ## Before it instances main.tscn it stages the situation by writing GameServer.state
 ## directly (dev only: views never do this): noon; the player on a free tile of an open
-## area near the spawn, facing right, level 10, Agility 30 (crits show), full stats,
+## area near the spawn (trees and rocks removed when there is none), facing right, level 10, Agility 30 (crits show), full stats,
 ## hotbar iron sword / bow / 40 arrows, an iron shield in the equipment shield slot,
 ## skills Q = power strike, R = lunge; enemies standing around it: a forest troll
 ## right (in sword reach), a slime above, a wolf left, a skeleton below, a goblin far
@@ -161,11 +161,9 @@ func _disable_ai() -> void:
 
 func _stage(state: GameState, player: PlayerState) -> bool:
 	var origin: Vector2i = WorldMap.world_to_tile(Interaction.feet_center(player.position))
-	var path: Array[Vector2i] = DevPaths.plan(state, origin,
-			func(tile: Vector2i) -> bool: return DevPaths.is_open_area(state, tile + AREA_OFFSET, AREA_SIZE))
-	if path.is_empty():
+	_start_tile = DevPaths.make_open_area(state, origin, AREA_OFFSET, AREA_SIZE)
+	if _start_tile == Vector2i(-1, -1):
 		return false
-	_start_tile = path[path.size() - 1]
 	_start = DevPaths.stand_position(_start_tile)
 	state.clock.tick_in_day = ClockState.ticks_at(12, 0)
 	player.position = _start

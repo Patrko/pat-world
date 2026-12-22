@@ -234,17 +234,17 @@ func _on_events(events: Array[GameEvent]) -> void:
 					faints += 1
 					note("FAINTED")
 			&"structure_placed":
-				_refresh(SerialUtil.vec2i_from(e.data.get("tile"), Vector2i.ZERO))
+				_refresh_event_tile(e)
 				var placed_id: StringName = SerialUtil.to_string_name(e.data.get("id"))
 				if e.player_id == PLAYER_ID:
 					placed[placed_id] = placed.get(placed_id, 0) + 1
 			&"structure_removed":
-				_refresh(SerialUtil.vec2i_from(e.data.get("tile"), Vector2i.ZERO))
+				_refresh_event_tile(e)
 				var removed_id: StringName = SerialUtil.to_string_name(e.data.get("id"))
 				if e.player_id == PLAYER_ID:
 					removed[removed_id] = removed.get(removed_id, 0) + 1
 			&"node_depleted", &"node_regrown", &"door_toggled":
-				_refresh(SerialUtil.vec2i_from(e.data.get("tile"), Vector2i.ZERO))
+				_refresh_event_tile(e)
 			&"item_crafted":
 				var recipe: RecipeDef = ContentDB.recipe(SerialUtil.to_string_name(e.data.get("recipe_id")))
 				if recipe != null:
@@ -302,6 +302,12 @@ func _build_grid() -> void:
 		_refresh(tile)
 	for tile: Vector2i in state.world.node_state:
 		_refresh(tile)
+
+
+## Events carry their tile as a Vector2i (not the array of a save).
+func _refresh_event_tile(e: GameEvent) -> void:
+	var tile: Vector2i = e.data["tile"]
+	_refresh(tile)
 
 
 func _refresh(tile: Vector2i) -> void:

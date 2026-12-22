@@ -9,7 +9,7 @@ extends Node
 ## Before it instances main.tscn it stages a situation by writing GameServer.state
 ## directly. Dev only: views never do this. At noon with enemy spawning off, the player
 ## stands next to the Hermit (facing him; the Hermit is put on the open tile nearest
-## his home, AREA_OFFSET / AREA_SIZE) with coins and loot in the inventory, a bed as
+## his home, AREA_OFFSET / AREA_SIZES) with coins and loot in the inventory, a bed as
 ## the spawn point (the map's home marker says "Bed"), the Hermit, Smith and trader
 ## found (the trader is put on an open tile TRADER_MIN_TILES..TRADER_MAX_TILES from the
 ## Hermit; the Farmer stays unfound, so it is not on the map) and quests in
@@ -50,9 +50,11 @@ const FOUND: Array[StringName] = [&"hermit", &"smith", &"trader"]
 ## The bed the player slept in: this offset from the Hermit's tile.
 const BED_OFFSET: Vector2i = Vector2i(-7, 5)
 ## Open area (top-left offset from an NPC tile, size) the staged NPCs stand in, so no
-## tree crown hides them or the player beside them.
+## tree crown hides them or the player beside them. The first size with room for both
+## the Hermit and the trader is used: the forest of generation 2 maps often has no two
+## 5x5 clearings close together.
 const AREA_OFFSET: Vector2i = Vector2i(-2, -1)
-const AREA_SIZE: Vector2i = Vector2i(5, 5)
+const AREA_SIZES: Array[Vector2i] = [Vector2i(5, 5), Vector2i(5, 4), Vector2i(5, 3)]
 ## Distance (tiles) of the trader from the Hermit.
 const TRADER_MIN_TILES: float = 4.0
 const TRADER_MAX_TILES: float = 9.0
@@ -141,7 +143,8 @@ func stage(state: GameState, player: PlayerState) -> void:
 	state.world.enemy_spawning = false
 	var hermit: EntityState = Npcs.entity_of(state, &"hermit")
 	var home: Vector2i = state.npcs[&"hermit"].home_tile
-	var hermit_tile: Vector2i = _open_tile(state, home, Callable())
+	var tiles: Array[Vector2i] = _npc_tiles(state, home)
+	var hermit_tile: Vector2i = tiles[0]
 	hermit.position = DevPaths.stand_position(hermit_tile)
 	hermit.ai.clear()
 	hermit.ai[NpcSystem.KEY_WAIT] = HOLD_TICKS
@@ -150,11 +153,8 @@ func stage(state: GameState, player: PlayerState) -> void:
 		player.inventory.set_slot(i, ItemStack.new(INVENTORY[i][0], INVENTORY[i][1]))
 	player.hotbar_index = HOTBAR_INDEX
 	player.spawn_point = DevPaths.stand_position(hermit_tile + BED_OFFSET)
-	var trader_tile: Vector2i = _open_tile(state, hermit_tile, func(tile: Vector2i) -> bool:
-		var d: float = Vector2(tile - hermit_tile).length()
-		return d >= TRADER_MIN_TILES and d <= TRADER_MAX_TILES)
 	if Npcs.entity_of(state, Npcs.TRADER) == null:
-		var trader: EntityState = Npcs.spawn(state, Npcs.TRADER, trader_tile)
+		var trader: EntityState = Npcs.spawn(state, Npcs.TRADER, tiles[1])
 		trader.ai[NpcSystem.KEY_WAIT] = HOLD_TICKS
 	for npc_id: StringName in FOUND:
 		player.found_npcs[npc_id] = true
@@ -192,13 +192,23 @@ func stand_by(state: GameState, npc_id: StringName) -> void:
 	player.facing = -side
 
 
-## Nearest tile to `near` (BFS over free tiles) inside an open AREA_SIZE area that
-## also passes `extra` (when valid); `near` when none.
-func _open_tile(state: GameState, near: Vector2i, extra: Callable) -> Vector2i:
-	var path: Array[Vector2i] = DevPaths.plan(state, near, func(tile: Vector2i) -> bool:
-		return DevPaths.is_open_area(state, tile + AREA_OFFSET, AREA_SIZE) \
-				and (not extra.is_valid() or extra.call(tile)))
-	return near if path.is_empty() else path[path.size() - 1]
+## The staged tiles of the Hermit (nearest his `home`) and the trader (near the Hermit),
+## both in open areas of the first of AREA_SIZES that has room for the two.
+func _npc_tiles(state: GameState, home: Vector2i) -> Array[Vector2i]:
+	for size: Vector2i in AREA_SIZES:
+		var is_open: Callable = func(tile: Vector2i) -> bool:
+			return DevPaths.is_open_area(state, tile + AREA_OFFSET, size)
+		var to_hermit: Array[Vector2i] = DevPaths.plan(state, home, is_open)
+		if to_hermit.is_empty():
+			continue
+		var hermit_tile: Vector2i = to_hermit[-1]
+		var to_trader: Array[Vector2i] = DevPaths.plan(state, hermit_tile, func(tile: Vector2i) -> bool:
+			var d: float = Vector2(tile - hermit_tile).length()
+			return d >= TRADER_MIN_TILES and d <= TRADER_MAX_TILES and is_open.call(tile))
+		if not to_trader.is_empty():
+			return [hermit_tile, to_trader[-1]]
+	push_error("story_preview: no open ground near the Hermit for him and the trader")
+	return [home, home]
 
 
 ## Submits a real TalkCommand to NPC `npc_id`.

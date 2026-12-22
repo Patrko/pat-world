@@ -1,11 +1,16 @@
 extends TestCase
 ## Performance (task 15b): 40 AI enemies and 2 players on a generated world, spawning
-## on, 2000 ticks of the whole simulation step. Prints the average; must stay well
-## under 1 ms per tick.
+## on, 2000 ticks of the whole simulation step. Prints the median, average and worst
+## tick; the median is what counts (task 28): a few ticks interrupted by other programs
+## do not move it, as they do the average.
+##
+## The limit: the median measured 726..764 us on an idle machine and 851..1367 us next to
+## two other busy Godot processes. 1500 us is a tenth above the slowest loaded run and
+## about twice an idle one, so a step that takes clearly more than twice as long fails.
 
 const TICKS: int = 2000
 const ENEMIES: int = 40
-const MAX_AVERAGE_USEC: float = 1000.0
+const MAX_MEDIAN_USEC: int = 1500
 const KINDS: Array[StringName] = [&"slime", &"wolf", &"goblin", &"cave_bat", &"skeleton"]
 
 
@@ -41,14 +46,18 @@ func test_forty_enemies_two_players() -> void:
 		placed += 1
 	assert_eq(placed, ENEMIES, "placed every enemy")
 	var events: int = 0
-	var worst: int = 0
+	var times: PackedInt64Array = PackedInt64Array()
+	times.resize(TICKS)
 	var start: int = Time.get_ticks_usec()
 	for i: int in TICKS:
 		var t0: int = Time.get_ticks_usec()
 		events += sim.step().size()
-		worst = maxi(worst, Time.get_ticks_usec() - t0)
+		times[i] = Time.get_ticks_usec() - t0
 	var average: float = float(Time.get_ticks_usec() - start) / float(TICKS)
+	times.sort()
+	var median: int = times[TICKS / 2]
+	var worst: int = times[-1]
 	var alive: int = Enemies.living(state).size()
-	print("    AI bench: %d enemies, 2 players, %d ticks: %.1f us/tick average, worst %d us, %d events, %d enemies left"
-			% [ENEMIES, TICKS, average, worst, events, alive])
-	assert_true(average < MAX_AVERAGE_USEC, "average %.1f us per tick" % average)
+	print("    AI bench: %d enemies, 2 players, %d ticks: median %d us/tick, %.1f us average, worst %d us, %d events, %d enemies left"
+			% [ENEMIES, TICKS, median, average, worst, events, alive])
+	assert_true(median < MAX_MEDIAN_USEC, "median %d us per tick (limit %d)" % [median, MAX_MEDIAN_USEC])

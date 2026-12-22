@@ -105,7 +105,7 @@ func _inventory_line() -> String:
 func _play() -> void:
 	_day1()
 	_steps([_hermit_kit, _hermit_first_visit, _hermit_slimes, _hermit_shelter, _hermit_wolves, _hermit_lair,
-			_visit_farmer, _visit_smith, _copper, _smelt_copper, _farm_start, _iron, _troll, _skeletons,
+			_visit_farmer, _visit_smith, _copper, _smelt_copper, _farm_start, _iron, _troll, _goblin, _skeletons,
 			_finish_farm])
 
 
@@ -458,6 +458,12 @@ func _finish_farm() -> void:
 
 
 # --- night fights and the troll ----------------------------------------------------------
+
+## Hunts a goblin when none came along on the way.
+func _goblin() -> void:
+	if b.kills.get(&"goblin", 0) == 0:
+		b.hunt(&"goblin", 1, b.hunting_ground(&"goblin", _origin))
+
 
 ## Stays out after dark near home until skeletons were killed (the smith wants 3).
 func _skeletons() -> void:
