@@ -2,7 +2,9 @@ class_name PlacementGhost
 extends Node2D
 ## Placement preview (SPEC 4.7): the structure the player holds, drawn on the target
 ## tile semi-transparent and tinted green when it can be placed there or red when not
-## (Building.place_check(), the same rule PlaceStructureCommand validates). Walls and
+## (Building.place_check(), the same rule PlaceStructureCommand validates). The shader is
+## unshaded and keeps the art's INK outline dark, so the ghost reads the same by day, at
+## night and in firelight (task 24b). Walls and
 ## fences show the shape they would join into (WorldChanges.connect_mask()). View only:
 ## reads state, never changes it.
 ##
@@ -15,6 +17,10 @@ const SHADER: Shader = preload("res://src/game/world/ghost.gdshader")
 ## Tints (bar palette, SPEC 9.1): GREEN (stamina), RED (health).
 const VALID_TINT: Color = Color("5de05a")
 const INVALID_TINT: Color = Color("ff4d4d")
+## Luminance (LUMA weights) below which the shader leaves a pixel alone as outline: INK
+## (#1a1230) is 0.09, the darkest fill (UMBER #5a2e1a) 0.22.
+const INK_LUMINANCE: float = 0.14
+const LUMA: Vector3 = Vector3(0.299, 0.587, 0.114)
 
 ## Whether the last shown placement is valid.
 var valid: bool = false
@@ -32,6 +38,8 @@ func _init() -> void:
 	name = "PlacementGhost"
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
+	_material.set_shader_parameter(&"ink_luminance", INK_LUMINANCE)
+	_material.set_shader_parameter(&"luma", LUMA)
 	_sprite = Sprite2D.new()
 	_sprite.name = "Sprite"
 	_sprite.centered = false

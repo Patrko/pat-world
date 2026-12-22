@@ -108,7 +108,7 @@
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/structure_looks.gd` — `StructureLooks`: structure id → sheet, frames, kind (autotile / door run+open / flame loop / still); `apply()` places a sprite bottom-centre; floor TileSet
 - `src/game/world/world_changes.gd` — `WorldChanges`: pure view logic: `connect_mask` (N=1 E=2 S=4 W=8; doors join walls), `door_runs_north_south`, `crop_frame`, `redraw_for(world, event)`
-- `src/game/world/placement_ghost.gd`, `ghost.gdshader` — `PlacementGhost`: green/red preview of the held placeable via `Building.place_check` (`update_for(state, player_id, tile)`); add as a WorldView child
+- `src/game/world/placement_ghost.gd`, `ghost.gdshader` — `PlacementGhost`: green/red preview of the held placeable via `Building.place_check` (`update_for(state, player_id, tile)`); add as a WorldView child; unshaded, INK outline kept dark
 - `src/game/world/viewer_base.gd` — dev: test base written into a fresh state for the viewer's `base` shot
 - `src/game/world/build_preview.gd` — `BuildPreview`: drives PlacementGhost on the click tile (place) or a red dashed outline (hammer remove); `mode_for`, `ghost_valid`
 - `src/game/world/dashed_tile_outline.gd` — `DashedTileOutline`: unshaded 1 px dashed tile outline in any colour
@@ -147,7 +147,8 @@
 - `src/game/npcs/npc_rules.gd` — `NpcRules`: bubble ("!" offer / "?" turn-in), label distance with hysteresis and fade, idle phase, talk rule, trader fades
 - `src/game/npcs/npc_bubble.gd` / `npc_name_label.gd` — code-drawn "!"/"?" bubble and outlined name label
 - `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven tint, white day, rose dusk, blue-violet night `#5464b8`, lilac dawn (`color_at(tick)`); lights add on top (`LightLayer`)
-- `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add, `LIGHT_BANDS` falloff) per `WorldState.light_sources()` entry plus an orange `Glow` (dithered `GLOW_BANDS` image from `make_glow_image`, reach `glow_tiles`, Mix + unshaded so overlaps cap at orange, alpha `glow_alpha × glow_strength` = darkness²) placed under the entities (`place_glows_under`; unplaced glows attach under a parent WorldView on entering the tree), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
+- `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add, `LIGHT_BANDS` falloff) per `WorldState.light_sources()` entry plus an orange `Glow` (dithered `GLOW_BANDS` image from `make_glow_image`, reach `glow_tiles`, Mix + unshaded so overlaps cap at orange, grows outward with darkness, dithered rim) placed under the entities (`place_glows_under`; unplaced glows attach under a parent WorldView on entering the tree), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
+- `src/game/lighting/glow.gdshader` — orange ground pool of a light (unshaded mix; `growth` 0..1 spreads it from the flame with a dithered front)
 - `src/game/feedback/feedback_rules.gd` — `FeedbackRules`: pure task 14 decisions: chip kinds per NodeDef tool/drops, depletion style, whole-pixel wobble/pop/squash/fell/crumble poses, crop ripple `stagger_delay`, hop, `magnet_offset`, `fly_point`, `gain_lines`, `inventory_fits`
 - `src/game/feedback/chip_particles.gd` — `ChipParticles`: fixed pool of code-drawn 1-2 px particles (no allocation), gravity, bounce, fade; unshaded option (embers)
 - `src/game/feedback/sprite_effects.gd` — `SpriteEffects`: pooled wobble/pop/squash on WorldView sprites by (target, tile), restored when done
@@ -169,7 +170,7 @@
 - `src/game/dev/player_walk_demo.tscn` + `.gd` — capture target: player walks a square in the game scene
 - `src/game/dev/dev_paths.gd` — `DevPaths`: BFS paths, open-area test and steering for scripted dev walks
 - `src/game/dev/hud_preview.gd` + `hud_{noon,dusk,night}.tscn` — dev scenes for the task 7 screenshots (stage clock/player/hotbar, then main.tscn)
-- `src/game/dev/light_preview.gd` + `light_{night,dusk,bench}.tscn` — task 7b dev scenes: test base + player by the campfire at 23:00 / 20:30; `light_bench` = 30 lights FPS
+- `src/game/dev/light_preview.gd` + `light_{night,dusk,bench,grounds}.tscn`, `build_{night,noon}.tscn` — light dev scenes: test base + player by the campfire at 23:00 / 20:30; `light_bench` = 30 lights FPS; `light_grounds` = every light on grass/forest/dirt/sand/rocky strips; `build_*` = valid and invalid placement ghosts
 - `src/game/dev/panel_preview.gd` + `panels_{inventory,crafting,chest}.tscn` — panels in the real game for the task 10 screenshots
 - `src/game/dev/combat_sandbox.gd` / `.tscn` — combat dev scene: `--check` scripted run (corrections, rejections, mismatches), `--shots` task16a screenshots, `--ai` keeps AI and spawning
 - `src/game/dev/dev_throw_command.gd` — `DevThrowCommand`: dev-only enemy projectile (not registered)

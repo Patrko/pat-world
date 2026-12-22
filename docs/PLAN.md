@@ -217,7 +217,7 @@ and `filemap.md` is updated for added or moved files.
   Rocky ground without the honeycomb repeat, goblin side wind-up spear held in the hand,
   `UI_TRACK` readable against `UI_INK`.
   Verify: generator, forest_rocky / anim_preview / hud captures.
-- [ ] **24b. Light and ghost polish** · game-animation · after: 23d (parallel with 24a)
+- [x] **24b. Light and ghost polish** · game-animation · after: 23d (parallel with 24a)
   Firelight edge no longer olive on grass; placement ghost readable at night.
   Verify: light_night, menu_main and a night build capture.
 - [ ] **25. Sound and music** · game-animation · after: 24b

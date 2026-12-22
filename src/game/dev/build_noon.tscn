@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/dev/light_preview.gd" id="1_preview"]
+
+[node name="LightPreview" type="Node"]
+script = ExtResource("1_preview")
+clock_time = "12:00"
+build_item = &"campfire"

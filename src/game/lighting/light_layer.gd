@@ -22,17 +22,20 @@ extends Node2D
 ##   amber light on green grass under the blue night tint read green. So the
 ##   PointLight2D is a modest warm light that brings back the art's colours and
 ##   contrast, and the Glow paints the orange: blend Mix (normal alpha), unshaded
-##   (neither the tint nor the lights touch it), its texture white with alpha in
-##   GLOW_BANDS (small strong core, then each band half the previous) with a 1 px
-##   checker dither on every band edge (make_glow_image(), whole pixels, no blur), its
-##   modulate the look's "glow" orange at "glow_alpha". Mixing toward one fixed orange
-##   caps overlapping pools: two pools give 1 - (1 - a)(1 - b) of the same orange, so
-##   they read as one brighter pool and can never pass that orange into red (additive
-##   glows stacked into saturated red). Glow reach per look ("glow_tiles"): campfire 3.25
-##   tiles, torch 2.5, furnace 2.
+##   (neither the tint nor the lights touch it), its modulate the look's "glow" orange
+##   at "glow_alpha". Mixing toward a fixed orange caps overlapping pools: two pools give
+##   1 - (1 - a)(1 - b) of the same orange, so they read as one brighter pool and can
+##   never pass that orange into red (additive glows stacked into saturated red). Glow
+##   reach per look ("glow_tiles"): campfire 3.25 tiles, torch 2.5, furnace 2.
+## - Falloff (task 24b): a thin orange over dark green grass mixes to olive (over blue
+##   rocky ground to mauve), so the pool never gets thin: GLOW_BANDS keep every lit pixel
+##   at a high alpha with a slightly deeper orange outward, and the pool fades by dither
+##   density instead (4x4 Bayer, make_glow_image(), whole pixels, no blur): fewer and
+##   fewer orange pixels towards the rim, bare ground between them. For the same reason it
+##   does not fade in at dusk: it grows from the flame outward (glow.gdshader `growth`).
 ## - Energy follows darkness_at(): 0 in full daylight (lights hidden), full at night,
-##   smooth through dusk and dawn, so lights never wash out the day; the glow's strength
-##   (its modulate alpha) is glow_strength() of it.
+##   smooth through dusk and dawn, so lights never wash out the day; the glow's growth
+##   (the part of its reach that is lit) is the same value.
 ## - Flicker: campfire and torch light energy and scale, and glow alpha, wobble by a few
 ##   per cent (two sines with frequencies and phases seeded from the tile: deterministic
 ##   per light, view only); the furnace glows steadily. The glow is never scaled (its
@@ -41,22 +44,30 @@ extends Node2D
 const TILE: int = 16
 ## Light falloff: [offset (0 = centre, 1 = rim), brightness], constant interpolation.
 const LIGHT_BANDS: Array[Array] = [[0.0, 1.0], [0.3, 0.5], [0.48, 0.25], [0.65, 0.0]]
-## Glow falloff: [start offset (0 = centre, 1 = glow_tiles), alpha]; 0 from 1 on.
-const GLOW_BANDS: Array[Array] = [[0.0, 1.0], [0.55, 0.5], [0.78, 0.25]]
+## Glow falloff: [start offset (0 = centre, 1 = glow_tiles), alpha, green factor (below 1
+## = deeper orange), width of the dithered fade into the next band (RIM_FADE after the
+## last) at the band's outer end, fraction of the reach].
+const GLOW_BANDS: Array[Array] = [[0.0, 1.0, 1.0, 0.12], [0.5, 0.9, 0.95, 0.12], [0.7, 0.82, 0.9, RIM_FADE]]
+## Width of the dithered front of the pool (its rim when fully grown), fraction of the reach.
+const RIM_FADE: float = 0.22
+const GLOW_SHADER: Shader = preload("res://src/game/lighting/glow.gdshader")
+const GROWTH: StringName = &"growth"
+## 4x4 ordered dither matrix, rows of 0..15.
+const BAYER: PackedInt32Array = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 ## Look per structure id: light colour, peak light energy at full darkness, glow orange,
 ## its peak alpha at the centre at full darkness, glow reach in tiles, flicker on/off,
 ## light centre offset from the tile's top-left (the flame of the sprite).
 const LOOKS: Dictionary = {
-	&"campfire": {"color": Color(1.0, 0.4, 0.2), "energy": 0.5, "glow": Color(1.0, 0.5, 0.14),
-		"glow_alpha": 0.6, "glow_tiles": 3.25, "flicker": true, "offset": Vector2(8, 10)},
-	&"torch": {"color": Color(1.0, 0.42, 0.22), "energy": 0.45, "glow": Color(1.0, 0.52, 0.16),
-		"glow_alpha": 0.6, "glow_tiles": 2.5, "flicker": true, "offset": Vector2(8, 6)},
-	&"furnace": {"color": Color(1.0, 0.34, 0.16), "energy": 0.45, "glow": Color(1.0, 0.4, 0.1),
-		"glow_alpha": 0.55, "glow_tiles": 2.0, "flicker": false, "offset": Vector2(8, 10)},
+	&"campfire": {"color": Color(1.0, 0.4, 0.2), "energy": 0.5, "glow": Color(1.0, 0.47, 0.02),
+		"glow_alpha": 0.64, "glow_tiles": 3.25, "flicker": true, "offset": Vector2(8, 10)},
+	&"torch": {"color": Color(1.0, 0.42, 0.22), "energy": 0.45, "glow": Color(1.0, 0.48, 0.03),
+		"glow_alpha": 0.64, "glow_tiles": 2.5, "flicker": true, "offset": Vector2(8, 6)},
+	&"furnace": {"color": Color(1.0, 0.34, 0.16), "energy": 0.45, "glow": Color(1.0, 0.42, 0.02),
+		"glow_alpha": 0.6, "glow_tiles": 2.0, "flicker": false, "offset": Vector2(8, 10)},
 }
 ## For a light source id missing from LOOKS.
-const DEFAULT_LOOK: Dictionary = {"color": Color(1.0, 0.42, 0.22), "energy": 0.45, "glow": Color(1.0, 0.52, 0.16),
-		"glow_alpha": 0.6, "glow_tiles": 2.5, "flicker": true, "offset": Vector2(8, 8)}
+const DEFAULT_LOOK: Dictionary = {"color": Color(1.0, 0.42, 0.22), "energy": 0.45, "glow": Color(1.0, 0.48, 0.03),
+		"glow_alpha": 0.64, "glow_tiles": 2.5, "flicker": true, "offset": Vector2(8, 8)}
 ## Flicker amplitude (fraction, +-) of energy and of texture scale.
 const ENERGY_FLICKER: float = 0.06
 const SCALE_FLICKER: float = 0.03
@@ -82,8 +93,8 @@ var _textures: Dictionary[int, Texture2D] = {}
 var _glow_textures: Dictionary[int, Texture2D] = {}
 var _time: float = 0.0
 var _darkness: float = 0.0
-## Shared by every glow (mix, unshaded).
-var _glow_mat: CanvasItemMaterial = null
+## Shared by every glow (GLOW_SHADER: mix, unshaded).
+var _glow_mat: ShaderMaterial = null
 ## Parent of every Glow sprite (world coordinates, as this node's).
 var glow_root: Node2D = null
 
@@ -199,13 +210,6 @@ static func darkness_of(tint: Color) -> float:
 	return clampf((day - tint.get_luminance()) / (day - night), 0.0, 1.0)
 
 
-## Strength 0..1 of the orange glow at `darkness`: darkness squared (faint at dusk and
-## dawn, full at night).
-static func glow_strength(darkness: float) -> float:
-	var d: float = clampf(darkness, 0.0, 1.0)
-	return d * d
-
-
 ## Darkness for a (fractional) ClockState.tick_in_day; as smooth as NightTint.color_at().
 static func darkness_at(tick_in_day: float) -> float:
 	return darkness_of(NightTint.color_at(tick_in_day))
@@ -251,37 +255,49 @@ static func make_texture(radius_px: int) -> GradientTexture2D:
 	return texture
 
 
-## Glow alpha at a pixel centre `dist` px from the centre of a `radius_px` glow, at
-## pixel (x, y): the GLOW_BANDS value, except on the 1 px ring just inside each band
-## edge, where odd checker pixels ((x + y) odd) take the next band's value.
-static func glow_alpha_at(dist: float, radius_px: int, x: int, y: int) -> float:
-	var r: float = float(radius_px)
-	if dist >= r:
-		return 0.0
+## Bayer threshold (0..1, exclusive) of pixel (x, y).
+static func dither_at(x: int, y: int) -> float:
+	return (float(BAYER[(y & 3) * 4 + (x & 3)]) + 0.5) / 16.0
+
+
+## GLOW_BANDS index at `t` (distance from the centre / reach) at pixel (x, y). In the
+## fade at a band's outer end the share of pixels that already take the next band rises
+## from 0 to 1, picked by the Bayer matrix.
+static func glow_band_at(t: float, x: int, y: int) -> int:
 	var index: int = 0
 	for i: int in GLOW_BANDS.size():
 		var start: float = GLOW_BANDS[i][0]
-		if dist >= start * r:
+		if t >= start:
 			index = i
-	var last: bool = index == GLOW_BANDS.size() - 1
-	var edge: float = r if last else float(GLOW_BANDS[index + 1][0]) * r
-	if dist >= edge - 1.0 and (x + y) % 2 == 1:
-		return 0.0 if last else float(GLOW_BANDS[index + 1][1])
-	return float(GLOW_BANDS[index][1])
+	if index == GLOW_BANDS.size() - 1:
+		return index
+	var edge: float = GLOW_BANDS[index + 1][0]
+	var fade: float = GLOW_BANDS[index][3]
+	return index + 1 if (t - (edge - fade)) / fade > dither_at(x, y) else index
 
 
-## Glow image for `radius_px`: 2 * radius_px square, white, alpha glow_alpha_at() of each
-## pixel centre's distance from the centre.
+## Growth (0..1) from which on the pixel (x, y) at `t` is lit; above 1 = never. The same
+## fade as between the bands, RIM_FADE wide, ending at the grown reach.
+static func glow_key_at(t: float, x: int, y: int) -> float:
+	return t + RIM_FADE * (1.0 - dither_at(x, y))
+
+
+## Glow data for GLOW_SHADER at `radius_px`: 2 * radius_px square; per pixel red =
+## glow_key_at(), green and alpha = the band's green factor and strength, blue 1;
+## transparent where never lit.
 static func make_glow_image(radius_px: int) -> Image:
-	var size: int = maxi(radius_px, 1) * 2
+	var radius: int = maxi(radius_px, 1)
+	var size: int = radius * 2
 	var image: Image = Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
-	var c: float = float(size) * 0.5
 	for y: int in size:
 		for x: int in size:
-			var dist: float = Vector2(float(x) + 0.5 - c, float(y) + 0.5 - c).length()
-			var a: float = glow_alpha_at(dist, radius_px, x, y)
-			if a > 0.0:
-				image.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+			var t: float = Vector2(float(x - radius) + 0.5, float(y - radius) + 0.5).length() / float(radius)
+			var key: float = glow_key_at(t, x, y)
+			if key <= 1.0:
+				var band: Array = GLOW_BANDS[glow_band_at(t, x, y)]
+				var alpha: float = band[1]
+				var green: float = band[2]
+				image.set_pixel(x, y, Color(key, green, 1.0, alpha))
 	return image
 
 
@@ -343,17 +359,10 @@ func _remove(tile: Vector2i) -> void:
 	entry.glow.free()
 
 
-## Material of the glows: normal (mix) blending toward their orange, unshaded.
-static func make_glow_material() -> CanvasItemMaterial:
-	var mat: CanvasItemMaterial = CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_MIX
-	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	return mat
-
-
-func _glow_material() -> CanvasItemMaterial:
+func _glow_material() -> ShaderMaterial:
 	if _glow_mat == null:
-		_glow_mat = make_glow_material()
+		_glow_mat = ShaderMaterial.new()
+		_glow_mat.shader = GLOW_SHADER
 	return _glow_mat
 
 
@@ -367,13 +376,12 @@ static func _apply(entry: Entry, darkness: float, time: float) -> void:
 		scale_factor = flicker(entry.params, time * 0.7 + 1.3, SCALE_FLICKER)
 	light.energy = entry.energy * strength
 	light.texture_scale = scale_factor
-	# Mix toward the glow orange at glow_alpha x glow_strength() (it comes in later than
-	# the light, so dusk pools stay faint over the bright rose ground).
 	entry.glow.visible = light.visible
-	var glow: float = entry.glow_alpha * glow_strength(darkness)
+	entry.glow.set_instance_shader_parameter(GROWTH, darkness)
+	var alpha: float = entry.glow_alpha
 	if entry.flicker:
-		glow *= flicker(entry.params, time, ENERGY_FLICKER)
-	entry.glow.modulate = Color(entry.glow_color, clampf(glow, 0.0, 1.0))
+		alpha *= flicker(entry.params, time, ENERGY_FLICKER)
+	entry.glow.modulate = Color(entry.glow_color, alpha)
 
 
 func _on_structure_changed(_player_id: int, tile: Vector2i, _id: StringName) -> void:

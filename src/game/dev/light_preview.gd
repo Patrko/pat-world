@@ -9,6 +9,13 @@ extends Node
 ##   screen around the player, then prints the average FPS over MEASURE_SECONDS with
 ##   vsync on (as shipped) and off (headroom) and quits. Run windowed:
 ##     tools/godot.sh --path . res://src/game/dev/light_bench.tscn
+## Task 24b:
+##   light_grounds.tscn (`grounds`): replaces the terrain on screen by five strips (grass,
+##   forest floor, dirt, sand, rocky ground) and puts lights on each: a campfire, a torch
+##   and a furnace with a torch beside it (overlapping pools).
+##   build_night.tscn / build_noon.tscn (`build_item`): the player holds that structure,
+##   facing the free tile on the right (the game's own ghost, valid), plus fixed ghosts:
+##   GHOSTS in a green row and a red row on dark grass and a red one in the firelight.
 
 const ViewerBase := preload("res://src/game/world/viewer_base.gd")
 const MAIN_SCENE: String = "res://main.tscn"
@@ -18,12 +25,26 @@ const BENCH_COUNT: int = 30
 const BENCH_COLUMNS: int = 6
 ## Grid spacing of the bench lights, tiles.
 const BENCH_STEP: Vector2i = Vector2i(4, 3)
+## Strips of light_grounds, left to right, and their size in tiles.
+const GROUNDS: PackedInt32Array = [Terrain.GRASS, Terrain.FOREST, Terrain.DIRT, Terrain.SAND, Terrain.ROCKY]
+const STRIP: Vector2i = Vector2i(6, 21)
+## Lights of each strip: [structure id, tile from the strip's centre].
+const STRIP_LIGHTS: Array[Array] = [[&"campfire", Vector2i(0, -3)], [&"torch", Vector2i(0, 2)],
+		[&"furnace", Vector2i(-1, 5)], [&"torch", Vector2i(1, 5)]]
+## Fixed ghosts of the build scenes: rows from these tiles (offsets from the base
+## origin), every second tile; the red one by the fire.
+const GHOSTS: Array[StringName] = [&"wall", &"fence", &"door", &"chest", &"workbench", &"torch"]
+const VALID_ROW: Vector2i = Vector2i(8, 9)
+const INVALID_ROW: Vector2i = Vector2i(8, 11)
+const FIRE_GHOST: Vector2i = Vector2i(3, 8)
 const WARMUP_SECONDS: float = 1.0
 const MEASURE_SECONDS: float = 5.0
 
 ## "HH:MM", 24 h.
 @export var clock_time: String = "23:00"
 @export var bench: bool = false
+@export var grounds: bool = false
+@export var build_item: StringName = &""
 
 
 func _ready() -> void:
@@ -43,10 +64,59 @@ func _ready() -> void:
 	state.clock.tick_in_day = ClockState.ticks_at(parts[0].to_int(), minute)
 	if bench:
 		_place_bench_lights(state, WorldMap.world_to_tile(player.position))
+	if grounds:
+		_paint_grounds(state, WorldMap.world_to_tile(player.position))
+		player.inventory.set_slot(0, null)
+	if not build_item.is_empty():
+		player.facing = Vector2i.RIGHT
+		player.inventory.set_slot(0, ItemStack.new(build_item, 3))
+		_clear_nodes(state, Rect2i(origin + VALID_ROW - Vector2i.ONE, Vector2i(GHOSTS.size() * 2 + 1, 5)))
 	var packed: PackedScene = load(MAIN_SCENE) as PackedScene
-	add_child(packed.instantiate())
+	var game: Node = packed.instantiate()
+	add_child(game)
+	if not build_item.is_empty():
+		var view: Node = game.find_child("WorldView", false, false)
+		for i: int in GHOSTS.size():
+			_add_ghost(view, GHOSTS[i], origin + VALID_ROW + Vector2i(i * 2, 0), true)
+			_add_ghost(view, GHOSTS[i], origin + INVALID_ROW + Vector2i(i * 2, 0), false)
+		_add_ghost(view, build_item, origin + FIRE_GHOST, false)
 	if bench:
 		_run_bench.call_deferred()
+
+
+## GROUNDS strips with STRIP_LIGHTS, centred on `center`, everything else cleared.
+func _paint_grounds(state: GameState, center: Vector2i) -> void:
+	var map: WorldMap = state.world.map
+	var area: Rect2i = Rect2i(center - Vector2i(STRIP.x * GROUNDS.size(), STRIP.y) / 2,
+			Vector2i(STRIP.x * GROUNDS.size(), STRIP.y))
+	_clear_nodes(state, area)
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			var tile: Vector2i = Vector2i(x, y)
+			state.world.structures.erase(tile)
+			state.world.floors.erase(tile)
+			state.world.crops.erase(tile)
+			state.world.tile_overrides.erase(tile)
+			@warning_ignore("integer_division")
+			map.terrain[map.index_of(tile)] = GROUNDS[(x - area.position.x) / STRIP.x]
+	for i: int in GROUNDS.size():
+		for entry: Array in STRIP_LIGHTS:
+			var offset: Vector2i = entry[1]
+			var at: Vector2i = Vector2i(area.position.x + i * STRIP.x + STRIP.x / 2, center.y) + offset
+			state.world.structures[at] = WorldState.make_structure_entry(entry[0])
+
+
+func _clear_nodes(state: GameState, area: Rect2i) -> void:
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			if not state.world.node_id_at(Vector2i(x, y)).is_empty():
+				state.world.remove_node(Vector2i(x, y))
+
+
+func _add_ghost(view: Node, id: StringName, tile: Vector2i, valid: bool) -> void:
+	var ghost: PlacementGhost = PlacementGhost.new()
+	view.add_child(ghost)
+	ghost.show_structure(id, tile, valid)
 
 
 ## BENCH_COUNT lights in a grid centred on `center`, alternating campfire and torch.

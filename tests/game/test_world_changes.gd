@@ -341,3 +341,24 @@ func test_ghost_follows_place_check() -> void:
 	assert_true(ghost.visible, "an invalid spot still shows the ghost (red)")
 	assert_eq(ghost.reason, Building.place_check(_state, 1, Vector2i(5, 6)))
 	ghost.free()
+
+
+func test_ghost_is_unshaded_with_dark_outline_and_state_tint() -> void:
+	var ghost: PlacementGhost = PlacementGhost.new()
+	var mat: ShaderMaterial = (ghost.get_node("Sprite") as Sprite2D).material as ShaderMaterial
+	if assert_not_null(mat):
+		assert_true(mat.shader.code.contains("render_mode unshaded;"), "night tint and lights do not touch it")
+		ghost.show_structure(&"wall", Vector2i(3, 3), true)
+		assert_eq(mat.get_shader_parameter(&"tint"), PlacementGhost.VALID_TINT)
+		ghost.show_structure(&"wall", Vector2i(3, 3), false)
+		assert_eq(mat.get_shader_parameter(&"tint"), PlacementGhost.INVALID_TINT)
+		var limit: float = mat.get_shader_parameter(&"ink_luminance")
+		# Palette (SPEC 9.1): INK stays, the darkest fills take the tint.
+		assert_true(_luma(Color("1a1230")) < limit, "INK is outline")
+		for fill: Color in [Color("5a2e1a"), Color("4a3a6a"), Color("8a4a26"), Color("5a6a96")]:
+			assert_true(_luma(fill) > limit, "%s is fill" % fill.to_html(false))
+	ghost.free()
+
+
+func _luma(c: Color) -> float:
+	return Vector3(c.r, c.g, c.b).dot(PlacementGhost.LUMA)
