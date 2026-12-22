@@ -133,7 +133,7 @@ func test_reach_the_lair() -> void:
 
 
 func test_troll_already_dead_counts() -> void:
-	f.state.world.boss_defeated = true
+	f.state.world.defeated_bosses[&"forest_troll"] = true
 	var events: Array[GameEvent] = _start(&"hermit_troll")
 	assert_eq(_progress(&"hermit_troll"), [1], "the boss never respawns: an earlier kill counts")
 	assert_eq(NpcFixture.of_type(events, &"quest_ready").size(), 1)

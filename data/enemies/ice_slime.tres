@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"ice_slime"
+display_name = "Ice Slime"
+sprite = &"ice_slime"
+hp = 40
+strength = 8
+defense = 1
+agility = 3
+speed = 26.0
+sight_radius_px = 72.0
+body_radius_px = 5.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 90.0,
+"cooldown_ticks": 30,
+"id": &"hop",
+"kind": &"melee",
+"range_px": 10.0,
+"windup_ticks": 10
+}])
+xp = 10
+loot = Array[Dictionary]([{
+"item_id": &"ice_gel",
+"max": 2,
+"min": 1
+}])
+biomes = Array[StringName]([&"snow"])
+night_only = false
+pack_min = 1
+pack_max = 3
+move_style = &"hop"
+hop_move_ticks = 6
+hop_rest_ticks = 10
+spawn_weights = Array[float]([4.0, 6.0, 4.0, 3.0])

@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"yeti"
+display_name = "Yeti"
+sprite = &"yeti"
+hp = 1200
+strength = 40
+defense = 10
+agility = 5
+speed = 40.0
+sight_radius_px = 176.0
+body_radius_px = 12.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 360.0,
+"cooldown_ticks": 50,
+"id": &"slam",
+"kind": &"melee",
+"power": 1.4,
+"range_px": 48.0,
+"windup_ticks": 32
+}, {
+"cooldown_ticks": 40,
+"id": &"boulder",
+"kind": &"projectile",
+"power": 1.0,
+"projectile_item": &"ice_boulder",
+"projectile_speed_px": 150.0,
+"range_px": 144.0,
+"windup_ticks": 22
+}])
+xp = 400
+loot = Array[Dictionary]([{
+"item_id": &"yeti_horn",
+"max": 2,
+"min": 1
+}, {
+"item_id": &"frost_crystal",
+"max": 8,
+"min": 4
+}, {
+"item_id": &"frost_pelt",
+"max": 4,
+"min": 2
+}, {
+"item_id": &"coin",
+"max": 60,
+"min": 40
+}])
+biomes = Array[StringName]([])
+night_only = false
+pack_min = 1
+pack_max = 1
+lair = &"ice_cave"

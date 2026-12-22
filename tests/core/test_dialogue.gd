@@ -44,10 +44,12 @@ func test_conditions() -> void:
 	assert_false(_met(found))
 	p.found_npcs[&"smith"] = true
 	assert_true(_met(found))
-	assert_false(_met({"type": &"boss_defeated"}))
-	assert_true(_met({"type": &"boss_defeated", "value": false}))
-	f.state.world.boss_defeated = true
-	assert_true(_met({"type": &"boss_defeated"}))
+	var troll: Dictionary = {"type": &"boss_defeated", "boss": &"forest_troll"}
+	assert_false(_met(troll))
+	assert_true(_met({"type": &"boss_defeated", "boss": &"forest_troll", "value": false}))
+	f.state.world.defeated_bosses[&"forest_troll"] = true
+	assert_true(_met(troll))
+	assert_false(_met({"type": &"boss_defeated", "boss": &"yeti"}), "each boss on its own")
 	p.level = 1
 	assert_false(_met({"type": &"level", "min": 2}))
 	p.level = 2
@@ -67,7 +69,7 @@ func test_greeting_offers_only_what_applies() -> void:
 	assert_eq([current["npc_id"], current["node"], current["speaker"]], [&"hermit", &"greet", &"hermit"])
 	f.player.found_npcs[&"smith"] = true
 	assert_true(f.offered_texts().has("I met the Smith."), "npc_found condition")
-	f.state.world.boss_defeated = true
+	f.state.world.defeated_bosses[&"forest_troll"] = true
 	assert_true(f.offered_texts().has("How are the woods?"), "boss_defeated condition")
 
 

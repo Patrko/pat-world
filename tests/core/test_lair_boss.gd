@@ -1,6 +1,7 @@
 extends TestCase
-## The troll lair boss (task 15b): spawns once near its lair, two attack patterns with
-## different telegraphs, leashed to the lair, never respawns once defeated.
+## The lair bosses (tasks 15b, 26a). The troll: spawns once near its lair, two attack
+## patterns with different telegraphs, leashed to the lair, never respawns once defeated.
+## The yeti: the same rules at its own lair, a circle slam and a thrown boulder.
 
 const LAIR: Rect2i = Rect2i(40, 10, 2, 2)
 
@@ -9,7 +10,7 @@ var f: CombatFixture
 
 func before_each() -> void:
 	f = CombatFixture.new(3, 60)
-	f.state.world.map.lair = LAIR
+	f.state.world.map.lairs[WorldGen.LAIR_TROLL] = LAIR
 
 
 func _bosses() -> Array[EntityState]:
@@ -21,7 +22,7 @@ func _bosses() -> Array[EntityState]:
 
 
 func _near_lair() -> void:
-	f.put_player(LairBoss.lair_center(f.state) + Vector2(0, 150)) # < 12 tiles
+	f.put_player(LairBoss.lair_center(f.state, WorldGen.LAIR_TROLL) + Vector2(0, 150)) # < 12 tiles
 
 
 func test_spawns_once_when_a_player_comes_near() -> void:
@@ -52,15 +53,15 @@ func test_spawn_spot_avoids_blocked_entrance() -> void:
 	var pos: Vector2 = LairBoss.spawn_position(f.state, ContentDB.enemy(&"forest_troll"))
 	assert_true(pos.is_finite())
 	assert_false(Collision.is_box_blocked(f.state, pos, Enemies.box_for_radius(12.0)), "free spot")
-	assert_true(WorldMap.world_to_tile(pos).distance_to(LairBoss.lair_center(f.state) / 16.0) < 6.0, "next to the lair")
+	assert_true(WorldMap.world_to_tile(pos).distance_to(LairBoss.lair_center(f.state, WorldGen.LAIR_TROLL) / 16.0) < 6.0, "next to the lair")
 
 
 func test_no_boss_without_a_lair_or_when_fainted() -> void:
-	f.state.world.map.lair = Rect2i()
+	f.state.world.map.lairs.clear()
 	_near_lair()
 	f.steps(5)
 	assert_true(_bosses().is_empty(), "no lair: no boss")
-	f.state.world.map.lair = LAIR
+	f.state.world.map.lairs[WorldGen.LAIR_TROLL] = LAIR
 	SurvivalSystem.faint(f.player)
 	f.step()
 	assert_true(_bosses().is_empty(), "a fainted player does not wake it")
@@ -172,11 +173,106 @@ func test_defeated_for_good() -> void:
 	assert_eq(events[1].data["amount"], 250, "big XP")
 	assert_eq([f.player.level, f.player.xp], [3, 130], "250 XP from level 1: level 3 and 130 XP into it")
 	assert_true(events[0].data["loot"].size() >= 2, "tusks and ore")
-	assert_true(f.state.world.boss_defeated)
+	assert_true(f.state.world.is_boss_defeated(&"forest_troll"))
 	f.steps(60)
 	assert_true(_bosses().is_empty(), "never respawns")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(f.state.world.to_dict()))
-	assert_true(WorldState.from_dict(saved).boss_defeated, "the flag is saved")
+	assert_true(WorldState.from_dict(saved).is_boss_defeated(&"forest_troll"), "the flag is saved")
 	var normal: EntityState = f.enemy(&"slime", f.center() + Vector2(100, 0))
 	assert_eq(CombatFixture.of_type(Combat.kill_enemy(f.state, normal, 1), &"boss_defeated").size(), 0,
 			"other kills are not the boss")
+
+
+# --- the yeti ---------------------------------------------------------------------------
+
+const CAVE: Rect2i = Rect2i(12, 40, 2, 2)
+
+
+func _near_cave() -> void:
+	f.state.world.map.lairs[WorldGen.LAIR_ICE_CAVE] = CAVE
+	f.put_player(LairBoss.lair_center(f.state, WorldGen.LAIR_ICE_CAVE) + Vector2(0, 100))
+
+
+func test_each_lair_wakes_its_own_boss() -> void:
+	_near_cave()
+	var spawned: Array[GameEvent] = CombatFixture.of_type(f.step(), &"enemy_spawned")
+	if not assert_eq(spawned.size(), 1, "only the lair the player is near"):
+		return
+	assert_eq(spawned[0].data["def_id"], &"yeti")
+	assert_null(LairBoss.living_boss(f.state, &"forest_troll"))
+	_near_lair()
+	spawned = CombatFixture.of_type(f.step(), &"enemy_spawned")
+	if assert_eq(spawned.size(), 1, "a living yeti does not keep the troll away"):
+		assert_eq(spawned[0].data["def_id"], &"forest_troll")
+	f.steps(20)
+	assert_eq(_bosses().size(), 2)
+
+
+func test_defeating_one_boss_leaves_the_other() -> void:
+	_near_cave()
+	f.step()
+	var yeti: EntityState = LairBoss.living_boss(f.state, &"yeti")
+	var events: Array[GameEvent] = Combat.kill_enemy(f.state, yeti, 1)
+	assert_eq(events[-1].type, &"boss_defeated")
+	assert_eq(events[-1].data, {"def_id": &"yeti", "entity_id": yeti.id})
+	assert_eq(f.state.world.defeated_bosses, {&"yeti": true} as Dictionary[StringName, bool])
+	f.steps(20)
+	assert_null(LairBoss.living_boss(f.state, &"yeti"), "never respawns")
+	_near_lair()
+	f.step()
+	assert_not_null(LairBoss.living_boss(f.state, &"forest_troll"), "the troll still comes")
+
+
+func _yeti_windup(index: int, dx: float) -> EntityState:
+	var yeti: EntityState = f.enemy(&"yeti", f.center() + Vector2(-dx, 0))
+	f.engage(yeti, index)
+	f.player.max_hp = 1000
+	f.player.hp = 1000
+	assert_eq(CombatFixture.of_type(f.step(), &"enemy_windup").size(), 1, "winds up")
+	return yeti
+
+
+func test_yeti_slam_is_a_wider_circle() -> void:
+	var yeti: EntityState = _yeti_windup(0, 24.0)
+	f.put_player(Enemies.body_center(yeti) + Vector2(-44, 0)) # behind, inside 48 px
+	var hits: Array[GameEvent] = CombatFixture.of_type(_strike(), &"player_hit")
+	if assert_eq(hits.size(), 1, "hits all around"):
+		# str 40 x 1.4 = 56 - def 5 = 51 +-10%.
+		var damage: int = hits[0].data["damage"]
+		assert_true(damage >= 45 and damage <= 57, "damage %d" % damage)
+
+
+func test_yeti_throws_a_boulder() -> void:
+	_yeti_windup(1, 100.0)
+	var events: Array[GameEvent] = _strike()
+	var boulders: Array[EntityState] = []
+	for id: int in f.state.entities:
+		if f.state.entities[id].kind == EntityState.KIND_PROJECTILE:
+			boulders.append(f.state.entities[id])
+	if not assert_eq(boulders.size(), 1, "one boulder in the air"):
+		return
+	assert_eq(boulders[0].def_id, &"ice_boulder")
+	events = f.steps_until(&"player_hit", 40)
+	var hits: Array[GameEvent] = CombatFixture.of_type(events, &"player_hit")
+	if assert_eq(hits.size(), 1, "it hits a player that stands still"):
+		# str 40 - def 5 = 35 +-10%.
+		var damage: int = hits[0].data["damage"]
+		assert_true(damage >= 31 and damage <= 39, "damage %d" % damage)
+
+
+func test_yeti_uses_both_attacks_in_turn() -> void:
+	var yeti: EntityState = _yeti_windup(0, 30.0)
+	f.player.max_hp = 100000
+	f.player.hp = 100000
+	var ids: Array = []
+	for i: int in 400:
+		for e: GameEvent in CombatFixture.of_type(f.step(), &"enemy_attacked"):
+			if e.data["entity_id"] == yeti.id:
+				ids.append(e.data["attack_id"])
+	assert_eq(ids.slice(0, 4), [&"slam", &"boulder", &"slam", &"boulder"])
+
+
+func test_defeated_bosses_are_told_apart() -> void:
+	assert_false(f.state.world.is_boss_defeated(&"yeti"))
+	f.state.world.defeated_bosses[&"forest_troll"] = true
+	assert_false(f.state.world.is_boss_defeated(&"yeti"), "the troll's death is not the yeti's")

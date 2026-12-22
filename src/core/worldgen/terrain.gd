@@ -17,23 +17,32 @@ const DIRT: int = 5
 ## Rocky hills.
 const ROCKY: int = 6
 
-## Number of generated terrain ids: worldgen only produces ids 0 .. COUNT - 1.
-const COUNT: int = 7
-
 # Override-only ids (WorldState.tile_overrides), never in WorldMap.terrain.
 ## Tilled soil, not watered today.
 const TILLED_DRY: int = 7
 ## Tilled soil watered today.
 const TILLED_WET: int = 8
 
+## Snow, generated from world generation version 2 on. Its id comes after the tilled ones
+## because those are stored in saves (tile_overrides) and cannot be renumbered.
+const SNOW: int = 9
+
+## Ids worldgen can put in WorldMap.terrain, ascending.
+const GENERATED: Array[int] = [WATER_DEEP, WATER_SHALLOW, SAND, GRASS, FOREST, DIRT, ROCKY, SNOW]
+
 ## Number of terrain ids including the override-only ones; valid ids are
 ## 0 .. ALL_COUNT - 1.
-const ALL_COUNT: int = 9
+const ALL_COUNT: int = 10
 
 const _NAMES: Array[StringName] = [
 	&"water_deep", &"water_shallow", &"sand", &"grass", &"forest", &"dirt", &"rocky",
-	&"tilled_dry", &"tilled_wet",
+	&"tilled_dry", &"tilled_wet", &"snow",
 ]
+
+
+## True for the ids worldgen can produce (not the override-only tilled soil).
+static func is_generated(terrain: int) -> bool:
+	return GENERATED.has(terrain)
 
 
 static func is_water(terrain: int) -> bool:

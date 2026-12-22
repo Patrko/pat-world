@@ -7,6 +7,8 @@ extends RefCounted
 ##   1  GameState.to_dict() only (tasks 3..18).
 ##   2  adds the save envelope (SaveFormat): "seed" (hex, = world.seed), "world_name",
 ##      "created" / "saved" (unix seconds, 0 = unknown) and "played_ticks".
+##   3  world: "gen_version" (all older worlds are version 1 of the world generation) and
+##      "defeated_bosses" (a list of EnemyDef ids) instead of the bool "boss_defeated".
 ##
 ## To change the format: bump GameState.VERSION, write `_vN_to_vN+1()` below and call it
 ## from migrate(), and add a test that a v(N)-shaped dict still loads
@@ -14,6 +16,8 @@ extends RefCounted
 
 ## Oldest version migrate() can read. A save without a "version" key is treated as this.
 const OLDEST_VERSION: int = 1
+## The only boss there was up to format 2.
+const V2_BOSS: String = "forest_troll"
 
 
 ## Format version of a parsed save (OLDEST_VERSION when missing or malformed).
@@ -32,6 +36,8 @@ static func migrate(d: Dictionary) -> Dictionary:
 	var out: Dictionary = d.duplicate(true)
 	if version < 2:
 		out = _v1_to_v2(out)
+	if version < 3:
+		out = _v2_to_v3(out)
 	out["version"] = GameState.VERSION
 	return out
 
@@ -51,4 +57,15 @@ static func _v1_to_v2(d: Dictionary) -> Dictionary:
 	if not d.has("played_ticks"):
 		d["played_ticks"] = SerialUtil.to_int(d.get("tick"), 0)
 	d["version"] = 2
+	return d
+
+
+## v2 -> v3: worlds had one kind of map and one boss, the forest troll.
+static func _v2_to_v3(d: Dictionary) -> Dictionary:
+	if d.get("world") is Dictionary:
+		var world: Dictionary = d["world"]
+		world["gen_version"] = WorldGen.VERSION_ORIGINAL
+		world["defeated_bosses"] = [V2_BOSS] if SerialUtil.to_bool(world.get("boss_defeated"), false) else []
+		world.erase("boss_defeated")
+	d["version"] = 3
 	return d

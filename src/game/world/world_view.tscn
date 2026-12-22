@@ -39,6 +39,11 @@ position = Vector2(-8, -8)
 collision_enabled = false
 navigation_enabled = false
 
+[node name="SnowEdge" type="TileMapLayer" parent="."]
+position = Vector2(-8, -8)
+collision_enabled = false
+navigation_enabled = false
+
 [node name="GroundOverrides" type="TileMapLayer" parent="."]
 collision_enabled = false
 navigation_enabled = false

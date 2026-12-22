@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"frost_crystal_rock"
+biomes = Array[StringName]([&"snow"])
+tool_kind = &"pickaxe"
+min_tier = 4
+base_hits = 12
+drops = Array[Dictionary]([{
+"item_id": &"frost_crystal",
+"max": 2,
+"min": 1
+}])
+regrow_days = 10.0

@@ -11,15 +11,20 @@ const ITEM_IDS: Array[StringName] = [
 	&"watering_can_full", &"hammer", &"wooden_shield", &"iron_shield", &"leather_armor", &"iron_armor",
 	&"torch", &"slime_gel", &"wolf_pelt", &"bone", &"goblin_spear", &"troll_tusk", &"leather",
 	&"wall", &"fence", &"floor", &"door", &"chest", &"workbench", &"campfire", &"furnace", &"bed", &"coin",
+	&"snowberries", &"ice_gel", &"frost_pelt", &"frost_crystal", &"yeti_horn", &"frost_bar", &"frost_sword",
+	&"frost_axe", &"frost_pickaxe", &"frost_shield", &"fur_armor", &"lantern", &"snowberry_jam", &"hot_stew",
+	&"pumpkin", &"pumpkin_seeds", &"pumpkin_soup", &"ice_boulder",
 ]
 ## Recipes a quest reward unlocks (task 18); every other recipe is unlocked from the start.
 const LOCKED_RECIPES: Array[StringName] = [&"health_potion", &"iron_armor", &"iron_shield"]
 const NODE_IDS: Array[StringName] = [
-	&"berry_bush", &"clay", &"copper_rock", &"fiber_grass", &"iron_rock", &"oak_tree", &"pine_tree", &"rock",
+	&"berry_bush", &"clay", &"copper_rock", &"fiber_grass", &"frost_crystal_rock", &"iron_rock", &"oak_tree",
+	&"pine_tree", &"rock", &"snowberry_bush", &"snowy_pine",
 ]
-const CROP_IDS: Array[StringName] = [&"berry_bush", &"carrot", &"wheat"]
+const CROP_IDS: Array[StringName] = [&"berry_bush", &"carrot", &"pumpkin", &"wheat"]
 const STRUCTURE_IDS: Array[StringName] = [
-	&"bed", &"campfire", &"chest", &"door", &"fence", &"floor", &"furnace", &"torch", &"wall", &"workbench",
+	&"bed", &"campfire", &"chest", &"door", &"fence", &"floor", &"furnace", &"lantern", &"torch", &"wall",
+	&"workbench",
 ]
 const FIXTURES: String = "res://tests/fixtures/content"
 
@@ -38,7 +43,7 @@ func test_data_folder_loads_without_errors() -> void:
 	assert_eq(db.structures.size(), STRUCTURE_IDS.size(), "structure count")
 	assert_eq(db.items.size(), ITEM_IDS.size(), "item count")
 	assert_eq(db.nodes.size(), NODE_IDS.size(), "node count")
-	assert_eq(db.recipes.size(), 40, "recipe count")
+	assert_eq(db.recipes.size(), 50, "recipe count")
 	assert_eq(db.crops.size(), CROP_IDS.size(), "crop count")
 
 
@@ -51,7 +56,7 @@ func test_recipes() -> void:
 		for input: StringName in recipe.inputs:
 			assert_not_null(ContentDB.item(input), "%s input %s exists" % [id, input])
 		stations[recipe.station] = SerialUtil.to_int(stations.get(recipe.station), 0) + 1
-	assert_eq(stations, {&"hand": 4, &"workbench": 30, &"campfire": 4, &"furnace": 2}, "recipes per station")
+	assert_eq(stations, {&"hand": 4, &"workbench": 36, &"campfire": 7, &"furnace": 3}, "recipes per station")
 	var workbench: RecipeDef = ContentDB.recipe(&"workbench")
 	assert_eq([workbench.station, workbench.inputs, workbench.output, workbench.output_count],
 			[&"hand", {&"wood": 8}, &"workbench", 1])
@@ -120,14 +125,14 @@ func test_structures() -> void:
 			interacts[id] = def.interact
 		if not def.connect_group.is_empty():
 			groups[id] = def.connect_group
-	assert_eq(lights, {&"campfire": 5, &"torch": 4, &"furnace": 2})
+	assert_eq(lights, {&"campfire": 5, &"lantern": 6, &"torch": 4, &"furnace": 2})
 	assert_eq(stations, {&"workbench": &"workbench", &"campfire": &"campfire", &"furnace": &"furnace"})
 	assert_eq(interacts, {&"chest": &"chest", &"door": &"door", &"bed": &"bed"})
 	assert_eq(groups, {&"door": &"wall", &"fence": &"fence", &"wall": &"wall"})
 	assert_eq(ContentDB.structure(&"chest").container_slots, 16)
 	for id: StringName in [&"wall", &"fence", &"door", &"chest", &"workbench", &"bed"]:
 		assert_true(ContentDB.structure(id).blocks, "%s blocks" % id)
-	for id: StringName in [&"floor", &"torch"]:
+	for id: StringName in [&"floor", &"torch", &"lantern"]:
 		assert_false(ContentDB.structure(id).blocks, "%s does not block" % id)
 	assert_null(ContentDB.structure(&"no_such_structure"))
 
@@ -254,7 +259,7 @@ func test_stack_sizes_by_category() -> void:
 
 
 func test_tools_and_tiers() -> void:
-	var tiers: Dictionary = {&"wooden": 1, &"stone": 2, &"copper": 3, &"iron": 4}
+	var tiers: Dictionary = {&"wooden": 1, &"stone": 2, &"copper": 3, &"iron": 4, &"frost": 5}
 	for material: StringName in tiers:
 		for kind: StringName in [&"axe", &"pickaxe"]:
 			var def: ItemDef = ContentDB.item(StringName("%s_%s" % [material, kind]))
@@ -305,7 +310,7 @@ func test_node_types_match_the_old_table() -> void:
 			assert_true(biomes.has(terrain), "%s on %s" % [id, Terrain.name_of(terrain)])
 	assert_false(NodeTypes.blocks_movement(&"unknown"))
 	assert_true(NodeTypes.biomes(&"unknown").is_empty())
-	assert_eq(NodeTypes.ids().size(), 8)
+	assert_eq(NodeTypes.ids().size(), NODE_IDS.size())
 
 
 func test_rejects_duplicate_item_id() -> void:
@@ -353,7 +358,8 @@ func test_value_validation() -> void:
 	assert_eq(node.validate().size(), 5, "%s" % "; ".join(node.validate()))
 
 
-const ENEMY_IDS: Array[StringName] = [&"cave_bat", &"forest_troll", &"goblin", &"skeleton", &"slime", &"wolf"]
+const ENEMY_IDS: Array[StringName] = [&"cave_bat", &"forest_troll", &"frost_archer", &"frost_wolf", &"goblin",
+		&"ice_slime", &"skeleton", &"slime", &"wolf", &"yeti"]
 const SKILL_IDS: Array[StringName] = [&"lunge", &"power_strike", &"second_wind", &"spin_slash"]
 
 
@@ -376,6 +382,11 @@ func test_enemies_and_skills_load() -> void:
 	assert_eq(troll.attacks.size(), 2, "two troll patterns")
 	assert_true(troll.biomes.is_empty(), "the troll lives at its lair, not in a biome")
 	assert_eq(EnemyDef.attack_arc_degrees(troll.attacks[1]), 360.0)
+	var bosses: Dictionary = {}
+	for id: StringName in ENEMY_IDS:
+		if ContentDB.enemy(id).lair_boss:
+			bosses[ContentDB.enemy(id).lair] = id
+	assert_eq(bosses, {WorldGen.LAIR_TROLL: &"forest_troll", WorldGen.LAIR_ICE_CAVE: &"yeti"}, "every lair has its boss")
 	assert_eq(EnemyDef.attack_arc_degrees({"kind": &"melee"}), EnemyDef.DEFAULT_ARC_DEGREES, "arc default")
 	var shapes: Dictionary = {}
 	for id: StringName in SKILL_IDS:

@@ -6,7 +6,8 @@ extends RefCounted
 ## entities incl. ground items and enemies, NPC bookkeeping) plus the envelope:
 ##   "seed": String         world seed, 16 hex digits (= world.seed; for the menu)
 ##   "world_name": String, "created": int, "saved": int (unix s), "played_ticks": int
-## The generated world map is never saved: it is regenerated from the seed on load.
+## The generated world map is never saved: it is regenerated from the seed and the world's
+## generation version on load.
 ##
 ## The text is written through SerialUtil.json_safe() (floats exact: Godot's JSON
 ## number parser is not exactly rounded) and WITHOUT sorting keys, so every value and
@@ -21,6 +22,7 @@ extends RefCounted
 const ERROR_EMPTY: String = "the save file is empty"
 const ERROR_NOT_OBJECT: String = "the save file is corrupt (not a JSON object)"
 const ERROR_NO_WORLD: String = "the save file is corrupt (no world data)"
+const ERROR_GEN_VERSION: String = "the world was made by a newer version of the game"
 
 
 ## Outcome of a load: `state` and `info` on success, else `error` (a reason for the
@@ -103,6 +105,10 @@ static func from_dict(d: Dictionary) -> LoadResult:
 	var current: Dictionary = SaveMigrations.migrate(d)
 	if not current.get("world") is Dictionary:
 		result.error = ERROR_NO_WORLD
+		return result
+	var world: Dictionary = current["world"]
+	if not WorldGen.is_known_version(SerialUtil.to_int(world.get("gen_version"), WorldGen.VERSION_ORIGINAL)):
+		result.error = ERROR_GEN_VERSION
 		return result
 	var state: GameState = GameState.from_dict(current)
 	if state == null:

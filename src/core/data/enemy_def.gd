@@ -5,12 +5,12 @@ extends Resource
 ## agility, body radius, xp and loot; the AI (EnemyAISystem) reads speed,
 ## sight_radius_px, attacks, the movement style fields, keep_min/max_px, pack_alert,
 ## night_only and flee_below_hp_fraction; the spawner (SpawnSystem) reads biomes,
-## spawn_weights, night_only, the pack size and lair_boss.
+## spawn_weights, night_only and the pack size; LairBoss reads lair.
 ##
 ## The stats are named strength / defense / agility (SPEC: str, def, agi) because
 ## `str` would shadow the global str() function.
 ##
-## `attacks` lists the enemy's attack patterns (the troll boss has two); the first is
+## `attacks` lists the enemy's attack patterns (the lair bosses have two); the first is
 ## the primary one. Each entry is a Dictionary with:
 ##   "kind": StringName       ATTACK_MELEE or ATTACK_PROJECTILE (required);
 ##   "range_px": float        distance from the body centre at which it attacks (required, > 0);
@@ -66,7 +66,7 @@ const DEFAULT_PROJECTILE_SPEED_PX: float = 120.0
 ## {"item_id": StringName, "min": int, "max": int, "chance": float (optional)}.
 @export var loot: Array[Dictionary] = []
 ## Terrain names (Terrain.name_of) it spawns on. Empty = never spawned by the biome
-## rules (the troll boss lives at its lair).
+## rules (a boss lives at its lair).
 @export var biomes: Array[StringName] = []
 ## Spawns only at night.
 @export var night_only: bool = false
@@ -93,9 +93,15 @@ const DEFAULT_PROJECTILE_SPEED_PX: float = 120.0
 ## Spawn weight per difficulty ring 0..RING_COUNT - 1 (SpawnSystem). Empty = never
 ## spawned by the spawn rules.
 @export var spawn_weights: Array[float] = []
-## The boss of the troll lair: spawned once at the lair (LairBoss), leashed to it, never
-## respawned once defeated. Its biomes and spawn_weights should be empty.
-@export var lair_boss: bool = false
+## Lair id (WorldGen.LAIR_IDS) this enemy is the boss of: spawned once at that lair
+## (LairBoss), leashed to it, never respawned once defeated. &"" = not a boss. A boss's
+## biomes and spawn_weights should be empty; a lair has one boss.
+@export var lair: StringName = &""
+
+## True for a lair boss (`lair` set).
+var lair_boss: bool:
+	get:
+		return not lair.is_empty()
 
 ## Terrain ids of `biomes`; filled by ContentDB when it loads the definition.
 var biome_ids: Array[int] = []
@@ -130,7 +136,7 @@ func validate() -> PackedStringArray:
 			out.append("attack %d: %s" % [i, problem])
 	for biome: StringName in biomes:
 		var terrain: int = Terrain.id_of(biome)
-		if terrain < 0 or terrain >= Terrain.COUNT:
+		if not Terrain.is_generated(terrain):
 			out.append("unknown biome \"%s\"" % biome)
 	if pack_min < 1 or pack_max < pack_min:
 		out.append("bad pack size %d..%d" % [pack_min, pack_max])
@@ -153,6 +159,8 @@ func validate() -> PackedStringArray:
 		if weight < 0.0 or not is_finite(weight):
 			out.append("spawn_weights must be >= 0")
 			break
+	if lair_boss and not WorldGen.LAIR_IDS.has(lair):
+		out.append("unknown lair \"%s\"" % lair)
 	if lair_boss and not (biomes.is_empty() and spawn_weights.is_empty()):
 		out.append("a lair boss has no biomes or spawn_weights")
 	return out

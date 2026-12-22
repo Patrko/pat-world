@@ -17,7 +17,8 @@ const TIER_WOOD: int = 1
 const TIER_STONE: int = 2
 const TIER_COPPER: int = 3
 const TIER_IRON: int = 4
-const MAX_TIER: int = TIER_IRON
+const TIER_FROST: int = 5
+const MAX_TIER: int = TIER_FROST
 
 ## Unique id; also the file name (data/items/<id>.tres).
 @export var id: StringName = &""
@@ -46,6 +47,8 @@ const MAX_TIER: int = TIER_IRON
 @export var defense: int = 0
 ## Shields: share of a blocked frontal hit's damage that is stopped (0..1).
 @export var block_fraction: float = 0.0
+## Protection from the cold while equipped (Warmth); 0 = none.
+@export var warmth: int = 0
 ## Hunger restored when used.
 @export var food_value: float = 0.0
 ## HP restored when used.
@@ -98,7 +101,7 @@ func validate() -> PackedStringArray:
 	if not ammo_item.is_empty() and reach_px <= 0.0:
 		out.append("a ranged weapon needs reach_px > 0 (its range)")
 	for value_name: String in ["damage", "arc_degrees", "reach_px", "swing_cooldown_ticks", "stamina_cost",
-			"defense", "food_value", "heal_value", "use_ticks"]:
+			"defense", "warmth", "food_value", "heal_value", "use_ticks"]:
 		var value: float = get(value_name)
 		if value < 0.0 or not is_finite(value):
 			out.append("%s must be >= 0" % value_name)

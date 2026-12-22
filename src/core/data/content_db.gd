@@ -14,13 +14,13 @@ extends RefCounted
 ## - a structure's item_id is an item whose `placeable` is that structure; when
 ##   structures are loaded, every item's `placeable` names a known structure;
 ## - a ranged weapon's ammo_item is a known item of category &"ammo";
-## - every enemy loot item and attack projectile_item exists;
+## - every enemy loot item and attack projectile_item exists; a lair has one boss;
 ## - the .tres text sets no property the class does not have (Godot would silently
 ##   ignore it, so a typo in a field name would go unnoticed);
 ## - story content (load_story(): NpcDef in data/npcs/, DialogueDef in data/dialogue/,
 ##   QuestDef in data/quests/, ShopDef in data/shops/): every NPC's dialogue and shop
 ##   exist and there is one NPC per home dwelling; dialogue speakers and every quest,
-##   item, NPC and shop a condition or action names exist, and quest actions only name
+##   item, NPC, shop and lair boss a condition or action names exist, and quest actions only name
 ##   quests the dialogue's NPC gives; a quest's giver, prerequisites (no cycles),
 ##   objective targets (items, enemies, structures), reward items and recipes exist and
 ##   its offer/progress/complete nodes are in the giver's dialogue; a shop's currency
@@ -423,6 +423,9 @@ func _check_dialogue_refs(path: String, def: DialogueDef) -> void:
 	for quest_id: StringName in refs["quests"]:
 		if not quests.has(quest_id):
 			errors.append("%s: unknown quest \"%s\"" % [path, quest_id])
+	for boss_id: StringName in refs["bosses"]:
+		if not boss_id.is_empty() and (not enemies.has(boss_id) or not enemies[boss_id].lair_boss):
+			errors.append("%s: \"%s\" is not a lair boss" % [path, boss_id])
 	for n: Dictionary in def.nodes:
 		for choice: Dictionary in DialogueDef.choices_of(n):
 			for action: Dictionary in DialogueDef.actions_of(choice):
@@ -453,6 +456,7 @@ static func _check_ammo(db: ContentDB, items_dir: String) -> void:
 
 
 static func _load_enemies(db: ContentDB, dir: String) -> void:
+	var boss_of: Dictionary[StringName, StringName] = {}
 	for path: String in _tres_paths(dir, db.errors):
 		var def: EnemyDef = _load_def(path, db.errors) as EnemyDef
 		if def == null:
@@ -477,6 +481,10 @@ static func _load_enemies(db: ContentDB, dir: String) -> void:
 			db.errors.append("%s: duplicate enemy id \"%s\"" % [path, def.id])
 			continue
 		db.enemies[def.id] = def
+		if def.lair_boss:
+			if boss_of.has(def.lair):
+				db.errors.append("%s: lair \"%s\" already has the boss \"%s\"" % [path, def.lair, boss_of[def.lair]])
+			boss_of[def.lair] = def.id
 
 
 static func _load_skills(db: ContentDB, dir: String) -> void:

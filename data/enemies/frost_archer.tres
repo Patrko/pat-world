@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"frost_archer"
+display_name = "Frost Archer"
+sprite = &"frost_archer"
+hp = 63
+strength = 14
+defense = 5
+agility = 7
+speed = 44.0
+sight_radius_px = 144.0
+body_radius_px = 5.0
+attacks = Array[Dictionary]([{
+"cooldown_ticks": 45,
+"id": &"shoot",
+"kind": &"projectile",
+"projectile_item": &"arrow",
+"projectile_speed_px": 150.0,
+"range_px": 112.0,
+"windup_ticks": 16
+}])
+xp = 26
+loot = Array[Dictionary]([{
+"item_id": &"bone",
+"max": 3,
+"min": 1
+}, {
+"chance": 0.6,
+"item_id": &"arrow",
+"max": 3,
+"min": 1
+}, {
+"chance": 0.4,
+"item_id": &"coin",
+"max": 5,
+"min": 2
+}, {
+"chance": 0.15,
+"item_id": &"frost_crystal",
+"max": 1,
+"min": 1
+}])
+biomes = Array[StringName]([&"snow"])
+night_only = true
+pack_min = 1
+pack_max = 2
+keep_min_px = 56.0
+keep_max_px = 104.0
+spawn_weights = Array[float]([2.0, 4.0, 5.0, 5.0])

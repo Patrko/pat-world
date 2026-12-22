@@ -1,7 +1,7 @@
 class_name MapPanel
 extends GamePanel
 ## World map (task 19a, SPEC 4.11, 4.14; M): the island at 1 px per tile with the
-## player, home, found NPCs and (once reached) the troll lair marked. View only: shows
+## player, home, found NPCs and (once reached) the boss lairs marked. View only: shows
 ## MapModel results; nothing to click.
 ##
 ## Layout: the MapView (256x256 for the default world; PanelManager centres this panel

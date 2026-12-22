@@ -5,12 +5,12 @@ extends RefCounted
 ##
 ## terrain_image(): the generated island at 1 px per tile in the art palette's terrain
 ## colours (TERRAIN_COLORS), with tree nodes (gathered with an axe) and rock nodes
-## (pickaxe) as darker dots; dwellings and the lair are not drawn (they only appear as
+## (pickaxe) as darker dots; dwellings and lairs are not drawn (they only appear as
 ## markers). Rendered once per map: it follows the generated layer, not later changes.
 ##
 ## markers(), in draw order (the player on top):
-## - the troll lair, once the player has reached it: a reach-lair quest objective is
-##   done (its quest completed, or its progress at 1) or the boss is already defeated.
+## - each boss lair, once the player has reached it: a reach quest objective for it is
+##   done (its quest completed, or its progress at 1) or its boss is already defeated.
 ##   (Deliberately not while the "find the lair" quest is only active: finding it is
 ##   the quest; the Hermit's directions point the way.)
 ## - every found NPC (PlayerState.found_npcs): the wandering trader at its feet while
@@ -22,7 +22,7 @@ extends RefCounted
 ##
 ## layout() (task 21) places the markers so none covers another: in reverse draw order
 ## (the player first, at its exact place; then home, the dwelling NPCs, the trader, the
-## lair), a marker that would overlap one already placed (less than 1 px apart) moves
+## lairs), a marker that would overlap one already placed (less than 1 px apart) moves
 ## one cell + 1 px aside, to the first free spot of NUDGES (right, left, down, up, then
 ## the diagonals), kept inside the map; with no free spot it stays (drawn under).
 
@@ -34,10 +34,15 @@ const LABEL_PLAYER: String = "You"
 const LABEL_BED: String = "Bed"
 const LABEL_START: String = "Start"
 const LABEL_LAIR: String = "Troll lair"
+## Lair id (also its marker key) -> label.
+const LAIR_LABELS: Dictionary[StringName, String] = {
+	WorldGen.LAIR_TROLL: LABEL_LAIR,
+	WorldGen.LAIR_ICE_CAVE: "Ice cave",
+}
 
 ## Terrain id -> colour (SPEC 9.1, the colours the terrain tiles are filled with):
 ## WATER_DEEP, WATER (shallow), SAND, GRASS, FOREST, DIRT, ROCK (rocky ground), tilled
-## soil DIRT_LO (dry) and UMBER (wet).
+## soil DIRT_LO (dry) and UMBER (wet), snow (SPEC 10.2).
 const TERRAIN_COLORS: Dictionary[int, Color] = {
 	Terrain.WATER_DEEP: Color("1d58b8"),
 	Terrain.WATER_SHALLOW: Color("2a82e0"),
@@ -48,6 +53,7 @@ const TERRAIN_COLORS: Dictionary[int, Color] = {
 	Terrain.ROCKY: Color("7d88a0"),
 	Terrain.TILLED_DRY: Color("9a5a30"),
 	Terrain.TILLED_WET: Color("5a2e1a"),
+	Terrain.SNOW: Color("e4f0ff"),
 }
 ## Unknown terrain (UI_EDGE).
 const UNKNOWN_COLOR: Color = Color("0e0a1c")
@@ -102,8 +108,10 @@ static func markers(state: GameState, player_id: int) -> Array[Dictionary]:
 	var map: WorldMap = state.world.map
 	if player == null or map == null:
 		return out
-	if map.lair.has_area() and lair_known(state, player):
-		out.append(_marker(KIND_LAIR, &"lair", rect_tile(map.lair), LABEL_LAIR))
+	for lair_id: StringName in map.lairs:
+		if lair_known(state, player, lair_id):
+			out.append(_marker(KIND_LAIR, lair_id, rect_tile(map.lairs[lair_id]),
+					LAIR_LABELS.get(lair_id, String(lair_id).capitalize())))
 	var at_home: Array[Dictionary] = []
 	for npc_id: StringName in ContentDB.npc_ids():
 		if not player.found_npcs.has(npc_id):
@@ -122,16 +130,17 @@ static func markers(state: GameState, player_id: int) -> Array[Dictionary]:
 	return out
 
 
-## True when the player has reached the troll lair (class comment).
-static func lair_known(state: GameState, player: PlayerState) -> bool:
-	if state.world.boss_defeated:
+## True when the player has reached lair `lair_id` (class comment).
+static func lair_known(state: GameState, player: PlayerState, lair_id: StringName) -> bool:
+	var boss: EnemyDef = LairBoss.boss_def(lair_id)
+	if boss != null and state.world.is_boss_defeated(boss.id):
 		return true
 	for quest_id: StringName in ContentDB.quest_ids():
 		var def: QuestDef = ContentDB.quest(quest_id)
 		for i: int in def.objectives.size():
 			var objective: Dictionary = def.objectives[i]
 			if QuestDef.objective_type(objective) != QuestDef.OBJ_REACH \
-					or QuestDef.objective_target(objective) != QuestDef.REACH_LAIR:
+					or QuestDef.objective_target(objective) != lair_id:
 				continue
 			if player.quests.completed.has(quest_id):
 				return true
@@ -163,7 +172,7 @@ static func player_key(facing: Vector2i) -> StringName:
 
 
 ## Legend rows for `marker_list`: [{key, label}], the player first, then home, the NPCs
-## (in ContentDB order, whatever their draw order) and the lair; one row per label.
+## (in ContentDB order, whatever their draw order) and the lairs; one row per label.
 static func legend(marker_list: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen: Dictionary[String, bool] = {}

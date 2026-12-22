@@ -202,7 +202,7 @@ static func refresh(state: GameState, player: PlayerState) -> Array[GameEvent]:
 						events.append_array(set_progress(player, quest_id, i, 1))
 				QuestDef.OBJ_KILL:
 					var enemy: EnemyDef = ContentDB.enemy(target)
-					if enemy != null and enemy.lair_boss and state.world.boss_defeated:
+					if enemy != null and enemy.lair_boss and state.world.is_boss_defeated(target):
 						events.append_array(set_progress(player, quest_id, i, count))
 	return events
 
@@ -268,6 +268,6 @@ static func reach_rect(state: GameState, objective: Dictionary) -> Rect2i:
 		return Rect2i(QuestDef.objective_tile(objective), Vector2i.ONE)
 	if map == null:
 		return Rect2i()
-	if target == QuestDef.REACH_LAIR:
-		return map.lair
+	if WorldGen.LAIR_IDS.has(target):
+		return map.lair_rect(target)
 	return map.dwellings.get(target, Rect2i())

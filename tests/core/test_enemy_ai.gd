@@ -480,9 +480,11 @@ func test_enemies_go_around_a_tile_from_every_side() -> void:
 
 func test_troll_at_the_seed_42_spot_reaches_the_player() -> void:
 	# The positions logged at tick ~18140 of the seed-42 playthrough (feet positions), on
-	# the generated map: blocking tile (194, 34) straight between them.
+	# the generated map (version 1): blocking tile (194, 34) straight between them.
 	var sim: Simulation = Simulation.new_game(42)
 	var state: GameState = sim.state
+	state.world.gen_version = WorldGen.VERSION_ORIGINAL
+	state.world.regenerate_map()
 	state.world.enemy_spawning = false
 	for id: int in state.entities.keys():
 		if state.entities[id].kind == EntityState.KIND_ENEMY:

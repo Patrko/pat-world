@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"frost_wolf"
+display_name = "Frost Wolf"
+sprite = &"frost_wolf"
+hp = 60
+strength = 13
+defense = 3
+agility = 10
+speed = 76.0
+sight_radius_px = 120.0
+body_radius_px = 6.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 60.0,
+"cooldown_ticks": 24,
+"id": &"bite",
+"kind": &"melee",
+"range_px": 14.0,
+"windup_ticks": 8
+}])
+xp = 20
+loot = Array[Dictionary]([{
+"item_id": &"frost_pelt",
+"max": 1,
+"min": 1
+}, {
+"item_id": &"raw_meat",
+"max": 2,
+"min": 1
+}])
+biomes = Array[StringName]([&"snow"])
+night_only = false
+pack_min = 2
+pack_max = 3
+flee_below_hp_fraction = 0.2
+pack_alert = true
+spawn_weights = Array[float]([0.0, 4.0, 5.0, 6.0])

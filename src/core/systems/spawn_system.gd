@@ -4,10 +4,10 @@ extends System
 ## only from the RNG stream RNG_STREAM (`spawn`). Runs after EnemyAISystem, so a new
 ## enemy acts from the next tick on.
 ##
-## Every tick: the lair boss check (LairBoss.check_spawn; independent of the switch
+## Every tick: the lair bosses check (LairBoss.check_spawn; independent of the switch
 ## below). When WorldState.enemy_spawning is on, every INTERVAL_TICKS ticks (first at
 ## tick INTERVAL_TICKS - 1, so a new game starts calm):
-## 1. Despawn: every living enemy except the lair boss whose feet are farther than
+## 1. Despawn: every living enemy except the lair bosses whose feet are farther than
 ##    DESPAWN_DISTANCE_TILES from every player and that was not hit in the last
 ##    RECENT_HIT_TICKS ticks (EnemyAI.hit_tick_of) is removed: `enemy_despawned`
 ##    {entity_id, def_id, reason: "far"}.
@@ -18,7 +18,7 @@ extends System
 ##    The attempt fails unless the tile passes is_spawn_tile() and some kind can spawn
 ##    there (pick_def(): weights EnemyDef.spawn_weights for the tile's difficulty ring,
 ##    only kinds whose biomes contain the tile's terrain, night-only kinds only at
-##    night; the lair boss never). Then a pack of pack_min..pack_max (at most the room
+##    night; a lair boss never). Then a pack of pack_min..pack_max (at most the room
 ##    left under the cap): the first on that tile, the others on tiles from
 ##    PACK_OFFSETS (from a random start) that pass the same rules. Each enemy stands
 ##    centred on its tile (LairBoss.feet_on_tile), gets its AI home there and, in a
@@ -226,8 +226,7 @@ static func in_safe_zone(state: GameState, tile: Vector2i) -> bool:
 			return true
 	var footprints: Array[Rect2i] = []
 	footprints.assign(map.dwellings.values())
-	if map.lair.size.x > 0 and map.lair.size.y > 0:
-		footprints.append(map.lair)
+	footprints.append_array(map.lairs.values())
 	for rect: Rect2i in footprints:
 		if _tile_distance_to_rect(tile, rect) < DWELLING_CLEARANCE_TILES:
 			return true

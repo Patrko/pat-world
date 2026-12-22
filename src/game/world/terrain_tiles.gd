@@ -13,6 +13,9 @@ extends RefCounted
 ##   tile's lower-material area transparent, so a layer only adds its upper material and
 ##   its edge shading, and the layers below show through. deep_over_shallow animates in
 ##   step with the water base tiles (frame 1 one atlas row below frame 0).
+## - the bottom rows: the patterns, one large seamless block of tiles per material
+##   (rocky ground). Such a material shows the pattern tile of its world position
+##   (ground_coords()); its variants only fill display cells next to borders.
 ##
 ## Variants are picked by a stable hash of the tile (variant_index()), weighted by
 ## terrain.json "variant_weights" (e.g. grass: mostly plain, a tuft, a soft patch or a
@@ -28,10 +31,11 @@ const WATER_FRAME_SECONDS: float = 0.8
 ## DualGrid.LAYER_* order.
 const TRANSITION_SETS: Array[String] = [
 	"deep_over_shallow", "sand_over_water", "grass_over_sand", "dirt_over_grass",
-	"forest_over_grass", "rocky_over_grass",
+	"forest_over_grass", "rocky_over_grass", "snow_over_grass",
 ]
 
-## Base-layer material per terrain id: a terrain.json tile, variant group or animation.
+## Base-layer material per generated terrain id: a terrain.json tile, variant group or
+## animation (ArtStandIns.TERRAIN while the art has none of these).
 const GROUND_MATERIALS: Dictionary = {
 	Terrain.WATER_DEEP: "water_deep",
 	Terrain.WATER_SHALLOW: "water_shallow",
@@ -40,13 +44,14 @@ const GROUND_MATERIALS: Dictionary = {
 	Terrain.FOREST: "forest_floor",
 	Terrain.DIRT: "dirt",
 	Terrain.ROCKY: "rocky",
+	Terrain.SNOW: "snow",
 }
 
 var tile_set: TileSet = null
 ## terrain.json tile name -> atlas coords.
 var coords: Dictionary[StringName, Vector2i] = {}
 ## Per terrain id: Array of atlas coords, one entry per unit of variant weight (see
-## variant_index()).
+## variant_index()). Ids without a base material (tilled soil) have deep water's.
 var ground: Array[Array] = []
 ## Base tile under land tiles at a border (DualGrid "edge" tiles): the lower material
 ## of the first transition set (shallow water, the root of the material tree), which
@@ -60,11 +65,26 @@ var layer_fills: Array[Array] = []
 ## Problems found while building (logged once by shared()).
 var errors: PackedStringArray = PackedStringArray()
 
+## Terrain id -> the pattern of its material (terrain.json "patterns").
+var _patterns: Dictionary[int, TilePattern] = {}
 var _variants: Dictionary = {}
 var _weights: Dictionary = {}
 var _animations: Dictionary = {}
 
 static var _shared: TerrainTiles = null
+
+
+## A material drawn from one seamless block of atlas tiles by world position. Each
+## repeat of the block is shifted `row_shift` tiles right of the one above it.
+class TilePattern:
+	extends RefCounted
+	var origin: Vector2i = Vector2i.ZERO
+	var size: Vector2i = Vector2i.ONE
+	var row_shift: int = 0
+
+	func coords_at(tile: Vector2i) -> Vector2i:
+		var repeat: int = floori(float(tile.y) / float(size.y))
+		return origin + Vector2i(posmod(tile.x - repeat * row_shift, size.x), posmod(tile.y, size.y))
 
 
 ## The TileSet for this run, built on first use.
@@ -98,6 +118,8 @@ static func variant_index(tile: Vector2i, count: int) -> int:
 
 ## Atlas coords of the base tile for terrain id `terrain` on `tile`.
 func ground_coords(terrain: int, tile: Vector2i) -> Vector2i:
+	if _patterns.has(terrain):
+		return _patterns[terrain].coords_at(tile)
 	var options: Array = ground[terrain] if terrain >= 0 and terrain < ground.size() else ground[0]
 	var picked: Vector2i = options[variant_index(tile, options.size())]
 	return picked
@@ -126,15 +148,23 @@ func _build(json_path: String) -> void:
 	_animations = info.get("animations", {})
 	_variants = info.get("variants", {})
 	_weights = info.get("variant_weights", {})
+	var patterns_info: Dictionary = info.get("patterns", {})
+	for terrain: int in GROUND_MATERIALS:
+		var material: String = _ground_material(terrain)
+		if patterns_info.has(material):
+			_patterns[terrain] = _read_pattern(material, patterns_info[material])
 	var transitions: Dictionary = info.get("transitions", {})
 
-	for terrain: int in Terrain.COUNT:
-		ground.append(_material_tiles(str(GROUND_MATERIALS[terrain])))
+	for terrain: int in Terrain.ALL_COUNT:
+		ground.append(_material_tiles(_ground_material(terrain)))
 
 	if TRANSITION_SETS.size() != DualGrid.LAYER_COUNT:
 		errors.append("%d transition sets for %d DualGrid layers" % [TRANSITION_SETS.size(),
 				DualGrid.LAYER_COUNT])
-	for set_name: String in TRANSITION_SETS:
+	for wanted_set: String in TRANSITION_SETS:
+		var set_name: String = wanted_set
+		if not transitions.has(set_name):
+			set_name = ArtStandIns.TERRAIN.get(set_name, set_name)
 		if not transitions.has(set_name):
 			errors.append("missing transition set %s" % set_name)
 			transition_rows.append(0)
@@ -178,6 +208,19 @@ func _build(json_path: String) -> void:
 		var c: Vector2i = coords[tile_name]
 		if not frame_cells.has(c) and not source.has_tile(c):
 			source.create_tile(c)
+	var pattern_origins: Dictionary[Vector2i, bool] = {} # terrains may share a pattern
+	for terrain: int in _patterns:
+		var pattern: TilePattern = _patterns[terrain]
+		if pattern_origins.has(pattern.origin):
+			continue
+		pattern_origins[pattern.origin] = true
+		for y: int in pattern.size.y:
+			for x: int in pattern.size.x:
+				var c: Vector2i = pattern.origin + Vector2i(x, y)
+				if source.has_tile(c) or not source.has_room_for_tile(c, Vector2i.ONE, 1, Vector2i.ZERO, 1):
+					errors.append("pattern of terrain %d: atlas cell %s is taken or outside the image" % [terrain, c])
+					continue
+				source.create_tile(c)
 	for first: Vector2i in animated:
 		var frames_count: int = animated[first].x
 		source.set_tile_animation_columns(first, animated[first].y)
@@ -188,6 +231,28 @@ func _build(json_path: String) -> void:
 	tile_set = TileSet.new()
 	tile_set.tile_size = Vector2i(TILE, TILE)
 	tile_set.add_source(source, SOURCE_ID)
+
+
+## The terrain.json material of terrain `terrain`: GROUND_MATERIALS, or its stand-in while
+## the art does not have it.
+func _ground_material(terrain: int) -> String:
+	var material: String = GROUND_MATERIALS.get(terrain, GROUND_MATERIALS[Terrain.WATER_DEEP])
+	if _variants.has(material) or _animations.has(material) or coords.has(StringName(material)):
+		return material
+	return ArtStandIns.TERRAIN.get(material, material)
+
+
+func _read_pattern(material: String, info: Dictionary) -> TilePattern:
+	var out: TilePattern = TilePattern.new()
+	var origin: Array = info.get("origin", [0, 0])
+	var size: Array = info.get("size", [1, 1])
+	out.origin = Vector2i(int(origin[0]), int(origin[1]))
+	out.size = Vector2i(int(size[0]), int(size[1]))
+	out.row_shift = int(info.get("row_shift", 0))
+	if out.size.x < 1 or out.size.y < 1:
+		errors.append("pattern %s: bad size %s" % [material, out.size])
+		out.size = Vector2i.ONE
+	return out
 
 
 ## Atlas coords of a material: its variants (each repeated by its weight), the first

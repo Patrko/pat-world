@@ -19,7 +19,7 @@ var _elapsed: float = 0.0
 static func texture_of(id: StringName) -> Texture2D:
 	if _textures.has(id):
 		return _textures[id]
-	var path: String = "%s%s.png" % [FX_DIR, id]
+	var path: String = ArtStandIns.file("%s%s.png" % [FX_DIR, id])
 	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	if tex == null:
 		push_warning("FxStrip: no fx strip %s" % path)

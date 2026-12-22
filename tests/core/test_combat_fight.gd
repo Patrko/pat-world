@@ -18,7 +18,10 @@ extends TestCase
 ## Re-pinned for the blocked-chase fix: only the goblin's new no-progress window keys in
 ## the end state (ai "stall_tick", "stall_dist") changed it; with them removed the task 22
 ## hash a3cafe83aa3e0993 comes out again (same event log: nothing planned a path here).
-const FIGHT_HASH: String = "0357ee1d0942e090"
+## Re-pinned in task 26a: only the save shape changed it (GameState.VERSION 2 -> 3; WorldState
+## "gen_version" new, "defeated_bosses" instead of the bool "boss_defeated"); in the old
+## shape the hash 0357ee1d0942e090 comes out again.
+const FIGHT_HASH: String = "4675317fe7de1a1b"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].

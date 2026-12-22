@@ -1,5 +1,6 @@
 extends TestCase
-## WorldGen: determinism, the SPEC 4.2 / 4.11 placement rules over several seeds, and
+## WorldGen: determinism, the SPEC 4.2 / 4.11 / 10.2 placement rules over several seeds
+## (the current version; the old ones are pinned by test_worldgen_unchanged.gd), and
 ## generation time.
 
 ## Seeds checked by the rule tests: small, large, negative and full 64-bit values.
@@ -53,7 +54,7 @@ func _assert_maps_equal(a: WorldMap, b: WorldMap, label: String) -> void:
 	assert_eq(a.nodes.size(), b.nodes.size(), label + " node count")
 	assert_true(a.nodes == b.nodes, label + " nodes identical")
 	assert_true(a.dwellings == b.dwellings, label + " dwellings identical")
-	assert_eq(a.lair, b.lair, label + " lair")
+	assert_true(a.lairs == b.lairs, label + " lairs identical")
 	assert_eq(a.spawn_tile, b.spawn_tile, label + " spawn")
 	assert_eq(a.attempts, b.attempts, label + " attempts")
 
@@ -82,8 +83,8 @@ func test_retry_is_deterministic_and_valid() -> void:
 	var b: WorldMap = WorldGen.generate(3, 200, 200)
 	assert_true(a.attempts > 1, "the first attempt failed (got %d attempt(s))" % a.attempts)
 	assert_true(a.problems.is_empty(), "retry met every constraint: %s" % [a.problems])
-	assert_eq(a.dwellings.size(), 3, "three dwellings")
-	assert_eq(a.lair.size, Vector2i(2, 2), "lair placed")
+	assert_eq(a.dwellings.size(), 4, "four dwellings")
+	assert_eq(a.lairs.keys(), WorldGen.LAIR_IDS, "both lairs placed")
 	_assert_maps_equal(a, b, "retried seed 3")
 
 
@@ -195,8 +196,10 @@ func test_nodes_on_allowed_land() -> void:
 				assert_true(map.ring_at(t) >= 1, "seed %d: copper in ring 0 at %s" % [s, t])
 			elif id == NodeTypes.IRON_ROCK:
 				assert_true(map.ring_at(t) >= 2, "seed %d: iron below ring 2 at %s" % [s, t])
+			elif id == NodeTypes.FROST_CRYSTAL_ROCK:
+				assert_true(map.ring_at(t) >= 2, "seed %d: frost crystal below ring 2 at %s" % [s, t])
 		for id: StringName in [NodeTypes.OAK_TREE, NodeTypes.PINE_TREE, NodeTypes.ROCK, NodeTypes.BERRY_BUSH,
-				NodeTypes.FIBER_GRASS]:
+				NodeTypes.FIBER_GRASS, NodeTypes.SNOWY_PINE, NodeTypes.SNOWBERRY_BUSH, NodeTypes.FROST_CRYSTAL_ROCK]:
 			assert_true(counts.get(id, 0) > 0, "seed %d: some %s placed" % [s, id])
 
 
@@ -220,7 +223,8 @@ func test_walkability() -> void:
 			assert_true(map.is_walkable(Vector2i(x, rect.position.y)), "%s roof row walkable" % npc)
 			for y: int in range(rect.position.y + 1, rect.end.y):
 				assert_false(map.is_walkable(Vector2i(x, y)), "%s bottom 3x2 blocks" % npc)
-	assert_false(map.is_walkable(map.lair.end - Vector2i.ONE), "lair footprint blocks")
+	for lair_id: StringName in map.lairs:
+		assert_false(map.is_walkable(map.lairs[lair_id].end - Vector2i.ONE), "%s footprint blocks" % lair_id)
 
 
 ## Footprint + 1-tile margin: footprint tiles are land without nodes, margin tiles are
@@ -243,11 +247,12 @@ func _assert_site(map: WorldMap, rect: Rect2i, reached: PackedByteArray, label: 
 func test_dwellings() -> void:
 	var biomes: Dictionary[StringName, Array] = {
 		&"hermit": [Terrain.FOREST], &"smith": [Terrain.ROCKY], &"farmer": [Terrain.GRASS, Terrain.DIRT],
+		&"ranger": [Terrain.SNOW],
 	}
 	for s: int in SEEDS:
 		var map: WorldMap = _map(s)
 		var reached: PackedByteArray = _reach(map.walkable_mask(), map.width, map.height, map.spawn_tile)
-		assert_eq(map.dwellings.size(), 3, "seed %d: three dwellings" % s)
+		assert_eq(map.dwellings.size(), 4, "seed %d: four dwellings" % s)
 		for npc: StringName in biomes:
 			if not assert_true(map.dwellings.has(npc), "seed %d: %s dwelling" % [s, npc]):
 				continue
@@ -271,7 +276,7 @@ func test_troll_lair() -> void:
 	for s: int in SEEDS:
 		var map: WorldMap = _map(s)
 		var label: String = "seed %d lair" % s
-		var rect: Rect2i = map.lair
+		var rect: Rect2i = map.lair_rect(WorldGen.LAIR_TROLL)
 		if not assert_eq(rect.size, Vector2i(2, 2), label + " size"):
 			continue
 		var reached: PackedByteArray = _reach(map.walkable_mask(), map.width, map.height, map.spawn_tile)
@@ -283,6 +288,63 @@ func test_troll_lair() -> void:
 		for npc: StringName in map.dwellings:
 			assert_false(rect.grow(1).intersects(map.dwellings[npc].grow(1)), "%s: clear of the %s dwelling" % [label, npc])
 		_assert_site(map, rect, reached, label)
+
+
+func test_ice_cave() -> void:
+	for s: int in SEEDS:
+		var map: WorldMap = _map(s)
+		var label: String = "seed %d ice cave" % s
+		var rect: Rect2i = map.lair_rect(WorldGen.LAIR_ICE_CAVE)
+		if not assert_eq(rect.size, Vector2i(2, 2), label + " size"):
+			continue
+		var reached: PackedByteArray = _reach(map.walkable_mask(), map.width, map.height, map.spawn_tile)
+		for y: int in range(rect.position.y, rect.end.y):
+			for x: int in range(rect.position.x, rect.end.x):
+				assert_eq(map.terrain_at(Vector2i(x, y)), Terrain.SNOW, "%s: snow at %d,%d" % [label, x, y])
+				assert_true(map.ring_at(Vector2i(x, y)) >= 2, "%s: ring 2+ at %d,%d" % [label, x, y])
+		for npc: StringName in map.dwellings:
+			assert_true(_center(rect).distance_to(_center(map.dwellings[npc])) >= 20.0, "%s: clear of %s" % [label, npc])
+		_assert_site(map, rect, reached, label)
+
+
+## Snow lies in the north only, never near the spawn, and is at least 4 % of the land; hills
+## and beaches are left as they are.
+func test_snow() -> void:
+	for s: int in SEEDS:
+		var map: WorldMap = _map(s)
+		var snow: int = 0
+		var land: int = 0
+		var too_close: int = 0
+		var not_snowed: int = 0
+		for y: int in map.height:
+			var north: int = map.spawn_tile.y - y
+			for x: int in map.width:
+				var t: int = map.terrain[y * map.width + x]
+				land += 1 if Terrain.is_land(t) else 0
+				if t == Terrain.SNOW:
+					snow += 1
+					too_close += 1 if north < 31 else 0
+				elif north >= 59 and (t == Terrain.GRASS or t == Terrain.FOREST or t == Terrain.DIRT):
+					not_snowed += 1
+		assert_true(snow * 25 >= land, "seed %d: %d snow of %d land tiles" % [s, snow, land])
+		assert_eq(too_close, 0, "seed %d: snow within 31 rows of spawn" % s)
+		assert_eq(not_snowed, 0, "seed %d: green tiles far north" % s)
+
+
+## Below the snow line version 2 draws the same terrain as version 1.
+func test_versions_share_the_terrain_without_snow() -> void:
+	var old: WorldMap = WorldGen.generate(42, 256, 256, WorldGen.VERSION_ORIGINAL)
+	var now: WorldMap = _map(42)
+	assert_eq([old.gen_version, now.gen_version], [1, 2])
+	assert_eq(old.spawn_tile, now.spawn_tile)
+	assert_false(old.terrain.has(Terrain.SNOW), "no snow in version 1")
+	assert_eq(old.dwellings.keys(), [&"hermit", &"smith", &"farmer"], "no ranger in version 1")
+	assert_eq(old.lairs.keys(), [WorldGen.LAIR_TROLL], "no ice cave in version 1")
+	var changed: int = 0
+	for i: int in now.terrain.size():
+		if now.terrain[i] != Terrain.SNOW and now.terrain[i] != old.terrain[i]:
+			changed += 1
+	assert_eq(changed, 0, "only snow replaces terrain")
 
 
 func test_world_map_helpers() -> void:
@@ -309,7 +371,7 @@ func test_world_map_helpers() -> void:
 	map.nodes[Vector2i(1, 1)] = NodeTypes.OAK_TREE
 	assert_false(map.is_walkable(Vector2i(1, 1)), "tree blocks")
 	map.nodes.erase(Vector2i(1, 1))
-	map.lair = Rect2i(1, 1, 1, 1)
+	map.lairs[WorldGen.LAIR_ICE_CAVE] = Rect2i(1, 1, 1, 1)
 	assert_false(map.is_walkable(Vector2i(1, 1)), "lair footprint blocks")
 	map.terrain[map.index_of(Vector2i(2, 1))] = Terrain.WATER_SHALLOW
 	assert_false(map.is_walkable(Vector2i(2, 1)), "shallow water blocks")

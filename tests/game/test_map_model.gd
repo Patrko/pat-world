@@ -103,21 +103,34 @@ func test_trader_only_while_present_and_found() -> void:
 
 
 func test_lair_only_once_reached() -> void:
-	assert_false(MapModel.lair_known(_fx.state, _fx.player), "nothing yet")
+	assert_false(MapModel.lair_known(_fx.state, _fx.player, WorldGen.LAIR_TROLL), "nothing yet")
 	_fx.player.quests.active[&"hermit_lair"] = PackedInt32Array([0])
-	assert_false(MapModel.lair_known(_fx.state, _fx.player), "the quest alone does not show it")
+	assert_false(MapModel.lair_known(_fx.state, _fx.player, WorldGen.LAIR_TROLL), "the quest alone does not show it")
 	assert_true(_marker(MapModel.markers(_fx.state, 1), &"lair").is_empty())
 	_fx.player.quests.active[&"hermit_lair"] = PackedInt32Array([1])
-	assert_true(MapModel.lair_known(_fx.state, _fx.player), "reached")
+	assert_true(MapModel.lair_known(_fx.state, _fx.player, WorldGen.LAIR_TROLL), "reached")
 	var lair: Dictionary = _marker(MapModel.markers(_fx.state, 1), &"lair")
 	assert_eq(lair["tile"], MapModel.rect_tile(NpcFixture.LAIR_RECT))
 	assert_eq(MapModel.markers(_fx.state, 1)[0]["key"], &"lair", "drawn first (under the rest)")
 	_fx.player.quests.active.erase(&"hermit_lair")
 	_fx.player.quests.completed[&"hermit_lair"] = true
-	assert_true(MapModel.lair_known(_fx.state, _fx.player), "quest done")
+	assert_true(MapModel.lair_known(_fx.state, _fx.player, WorldGen.LAIR_TROLL), "quest done")
 	_fx.player.quests.completed.clear()
-	_fx.state.world.boss_defeated = true
-	assert_true(MapModel.lair_known(_fx.state, _fx.player), "the troll is dead")
+	_fx.state.world.defeated_bosses[&"yeti"] = true
+	assert_false(MapModel.lair_known(_fx.state, _fx.player, WorldGen.LAIR_TROLL), "another lair's boss")
+	_fx.state.world.defeated_bosses[&"forest_troll"] = true
+	assert_true(MapModel.lair_known(_fx.state, _fx.player, WorldGen.LAIR_TROLL), "the troll is dead")
+
+
+func test_ice_cave_has_its_own_marker() -> void:
+	var cave: Rect2i = Rect2i(40, 4, 2, 2)
+	_fx.state.world.map.lairs[WorldGen.LAIR_ICE_CAVE] = cave
+	assert_true(_marker(MapModel.markers(_fx.state, 1), &"ice_cave").is_empty(), "not reached")
+	_fx.state.world.defeated_bosses[&"yeti"] = true
+	var marker: Dictionary = _marker(MapModel.markers(_fx.state, 1), &"ice_cave")
+	assert_eq(marker["tile"], MapModel.rect_tile(cave))
+	assert_eq(marker["label"], "Ice cave")
+	assert_true(_marker(MapModel.markers(_fx.state, 1), &"lair").is_empty(), "the troll's is still unknown")
 
 
 func test_marker_position_and_legend() -> void:
@@ -184,10 +197,13 @@ func test_every_marker_key_and_item_icon_has_art() -> void:
 		assert_true(UiAssets.has_map_marker(key), "marker %s" % key)
 	for npc_id: StringName in ContentDB.npc_ids():
 		assert_true(UiAssets.has_map_marker(npc_id), "marker for NPC %s" % npc_id)
+	for key: StringName in [&"ice_cave", &"ranger"]:
+		assert_not_null(UiAssets.map_marker(key), "marker %s (or its stand-in)" % key)
 	for item_id: StringName in ContentDB.item_ids():
 		var def: ItemDef = ContentDB.item(item_id)
-		assert_true(UiAssets.has_item_icon(def.icon if not def.icon.is_empty() else item_id),
-				"icon for item %s" % item_id)
+		var key: StringName = def.icon if not def.icon.is_empty() else item_id
+		assert_true(UiAssets.has_item_icon(key) or ArtStandIns.ITEM_ICONS.has(key), "icon for item %s" % item_id)
+		assert_not_null(UiAssets.item_icon(key), "icon texture for item %s" % item_id)
 	assert_true(UiAssets.has_item_icon(&"coin"), "the trade currency")
 
 

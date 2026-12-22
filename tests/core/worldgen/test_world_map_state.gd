@@ -19,7 +19,8 @@ func _assert_maps_equal(a: WorldMap, b: WorldMap, label: String) -> void:
 	assert_true(a.ring == b.ring, label + " rings identical")
 	assert_true(a.nodes == b.nodes, label + " nodes identical")
 	assert_true(a.dwellings == b.dwellings, label + " dwellings identical")
-	assert_eq(a.lair, b.lair, label + " lair")
+	assert_true(a.lairs == b.lairs, label + " lairs identical")
+	assert_eq(a.gen_version, b.gen_version, label + " version")
 	assert_eq(a.spawn_tile, b.spawn_tile, label + " spawn")
 
 
@@ -57,6 +58,19 @@ func test_restored_state_regenerates_identical_map() -> void:
 		return
 	assert_ne(restored.world.map, sim.state.world.map, "a fresh map object")
 	_assert_maps_equal(restored.world.map, sim.state.world.map, "restored")
+
+
+func test_regenerate_map_follows_the_version() -> void:
+	var world: WorldState = WorldState.new(11)
+	assert_eq(world.gen_version, WorldGen.CURRENT_VERSION, "a new world uses the current rules")
+	world.gen_version = WorldGen.VERSION_ORIGINAL
+	world.regenerate_map()
+	assert_eq(world.map.gen_version, WorldGen.VERSION_ORIGINAL)
+	_assert_maps_equal(world.map, WorldGen.generate(11, 256, 256, WorldGen.VERSION_ORIGINAL), "version 1")
+	var saved: Dictionary = _json_round_trip(world.to_dict())
+	assert_eq(WorldState.from_dict(saved).gen_version, WorldGen.VERSION_ORIGINAL, "saved")
+	saved.erase("gen_version")
+	assert_eq(WorldState.from_dict(saved).gen_version, WorldGen.VERSION_ORIGINAL, "missing in a save = 1")
 
 
 func test_regenerate_map_follows_seed() -> void:

@@ -176,7 +176,7 @@ func test_every_crop_strip_matches_its_stages() -> void:
 		var def: CropDef = ContentDB.crop(id)
 		if not assert_true(WorldView.CROP_ART.has(id), "crop %s has a growth strip" % id):
 			continue
-		var texture: Texture2D = load(WorldView.CROP_ART[id]) as Texture2D
+		var texture: Texture2D = load(ArtStandIns.file(str(WorldView.CROP_ART[id]))) as Texture2D
 		@warning_ignore("integer_division")
 		var frames: int = texture.get_width() / 16
 		assert_eq(frames, def.stages, "%s: one frame per stage" % id)

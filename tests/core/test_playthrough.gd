@@ -9,6 +9,8 @@ extends TestCase
 ## killed; level 5; all three NPCs found; the Hermit chain completed.
 
 const WORLD_SEED: int = 42
+## Environment variable that plays another seed instead (for trying the bot elsewhere).
+const SEED_ENV: String = "PLAYTHROUGH_SEED"
 const GENERATE_LIMIT_MS: float = 3000.0
 ## The whole run must end within this many in-game days.
 const DAY_LIMIT: int = 8
@@ -20,6 +22,7 @@ const HERMIT_CHAIN: Array[StringName] = [&"hermit_firewood", &"hermit_slimes", &
 		&"hermit_wolves", &"hermit_lair", &"hermit_troll"]
 
 var b: PlaythroughBot
+var _seed: int = int(OS.get_environment(SEED_ENV)) if OS.has_environment(SEED_ENV) else WORLD_SEED
 ## Base layout (see _base_site).
 var _origin: Vector2i = Vector2i.ZERO
 var _workbench: Vector2i = Vector2i.ZERO
@@ -33,11 +36,11 @@ var _troll_attempts: int = 0
 
 func test_playthrough_meets_spec_7() -> void:
 	var t0: int = Time.get_ticks_usec()
-	var sim: Simulation = Simulation.new_game(WORLD_SEED)
+	var sim: Simulation = Simulation.new_game(_seed)
 	var gen_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
 	b = PlaythroughBot.new(sim)
 	b.tick_limit = DAY_LIMIT * ClockState.TICKS_PER_DAY
-	b.note("new world, seed %d, generated in %.0f ms" % [WORLD_SEED, gen_ms])
+	b.note("new world, seed %d, generated in %.0f ms" % [_seed, gen_ms])
 	var t1: int = Time.get_ticks_usec()
 	_play()
 	var run_s: float = float(Time.get_ticks_usec() - t1) / 1000000.0
@@ -53,7 +56,7 @@ func test_playthrough_meets_spec_7() -> void:
 	assert_true(b.harvests > 0, "harvested a crop")
 	for kind: StringName in [&"slime", &"wolf", &"skeleton", &"goblin", &"cave_bat", &"forest_troll"]:
 		assert_true(b.kills.get(kind, 0) > 0, "killed a %s" % kind)
-	assert_true(b.state.world.boss_defeated, "troll defeated")
+	assert_true(b.state.world.is_boss_defeated(&"forest_troll"), "troll defeated")
 	assert_true(p.level >= 5, "level %d >= 5" % p.level)
 	for npc: StringName in [&"hermit", &"smith", &"farmer"]:
 		assert_true(p.found_npcs.has(npc), "found %s" % npc)
@@ -296,7 +299,7 @@ func _hermit_wolves() -> void:
 func _hermit_lair() -> void:
 	if b.quest(&"hermit_lair") != Quests.STATUS_ACTIVE:
 		b.talk_to(&"hermit")
-	var lair: Rect2i = b.state.world.map.lair
+	var lair: Rect2i = b.state.world.map.lair_rect(WorldGen.LAIR_TROLL)
 	var ready: Callable = func() -> bool: return b.quest(&"hermit_lair") == Quests.STATUS_READY
 	b.travel(b._free_near(WorldMap.entrance_tile(lair) + Vector2i(0, 2)), ready)
 	b.note("lair reached: %s" % b.quest(&"hermit_lair"))
@@ -327,6 +330,9 @@ func _copper() -> void:
 	b.gather([&"copper_rock"], &"copper_ore", 20, &"pickaxe", 80.0, 14000)
 	if b.quest(&"smith_ore") == Quests.STATUS_READY or b.quest(&"smith_ore") == Quests.STATUS_ACTIVE:
 		b.talk_to(&"smith")
+	if b.count(&"copper_ore") < 10: # the Smith can live where little copper is: mine near the base
+		b.travel(_origin)
+		b.gather([&"copper_rock"], &"copper_ore", 10, &"pickaxe", 80.0, 14000)
 	b.gather([&"rock", &"copper_rock"], &"stone", 16, &"pickaxe")
 	b.gather([&"clay"], &"clay", 6, &"", 120.0)
 	b.note("copper %d, stone %d, clay %d" % [b.count(&"copper_ore"), b.count(&"stone"), b.count(&"clay")])
@@ -465,20 +471,20 @@ func _skeletons() -> void:
 
 
 func _troll() -> void:
-	var lair: Rect2i = b.state.world.map.lair
+	var lair: Rect2i = b.state.world.map.lair_rect(WorldGen.LAIR_TROLL)
 	b.allow_boss = true
 	if OS.get_environment("PLAYTHROUGH_TRACE") == "1":
 		b.trace_every = 20
-	while not b.state.world.boss_defeated and _troll_attempts < 4 and not b.out_of_time():
+	while not b.state.world.is_boss_defeated(&"forest_troll") and _troll_attempts < 4 and not b.out_of_time():
 		_troll_attempts += 1
 		b.note("troll attempt %d" % _troll_attempts)
 		b.travel(b._free_near(WorldMap.entrance_tile(lair) + Vector2i(0, 3)),
-				func() -> bool: return LairBoss.living_boss(b.state) != null)
-		var boss: EntityState = LairBoss.living_boss(b.state)
+				func() -> bool: return LairBoss.living_boss(b.state, &"forest_troll") != null)
+		var boss: EntityState = LairBoss.living_boss(b.state, &"forest_troll")
 		if boss != null:
 			b.fight_again(boss, 6000)
 		b.collect_loot()
-		if not b.state.world.boss_defeated:
+		if not b.state.world.is_boss_defeated(&"forest_troll"):
 			b.note("troll HP %d" % (boss.hp if boss != null else -1))
 			_evening()
 	b.allow_boss = false
@@ -502,7 +508,7 @@ func test_troll_probe_level_5_iron_gear() -> void:
 
 
 func _troll_probe(level: int, dodging: bool, weapon: StringName = &"iron_sword") -> Dictionary:
-	var sim: Simulation = Simulation.new_game(WORLD_SEED)
+	var sim: Simulation = Simulation.new_game(_seed)
 	var bot: PlaythroughBot = PlaythroughBot.new(sim)
 	bot.dodges = dodging
 	bot.trace_every = 20 if OS.get_environment("PLAYTHROUGH_TRACE") == "1" else 0
@@ -525,19 +531,26 @@ func _troll_probe(level: int, dodging: bool, weapon: StringName = &"iron_sword")
 	p.inventory.set_slot(0, ItemStack.new(&"cooked_meat", 5))
 	p.inventory.set_slot(1, ItemStack.new(&"health_potion", 3))
 	p.inventory.set_slot(2, ItemStack.new(&"bandage", 5))
-	var lair: Rect2i = state.world.map.lair
-	var start: Vector2i = bot._free_near(WorldMap.entrance_tile(lair) + Vector2i(0, 9))
-	p.position = PlaythroughBot.stand_position(start)
+	var lair: Rect2i = state.world.map.lair_rect(WorldGen.LAIR_TROLL)
 	bot._build_grid()
+	var front: Vector2i = bot._free_near(WorldMap.entrance_tile(lair) + Vector2i(0, 3))
+	# Walk up from below, or from another side when the lair stands on a shore.
+	for offset: Vector2i in [Vector2i(0, 9), Vector2i(9, 0), Vector2i(-9, 0), Vector2i(0, -9)]:
+		var start: Vector2i = bot._free_near(WorldMap.entrance_tile(lair) + offset)
+		if start != Vector2i(-1, -1):
+			p.position = PlaythroughBot.stand_position(start)
+			if bot.path_to(front).size() > 1:
+				break
 	bot.allow_boss = true
 	var hp0: int = p.hp
 	var t0: int = state.tick
-	bot.travel(bot._free_near(WorldMap.entrance_tile(lair) + Vector2i(0, 3)),
-			func() -> bool: return LairBoss.living_boss(state) != null)
-	var boss: EntityState = LairBoss.living_boss(state)
+	bot.travel(front,
+			func() -> bool: return LairBoss.living_boss(state, &"forest_troll") != null)
+	var boss: EntityState = LairBoss.living_boss(state, &"forest_troll")
 	if boss != null:
 		bot.fight_again(boss, 3000)
-	return {"won": state.world.boss_defeated, "troll_hp": boss.hp if boss != null and not state.world.boss_defeated else 0,
+	var won: bool = state.world.is_boss_defeated(&"forest_troll")
+	return {"won": won, "troll_hp": boss.hp if boss != null and not won else 0,
 			"player_hp": "%d/%d" % [p.hp, p.max_hp], "lost": hp0 - p.hp, "faints": bot.faints,
 			"seconds": float(state.tick - t0) / ClockState.TICKS_PER_SECOND, "heals": bot.heals,
 			"strikes": bot.enemy_strikes, "hits": bot.hits_taken, "damage": bot.damage_taken,

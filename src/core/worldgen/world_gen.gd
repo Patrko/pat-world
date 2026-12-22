@@ -1,19 +1,32 @@
 class_name WorldGen
 extends RefCounted
-## Seed -> WorldMap. Pure and deterministic: the same seed and size always give the same
-## map. All randomness comes from a private RngService for the seed (stream `worldgen`,
-## `worldgen/retry_N` for retries), never from the game's RNG, so regenerating a map
-## after loading a save does not depend on what the game drew since.
+## Seed -> WorldMap. Pure and deterministic: the same seed, size and version always give
+## the same map. All randomness comes from a private RngService for the seed (stream
+## `worldgen`, `worldgen/retry_N` for retries), never from the game's RNG, so regenerating
+## a map after loading a save does not depend on what the game drew since.
+##
+## Versions (SPEC 10.2): saves store the seed and the version (WorldState.gen_version), not
+## the map, so what a version generates must never change: every new rule belongs to a new
+## version. tests/core/worldgen/test_worldgen_unchanged.gd pins them.
+##   VERSION_ORIGINAL      the maps of the first release
+##   VERSION_FROZEN_NORTH  adds snow in the north with its own nodes, the Ranger's dwelling
+##                         and the ice cave lair
 ##
 ## Steps per attempt: terrain from noise (elevation with an island falloff, moisture,
-## dirt patches) -> keep the largest land mass -> spawn -> difficulty rings -> resource
-## nodes -> safe spawn area -> NPC dwellings -> troll lair -> reachability check.
+## dirt patches) -> keep the largest land mass -> spawn -> snow (version 2) -> difficulty
+## rings -> resource nodes -> safe spawn area -> NPC dwellings -> boss lairs ->
+## reachability check.
 ## An attempt that misses a constraint is retried with the next derived stream; when
 ## every attempt fails, the attempt with the fewest problems is returned and an error
 ## is logged (WorldMap.problems lists what failed).
 
 const STREAM: StringName = &"worldgen"
 const MAX_ATTEMPTS: int = 20
+
+const VERSION_ORIGINAL: int = 1
+const VERSION_FROZEN_NORTH: int = 2
+## Version new worlds are generated with.
+const CURRENT_VERSION: int = VERSION_FROZEN_NORTH
 
 ## Tiles of forced deep water along every map edge.
 const BORDER_OCEAN: int = 8
@@ -42,6 +55,15 @@ const DIRT_FREQUENCY: float = 0.06
 const DIRT_OCTAVES: int = 2
 const DIRT_NOISE_ABOVE: float = 0.32
 
+# Snow (version 2): grass, forest and dirt tiles this many tiles or more north of the spawn
+# tile, with the border moved by up to SNOW_BORDER_WOBBLE tiles either way by noise.
+const SNOW_BORDER_TILES: float = 45.0
+const SNOW_BORDER_WOBBLE: float = 14.0
+const SNOW_BORDER_FREQUENCY: float = 0.03
+const SNOW_BORDER_OCTAVES: int = 2
+## Least share of the land that must be snow.
+const SNOW_MIN_LAND_SHARE: float = 0.04
+
 ## Spawn: grass tile nearest the land mass centroid with no water within this many tiles
 ## (square neighbourhood).
 const SPAWN_DRY_RADIUS: int = 3
@@ -65,54 +87,89 @@ const NODE_DENSITIES: Dictionary = {
 	Terrain.ROCKY: [[NodeTypes.ROCK, 0.08, 0], [NodeTypes.COPPER_ROCK, 0.03, 1],
 			[NodeTypes.IRON_ROCK, 0.02, 2]],
 	Terrain.SAND: [[NodeTypes.CLAY, 0.02, 0]],
+	Terrain.SNOW: [[NodeTypes.SNOWY_PINE, 0.03, 0], [NodeTypes.SNOWBERRY_BUSH, 0.014, 0],
+			[NodeTypes.FROST_CRYSTAL_ROCK, 0.012, 2]],
 }
+## Like the NODE_DENSITIES entries, for snow tiles that were forest before the snow: the
+## northern woods stay woods.
+const SNOWY_WOODS_DENSITIES: Array = [[NodeTypes.SNOWY_PINE, 0.16, 0], [NodeTypes.SNOWBERRY_BUSH, 0.014, 0],
+		[NodeTypes.FROST_CRYSTAL_ROCK, 0.012, 2]]
 
 const NPC_HERMIT: StringName = &"hermit"
 const NPC_SMITH: StringName = &"smith"
 const NPC_FARMER: StringName = &"farmer"
-## Placement order and biome of each dwelling.
-const DWELLING_NPCS: Array[StringName] = [NPC_HERMIT, NPC_SMITH, NPC_FARMER]
+const NPC_RANGER: StringName = &"ranger"
+## Placement order and biome of each dwelling (dwelling_npcs() for the ones of a version).
+const DWELLING_NPCS: Array[StringName] = [NPC_HERMIT, NPC_SMITH, NPC_FARMER, NPC_RANGER]
 const BIOME_FOREST: int = 0
 const BIOME_ROCKY: int = 1
 const BIOME_GRASSLAND: int = 2
-## Index of the all-land mask after the three biome masks (see _biome_masks()).
-const _MASK_LAND: int = 3
+const BIOME_SNOW: int = 3
+## Index of the all-land mask after the biome masks (see _biome_masks()).
+const _MASK_LAND: int = 4
 const DWELLING_BIOMES: Dictionary = {
-	NPC_HERMIT: BIOME_FOREST, NPC_SMITH: BIOME_ROCKY, NPC_FARMER: BIOME_GRASSLAND,
+	NPC_HERMIT: BIOME_FOREST, NPC_SMITH: BIOME_ROCKY, NPC_FARMER: BIOME_GRASSLAND, NPC_RANGER: BIOME_SNOW,
 }
 const DWELLING_SIZE: Vector2i = Vector2i(3, 3)
 ## Minimum distance (footprint centres / spawn tile centre) from spawn and between
 ## dwellings.
 const DWELLING_MIN_SPAWN_DISTANCE: float = 60.0
 const DWELLING_MIN_APART: float = 60.0
-## Random draws of the three dwellings before the attempt counts as failed.
+## Random draws of all the dwellings before the attempt counts as failed.
 const DWELLING_TRIES: int = 30
 
+# Boss lairs: the keys of WorldMap.lairs, the values of EnemyDef.lair and reach targets of
+# quests (the troll's is just "lair", as in the quests written when there was only one).
+const LAIR_TROLL: StringName = &"lair"
+const LAIR_ICE_CAVE: StringName = &"ice_cave"
+const LAIR_IDS: Array[StringName] = [LAIR_TROLL, LAIR_ICE_CAVE]
 const LAIR_SIZE: Vector2i = Vector2i(2, 2)
-## The lair goes in ring 3 forest when there is any, else in the farthest forest site;
-## closer than this counts as a failed constraint.
+## The troll lair goes in ring 3 forest when there is any, else in the farthest forest
+## site; closer than this counts as a failed constraint.
 const LAIR_MIN_SPAWN_DISTANCE: float = 90.0
+## The ice cave goes on any snow site at least this far from spawn (so its whole footprint
+## is in ring 2+), from every dwelling and from the troll lair (distances of centres).
+const ICE_CAVE_MIN_SPAWN_DISTANCE: float = 82.0
+const ICE_CAVE_MIN_DWELLING_DISTANCE: float = 20.0
+const ICE_CAVE_MIN_LAIR_DISTANCE: float = 40.0
 
 
-## Generates the map for `world_seed`. Never returns null.
+## True for a version generate() knows.
+static func is_known_version(version: int) -> bool:
+	return version >= VERSION_ORIGINAL and version <= CURRENT_VERSION
+
+
+## The dwellings a map of `version` has, in placement order.
+static func dwelling_npcs(version: int) -> Array[StringName]:
+	var out: Array[StringName] = DWELLING_NPCS.duplicate()
+	if version < VERSION_FROZEN_NORTH:
+		out.erase(NPC_RANGER)
+	return out
+
+
+## Generates the map for `world_seed` as `version` of the rules does. Never returns null.
 static func generate(world_seed: int, width: int = WorldState.DEFAULT_WIDTH,
-		height: int = WorldState.DEFAULT_HEIGHT) -> WorldMap:
+		height: int = WorldState.DEFAULT_HEIGHT, version: int = CURRENT_VERSION) -> WorldMap:
+	if not is_known_version(version):
+		push_error("WorldGen: unknown version %d" % version)
+		version = clampi(version, VERSION_ORIGINAL, CURRENT_VERSION)
 	var rngs: RngService = RngService.new(world_seed)
 	var best: WorldMap = null
 	for attempt: int in MAX_ATTEMPTS:
 		var stream_name: StringName = STREAM
 		if attempt > 0:
 			stream_name = StringName("%s/retry_%d" % [STREAM, attempt])
-		var map: WorldMap = _generate_attempt(width, height, rngs.stream(stream_name))
+		var map: WorldMap = _generate_attempt(width, height, version, rngs.stream(stream_name))
 		map.world_seed = world_seed
+		map.gen_version = version
 		map.attempts = attempt + 1
 		if map.problems.is_empty():
 			return map
 		if best == null or map.problems.size() < best.problems.size():
 			best = map
 	best.attempts = MAX_ATTEMPTS
-	push_error("WorldGen: seed %d (%dx%d) failed every constraint check after %d attempts: %s"
-			% [world_seed, width, height, MAX_ATTEMPTS, "; ".join(best.problems)])
+	push_error("WorldGen: seed %d (%dx%d, version %d) failed every constraint check after %d attempts: %s"
+			% [world_seed, width, height, version, MAX_ATTEMPTS, "; ".join(best.problems)])
 	return best
 
 
@@ -126,23 +183,31 @@ static func rect_center(rect: Rect2i) -> Vector2:
 	return Vector2(rect.position) + Vector2(rect.size) * 0.5
 
 
-static func _generate_attempt(width: int, height: int, rng: RandomNumberGenerator) -> WorldMap:
+static func _generate_attempt(width: int, height: int, version: int, rng: RandomNumberGenerator) -> WorldMap:
 	var map: WorldMap = WorldMap.new(width, height)
 	_make_terrain(map, rng)
 	_keep_largest_land_mass(map)
 	if not _place_spawn(map):
 		map.problems.append("no grass tile for spawn")
 		return map
+	var snowy_woods: PackedByteArray = PackedByteArray()
+	if version >= VERSION_FROZEN_NORTH:
+		snowy_woods = _make_snow(map, rng)
+		if snow_share(map) < SNOW_MIN_LAND_SHARE:
+			map.problems.append("only %.1f %% of the land is snow" % (100.0 * snow_share(map)))
+			return map
 	_compute_rings(map)
-	_place_nodes(map, rng)
+	_place_nodes(map, rng, snowy_woods)
 	_secure_spawn(map, rng)
 	var reachable: PackedByteArray = _flood(map.walkable_mask(), width, height, map.index_of(map.spawn_tile))
 	var masks: Array[PackedByteArray] = _biome_masks(map)
 	var sats: Array[PackedInt32Array] = []
 	for mask: PackedByteArray in masks:
 		sats.append(_summed_area(mask, width, height))
-	_place_dwellings(map, rng, reachable, masks, sats)
-	_place_lair(map, rng, reachable, masks, sats)
+	_place_dwellings(map, version, rng, reachable, masks, sats)
+	_place_troll_lair(map, rng, reachable, masks, sats)
+	if version >= VERSION_FROZEN_NORTH:
+		_place_ice_cave(map, rng, reachable, masks, sats)
 	_check_reachable(map)
 	return map
 
@@ -304,9 +369,47 @@ static func _compute_rings(map: WorldMap) -> void:
 			map.ring[y * w + x] = ring
 
 
+# --- Snow ------------------------------------------------------------------------------
+
+## Turns the grass, forest and dirt north of the noisy border into snow. Returns a
+## row-major mask of the snow tiles that were forest.
+static func _make_snow(map: WorldMap, rng: RandomNumberGenerator) -> PackedByteArray:
+	var border: FastNoiseLite = _make_noise(rng, SNOW_BORDER_FREQUENCY, SNOW_BORDER_OCTAVES)
+	var woods: PackedByteArray = PackedByteArray()
+	woods.resize(map.terrain.size())
+	var w: int = map.width
+	for y: int in mini(map.spawn_tile.y, map.height):
+		var north: float = float(map.spawn_tile.y - y)
+		if north < SNOW_BORDER_TILES - SNOW_BORDER_WOBBLE:
+			break
+		for x: int in w:
+			var i: int = y * w + x
+			var t: int = map.terrain[i]
+			if t != Terrain.GRASS and t != Terrain.FOREST and t != Terrain.DIRT:
+				continue
+			var wobble: float = clampf(border.get_noise_2d(x, y), -1.0, 1.0) * SNOW_BORDER_WOBBLE
+			if north + wobble < SNOW_BORDER_TILES:
+				continue
+			if t == Terrain.FOREST:
+				woods[i] = 1
+			map.terrain[i] = Terrain.SNOW
+	return woods
+
+
+## Share (0..1) of the land tiles that are snow.
+static func snow_share(map: WorldMap) -> float:
+	var land: int = 0
+	for t: int in map.terrain:
+		if t >= Terrain.SAND:
+			land += 1
+	return 0.0 if land == 0 else float(map.terrain.count(Terrain.SNOW)) / float(land)
+
+
 # --- Resource nodes --------------------------------------------------------------------
 
-static func _place_nodes(map: WorldMap, rng: RandomNumberGenerator) -> void:
+## One roll per land tile against its densities; snow tiles set in `snowy_woods` (row-major,
+## only read for snow) use SNOWY_WOODS_DENSITIES.
+static func _place_nodes(map: WorldMap, rng: RandomNumberGenerator, snowy_woods: PackedByteArray) -> void:
 	var w: int = map.width
 	for i: int in map.terrain.size():
 		var terrain: int = map.terrain[i]
@@ -314,6 +417,8 @@ static func _place_nodes(map: WorldMap, rng: RandomNumberGenerator) -> void:
 			continue
 		var roll: float = rng.randf()
 		var entries: Array = NODE_DENSITIES[terrain]
+		if terrain == Terrain.SNOW and snowy_woods[i] == 1:
+			entries = SNOWY_WOODS_DENSITIES
 		var cumulative: float = 0.0
 		for entry: Array in entries:
 			var chance: float = entry[1]
@@ -371,12 +476,13 @@ static func _secure_spawn(map: WorldMap, rng: RandomNumberGenerator) -> void:
 		map.problems.append("no room for %d trees and %d rocks near spawn" % [SPAWN_MIN_TREES, SPAWN_MIN_ROCKS])
 
 
-# --- Dwellings and lair ----------------------------------------------------------------
+# --- Dwellings and lairs ---------------------------------------------------------------
 
-static func _place_dwellings(map: WorldMap, rng: RandomNumberGenerator, reachable: PackedByteArray,
+static func _place_dwellings(map: WorldMap, version: int, rng: RandomNumberGenerator, reachable: PackedByteArray,
 		masks: Array[PackedByteArray], sats: Array[PackedInt32Array]) -> void:
+	var npcs: Array[StringName] = dwelling_npcs(version)
 	var candidates: Dictionary[StringName, Array] = {}
-	for npc: StringName in DWELLING_NPCS:
+	for npc: StringName in npcs:
 		var biome: int = DWELLING_BIOMES[npc]
 		candidates[npc] = _footprint_candidates(map, masks[biome], sats[biome], sats[_MASK_LAND],
 				reachable, DWELLING_SIZE, DWELLING_MIN_SPAWN_DISTANCE)
@@ -385,7 +491,7 @@ static func _place_dwellings(map: WorldMap, rng: RandomNumberGenerator, reachabl
 	for attempt: int in DWELLING_TRIES:
 		placed = {}
 		missing = &""
-		for npc: StringName in DWELLING_NPCS:
+		for npc: StringName in npcs:
 			var options: Array[Rect2i] = []
 			for rect: Rect2i in candidates[npc]:
 				var far_enough: bool = true
@@ -408,7 +514,7 @@ static func _place_dwellings(map: WorldMap, rng: RandomNumberGenerator, reachabl
 		_clear_nodes(map, placed[npc].grow(1))
 
 
-static func _place_lair(map: WorldMap, rng: RandomNumberGenerator, reachable: PackedByteArray,
+static func _place_troll_lair(map: WorldMap, rng: RandomNumberGenerator, reachable: PackedByteArray,
 		masks: Array[PackedByteArray], sats: Array[PackedInt32Array]) -> void:
 	var sites: Array[Rect2i] = []
 	for rect: Rect2i in _footprint_candidates(map, masks[BIOME_FOREST], sats[BIOME_FOREST], sats[_MASK_LAND],
@@ -434,12 +540,33 @@ static func _place_lair(map: WorldMap, rng: RandomNumberGenerator, reachable: Pa
 			farthest_distance = d
 			farthest = rect
 	if not outer.is_empty():
-		map.lair = outer[rng.randi_range(0, outer.size() - 1)]
+		map.lairs[LAIR_TROLL] = outer[rng.randi_range(0, outer.size() - 1)]
 	else:
-		map.lair = farthest
+		map.lairs[LAIR_TROLL] = farthest
 		if farthest_distance < LAIR_MIN_SPAWN_DISTANCE:
 			map.problems.append("troll lair only %.0f tiles from spawn" % farthest_distance)
-	_clear_nodes(map, map.lair.grow(1))
+	_clear_nodes(map, map.lairs[LAIR_TROLL].grow(1))
+
+
+static func _place_ice_cave(map: WorldMap, rng: RandomNumberGenerator, reachable: PackedByteArray,
+		masks: Array[PackedByteArray], sats: Array[PackedInt32Array]) -> void:
+	var sites: Array[Rect2i] = []
+	for rect: Rect2i in _footprint_candidates(map, masks[BIOME_SNOW], sats[BIOME_SNOW], sats[_MASK_LAND],
+			reachable, LAIR_SIZE, ICE_CAVE_MIN_SPAWN_DISTANCE):
+		var center: Vector2 = rect_center(rect)
+		var free: bool = not map.lairs.has(LAIR_TROLL) \
+				or center.distance_to(rect_center(map.lairs[LAIR_TROLL])) >= ICE_CAVE_MIN_LAIR_DISTANCE
+		for npc: StringName in map.dwellings:
+			if center.distance_to(rect_center(map.dwellings[npc])) < ICE_CAVE_MIN_DWELLING_DISTANCE:
+				free = false
+				break
+		if free:
+			sites.append(rect)
+	if sites.is_empty():
+		map.problems.append("no snow site for the ice cave")
+		return
+	map.lairs[LAIR_ICE_CAVE] = sites[rng.randi_range(0, sites.size() - 1)]
+	_clear_nodes(map, map.lairs[LAIR_ICE_CAVE].grow(1))
 
 
 ## Footprints of `size` whose tiles are all in the biome (`biome_mask` and its summed-area
@@ -474,17 +601,19 @@ static func _footprint_candidates(map: WorldMap, biome_mask: PackedByteArray, bi
 	return out
 
 
-## Row-major masks, 1 where the tile is in the biome: [forest, rocky, grassland, land]
-## (indices BIOME_FOREST, BIOME_ROCKY, BIOME_GRASSLAND, _MASK_LAND).
+## Row-major masks, 1 where the tile is in the biome: [forest, rocky, grassland, snow,
+## land] (indices BIOME_FOREST, BIOME_ROCKY, BIOME_GRASSLAND, BIOME_SNOW, _MASK_LAND).
 static func _biome_masks(map: WorldMap) -> Array[PackedByteArray]:
 	var n: int = map.width * map.height
 	var forest: PackedByteArray = PackedByteArray()
 	var rocky: PackedByteArray = PackedByteArray()
 	var grassland: PackedByteArray = PackedByteArray()
+	var snow: PackedByteArray = PackedByteArray()
 	var land: PackedByteArray = PackedByteArray()
 	forest.resize(n)
 	rocky.resize(n)
 	grassland.resize(n)
+	snow.resize(n)
 	land.resize(n)
 	for i: int in n:
 		var t: int = map.terrain[i]
@@ -496,7 +625,9 @@ static func _biome_masks(map: WorldMap) -> Array[PackedByteArray]:
 			rocky[i] = 1
 		elif Terrain.is_grassland(t):
 			grassland[i] = 1
-	return [forest, rocky, grassland, land]
+		elif t == Terrain.SNOW:
+			snow[i] = 1
+	return [forest, rocky, grassland, snow, land]
 
 
 static func _clear_nodes(map: WorldMap, rect: Rect2i) -> void:
@@ -505,7 +636,7 @@ static func _clear_nodes(map: WorldMap, rect: Rect2i) -> void:
 			map.nodes.erase(Vector2i(x, y))
 
 
-## Final check: every dwelling entrance and the lair entrance connect to spawn by
+## Final check: every dwelling entrance and every lair entrance connect to spawn by
 ## walkable tiles.
 static func _check_reachable(map: WorldMap) -> void:
 	var reachable: PackedByteArray = _flood(map.walkable_mask(), map.width, map.height,
@@ -513,8 +644,8 @@ static func _check_reachable(map: WorldMap) -> void:
 	var sites: Dictionary[String, Rect2i] = {}
 	for npc: StringName in map.dwellings:
 		sites["%s dwelling" % npc] = map.dwellings[npc]
-	if map.lair.has_area():
-		sites["troll lair"] = map.lair
+	for id: StringName in map.lairs:
+		sites["%s lair" % ("troll" if id == LAIR_TROLL else String(id))] = map.lairs[id]
 	for site: String in sites:
 		var entrance: Vector2i = WorldMap.entrance_tile(sites[site])
 		if not map.in_bounds(entrance) or reachable[map.index_of(entrance)] == 0:

@@ -205,7 +205,8 @@ nodes = Array[Dictionary]([{
 "text": "How are the woods?",
 "next": &"peace",
 "conditions": [{
-"type": &"boss_defeated"
+"type": &"boss_defeated",
+"boss": &"forest_troll"
 }]
 }, {
 "text": "Goodbye.",

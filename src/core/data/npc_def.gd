@@ -8,7 +8,7 @@ extends Resource
 ## TraderSystem brings it.
 
 ## Dwelling ids an NPC can live in (WorldGen.DWELLING_NPCS); &"" = a visitor.
-const HOMES: Array[StringName] = [&"", &"hermit", &"smith", &"farmer"]
+const HOMES: Array[StringName] = [&"", &"hermit", &"smith", &"farmer", &"ranger"]
 
 ## Unique id; also the file name (data/npcs/<id>.tres).
 @export var id: StringName = &""

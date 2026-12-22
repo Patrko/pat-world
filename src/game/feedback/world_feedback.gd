@@ -352,7 +352,7 @@ static func canopy_y(height: int) -> int:
 func _node_texture(node_id: StringName) -> Texture2D:
 	if not _node_textures.has(node_id):
 		var path: String = WorldView.NODE_ART.get(node_id, "")
-		_node_textures[node_id] = load(path) as Texture2D if not path.is_empty() else null
+		_node_textures[node_id] = load(ArtStandIns.file(path)) as Texture2D if not path.is_empty() else null
 	return _node_textures[node_id]
 
 
@@ -607,7 +607,7 @@ func _on_crop_harvested(_player_id: int, tile: Vector2i, crop_id: StringName, re
 	_gain_origin_tick = _tick()
 	var def: CropDef = ContentDB.crop(crop_id)
 	if def != null and WorldView.CROP_ART.has(crop_id):
-		var tex: Texture2D = load(str(WorldView.CROP_ART[crop_id])) as Texture2D
+		var tex: Texture2D = load(ArtStandIns.file(str(WorldView.CROP_ART[crop_id]))) as Texture2D
 		if tex != null:
 			@warning_ignore("integer_division")
 			var frames: int = maxi(tex.get_width() / TILE, 1)

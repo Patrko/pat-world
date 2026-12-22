@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"snowy_pine"
+biomes = Array[StringName]([&"snow"])
+tool_kind = &"axe"
+base_hits = 8
+drops = Array[Dictionary]([{
+"item_id": &"wood",
+"max": 4,
+"min": 2
+}])
+depleted_to = &"stump"
+regrow_days = 3.0

@@ -223,7 +223,7 @@ and `filemap.md` is updated for added or moved files.
 - [ ] **25. Sound and music** · game-animation · after: 24b
   SPEC 10.1: generator, buses, AudioDirector, settings sliders.
   Verify: tests, automated signal checks on every file, soak run without errors.
-- [ ] **26a. Frozen North rules** · game-core · after: 23d (parallel with 24a, 24b)
+- [x] **26a. Frozen North rules** · game-core · after: 23d (parallel with 24a, 24b)
   SPEC 10.2: worldgen version 2, snow, cold, nodes, enemies, lair list, items, recipes, crop.
   Verify: version 1 worlds hash unchanged, placement over 10 seeds, tests.
 - [ ] **26b. Frozen North art** · game-design · after: 24a, 26a

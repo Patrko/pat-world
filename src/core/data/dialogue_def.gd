@@ -18,7 +18,8 @@ extends Resource
 ##                (not ready yet) / ready_to_turn_in / done)
 ##   has_item     {item, count (default 1)}: the player holds at least count
 ##   npc_found    {npc}: the player has found that NPC
-##   boss_defeated {value (default true)}: WorldState.boss_defeated equals value
+##   boss_defeated {boss, value (default true)}: whether lair boss `boss` (an EnemyDef id)
+##                was defeated equals value
 ##   level        {min}: player level >= min
 ##   flag         {flag, set (default true)}: the player's dialogue flag is (not) set
 ## Actions ({"type": ..., fields}):
@@ -110,9 +111,9 @@ static func type_of(entry: Dictionary) -> StringName:
 
 
 ## Ids this dialogue refers to, for ContentDB's checks: {"quests": [...], "items": [...],
-## "npcs": [...], "shops": [...]} (in order of appearance, may repeat).
+## "npcs": [...], "shops": [...], "bosses": [...]} (in order of appearance, may repeat).
 func references() -> Dictionary:
-	var out: Dictionary = {"quests": [], "items": [], "npcs": [], "shops": []}
+	var out: Dictionary = {"quests": [], "items": [], "npcs": [], "shops": [], "bosses": []}
 	for n: Dictionary in nodes:
 		var speaker: StringName = speaker_of(n)
 		if not speaker.is_empty():
@@ -124,10 +125,12 @@ func references() -> Dictionary:
 				for key: String in ["quest", "item", "npc", "shop"]:
 					if entry.has(key):
 						out[key + "s"].append(SerialUtil.to_string_name(entry.get(key)))
+				if type_of(entry) == CONDITION_BOSS_DEFEATED:
+					out["bosses"].append(SerialUtil.to_string_name(entry.get("boss")))
 	return out
 
 
-## Problems with this definition's values (empty when valid). Quest, item, NPC and
+## Problems with this definition's values (empty when valid). Quest, item, NPC, boss and
 ## shop ids are checked by ContentDB.
 func validate() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
@@ -183,7 +186,7 @@ static func _check_condition(cond: Dictionary, where: String) -> PackedStringArr
 		CONDITION_NPC_FOUND:
 			_require(cond, "npc", where, out)
 		CONDITION_BOSS_DEFEATED:
-			pass
+			_require(cond, "boss", where, out)
 		CONDITION_LEVEL:
 			if SerialUtil.to_int(cond.get("min"), 0) < 1:
 				out.append("%s: level condition needs min >= 1" % where)

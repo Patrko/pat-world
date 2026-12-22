@@ -1,7 +1,8 @@
 class_name WorldState
 extends RefCounted
 ## The world: its seed and size, plus what changed from the generated terrain.
-## The generated base layer (`map`) is not stored; worldgen rebuilds it from `seed`.
+## The generated base layer (`map`) is not stored; worldgen rebuilds it from `seed` and
+## `gen_version`.
 
 const TILE_SIZE: int = 16
 const DEFAULT_WIDTH: int = 256
@@ -9,6 +10,9 @@ const DEFAULT_HEIGHT: int = 256
 
 @warning_ignore("shadowed_global_identifier")
 var seed: int = 0
+## Version of the world generation rules the map is made with (WorldGen.VERSION_*): the
+## current one for a new world, VERSION_ORIGINAL for a save from before there were versions.
+var gen_version: int = WorldGen.CURRENT_VERSION
 ## Size in tiles.
 var width: int = DEFAULT_WIDTH
 var height: int = DEFAULT_HEIGHT
@@ -42,17 +46,18 @@ var tilled_idle_days: Dictionary[Vector2i, int] = {}
 ## from the current day).
 var farm_day: int = -1
 ## SpawnSystem spawns and despawns enemies around the players (the spawn rules). On for
-## every real world; hand-made test maps (MapFixture) turn it off. The lair boss
-## (LairBoss) does not depend on it.
+## every real world; hand-made test maps (MapFixture) turn it off. The lair bosses
+## (LairBoss) do not depend on it.
 var enemy_spawning: bool = true
-## The lair boss was killed: it never spawns again (LairBoss).
-var boss_defeated: bool = false
+## EnemyDef ids of the lair bosses that were killed (a set; the values are true): they
+## never spawn again (LairBoss). Read it with is_boss_defeated().
+var defeated_bosses: Dictionary[StringName, bool] = {}
 ## Tile coordinate -> what happened to the resource node there (only nodes that were
 ## hit or depleted have an entry): {"hits_taken": int, "depleted": bool,
 ## "regrow_tick": int}. regrow_tick is a ClockState.total_ticks() value; RegrowSystem
 ## removes the entry when the node regrows.
 var node_state: Dictionary[Vector2i, Dictionary] = {}
-## Generated base layer for `seed`, `width` and `height`. Cached, not serialized: null
+## Generated base layer for `seed`, `gen_version`, `width` and `height`. Cached, not serialized: null
 ## until regenerate_map() runs. GameState.create() and GameState.from_dict() call it,
 ## so every game state has its map; WorldState.from_dict() alone does not.
 var map: WorldMap = null
@@ -62,11 +67,16 @@ func _init(p_seed: int = 0) -> void:
 	seed = p_seed
 
 
-## Rebuilds `map` from `seed`, `width` and `height` (deterministic: the same values
-## always give the same map). Call after creating or restoring a world, and after
-## changing its seed or size.
+## Rebuilds `map` from `seed`, `gen_version`, `width` and `height` (deterministic: the
+## same values always give the same map). Call after creating or restoring a world, and
+## after changing one of them.
 func regenerate_map() -> void:
-	map = WorldGen.generate(seed, width, height)
+	map = WorldGen.generate(seed, width, height, gen_version)
+
+
+## True when the lair boss `def_id` (EnemyDef id) was killed.
+func is_boss_defeated(def_id: StringName) -> bool:
+	return defeated_bosses.has(def_id)
 
 
 ## Pixel position of the centre of tile `tile`.
@@ -239,6 +249,7 @@ func to_dict() -> Dictionary:
 		tiles_out[SerialUtil.vec2i_key(tile)] = tile_overrides[tile]
 	return {
 		"seed": SerialUtil.int64_to_hex(seed),
+		"gen_version": gen_version,
 		"width": width,
 		"height": height,
 		"tile_overrides": tiles_out,
@@ -249,13 +260,15 @@ func to_dict() -> Dictionary:
 		"tilled_idle_days": _int_map_to_dict(tilled_idle_days),
 		"farm_day": farm_day,
 		"enemy_spawning": enemy_spawning,
-		"boss_defeated": boss_defeated,
+		"defeated_bosses": _id_set_to_array(defeated_bosses),
 		"node_state": _node_state_to_dict(node_state),
 	}
 
 
+## A saved world without a gen_version is from before there were versions.
 static func from_dict(d: Dictionary) -> WorldState:
 	var w: WorldState = WorldState.new(SerialUtil.int64_from_hex(d.get("seed"), 0))
+	w.gen_version = SerialUtil.to_int(d.get("gen_version"), WorldGen.VERSION_ORIGINAL)
 	w.width = SerialUtil.to_int(d.get("width"), DEFAULT_WIDTH)
 	w.height = SerialUtil.to_int(d.get("height"), DEFAULT_HEIGHT)
 	_int_map_from_dict(SerialUtil.to_dict(d.get("tile_overrides")), w.tile_overrides)
@@ -266,7 +279,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 	_int_map_from_dict(SerialUtil.to_dict(d.get("tilled_idle_days")), w.tilled_idle_days)
 	w.farm_day = SerialUtil.to_int(d.get("farm_day"), -1)
 	w.enemy_spawning = SerialUtil.to_bool(d.get("enemy_spawning"), true)
-	w.boss_defeated = SerialUtil.to_bool(d.get("boss_defeated"), false)
+	_id_set_from_array(SerialUtil.to_array(d.get("defeated_bosses")), w.defeated_bosses)
 	_node_state_from_dict(SerialUtil.to_dict(d.get("node_state")), w.node_state)
 	return w
 
@@ -415,6 +428,23 @@ static func _tile_set_from_array(saved: Array, out: Dictionary[Vector2i, bool]) 
 		var tile: Vector2i = SerialUtil.vec2i_from_key(key)
 		if SerialUtil.vec2i_key(tile) == str(key):
 			out[tile] = true
+
+
+## Sorted ids of the set `ids`.
+static func _id_set_to_array(ids: Dictionary[StringName, bool]) -> Array:
+	var out: Array = []
+	for id: StringName in ids:
+		out.append(String(id))
+	out.sort()
+	return out
+
+
+## Fills `out` from a saved array of ids, skipping empty and malformed ones.
+static func _id_set_from_array(saved: Array, out: Dictionary[StringName, bool]) -> void:
+	for value: Variant in saved:
+		var id: StringName = SerialUtil.to_string_name(value)
+		if not id.is_empty():
+			out[id] = true
 
 
 static func _sorted_tiles(keys: Array) -> Array[Vector2i]:

@@ -1,7 +1,7 @@
 class_name WorldMap
 extends RefCounted
-## The generated base layer of a world: terrain, resource nodes, NPC dwellings, the troll
-## lair, the spawn tile and difficulty rings. Produced by WorldGen.generate().
+## The generated base layer of a world: terrain, resource nodes, NPC dwellings, the boss
+## lairs, the spawn tile and difficulty rings. Produced by WorldGen.generate().
 ##
 ## Not serialized: it is rebuilt from the world seed (WorldState.regenerate_map()).
 ## Treat it as read-only; changes made during play (removed nodes, tilled soil,
@@ -19,20 +19,22 @@ var height: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 ## Tile -> resource node id (NodeTypes.*). Tiles without a node are absent.
 var nodes: Dictionary[Vector2i, StringName] = {}
-## NPC id (&"hermit", &"smith", &"farmer") -> footprint in tiles (3 x 3). The door is
+## Dwelling id (WorldGen.DWELLING_NPCS; version 1 maps have no ranger) -> footprint in tiles (3 x 3). The door is
 ## on the south side; see entrance_tile(). Only the bottom rows block (see
 ## dwelling_solid_rect()): the top DWELLING_ROOF_ROWS rows are roof overhang that bodies
 ## walk under (the view draws the dwelling over them).
 var dwellings: Dictionary[StringName, Rect2i] = {}
-## Troll lair footprint in tiles (size zero when it could not be placed).
-var lair: Rect2i = Rect2i()
+## Lair id (WorldGen.LAIR_IDS; version 1 maps only have the troll's) -> footprint in
+## tiles. A lair that could not be placed is absent. See lair_rect().
+var lairs: Dictionary[StringName, Rect2i] = {}
 ## Tile the player spawns on.
 var spawn_tile: Vector2i = Vector2i.ZERO
 ## Difficulty ring 0..3 per tile (distance from spawn), row-major like `terrain`.
 var ring: PackedByteArray = PackedByteArray()
 
-## Seed the map was generated from.
+## Seed and world generation version (WorldGen.VERSION_*) the map was generated from.
 var world_seed: int = 0
+var gen_version: int = 0
 ## Generation attempts used (1 = the first try met every constraint).
 var attempts: int = 0
 ## Constraints the map does not meet; empty for a valid map. Only non-empty when every
@@ -77,10 +79,23 @@ func ring_at(t: Vector2i) -> int:
 	return ring[t.y * width + t.x]
 
 
-## True when `t` is inside a dwelling (roof row included) or the lair footprint. Nothing
+## Footprint of lair `id`; an empty Rect2i when the map does not have it.
+func lair_rect(id: StringName) -> Rect2i:
+	return lairs.get(id, Rect2i())
+
+
+## True when `t` is inside a lair footprint.
+func is_lair(t: Vector2i) -> bool:
+	for id: StringName in lairs:
+		if lairs[id].has_point(t):
+			return true
+	return false
+
+
+## True when `t` is inside a dwelling (roof row included) or a lair footprint. Nothing
 ## can be built there; for what blocks movement see is_solid_footprint().
 func is_footprint(t: Vector2i) -> bool:
-	if lair.has_point(t):
+	if is_lair(t):
 		return true
 	for npc: StringName in dwellings:
 		if dwellings[npc].has_point(t):
@@ -88,10 +103,10 @@ func is_footprint(t: Vector2i) -> bool:
 	return false
 
 
-## True when `t` is in the solid part of a dwelling (dwelling_solid_rect()) or in the lair
+## True when `t` is in the solid part of a dwelling (dwelling_solid_rect()) or in a lair
 ## footprint: blocks bodies, sight and projectiles.
 func is_solid_footprint(t: Vector2i) -> bool:
-	if lair.has_point(t):
+	if is_lair(t):
 		return true
 	for npc: StringName in dwellings:
 		if dwelling_solid_rect(dwellings[npc]).has_point(t):
@@ -130,7 +145,7 @@ func walkable_mask() -> PackedByteArray:
 	var rects: Array[Rect2i] = []
 	for npc: StringName in dwellings:
 		rects.append(dwelling_solid_rect(dwellings[npc]))
-	rects.append(lair)
+	rects.append_array(lairs.values())
 	for rect: Rect2i in rects:
 		for y: int in range(maxi(rect.position.y, 0), mini(rect.end.y, height)):
 			for x: int in range(maxi(rect.position.x, 0), mini(rect.end.x, width)):
@@ -139,7 +154,7 @@ func walkable_mask() -> PackedByteArray:
 
 
 ## The tile just south of the middle of a footprint's bottom edge: where the player
-## stands to enter a dwelling or the lair.
+## stands to enter a dwelling or a lair.
 static func entrance_tile(footprint: Rect2i) -> Vector2i:
 	@warning_ignore("integer_division")
 	return Vector2i(footprint.position.x + footprint.size.x / 2, footprint.end.y)

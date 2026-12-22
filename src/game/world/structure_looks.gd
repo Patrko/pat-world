@@ -37,6 +37,7 @@ const LOOKS: Dictionary = {
 	&"campfire": {"path": ART + "campfire.png", "frames": 4, "kind": KIND_LOOP, "loop": 1, "loop_frames": 3},
 	&"furnace": {"path": ART + "furnace.png", "frames": 3, "kind": KIND_LOOP, "loop": 1, "loop_frames": 2},
 	&"torch": {"path": ART + "torch.png", "frames": 3, "kind": KIND_LOOP, "loop": 0, "loop_frames": 3},
+	&"lantern": {"path": ART + "lantern.png", "frames": 3, "kind": KIND_LOOP, "loop": 0, "loop_frames": 3},
 }
 ## Floor-layer structure id -> tile art (16x16, seamless).
 const FLOOR_ART: Dictionary = {
@@ -142,7 +143,7 @@ static func floor_source(id: StringName) -> int:
 ## The texture at `path`, loaded once (a placeholder texture and an error when missing).
 static func texture_at(path: String) -> Texture2D:
 	if not _textures.has(path):
-		var texture: Texture2D = load(path) as Texture2D
+		var texture: Texture2D = load(ArtStandIns.file(path)) as Texture2D
 		if texture == null:
 			push_error("StructureLooks: cannot load %s" % path)
 			texture = PlaceholderTexture2D.new()

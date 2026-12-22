@@ -28,7 +28,7 @@
 - `src/core/rng_service.gd` — `RngService`: named seeded RNG streams (FNV-1a 64), serializable
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex); `json_safe`/`from_json_safe` for exact floats in JSON text
 - `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`
-- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), `enemy_spawning`, `boss_defeated`, typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
+- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), `enemy_spawning`, `gen_version` (worldgen rules of this world), `defeated_bosses` (`is_boss_defeated(id)`), typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
 - `src/core/state/npc_state.gd` — `NpcState`: per-NPC entity id, home tile, trader schedule day
 - `src/core/state/quest_state.gd` — `QuestState`: active progress, completed, tracked, flags (per player)
 - `src/core/state/player_state.gd` — `PlayerState`: position, quests, found_npcs, unlocked_recipes, dialogue state, level, xp (towards next level), stat_points, stats, inventory, hotbar, equipment, invulnerability, dodge cooldown, forced motion, blocking, skill slots + cooldowns
@@ -57,6 +57,7 @@
 - `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
 - `src/core/systems/survival_system.gd` — `SurvivalSystem`: hunger/starvation/HP regen/stamina, `spend_stamina()`, faint → drop ~half the stacks as ground items → respawn after 60 ticks; tuning constants at top
+- `src/core/systems/warmth.gd` — `Warmth`: cold on snow, `is_cold(state, player_id)` (clothing warmth or a campfire within 4 tiles), constants
 - `src/core/systems/gathering.gd` — `Gathering`: held tool, effective tier, hits needed, reach, drop rolls; tuning constants
 - `src/core/systems/ground_items.gd` — `GroundItems`: ground item data keys, `spawn()`, pickup radius/delay/despawn constants
 - `src/core/systems/cooldown_system.gd` — `CooldownSystem`: counts down action, dodge, invulnerability and skill cooldowns (runs after combat)
@@ -85,7 +86,7 @@
 - `src/core/systems/enemy_ai.gd` — `EnemyAI`: AI memory keys and states (view-readable `ai.state/target/attack_id/windup_left/aim` via `state_of`/`target_of`/`attack_id_of`/`windup_left_of`/`aim_of`), line of sight, `nearest_player`, `steer`; `plan_path` (bounded BFS around obstacles when in range without sight or stalled)
 - `src/core/systems/enemy_ai_system.gd` — `EnemyAISystem`: per-enemy state machine (idle/wander/notice/chase/windup/attack/cooldown/return/flee), melee arc + projectile strikes, pack alert, skeletons crumble at dawn; stream `ai`
 - `src/core/systems/spawn_system.gd` — `SpawnSystem`: spawn budget (day 6 / night 10 within 25 tiles), 14–20 tile band, biome/ring weights, packs, safe zones, closed rooms, despawn beyond 32 tiles; stream `spawn`; runs the boss check
-- `src/core/systems/lair_boss.gd` — `LairBoss`: troll spawns once near the lair, `on_killed` → `WorldState.boss_defeated` + `boss_defeated` event
+- `src/core/systems/lair_boss.gd` — `LairBoss`: each lair's boss (`EnemyDef.lair`: troll at `lair`, yeti at `ice_cave`) spawns once near it, `on_killed` → `WorldState.defeated_bosses` + `boss_defeated` event
 - `src/core/systems/progression.gd` — `Progression`: XP curve `5*(L²+L+2)` to cap 20, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
 - `src/core/systems/npcs.gd` / `npc_system.gd` — `Npcs`: create/spawn/despawn, lookups, talk reach, found flag; `NpcSystem`: wandering (stream `npc`), dialogue auto-close, found-by-distance
 - `src/core/systems/trader_system.gd` — `TraderSystem`: daily ~20% visit (stream `trader`) within 20 tiles of the bed, leaves at dusk
@@ -100,10 +101,10 @@
 - `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: structure/crop (+stage)/node/npc/dwelling/none, id}` in front of the feet
 - `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers; override-only `TILLED_DRY`/`TILLED_WET` (`COUNT` = generated ids, `ALL_COUNT` = all)
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
-- `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings (bottom 3×2 solid, roof row walkable: `is_solid_footprint`), lair, spawn, rings), walkability, tile↔world; not serialized
-- `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h)`: island → land mass → spawn → rings → nodes → dwellings → lair; retries; tuning constants at top
+- `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings (bottom 3×2 solid, roof row walkable: `is_solid_footprint`), `lairs` by id, spawn, rings), walkability, tile↔world; not serialized
+- `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h, version)`: island → land mass → spawn → snow (version 2) → rings → nodes → dwellings → lairs; what a released version generates must never change; retries; tuning constants at top
 - `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, BuildPreview, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay, WorldFeedback (task 14), `ground_items.animate` per frame, NpcsView in entities_root
-- `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: ground, 6 dual-grid transition layers, ground overrides (tilled soil), `Floors` layer, y-sorted `Entities` (nodes, dwellings, lair, structures, crops; add character views to `entities_root`); `build_world(world)` draws a WorldState (removed nodes skipped); `apply_event(e)` redraws only changed tiles; `node_sprite`/`structure_sprite`/`crop_sprite`
+- `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: ground, 7 dual-grid transition layers, ground overrides (tilled soil), `Floors` layer, y-sorted `Entities` (nodes, dwellings, lair, structures, crops; add character views to `entities_root`); `build_world(world)` draws a WorldState (removed nodes skipped); `apply_event(e)` redraws only changed tiles; `node_sprite`/`structure_sprite`/`crop_sprite`
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights` and picked by stable hash, `patterns` = large seamless blocks picked by world position, used by rocky ground)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/structure_looks.gd` — `StructureLooks`: structure id → sheet, frames, kind (autotile / door run+open / flame loop / still); `apply()` places a sprite bottom-centre; floor TileSet
@@ -189,6 +190,7 @@
 - `src/game/save/user_data_migration.gd` — `UserDataMigration`: one-time copy of worlds/ and settings.cfg from the old "Survival RPG (working title)" user folder (copy only, never overwrites)
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels), `LabelWarning` (health red), `SmallButton`, HSlider (slider_grabber knob), `ListRow` (toggle list rows); SPEC 9.3 colours, tiled bar fills (default ProgressBar fill = XP ramp), `ClockPill`, `LabelOutlinedMuted`, `MenuItem`/`MenuItemFocused`
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json; `skill_icon(key)` from ui/skill_icons
+- `src/game/ui/art_stand_ins.gd` — `ArtStandIns`: existing art shown for content whose own art does not exist yet
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`, `faded`, `framed`
 - `src/game/ui/text_wrap.gd` — `TextWrap`: word wrap at a pixel width for the 5×7 font
 - `src/game/menu/main_menu.tscn`, `main_menu.gd` — `MainMenu`: backdrop (dimmed) + PAT WORLD logo + screens (main / new world / load / settings), Continue, delete confirm, Esc back; sets GameServer.autostart = false
@@ -233,6 +235,7 @@
 - `tests/core/combat_fixture.gd` — `CombatFixture`: grass map, player facing right, enemy/hold/step helpers, AI helpers (`put_player`, `with_ai`, `engage`, `steps_until_state`)
 - `tests/core/test_{combat,player_defense,skills_and_bow,combat_fight}.gd` — task 15a rules; the scripted fight pins a hash
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
+- `tests/core/test_warmth.gd`, `test_frozen_north.gd` — cold rule; Frozen North data and rules
 - `tests/core/test_progression.gd` — task 17a rules (curve, cap, skill unlock/auto-assign, stat points, equip/unequip, equipped weapon, XP sources)
 - `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs
 - `tests/core/test_{npcs,trader,dialogue,quests,trading}.gd`, `data/test_story_content.gd` — task 18 rules and content
@@ -242,10 +245,12 @@
 - `tests/core/test_{crafting,farming,held_item_actions}.gd` — tasks 11 and 13 rules
 - `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash as before the data migration
 - `tests/fixtures/content/` — broken ContentDB fixtures (items, nodes, recipes, crops, structures, enemies, skills, ammo, story)
+- `tests/fixtures/saves/` — real save format 2 files for the migration tests
 - `tests/core/map_fixture.gd` — `MapFixture`: small hand-made maps for movement/survival/interaction tests
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
 - `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
+- `tests/game/test_art_stand_ins.gd` — every node, enemy, structure and crop shows something
 - `tests/game/test_interpolation.gd` / `test_animated_character.gd` / `test_character_motion.gd` / `test_player_view.gd` — InterpolatedBody, AnimatedCharacter, player view logic
 - `tests/game/test_world_changes.gd` — autotile masks, door runs, crop frames, event redraw sets, redraw without rebuild, placement ghost
 - `tests/game/test_light_layer.gd` — LightLayer per-tile updates, darkness curve, flicker bounds, banded texture

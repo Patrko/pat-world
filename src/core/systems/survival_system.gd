@@ -12,6 +12,8 @@ extends System
 ## - Sprinting costs SPRINT_STAMINA_PER_SECOND; at 0 stamina sprint stops. Stamina
 ##   regenerates STAMINA_REGEN_PER_SECOND once STAMINA_REGEN_DELAY_TICKS passed since
 ##   the last spend, at half rate while hunger < LOW_HUNGER.
+## - Cold (Warmth.is_cold: on snow without warm clothing or a campfire): hunger drains and
+##   stamina regenerates by the Warmth.COLD_* factors, on top of the ones above.
 ## - HP <= 0 (from any source): the player faints (`player_fainted`).
 ## A fainted player ignores moves; after FAINT_TICKS it drops part of its inventory
 ## around the faint spot as ground items and respawns at its spawn point
@@ -91,15 +93,19 @@ func tick(state: GameState) -> Array[GameEvent]:
 			events.append(faint(player))
 			continue
 		var sprinting: bool = is_sprinting_now(state, player)
-		_tick_hunger_and_health(player, sprinting, events)
-		_tick_stamina(player, sprinting)
+		var cold: bool = Warmth.is_cold(state, player_id)
+		_tick_hunger_and_health(player, sprinting, cold, events)
+		_tick_stamina(player, sprinting, cold)
 		if player.hp <= 0:
 			events.append(faint(player))
 	return events
 
 
-func _tick_hunger_and_health(player: PlayerState, sprinting: bool, events: Array[GameEvent]) -> void:
+func _tick_hunger_and_health(player: PlayerState, sprinting: bool, cold: bool,
+		events: Array[GameEvent]) -> void:
 	var drain: float = HUNGER_PER_TICK * (SPRINT_HUNGER_MULTIPLIER if sprinting else 1.0)
+	if cold:
+		drain *= Warmth.COLD_HUNGER_MULTIPLIER
 	player.hunger -= drain
 	if player.hunger < HUNGER_EPSILON:
 		player.hunger = 0.0
@@ -125,7 +131,7 @@ func _tick_hunger_and_health(player: PlayerState, sprinting: bool, events: Array
 		player.hp_regen_ticks = 0
 
 
-func _tick_stamina(player: PlayerState, sprinting: bool) -> void:
+func _tick_stamina(player: PlayerState, sprinting: bool, cold: bool) -> void:
 	if sprinting:
 		var cost: float = SPRINT_STAMINA_PER_SECOND / _TPS
 		if not spend_stamina(player, cost):
@@ -138,6 +144,8 @@ func _tick_stamina(player: PlayerState, sprinting: bool) -> void:
 		var rate: float = STAMINA_REGEN_PER_SECOND / _TPS
 		if player.hunger < LOW_HUNGER:
 			rate *= LOW_HUNGER_REGEN_FACTOR
+		if cold:
+			rate *= Warmth.COLD_STAMINA_REGEN_FACTOR
 		player.stamina = minf(player.stamina + rate, player.max_stamina)
 	player.stamina_regen_delay_ticks = maxi(player.stamina_regen_delay_ticks - 1, 0)
 

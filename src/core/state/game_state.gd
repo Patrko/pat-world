@@ -6,7 +6,7 @@ extends RefCounted
 ## Save format version written by to_dict(). Bump when the format changes and add a
 ## migration step in SaveMigrations (from_dict() runs it). The save file itself is
 ## SaveFormat's: this dict plus an envelope (world name, timestamps, play time).
-const VERSION: int = 2
+const VERSION: int = 3
 
 var world: WorldState = WorldState.new()
 var players: Dictionary[int, PlayerState] = {}
@@ -56,7 +56,7 @@ func to_dict() -> Dictionary:
 
 ## Returns null when `d` comes from a newer, unsupported format version; older versions
 ## are migrated first (SaveMigrations.migrate). The world map is not in the save: it is
-## regenerated from the saved seed and size.
+## regenerated from the saved seed, generation version and size.
 static func from_dict(p_d: Dictionary) -> GameState:
 	var version: int = SerialUtil.to_int(p_d.get("version"), VERSION)
 	if version > VERSION:

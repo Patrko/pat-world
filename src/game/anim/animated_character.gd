@@ -108,12 +108,13 @@ var _flash_material: ShaderMaterial = null
 var _flash_end_frame: int = -1
 
 
-## Builds (once per id, then cached) the sheet for `id` from CHARS_DIR. Null and an
+## Builds (once per id, then cached) the sheet for `id` from CHARS_DIR (or its
+## stand-in while it has no art, see ArtStandIns). Null and an
 ## error logged when the files are missing or the sidecar is malformed.
 static func load_sheet(id: StringName) -> Sheet:
 	if _cache.has(id):
 		return _cache[id]
-	var sheet: Sheet = _build_sheet(id)
+	var sheet: Sheet = _build_sheet(ArtStandIns.sheet(id))
 	if sheet != null:
 		_cache[id] = sheet
 	return sheet

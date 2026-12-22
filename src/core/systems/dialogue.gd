@@ -38,7 +38,8 @@ static func condition_met(state: GameState, player: PlayerState, cond: Dictionar
 		DialogueDef.CONDITION_NPC_FOUND:
 			return player.found_npcs.has(SerialUtil.to_string_name(cond.get("npc")))
 		DialogueDef.CONDITION_BOSS_DEFEATED:
-			return state.world.boss_defeated == SerialUtil.to_bool(cond.get("value"), true)
+			return state.world.is_boss_defeated(SerialUtil.to_string_name(cond.get("boss"))) \
+					== SerialUtil.to_bool(cond.get("value"), true)
 		DialogueDef.CONDITION_LEVEL:
 			return player.level >= SerialUtil.to_int(cond.get("min"), 1)
 		DialogueDef.CONDITION_FLAG:
@@ -153,25 +154,23 @@ static func apply_actions(state: GameState, player_id: int, entity: EntityState,
 	return events
 
 
-## `text` with its {<place>_dir} tokens (place: hermit, smith, farmer or lair) replaced
-## by the compass direction (e.g. "north-east") from `from_npc`'s dwelling to that
-## dwelling or the troll lair; "somewhere" when either is not on the map. Other text is
-## kept as is. Pure; for views.
+## `text` with its {<place>_dir} tokens (place: a dwelling or lair id, see
+## QuestDef.REACH_PLACES) replaced by the compass direction (e.g. "north-east") from
+## `from_npc`'s dwelling to that dwelling or lair; "somewhere" when either is not on the
+## map. Other text is kept as is. Pure; for views.
 static func format(state: GameState, text: String, from_npc: StringName = DIRECTIONS_FROM) -> String:
 	if not text.contains("{"):
 		return text
 	var map: WorldMap = state.world.map
 	var out: String = text
-	var places: Array[StringName] = WorldGen.DWELLING_NPCS.duplicate()
-	places.append(QuestDef.REACH_LAIR)
-	for place: StringName in places:
+	for place: StringName in QuestDef.REACH_PLACES:
 		var token: String = "{%s_dir}" % place
 		if not out.contains(token):
 			continue
 		var word: String = "somewhere"
 		var target: Rect2i = Rect2i()
 		if map != null:
-			target = map.lair if place == QuestDef.REACH_LAIR else map.dwellings.get(place, Rect2i())
+			target = map.lair_rect(place) if WorldGen.LAIR_IDS.has(place) else map.dwellings.get(place, Rect2i())
 		if target.has_area() and map.dwellings.has(from_npc):
 			word = direction_word(WorldGen.rect_center(map.dwellings[from_npc]), WorldGen.rect_center(target))
 		out = out.replace(token, word)

@@ -115,7 +115,7 @@ func test_never_inside_a_closed_room() -> void:
 func test_not_near_dwellings_or_the_lair() -> void:
 	var hut: Rect2i = Rect2i(48, 31, 3, 3)
 	_state.world.map.dwellings[&"hermit"] = hut
-	_state.world.map.lair = Rect2i(20, 48, 2, 2)
+	_state.world.map.lairs[WorldGen.LAIR_ICE_CAVE] = Rect2i(20, 48, 2, 2)
 	assert_true(SpawnSystem.in_safe_zone(_state, Vector2i(44, 32)), "4 tiles from the hut")
 	assert_true(SpawnSystem.in_safe_zone(_state, Vector2i(24, 48)), "near the lair")
 	assert_false(SpawnSystem.in_safe_zone(_state, Vector2i(32, 50)))

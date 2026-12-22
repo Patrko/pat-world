@@ -152,11 +152,14 @@ func test_populated_game_continues_identically_after_load() -> void:
 
 func test_v1_shaped_save_loads() -> void:
 	var sim: Simulation = Simulation.new_game(7)
+	sim.state.world.gen_version = WorldGen.VERSION_ORIGINAL
 	for i: int in 30:
 		sim.step()
 	var error: Array[String] = []
 	var v1: Dictionary = SaveFormat.parse(JSON.stringify(SerialUtil.json_safe(sim.state.to_dict()), "", false, true), error)
 	v1["version"] = 1
+	(v1["world"] as Dictionary).erase("gen_version")
+	(v1["world"] as Dictionary).erase("defeated_bosses")
 	for key: String in ["seed", "world_name", "created", "saved", "played_ticks"]:
 		v1.erase(key)
 	var migrated: Dictionary = SaveMigrations.migrate(v1)
@@ -173,6 +176,70 @@ func test_v1_shaped_save_loads() -> void:
 	assert_not_null(GameState.from_dict(v1), "GameState.from_dict migrates too")
 	var summary: Dictionary = SaveFormat.summary(v1)
 	assert_eq([summary["seed"], summary["day"], summary["played_ticks"], summary["error"]], [7, 1, 30, ""])
+
+
+## A real save file written by the last release before world generation had versions (save
+## format 2).
+func _load_v2(file_name: String) -> SaveFormat.LoadResult:
+	var text: String = FileAccess.get_file_as_string("res://tests/fixtures/saves/%s.json" % file_name)
+	var error: Array[String] = []
+	assert_eq(SerialUtil.to_int(SaveFormat.parse(text, error).get("version"), 0), 2, "%s is a format 2 save" % file_name)
+	return SaveFormat.decode(text)
+
+
+## Lets player 1 of `state` walk up to the troll lair for `ticks` ticks.
+func _visit_troll_lair(state: GameState, ticks: int = 5) -> void:
+	var entrance: Vector2i = WorldMap.entrance_tile(state.world.map.lair_rect(WorldGen.LAIR_TROLL))
+	state.world.enemy_spawning = false
+	state.players[1].position = LairBoss.feet_on_tile(entrance + Vector2i(0, 5), Collision.PLAYER_BOX)
+	var sim: Simulation = Simulation.new(state)
+	for i: int in ticks:
+		sim.step()
+
+
+func test_real_v2_save_keeps_its_world_and_dead_troll() -> void:
+	var result: SaveFormat.LoadResult = _load_v2("v2_seed42_troll_dead")
+	if not assert_true(result.ok(), result.error):
+		return
+	var state: GameState = result.state
+	assert_eq(result.info.world_name, "Old World")
+	assert_eq(state.world.gen_version, WorldGen.VERSION_ORIGINAL)
+	var old_map: WorldMap = WorldGen.generate(42, 256, 256, WorldGen.VERSION_ORIGINAL)
+	assert_true(state.world.map.terrain == old_map.terrain and state.world.map.nodes == old_map.nodes, "the same map")
+	assert_eq(state.world.map.dwellings, old_map.dwellings)
+	assert_eq(state.world.map.lairs.keys(), [WorldGen.LAIR_TROLL], "only the troll's lair")
+	assert_false(state.world.structures.is_empty() or state.world.crops.is_empty(), "the base is still there")
+	assert_eq(state.world.defeated_bosses, {&"forest_troll": true} as Dictionary[StringName, bool])
+	_visit_troll_lair(state)
+	assert_null(LairBoss.living_boss(state, &"forest_troll"), "a killed troll stays killed")
+	var again: SaveFormat.LoadResult = SaveFormat.decode(SaveFormat.encode(state, result.info))
+	assert_true(again.ok(), again.error)
+	assert_eq([again.state.world.gen_version, again.state.world.is_boss_defeated(&"forest_troll")],
+			[WorldGen.VERSION_ORIGINAL, true], "still so after saving in the current format")
+
+
+func test_real_v2_save_still_has_its_troll() -> void:
+	var result: SaveFormat.LoadResult = _load_v2("v2_seed1_new")
+	if not assert_true(result.ok(), result.error):
+		return
+	var state: GameState = result.state
+	assert_true(state.world.defeated_bosses.is_empty())
+	assert_eq(state.world.map.lair_rect(WorldGen.LAIR_TROLL), Rect2i(216, 189, 2, 2), "where it was")
+	_visit_troll_lair(state)
+	var troll: EntityState = LairBoss.living_boss(state, &"forest_troll")
+	if not assert_not_null(troll, "the troll wakes up"):
+		return
+	Combat.kill_enemy(state, troll, 1)
+	assert_true(state.world.is_boss_defeated(&"forest_troll"))
+	_visit_troll_lair(state)
+	assert_null(LairBoss.living_boss(state, &"forest_troll"), "once")
+
+
+func test_unknown_gen_version_is_refused() -> void:
+	var d: Dictionary = GameState.create(1).to_dict()
+	for version: int in [0, WorldGen.CURRENT_VERSION + 1]:
+		(d["world"] as Dictionary)["gen_version"] = version
+		assert_eq(SaveFormat.from_dict(d).error, SaveFormat.ERROR_GEN_VERSION, "gen_version %d" % version)
 
 
 func test_newer_version_is_refused() -> void:

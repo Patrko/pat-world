@@ -219,9 +219,13 @@ func _night_fight() -> void:
 	var center: Vector2 = Interaction.feet_center(player.position)
 	for spawn: Array in [[&"slime", Vector2(60, 10)], [&"wolf", Vector2(-50, 40)], [&"goblin", Vector2(30, -70)],
 			[&"skeleton", Vector2(-70, -30)]]:
-		var pos: Vector2 = center + spawn[1]
-		if not Collision.is_box_blocked(state, pos, Enemies.box_for_radius(ContentDB.enemy(spawn[0]).body_radius_px)):
-			Enemies.spawn(state, spawn[0], pos)
+		# The first free spot around the player at that distance.
+		var offset: Vector2 = spawn[1]
+		for turn: int in 8:
+			var pos: Vector2 = (center + offset.rotated(turn * PI / 4.0)).round()
+			if not Collision.is_box_blocked(state, pos, Enemies.box_for_radius(ContentDB.enemy(spawn[0]).body_radius_px)):
+				Enemies.spawn(state, spawn[0], pos)
+				break
 	for i: int in 400:
 		sim.step()
 		for enemy: EntityState in Enemies.living(state):

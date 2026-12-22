@@ -13,8 +13,8 @@ extends Resource
 ##   build   target structure: structures of that kind the player places
 ##   deliver target item: held in the inventory (progress follows the inventory);
 ##           taken away when the quest is turned in
-##   reach   target dwelling id (hermit/smith/farmer) or "lair", or "tile": the player
-##           comes within "radius" tiles (default REACH_RADIUS_TILES) of it; count 1
+##   reach   target dwelling or lair id (REACH_PLACES), or "tile": the player comes
+##           within "radius" tiles (default REACH_RADIUS_TILES) of it; count 1
 
 const OBJ_GATHER: StringName = &"gather"
 const OBJ_KILL: StringName = &"kill"
@@ -22,9 +22,11 @@ const OBJ_BUILD: StringName = &"build"
 const OBJ_DELIVER: StringName = &"deliver"
 const OBJ_REACH: StringName = &"reach"
 const OBJECTIVE_TYPES: Array[StringName] = [OBJ_GATHER, OBJ_KILL, OBJ_BUILD, OBJ_DELIVER, OBJ_REACH]
-## Reach targets besides a tile.
+## Reach targets besides a tile: WorldGen.DWELLING_NPCS and WorldGen.LAIR_IDS. "lair" is
+## the troll's.
 const REACH_LAIR: StringName = &"lair"
-const REACH_PLACES: Array[StringName] = [&"hermit", &"smith", &"farmer", REACH_LAIR]
+const REACH_ICE_CAVE: StringName = &"ice_cave"
+const REACH_PLACES: Array[StringName] = [&"hermit", &"smith", &"farmer", &"ranger", REACH_LAIR, REACH_ICE_CAVE]
 const REACH_RADIUS_TILES: int = 3
 
 ## Unique id; also the file name (data/quests/<id>.tres).

@@ -108,7 +108,7 @@ func test_ground_variants() -> void:
 	_assert_weights(Terrain.WATER_SHALLOW, [["water_shallow_0", 5], ["water_shallow_s_0", 1]])
 	_assert_weights(Terrain.WATER_DEEP, [["water_deep_0", 6], ["water_deep_s_0", 1]])
 	assert_eq(_tiles.edge_ground, _tiles.coords[&"water_shallow_0"])
-	for terrain: int in Terrain.COUNT:
+	for terrain: int in Terrain.GENERATED:
 		for c: Vector2i in _tiles.ground[terrain]:
 			assert_true(_source().has_tile(c), "terrain %d tile %s" % [terrain, c])
 
@@ -143,8 +143,27 @@ func test_grass_variants_spread_by_weight() -> void:
 	assert_true(flowers > 410 and flowers < 590, "flowers %d" % flowers)
 
 
+## Rocky ground: one large pattern by tile position. Each repeat below is shifted sideways.
+func test_rocky_ground_pattern() -> void:
+	var first: Vector2i = _tiles.ground_coords(Terrain.ROCKY, Vector2i.ZERO)
+	assert_eq(first, Vector2i(0, 9), "origin")
+	var seen: Dictionary = {}
+	for y: int in 12:
+		for x: int in 16:
+			var c: Vector2i = _tiles.ground_coords(Terrain.ROCKY, Vector2i(x, y))
+			assert_eq(c, first + Vector2i(x, y), "tiles in world order")
+			assert_true(_source().has_tile(c), "atlas tile %s" % c)
+			assert_eq(_alpha_count(c), Vector2i(0, 256), "opaque")
+			seen[c] = true
+	assert_eq(seen.size(), 192, "no tile twice within 16x12 tiles")
+	assert_eq(_tiles.ground_coords(Terrain.ROCKY, Vector2i(16, 3)), first + Vector2i(0, 3))
+	assert_eq(_tiles.ground_coords(Terrain.ROCKY, Vector2i(8, 12)), first, "next repeat is shifted 8 tiles")
+	assert_eq(_tiles.ground_coords(Terrain.ROCKY, Vector2i(-1, -1)), first + Vector2i(7, 11))
+
+
 func test_transition_rows_and_fills() -> void:
-	assert_eq(_tiles.transition_rows, PackedInt32Array([6, 1, 2, 5, 3, 4]))
+	assert_eq(_tiles.transition_rows.slice(0, 6), PackedInt32Array([6, 1, 2, 5, 3, 4]))
+	assert_eq(_tiles.transition_rows.size(), DualGrid.LAYER_COUNT, "snow has a set (or its stand-in)")
 	assert_eq(_tiles.edge_coords(DualGrid.LAYER_GRASS, Vector2i(5, 7), 6), Vector2i(6, 2))
 	assert_eq(_tiles.edge_coords(DualGrid.LAYER_DIRT, Vector2i(5, 7), 3), Vector2i(3, 5))
 	assert_eq(_tiles.edge_coords(DualGrid.LAYER_DEEP, Vector2i(5, 7), 9), Vector2i(9, 6))

@@ -39,9 +39,12 @@ class IconAtlas extends RefCounted:
 			var cell: Array = cells[key]
 			regions[StringName(key)] = Rect2i(int(cell[0]) * tile, int(cell[1]) * tile, tile, tile)
 
-	func icon(key: StringName, kind: String) -> AtlasTexture:
+	## The icon `key`, or its stand-in from `stand_ins` while the atlas has no `key`.
+	func icon(key: StringName, kind: String, stand_ins: Dictionary[StringName, StringName] = {}) -> AtlasTexture:
 		if icons.has(key):
 			return icons[key]
+		if not regions.has(key) and stand_ins.has(key):
+			return icon(stand_ins[key], kind)
 		if not regions.has(key):
 			push_warning("UiAssets: unknown %s icon '%s'" % [kind, key])
 			return null
@@ -59,7 +62,7 @@ class IconAtlas extends RefCounted:
 static func item_icon(key: StringName) -> AtlasTexture:
 	if _items == null:
 		_items = IconAtlas.new(ITEMS_PNG, ITEMS_JSON)
-	return _items.icon(key, "item")
+	return _items.icon(key, "item", ArtStandIns.ITEM_ICONS)
 
 
 ## 16x16 skill icon for `key` (SkillDef.icon, a name from skill_icons.json), or null if
@@ -71,11 +74,11 @@ static func skill_icon(key: StringName) -> AtlasTexture:
 
 
 ## World map marker (task 19a; a key from map_markers.json: player_down/left/up/right,
-## home, hermit, smith, farmer, trader, lair), or null if the key is unknown.
+## home, hermit, smith, farmer, ranger, trader, lair, ice_cave), or null if the key is unknown.
 static func map_marker(key: StringName) -> AtlasTexture:
 	if _markers == null:
 		_markers = IconAtlas.new(MARKERS_PNG, MARKERS_JSON)
-	return _markers.icon(key, "map marker")
+	return _markers.icon(key, "map marker", ArtStandIns.MARKERS)
 
 
 ## True when items.json has `key`.

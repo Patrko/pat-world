@@ -9,7 +9,7 @@ extends RefCounted
 ## tile (Npcs.at_tile), a structure, a crop, a resource node
 ## that is not depleted, an NPC dwelling footprint, else nothing. A depleted node
 ## (stump, picked bush, gathered rock) counts as nothing until it regrows. Tilled soil
-## without a crop is plain ground (nothing). The troll lair footprint counts as nothing
+## without a crop is plain ground (nothing). A boss lair footprint counts as nothing
 ## for now.
 
 const KIND_NODE: StringName = &"node"

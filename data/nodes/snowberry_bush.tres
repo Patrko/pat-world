@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"snowberry_bush"
+biomes = Array[StringName]([&"snow"])
+drops = Array[Dictionary]([{
+"item_id": &"snowberries",
+"max": 3,
+"min": 2
+}])
+depleted_to = &"picked"
+depleted_blocks = true
+regrow_days = 2.0
