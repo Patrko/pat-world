@@ -259,6 +259,13 @@ func current_frame() -> int:
 	return _get_sprite().frame
 
 
+## Frame of the move loop while it is what shows; -1 while idle or in a one-shot action.
+func walk_frame() -> int:
+	if _sheet == null or not _moving or _action != &"":
+		return -1
+	return int(_loop_phase) % _sheet.counts[_loop_action]
+
+
 ## Hit flash: the sprite is drawn in `color` (alpha = strength) for `frames` rendered
 ## frames, counting the frame this is called in. A new flash restarts the count;
 ## frames <= 0 ends a running flash.

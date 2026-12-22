@@ -21,6 +21,8 @@ extends CanvasLayer
 ## tree (tests); scene changes and quitting need the tree.
 
 signal pause_changed(paused: bool)
+## Screen `which` (SCREEN_*) is shown now.
+signal screen_changed(which: StringName)
 
 const LAYER: int = 7
 const MENU_SCENE: String = "res://src/game/menu/main_menu.tscn"
@@ -161,6 +163,7 @@ func show_screen(which: StringName) -> void:
 	var focus: Control = settings_panel.focus_target() if which == SCREEN_SETTINGS else buttons[ACTION_RESUME]
 	if focus.is_inside_tree() and focus.is_visible_in_tree():
 		focus.grab_focus()
+	screen_changed.emit(which)
 
 
 ## Does what Esc does now (PauseRules) and returns the PauseRules action.

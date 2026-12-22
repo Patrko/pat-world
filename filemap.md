@@ -191,6 +191,11 @@
 - `src/game/ui/theme.tres` — project Theme (`gui/theme/custom`): 5×7 font size 8, panel 9-slice, Button states, LabelMuted/LabelHighlight/LabelTitle/LabelOutlined, HealthBar/HungerBar/StaminaBar (set `show_percentage=false` on nodes), Tooltip, LineEdit, scrollbars, `InsetPanel` (wrap ItemList/ScrollContainer in it), `SmallPanel` (one-line text panels), `LabelWarning` (health red), `SmallButton`, HSlider (slider_grabber knob), `ListRow` (toggle list rows); SPEC 9.3 colours, tiled bar fills (default ProgressBar fill = XP ramp), `ClockPill`, `LabelOutlinedMuted`, `MenuItem`/`MenuItemFocused`
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json; `skill_icon(key)` from ui/skill_icons
 - `src/game/ui/art_stand_ins.gd` — `ArtStandIns`: existing art shown for content whose own art does not exist yet
+- `src/game/audio/audio_director.gd` — `AudioDirector`: all sound of a running world (events to effects, music, campfires); reads only
+- `src/game/audio/menu_audio.gd`, `ui_sounds.gd` — main menu sound; button, slider and focus sounds
+- `src/game/audio/music_deck.gd` — autoload `MusicDeck`, crossfading music player; `effect_player.gd` — voice pool, pan, loops; `sound_bank.gd` — ids, files, streams
+- `src/game/audio/{music_rules,music_fader,spatial_rules,voice_limiter,footstep_rules,sound_rules}.gd` — pure rules behind the above
+- `src/game/dev/audio_check.tscn` — checks that sound reaches the buses; `menu_pause_settings.tscn` — Settings-in-pause screenshot
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`, `faded`, `framed`
 - `src/game/ui/text_wrap.gd` — `TextWrap`: word wrap at a pixel width for the 5×7 font
 - `src/game/menu/main_menu.tscn`, `main_menu.gd` — `MainMenu`: backdrop (dimmed) + PAT WORLD logo + screens (main / new world / load / settings), Continue, delete confirm, Esc back; sets GameServer.autostart = false
@@ -217,6 +222,9 @@
 - `assets/placeholder/terrain/` — `terrain.png` atlas (256×336) + `terrain.json`; row 0 base tiles (and grass variants), rows 1–5 dual-grid transition sets, rows 6–7 animated `deep_over_shallow` (one row per frame), row 8 more base variants (rare by `variant_weights`), rows 9–20 the 16×12-tile rocky ground pattern (`patterns`, each repeat below shifted 8 tiles); lower-material areas transparent (mask TL=1 TR=2 BL=4 BR=8)
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (oak 32×37, pine 24×34, bottom-centre on their tile, canopy overhangs; others 16×16) with baked shadows, crop growth strips (4 stages)
 - `assets/placeholder/structures/` — walls/fences as 16-mask strips (N=1 E=2 S=4 W=8), door 4 frames (E-W closed/open, N-S closed/open), placeables, troll lair, NPC dwellings (48×48, footprint in manifest)
+- `assets/audio/{music,sfx}/`, `manifest.json` — generated audio, never hand-edit
+- `default_bus_layout.tres` — audio buses Master (limiter), Music, SFX
+- `tools/gen_audio.gd` — generates and checks (`-- --check`) all audio; `tools/audio/` — synth, WAV, score writer, music, effects, limits
 - `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)
 - `assets/placeholder/chars/` — character/enemy sheets + `<id>.json` sidecars (cell, rows, actions, anchor)
 - `assets/placeholder/fx/` — projectiles (8 dirs: E, SE, S, SW, W, NW, N, NE), effect strips, 2×2 particle chips
@@ -253,6 +261,7 @@
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
 - `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
+- `tests/game/test_audio_{files,rules,director}.gd` — audio files within limits, pure rules, events to sounds
 - `tests/game/test_art_stand_ins.gd` — every node, enemy, structure and crop shows something
 - `tests/game/test_interpolation.gd` / `test_animated_character.gd` / `test_character_motion.gd` / `test_player_view.gd` — InterpolatedBody, AnimatedCharacter, player view logic
 - `tests/game/test_world_changes.gd` — autotile masks, door runs, crop frames, event redraw sets, redraw without rebuild, placement ghost

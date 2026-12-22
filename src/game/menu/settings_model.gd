@@ -1,15 +1,15 @@
 class_name SettingsModel
 extends RefCounted
-## Player settings (task 21, SPEC 4.13): window mode, integer scaling, master volume and
+## Player settings (task 21, SPEC 4.13): window mode, integer scaling, the volumes and
 ## the FPS counter. Plain data with ConfigFile (de)serialization, saved by the
 ## GameSettings autoload in user://settings.cfg:
 ##   [display] window_mode = "windowed" | "fullscreen" | "borderless", integer_scale,
 ##             show_fps
-##   [audio]   master_volume = 0.0 .. 1.0
+##   [audio]   master_volume, music_volume, effects_volume = 0.0 .. 1.0
 ## Loading never fails: a missing file gives the defaults; a missing or malformed value
-## keeps its default, an unknown window mode is windowed, the volume is clamped to 0..1
-## and snapped to VOLUME_STEP. The volume is a placeholder (there is no audio yet); it
-## is applied to the Master bus. Static helpers give the texts the settings panel shows.
+## keeps its default (so a file from before the music has the default music and effects
+## volume), an unknown window mode is windowed, a volume is clamped to 0..1 and snapped
+## to VOLUME_STEP. GameSettings applies the volumes to the audio buses. Static helpers give the texts the settings panel shows.
 
 const WINDOWED: StringName = &"windowed"
 ## Exclusive fullscreen.
@@ -24,6 +24,9 @@ const WINDOW_MODE_LABELS: Dictionary[StringName, String] = {
 	BORDERLESS: "Borderless",
 }
 const VOLUME_STEP: float = 0.05
+const DEFAULT_MASTER_VOLUME: float = 1.0
+const DEFAULT_MUSIC_VOLUME: float = 0.6
+const DEFAULT_EFFECTS_VOLUME: float = 0.8
 const SECTION_DISPLAY: String = "display"
 const SECTION_AUDIO: String = "audio"
 
@@ -31,7 +34,9 @@ var window_mode: StringName = WINDOWED
 ## Scale the 480x270 picture by whole multiples only (sharp pixels, black borders);
 ## off: stretch to fill the window (fractional, uneven pixels).
 var integer_scale: bool = true
-var master_volume: float = 1.0
+var master_volume: float = DEFAULT_MASTER_VOLUME
+var music_volume: float = DEFAULT_MUSIC_VOLUME
+var effects_volume: float = DEFAULT_EFFECTS_VOLUME
 var show_fps: bool = false
 
 
@@ -42,6 +47,8 @@ func to_config() -> ConfigFile:
 	cfg.set_value(SECTION_DISPLAY, "integer_scale", integer_scale)
 	cfg.set_value(SECTION_DISPLAY, "show_fps", show_fps)
 	cfg.set_value(SECTION_AUDIO, "master_volume", master_volume)
+	cfg.set_value(SECTION_AUDIO, "music_volume", music_volume)
+	cfg.set_value(SECTION_AUDIO, "effects_volume", effects_volume)
 	return cfg
 
 
@@ -53,8 +60,9 @@ static func from_config(cfg: ConfigFile) -> SettingsModel:
 	out.window_mode = mode_name if WINDOW_MODES.has(mode_name) else WINDOWED
 	out.integer_scale = _bool(cfg.get_value(SECTION_DISPLAY, "integer_scale", true), true)
 	out.show_fps = _bool(cfg.get_value(SECTION_DISPLAY, "show_fps", false), false)
-	var volume: Variant = cfg.get_value(SECTION_AUDIO, "master_volume", 1.0)
-	out.master_volume = snap_volume(float(volume)) if volume is float or volume is int else 1.0
+	out.master_volume = _volume(cfg, "master_volume", DEFAULT_MASTER_VOLUME)
+	out.music_volume = _volume(cfg, "music_volume", DEFAULT_MUSIC_VOLUME)
+	out.effects_volume = _volume(cfg, "effects_volume", DEFAULT_EFFECTS_VOLUME)
 	return out
 
 
@@ -76,13 +84,17 @@ func copy() -> SettingsModel:
 	out.window_mode = window_mode
 	out.integer_scale = integer_scale
 	out.master_volume = master_volume
+	out.music_volume = music_volume
+	out.effects_volume = effects_volume
 	out.show_fps = show_fps
 	return out
 
 
 func equals(other: SettingsModel) -> bool:
 	return other != null and window_mode == other.window_mode and integer_scale == other.integer_scale \
-			and is_equal_approx(master_volume, other.master_volume) and show_fps == other.show_fps
+			and is_equal_approx(master_volume, other.master_volume) \
+			and is_equal_approx(music_volume, other.music_volume) \
+			and is_equal_approx(effects_volume, other.effects_volume) and show_fps == other.show_fps
 
 
 ## The window mode after `mode` in WINDOW_MODES (wrapping); WINDOWED for an unknown one.
@@ -107,6 +119,11 @@ static func volume_text(volume: float) -> String:
 
 static func on_off_text(on: bool) -> String:
 	return "On" if on else "Off"
+
+
+static func _volume(cfg: ConfigFile, key: String, fallback: float) -> float:
+	var value: Variant = cfg.get_value(SECTION_AUDIO, key, fallback)
+	return snap_volume(float(value)) if value is float or value is int else fallback
 
 
 static func _bool(value: Variant, fallback: bool) -> bool:

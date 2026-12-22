@@ -21,6 +21,9 @@ extends Node
 ## reads GameServer.state. Entering the game changes the scene to main.tscn,
 ## which builds its views from GameServer.state.
 
+## Screen `which` (SCREEN_*) is shown now.
+signal screen_changed(which: StringName)
+
 const GAME_SCENE: String = "res://main.tscn"
 const SCREEN_MAIN: StringName = &"main"
 const SCREEN_NEW_WORLD: StringName = &"new_world"
@@ -51,6 +54,9 @@ var status: HudMessage = null
 var worlds: Array[Dictionary] = []
 var rows: Array[Dictionary] = []
 var screen: StringName = SCREEN_MAIN
+
+## Menu music and interface sounds (task 25).
+var audio: MenuAudio = null
 
 var _delete_slug: String = ""
 var _entering: bool = false
@@ -101,6 +107,10 @@ func _ready() -> void:
 	root.add_child(confirm)
 	refresh_worlds()
 	show_screen(SCREEN_MAIN)
+	# After the first screen: opening the menu makes no interface sound.
+	audio = MenuAudio.new()
+	audio.setup(self)
+	add_child(audio)
 
 
 ## Re-reads the saved worlds and updates Continue and the Load list.
@@ -142,6 +152,7 @@ func show_screen(which: StringName) -> void:
 		focus.grab_focus()
 	if which == SCREEN_NEW_WORLD:
 		new_world_panel.focus_name()
+	screen_changed.emit(which)
 
 
 ## The panel of the shown screen.

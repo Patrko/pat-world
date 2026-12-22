@@ -1,0 +1,378 @@
+{
+  "files": {
+    "music/boss.wav": {
+      "length_s": 45.405,
+      "loop": true,
+      "peak": 0.73,
+      "purpose": "while a boss bar shows",
+      "rms": 0.1
+    },
+    "music/day.wav": {
+      "length_s": 48.0,
+      "loop": true,
+      "peak": 0.638,
+      "purpose": "the world from dawn to dusk",
+      "rms": 0.1
+    },
+    "music/menu.wav": {
+      "length_s": 48.0,
+      "loop": true,
+      "peak": 0.561,
+      "purpose": "title screen and menus",
+      "rms": 0.1
+    },
+    "music/night.wav": {
+      "length_s": 45.0,
+      "loop": true,
+      "peak": 0.513,
+      "purpose": "the world from dusk to dawn",
+      "rms": 0.1
+    },
+    "music/snow.wav": {
+      "length_s": 50.0,
+      "loop": true,
+      "peak": 0.647,
+      "purpose": "while the player stands in the snow",
+      "rms": 0.1
+    },
+    "sfx/block.wav": {
+      "length_s": 0.3,
+      "loop": false,
+      "peak": 0.349,
+      "purpose": "the shield takes a hit",
+      "rms": 0.0426
+    },
+    "sfx/boss_roar.wav": {
+      "length_s": 1.4,
+      "loop": false,
+      "peak": 0.405,
+      "purpose": "a lair boss notices the player",
+      "rms": 0.0743
+    },
+    "sfx/bow.wav": {
+      "length_s": 0.3,
+      "loop": false,
+      "peak": 0.287,
+      "purpose": "an arrow or a spear flies",
+      "rms": 0.0321
+    },
+    "sfx/campfire.wav": {
+      "length_s": 5.0,
+      "loop": true,
+      "peak": 0.603,
+      "purpose": "a burning campfire nearby (loop)",
+      "rms": 0.0364
+    },
+    "sfx/chest.wav": {
+      "length_s": 0.38,
+      "loop": false,
+      "peak": 0.224,
+      "purpose": "a chest opens",
+      "rms": 0.0356
+    },
+    "sfx/chop.wav": {
+      "length_s": 0.2,
+      "loop": false,
+      "peak": 0.434,
+      "purpose": "axe hit on a tree",
+      "rms": 0.05
+    },
+    "sfx/coin.wav": {
+      "length_s": 0.32,
+      "loop": false,
+      "peak": 0.181,
+      "purpose": "bought or sold",
+      "rms": 0.0334
+    },
+    "sfx/craft.wav": {
+      "length_s": 0.5,
+      "loop": false,
+      "peak": 0.408,
+      "purpose": "something was crafted",
+      "rms": 0.0607
+    },
+    "sfx/crit.wav": {
+      "length_s": 0.32,
+      "loop": false,
+      "peak": 0.382,
+      "purpose": "a critical hit",
+      "rms": 0.0536
+    },
+    "sfx/dialogue_blip.wav": {
+      "length_s": 0.055,
+      "loop": false,
+      "peak": 0.121,
+      "purpose": "dialogue text typing out",
+      "rms": 0.0286
+    },
+    "sfx/dodge.wav": {
+      "length_s": 0.24,
+      "loop": false,
+      "peak": 0.225,
+      "purpose": "a dodge dash",
+      "rms": 0.0324
+    },
+    "sfx/door.wav": {
+      "length_s": 0.34,
+      "loop": false,
+      "peak": 0.237,
+      "purpose": "a door opens or closes",
+      "rms": 0.0389
+    },
+    "sfx/eat.wav": {
+      "length_s": 0.42,
+      "loop": false,
+      "peak": 0.299,
+      "purpose": "food or medicine is used",
+      "rms": 0.0436
+    },
+    "sfx/enemy_death.wav": {
+      "length_s": 0.42,
+      "loop": false,
+      "peak": 0.178,
+      "purpose": "an enemy is defeated",
+      "rms": 0.042
+    },
+    "sfx/faint.wav": {
+      "length_s": 1.35,
+      "loop": false,
+      "peak": 0.269,
+      "purpose": "the player faints",
+      "rms": 0.0663
+    },
+    "sfx/harvest.wav": {
+      "length_s": 0.36,
+      "loop": false,
+      "peak": 0.206,
+      "purpose": "a ripe crop is harvested",
+      "rms": 0.0498
+    },
+    "sfx/hit.wav": {
+      "length_s": 0.17,
+      "loop": false,
+      "peak": 0.47,
+      "purpose": "an enemy is hit",
+      "rms": 0.0542
+    },
+    "sfx/inventory_move.wav": {
+      "length_s": 0.08,
+      "loop": false,
+      "peak": 0.22,
+      "purpose": "a stack moves in a panel",
+      "rms": 0.0395
+    },
+    "sfx/level_up.wav": {
+      "length_s": 1.3,
+      "loop": false,
+      "peak": 0.316,
+      "purpose": "a new level",
+      "rms": 0.0655
+    },
+    "sfx/mine.wav": {
+      "length_s": 0.24,
+      "loop": false,
+      "peak": 0.365,
+      "purpose": "pickaxe hit on a rock",
+      "rms": 0.0462
+    },
+    "sfx/node_depleted.wav": {
+      "length_s": 0.5,
+      "loop": false,
+      "peak": 0.296,
+      "purpose": "a tree falls, a rock crumbles",
+      "rms": 0.0461
+    },
+    "sfx/pickup.wav": {
+      "length_s": 0.18,
+      "loop": false,
+      "peak": 0.224,
+      "purpose": "an item is picked up from the ground",
+      "rms": 0.0559
+    },
+    "sfx/place.wav": {
+      "length_s": 0.24,
+      "loop": false,
+      "peak": 0.296,
+      "purpose": "a structure is placed",
+      "rms": 0.0465
+    },
+    "sfx/plant.wav": {
+      "length_s": 0.2,
+      "loop": false,
+      "peak": 0.228,
+      "purpose": "a seed goes into the ground",
+      "rms": 0.0382
+    },
+    "sfx/player_hurt.wav": {
+      "length_s": 0.26,
+      "loop": false,
+      "peak": 0.526,
+      "purpose": "the player takes damage",
+      "rms": 0.0611
+    },
+    "sfx/pluck.wav": {
+      "length_s": 0.2,
+      "loop": false,
+      "peak": 0.241,
+      "purpose": "picking a bush, grass or other plant by hand",
+      "rms": 0.0393
+    },
+    "sfx/quest_complete.wav": {
+      "length_s": 1.5,
+      "loop": false,
+      "peak": 0.297,
+      "purpose": "a quest was turned in",
+      "rms": 0.0731
+    },
+    "sfx/quest_started.wav": {
+      "length_s": 0.85,
+      "loop": false,
+      "peak": 0.245,
+      "purpose": "a quest was accepted",
+      "rms": 0.0548
+    },
+    "sfx/remove.wav": {
+      "length_s": 0.26,
+      "loop": false,
+      "peak": 0.259,
+      "purpose": "a structure is taken away",
+      "rms": 0.0405
+    },
+    "sfx/skill.wav": {
+      "length_s": 0.46,
+      "loop": false,
+      "peak": 0.252,
+      "purpose": "a skill is used",
+      "rms": 0.0504
+    },
+    "sfx/sleep.wav": {
+      "length_s": 1.5,
+      "loop": false,
+      "peak": 0.209,
+      "purpose": "the player slept until morning",
+      "rms": 0.0529
+    },
+    "sfx/step_grass_1.wav": {
+      "length_s": 0.13,
+      "loop": false,
+      "peak": 0.13,
+      "purpose": "footstep on grass and forest floor",
+      "rms": 0.0218
+    },
+    "sfx/step_grass_2.wav": {
+      "length_s": 0.13,
+      "loop": false,
+      "peak": 0.129,
+      "purpose": "footstep on grass and forest floor",
+      "rms": 0.0218
+    },
+    "sfx/step_sand_1.wav": {
+      "length_s": 0.15,
+      "loop": false,
+      "peak": 0.118,
+      "purpose": "footstep on sand, dirt and tilled soil",
+      "rms": 0.0205
+    },
+    "sfx/step_sand_2.wav": {
+      "length_s": 0.15,
+      "loop": false,
+      "peak": 0.108,
+      "purpose": "footstep on sand, dirt and tilled soil",
+      "rms": 0.0205
+    },
+    "sfx/step_snow_1.wav": {
+      "length_s": 0.2,
+      "loop": false,
+      "peak": 0.115,
+      "purpose": "footstep in snow",
+      "rms": 0.0189
+    },
+    "sfx/step_snow_2.wav": {
+      "length_s": 0.2,
+      "loop": false,
+      "peak": 0.136,
+      "purpose": "footstep in snow",
+      "rms": 0.0193
+    },
+    "sfx/step_stone_1.wav": {
+      "length_s": 0.1,
+      "loop": false,
+      "peak": 0.182,
+      "purpose": "footstep on rocky ground",
+      "rms": 0.0248
+    },
+    "sfx/step_stone_2.wav": {
+      "length_s": 0.1,
+      "loop": false,
+      "peak": 0.201,
+      "purpose": "footstep on rocky ground",
+      "rms": 0.0248
+    },
+    "sfx/step_wood_1.wav": {
+      "length_s": 0.12,
+      "loop": false,
+      "peak": 0.135,
+      "purpose": "footstep on a wooden floor",
+      "rms": 0.0226
+    },
+    "sfx/step_wood_2.wav": {
+      "length_s": 0.12,
+      "loop": false,
+      "peak": 0.112,
+      "purpose": "footstep on a wooden floor",
+      "rms": 0.0226
+    },
+    "sfx/swing.wav": {
+      "length_s": 0.17,
+      "loop": false,
+      "peak": 0.218,
+      "purpose": "a melee swing",
+      "rms": 0.0343
+    },
+    "sfx/till.wav": {
+      "length_s": 0.3,
+      "loop": false,
+      "peak": 0.216,
+      "purpose": "the hoe turns the soil",
+      "rms": 0.0322
+    },
+    "sfx/ui_back.wav": {
+      "length_s": 0.17,
+      "loop": false,
+      "peak": 0.164,
+      "purpose": "back, cancel, a panel closes",
+      "rms": 0.0376
+    },
+    "sfx/ui_confirm.wav": {
+      "length_s": 0.18,
+      "loop": false,
+      "peak": 0.15,
+      "purpose": "a button is pressed, a panel opens",
+      "rms": 0.0372
+    },
+    "sfx/ui_error.wav": {
+      "length_s": 0.22,
+      "loop": false,
+      "peak": 0.19,
+      "purpose": "that does not work",
+      "rms": 0.0343
+    },
+    "sfx/ui_focus.wav": {
+      "length_s": 0.06,
+      "loop": false,
+      "peak": 0.162,
+      "purpose": "the focus moves to another button",
+      "rms": 0.032
+    },
+    "sfx/water.wav": {
+      "length_s": 0.5,
+      "loop": false,
+      "peak": 0.24,
+      "purpose": "watering a crop, filling the can",
+      "rms": 0.0457
+    }
+  },
+  "format": "WAV, 16-bit PCM, mono, 22050 Hz",
+  "generator": "tools/gen_audio.gd",
+  "root": "res://assets/audio"
+}

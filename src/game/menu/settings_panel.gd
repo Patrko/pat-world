@@ -3,8 +3,8 @@ extends PanelContainer
 ## Settings screen (task 21, SPEC 4.13), shared by the main menu and the pause menu: one
 ## row per setting, its name left and its control right. Window mode and the on/off
 ## settings are buttons showing the current value; a click moves to the next value
-## (window mode: Windowed -> Fullscreen -> Borderless). Master volume is a slider
-## (VOLUME_STEP steps) with its percentage. Every change goes to the GameSettings
+## (window mode: Windowed -> Fullscreen -> Borderless). The volumes (master, music,
+## effects) are sliders (VOLUME_STEP steps) with their percentage. Every change goes to the GameSettings
 ## autoload (`settings_node` in tests), which applies and saves it at once. Back
 ## reports back_requested.
 
@@ -21,6 +21,8 @@ const BUTTON_WIDTH: int = 56
 const ROW_WINDOW: String = "Window mode"
 const ROW_SCALE: String = "Integer scale"
 const ROW_VOLUME: String = "Master volume"
+const ROW_MUSIC: String = "Music volume"
+const ROW_EFFECTS: String = "Effects volume"
 const ROW_FPS: String = "Show FPS"
 
 ## The node holding `settings` and update() (the GameSettings autoload; tests pass a
@@ -31,6 +33,10 @@ var scale_button: Button = null
 var fps_button: Button = null
 var volume_slider: HSlider = null
 var volume_label: Label = null
+var music_slider: HSlider = null
+var music_label: Label = null
+var effects_slider: HSlider = null
+var effects_label: Label = null
 var back_button: Button = null
 
 var _refreshing: bool = false
@@ -52,24 +58,12 @@ func _init() -> void:
 	column.add_child(grid)
 	window_button = _value_button(grid, ROW_WINDOW, _on_window_pressed)
 	scale_button = _value_button(grid, ROW_SCALE, _on_scale_pressed)
-	_row_label(grid, ROW_VOLUME)
-	var volume_row: HBoxContainer = MenuUi.hbox(4)
-	volume_row.name = "Volume"
-	grid.add_child(volume_row)
-	volume_slider = HSlider.new()
-	volume_slider.name = "VolumeSlider"
-	volume_slider.min_value = 0.0
-	volume_slider.max_value = 1.0
-	volume_slider.step = SettingsModel.VOLUME_STEP
-	volume_slider.custom_minimum_size = Vector2(SLIDER_WIDTH, 0)
-	volume_slider.size_flags_vertical = SIZE_SHRINK_CENTER
-	volume_slider.value_changed.connect(_on_volume_changed)
-	volume_row.add_child(volume_slider)
-	volume_label = MenuUi.label("", &"LabelMuted")
-	volume_label.name = "VolumeText"
-	volume_label.custom_minimum_size = Vector2(VOLUME_TEXT_WIDTH, 0)
-	volume_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	volume_row.add_child(volume_label)
+	volume_slider = _volume_slider(grid, ROW_VOLUME, "Volume", _on_volume_changed)
+	volume_label = _volume_text(volume_slider)
+	music_slider = _volume_slider(grid, ROW_MUSIC, "Music", _on_music_changed)
+	music_label = _volume_text(music_slider)
+	effects_slider = _volume_slider(grid, ROW_EFFECTS, "Effects", _on_effects_changed)
+	effects_label = _volume_text(effects_slider)
 	fps_button = _value_button(grid, ROW_FPS, _on_fps_pressed)
 	var buttons: HBoxContainer = MenuUi.hbox(4)
 	buttons.name = "Buttons"
@@ -93,6 +87,10 @@ func refresh() -> void:
 	fps_button.text = SettingsModel.on_off_text(s.show_fps)
 	volume_slider.set_value_no_signal(s.master_volume)
 	volume_label.text = SettingsModel.volume_text(s.master_volume)
+	music_slider.set_value_no_signal(s.music_volume)
+	music_label.text = SettingsModel.volume_text(s.music_volume)
+	effects_slider.set_value_no_signal(s.effects_volume)
+	effects_label.text = SettingsModel.volume_text(s.effects_volume)
 	_refreshing = false
 
 
@@ -130,6 +128,34 @@ func _value_button(grid: GridContainer, row_name: String, on_pressed: Callable) 
 	return button
 
 
+## A volume row: its name, and a slider (returned) with room for its percentage.
+func _volume_slider(grid: GridContainer, row_name: String, id: String, on_changed: Callable) -> HSlider:
+	_row_label(grid, row_name)
+	var row: HBoxContainer = MenuUi.hbox(4)
+	row.name = id
+	grid.add_child(row)
+	var slider: HSlider = HSlider.new()
+	slider.name = id + "Slider"
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = SettingsModel.VOLUME_STEP
+	slider.custom_minimum_size = Vector2(SLIDER_WIDTH, 0)
+	slider.size_flags_vertical = SIZE_SHRINK_CENTER
+	slider.value_changed.connect(on_changed)
+	row.add_child(slider)
+	return slider
+
+
+## The percentage right of `slider`.
+func _volume_text(slider: HSlider) -> Label:
+	var text: Label = MenuUi.label("", &"LabelMuted")
+	text.name = String(slider.name).trim_suffix("Slider") + "Text"
+	text.custom_minimum_size = Vector2(VOLUME_TEXT_WIDTH, 0)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	slider.get_parent().add_child(text)
+	return text
+
+
 func _row_label(grid: GridContainer, row_name: String) -> void:
 	var caption: Label = MenuUi.label(row_name)
 	caption.custom_minimum_size = Vector2(NAME_WIDTH, 0)
@@ -160,4 +186,20 @@ func _on_volume_changed(value: float) -> void:
 		return
 	var s: SettingsModel = current().copy()
 	s.master_volume = SettingsModel.snap_volume(value)
+	_change(s)
+
+
+func _on_music_changed(value: float) -> void:
+	if _refreshing:
+		return
+	var s: SettingsModel = current().copy()
+	s.music_volume = SettingsModel.snap_volume(value)
+	_change(s)
+
+
+func _on_effects_changed(value: float) -> void:
+	if _refreshing:
+		return
+	var s: SettingsModel = current().copy()
+	s.effects_volume = SettingsModel.snap_volume(value)
 	_change(s)

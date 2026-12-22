@@ -2,8 +2,8 @@ extends Node
 ## Dev scenes for the task 21 screenshots of the main menu and the pause menu. Capture
 ## windowed with the capture tool, e.g.
 ##   tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://src/game/dev/menu_main.tscn --out=docs/screenshots/task21_menu.png --delay=1.0
-## menu_main / menu_new_world / menu_load / menu_settings / menu_pause.tscn only differ
-## in `shot`. Saves go to a temporary SaveStore (removed again when the scene exits),
+## menu_main / menu_new_world / menu_load / menu_settings / menu_pause /
+## menu_pause_settings.tscn only differ in `shot`. Saves go to a temporary SaveStore (removed again when the scene exits),
 ## so the real saves are never touched; the settings shown are the real ones (nothing
 ## is changed).
 ## - main, new_world, load, settings: three sample saves (two worlds and a broken one)
@@ -11,6 +11,7 @@ extends Node
 ##   the load screen selects the broken save, so its disabled Load shows.
 ## - pause: a new named world in the temporary store, the game scene, the pause menu
 ##   opened and Save pressed ("Saved").
+## - pause_settings: the same, on the pause menu's Settings screen.
 
 const MENU_SCENE: String = "res://src/game/menu/main_menu.tscn"
 const GAME_SCENE: String = "res://main.tscn"
@@ -24,7 +25,7 @@ const BROKEN_SLUG: String = "old-world"
 const BROKEN_TEXT: String = "{\"version\": 99, \"world\": {}}"
 const PAUSE_WORLD: String = "Ashwood"
 
-@export_enum("main", "new_world", "load", "settings", "pause") var shot: String = "main"
+@export_enum("main", "new_world", "load", "settings", "pause", "pause_settings") var shot: String = "main"
 
 var _root_dir: String = ""
 var _store_before: SaveStore = null
@@ -38,7 +39,7 @@ func _ready() -> void:
 	_root_dir = "%s/run_%d" % [ROOT, Time.get_ticks_usec()]
 	_store_before = GameServer.store
 	GameServer.store = SaveStore.new(_root_dir)
-	if shot == "pause":
+	if shot.begins_with("pause"):
 		_pause_shot()
 		return
 	_write_samples()
@@ -94,4 +95,7 @@ func _pause_shot() -> void:
 	add_child(game)
 	var pause: PauseMenu = game.get("pause_menu") as PauseMenu
 	pause.pause()
-	pause.handle_action(PauseMenu.ACTION_SAVE)
+	if shot == "pause_settings":
+		pause.show_screen(PauseMenu.SCREEN_SETTINGS)
+	else:
+		pause.handle_action(PauseMenu.ACTION_SAVE)

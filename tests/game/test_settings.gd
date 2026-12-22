@@ -28,6 +28,8 @@ static func _sample() -> SettingsModel:
 	s.window_mode = SettingsModel.BORDERLESS
 	s.integer_scale = false
 	s.master_volume = 0.35
+	s.music_volume = 0.15
+	s.effects_volume = 0.95
 	s.show_fps = true
 	return s
 
@@ -47,6 +49,8 @@ func test_round_trip_through_a_file() -> void:
 	assert_eq(loaded.window_mode, SettingsModel.BORDERLESS)
 	assert_false(loaded.integer_scale)
 	assert_almost_eq(loaded.master_volume, 0.35)
+	assert_almost_eq(loaded.music_volume, 0.15)
+	assert_almost_eq(loaded.effects_volume, 0.95)
 	assert_true(loaded.show_fps)
 
 
@@ -71,6 +75,37 @@ func test_defaults_and_bad_values() -> void:
 	assert_almost_eq(SettingsModel.from_config(cfg).master_volume, 0.35, 0.00001, "snapped to the step")
 	cfg.set_value(SettingsModel.SECTION_AUDIO, "master_volume", "loud")
 	assert_eq(SettingsModel.from_config(cfg).master_volume, 1.0, "not a number: default")
+
+
+## A settings.cfg written before there was sound (only a master volume).
+func test_an_old_file_gets_the_default_music_and_effects_volume() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value(SettingsModel.SECTION_AUDIO, "master_volume", 0.5)
+	cfg.save(_path)
+	var s: SettingsModel = SettingsModel.load_from(_path)
+	assert_almost_eq(s.master_volume, 0.5)
+	assert_almost_eq(s.music_volume, 0.6)
+	assert_almost_eq(s.effects_volume, 0.8)
+	cfg.set_value(SettingsModel.SECTION_AUDIO, "music_volume", "loud")
+	cfg.set_value(SettingsModel.SECTION_AUDIO, "effects_volume", -2)
+	s = SettingsModel.from_config(cfg)
+	assert_almost_eq(s.music_volume, 0.6, 0.00001, "not a number: default")
+	assert_eq(s.effects_volume, 0.0, "clamped to 0..1")
+
+
+func test_volumes_are_applied_to_the_buses() -> void:
+	var node: Node = _settings_node()
+	var s: SettingsModel = _sample()
+	s.effects_volume = 0.0
+	node.call("update", s)
+	var music: int = AudioServer.get_bus_index(SoundBank.BUS_MUSIC)
+	var effects: int = AudioServer.get_bus_index(SoundBank.BUS_SFX)
+	assert_true(music > 0 and effects > 0, "the buses exist")
+	assert_eq(AudioServer.get_bus_send(music), SoundBank.BUS_MASTER)
+	assert_eq(AudioServer.get_bus_send(effects), SoundBank.BUS_MASTER)
+	assert_almost_eq(db_to_linear(AudioServer.get_bus_volume_db(music)), 0.15, 0.0001)
+	assert_false(AudioServer.is_bus_mute(music))
+	assert_true(AudioServer.is_bus_mute(effects), "0 mutes")
 
 
 func test_texts_and_cycling() -> void:
@@ -125,5 +160,15 @@ func test_settings_panel_sends_changes() -> void:
 	assert_false(held.integer_scale)
 	assert_almost_eq(held.master_volume, 0.5)
 	assert_eq(panel.volume_label.text, "50%")
+	assert_eq(panel.music_label.text, "60%")
+	assert_eq(panel.effects_label.text, "80%")
+	panel.music_slider.value_changed.emit(0.25)
+	panel.effects_slider.value_changed.emit(1.0)
+	held = node.get("settings")
+	assert_almost_eq(held.master_volume, 0.5, 0.00001, "each slider changes its own volume")
+	assert_almost_eq(held.music_volume, 0.25)
+	assert_almost_eq(held.effects_volume, 1.0)
+	assert_eq(panel.music_label.text, "25%")
+	assert_eq(panel.effects_label.text, "100%")
 	assert_true(SettingsModel.load_from(_path).equals(held), "every change saved")
 	panel.free()

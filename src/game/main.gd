@@ -15,7 +15,8 @@ extends Node2D
 ## embers) after the panels; ground items animate (hop, magnet) every frame after their
 ## per-tick sync. Task 21: the PauseMenu is added last, so it sees input first (Esc
 ## with no panel open pauses; while paused it takes every key); while paused the
-## controller's actions are blocked like with a panel open. The scene is entered from
+## controller's actions are blocked like with a panel open. Task 25: the AudioDirector
+## (music and sound effects) listens to all of the above. The scene is entered from
 ## the main menu after GameServer.new_game() / load_world(), or run directly with the
 ## dev auto-start; leaving it (back to the menu) frees every view, and each view
 ## disconnects its GameServer signals in _exit_tree. View only: never changes state.
@@ -35,6 +36,7 @@ var build_preview: BuildPreview = null
 var feedback: WorldFeedback = null
 var npcs_view: NpcsView = null
 var pause_menu: PauseMenu = null
+var audio: AudioDirector = null
 
 
 func _ready() -> void:
@@ -115,6 +117,10 @@ func _ready() -> void:
 	pause_menu.panel_manager = panels
 	add_child(pause_menu)
 	pause_menu.pause_changed.connect(_on_pause_changed)
+	# Task 25: music and sound effects.
+	audio = AudioDirector.new()
+	audio.setup(player_view, panels, pause_menu, combat_views.boss_bar)
+	add_child(audio)
 
 	GameServer.node_depleted.connect(_on_node_depleted)
 	GameServer.node_regrown.connect(_on_node_regrown)

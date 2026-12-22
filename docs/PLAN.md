@@ -220,7 +220,7 @@ and `filemap.md` is updated for added or moved files.
 - [x] **24b. Light and ghost polish** · game-animation · after: 23d (parallel with 24a)
   Firelight edge no longer olive on grass; placement ghost readable at night.
   Verify: light_night, menu_main and a night build capture.
-- [ ] **25. Sound and music** · game-animation · after: 24b
+- [x] **25. Sound and music** · game-animation · after: 24b
   SPEC 10.1: generator, buses, AudioDirector, settings sliders.
   Verify: tests, automated signal checks on every file, soak run without errors.
 - [x] **26a. Frozen North rules** · game-core · after: 23d (parallel with 24a, 24b)
@@ -239,7 +239,8 @@ and `filemap.md` is updated for added or moved files.
   Join / open screens, remote players, names, map markers, messages.
   Verify: two windowed instances on one machine, captures of both.
 - [ ] **28. Integration pass** · savvy-medium · after: all
-  Full tests, soak, playthrough, old-world load check.
+  Full tests, soak, playthrough, old-world load check. Fix `story_preview.gd` staging (no open 5x5
+  area near the Hermit on version 2 maps, so `story_input_check` fails since 26a).
 
 ## Later
 

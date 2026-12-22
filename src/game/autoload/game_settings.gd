@@ -6,10 +6,10 @@ extends Node
 ##
 ## apply(): window mode (windowed / exclusive fullscreen / borderless fullscreen
 ## window; skipped on the headless display server), integer scaling (the root window's
-## content_scale_stretch), master volume (Master bus; placeholder until there is audio)
-## and the FPS counter: "60 FPS" (outlined label, refreshed every FPS_REFRESH_SECONDS)
-## in the bottom-left corner on its own canvas layer above everything, in the menu and
-## in the game. View/app settings only: never touches game state.
+## content_scale_stretch), the master, music and effects volumes (buses Master, Music and
+## SFX of default_bus_layout.tres; 0 mutes) and the FPS counter: "60 FPS" (outlined
+## label, refreshed every FPS_REFRESH_SECONDS) in the bottom-left corner on its own
+## canvas layer above everything, in the menu and in the game. View/app settings only: never touches game state.
 
 signal changed(settings: SettingsModel)
 
@@ -67,7 +67,7 @@ func update(new_settings: SettingsModel) -> bool:
 ## Applies the current settings (class comment).
 func apply() -> void:
 	_apply_window()
-	_apply_volume()
+	_apply_volumes()
 	fps_label.visible = settings.show_fps
 	_fps_left = 0.0
 	_refresh_fps()
@@ -120,13 +120,19 @@ func _apply_window() -> void:
 		window.mode = mode
 
 
-func _apply_volume() -> void:
-	var bus: int = AudioServer.get_bus_index(&"Master")
+func _apply_volumes() -> void:
+	_set_bus_volume(SoundBank.BUS_MASTER, settings.master_volume)
+	_set_bus_volume(SoundBank.BUS_MUSIC, settings.music_volume)
+	_set_bus_volume(SoundBank.BUS_SFX, settings.effects_volume)
+
+
+static func _set_bus_volume(bus_name: StringName, volume: float) -> void:
+	var bus: int = AudioServer.get_bus_index(bus_name)
 	if bus < 0:
 		return
-	AudioServer.set_bus_mute(bus, settings.master_volume <= 0.0)
-	if settings.master_volume > 0.0:
-		AudioServer.set_bus_volume_db(bus, linear_to_db(settings.master_volume))
+	AudioServer.set_bus_mute(bus, volume <= 0.0)
+	if volume > 0.0:
+		AudioServer.set_bus_volume_db(bus, linear_to_db(volume))
 
 
 func _screen_size() -> Vector2i:

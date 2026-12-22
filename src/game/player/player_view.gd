@@ -36,6 +36,10 @@ extends Node2D
 ## - blocking (Combat.is_blocking of the state, read every frame): a steel tint
 ##   (BLOCK_TINT) and, while standing, the attack's first frame held (the shield-up
 ##   pose; the sheet has no block row); walking while blocking plays the walk cycle.
+## Footsteps (task 25): `stepped` on the walk frames that put a foot down.
+
+## A foot came down at `feet` (the drawn position), for the footstep sound.
+signal stepped(feet: Vector2)
 
 const CHARACTER_SCENE: PackedScene = preload("res://src/game/anim/animated_character.tscn")
 const SHEET: StringName = &"player"
@@ -86,6 +90,8 @@ var _block_pose: bool = false
 var _trail_left: int = 0
 var _trail_last: Vector2 = Vector2.ZERO
 var _trail_seconds_left: float = 0.0
+## Walk loop frame at the last update (-1 = not walking).
+var _walk_frame: int = -1
 
 
 func _init() -> void:
@@ -193,8 +199,17 @@ func _update(delta: float, fraction: float, player: PlayerState) -> void:
 	var moving: bool = CharacterMotion.is_moving(from, to)
 	visual.set_facing(CharacterMotion.visual_facing(controller.facing, _held_facing))
 	visual.set_moving(moving, CharacterMotion.walk_speed_scale(from, to))
+	_update_steps()
 	_update_block(player != null and Combat.is_blocking(player), moving)
 	_update_trail(delta)
+
+
+## Footsteps: reports the walk frames on which a foot lands.
+func _update_steps() -> void:
+	var frame: int = visual.walk_frame()
+	if FootstepRules.lands(_walk_frame, frame):
+		stepped.emit(position)
+	_walk_frame = frame
 
 
 ## Block look: tint while blocking; attack frame 0 held while standing and no other
