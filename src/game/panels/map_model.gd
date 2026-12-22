@@ -17,6 +17,8 @@ extends RefCounted
 ##   it is on the map (never otherwise), then the dwelling NPCs at the centre of their
 ##   dwellings;
 ## - home: the player's spawn point, "Bed" once it moved there by sleeping, else "Start";
+## - co-op (task 27b): the other players in the world at their feet, as a dot in their tunic
+##   colour (PlayerLook), by name;
 ## - the player at its feet, as an arrow in its facing direction.
 ## Marker tiles are map tiles (= map pixels); keys are UiAssets.map_marker() keys.
 ##
@@ -27,6 +29,7 @@ extends RefCounted
 ## the diagonals), kept inside the map; with no free spot it stays (drawn under).
 
 const KIND_PLAYER: StringName = &"player"
+const KIND_FRIEND: StringName = &"friend"
 const KIND_HOME: StringName = &"home"
 const KIND_NPC: StringName = &"npc"
 const KIND_LAIR: StringName = &"lair"
@@ -126,6 +129,13 @@ static func markers(state: GameState, player_id: int) -> Array[Dictionary]:
 			out.append(_marker(KIND_NPC, npc_id, feet_tile(entity.position), def.display_name))
 	out.append_array(at_home)
 	out.append(_marker(KIND_HOME, &"home", feet_tile(player.spawn_point), home_label(state, player)))
+	var colors: Dictionary[int, int] = PlayerLook.color_indices(PlayerLook.ids_in(state))
+	var ids: Array[int] = PlayerLook.ids_in(state)
+	ids.sort()
+	for id: int in ids:
+		if id != player_id:
+			out.append(_marker(KIND_FRIEND, PlayerLook.marker(colors[id]), feet_tile(state.players[id].position),
+					PlayerNames.shown(state.players[id].name)))
 	out.append(_marker(KIND_PLAYER, player_key(player.facing), feet_tile(player.position), LABEL_PLAYER))
 	return out
 
@@ -171,7 +181,8 @@ static func player_key(facing: Vector2i) -> StringName:
 	return &"player_down"
 
 
-## Legend rows for `marker_list`: [{key, label}], the player first, then home, the NPCs
+## Legend rows for `marker_list`: [{key, label}], the player first, then the other players
+## (one row each, also when two have the same name), home, the NPCs
 ## (in ContentDB order, whatever their draw order) and the lairs; one row per label.
 static func legend(marker_list: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -179,7 +190,7 @@ static func legend(marker_list: Array[Dictionary]) -> Array[Dictionary]:
 	var npc_rank: Dictionary[StringName, int] = {}
 	for npc_id: StringName in ContentDB.npc_ids():
 		npc_rank[npc_id] = npc_rank.size()
-	for kind: StringName in [KIND_PLAYER, KIND_HOME, KIND_NPC, KIND_LAIR]:
+	for kind: StringName in [KIND_PLAYER, KIND_FRIEND, KIND_HOME, KIND_NPC, KIND_LAIR]:
 		var rows: Array[Dictionary] = []
 		for m: Dictionary in marker_list:
 			if m["kind"] == kind:
@@ -189,9 +200,10 @@ static func legend(marker_list: Array[Dictionary]) -> Array[Dictionary]:
 				return npc_rank.get(a["key"], npc_rank.size()) < npc_rank.get(b["key"], npc_rank.size()))
 		for m: Dictionary in rows:
 			var label: String = m["label"]
-			if seen.has(label):
-				continue
-			seen[label] = true
+			if kind != KIND_FRIEND:
+				if seen.has(label):
+					continue
+				seen[label] = true
 			out.append({"key": m["key"], "label": label})
 	return out
 

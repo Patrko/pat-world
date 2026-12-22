@@ -235,7 +235,7 @@ and `filemap.md` is updated for added or moved files.
 - [x] **27a. Co-op core and network** · savvy-heavy · after: 26c
   SPEC 10.3: session, snapshot, frames, hash and resync, host validation, multi-player rules.
   Verify: headless host + clients with latency and loss, malformed input tests.
-- [ ] **27b. Co-op views and menus** · game-design · after: 27a, 26b, 25
+- [x] **27b. Co-op views and menus** · game-design · after: 27a, 26b, 25
   Join / open screens, remote players, names, map markers, messages.
   Verify: two windowed instances on one machine, captures of both.
 - [ ] **28. Integration pass** · savvy-medium · after: all

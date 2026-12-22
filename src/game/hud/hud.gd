@@ -31,6 +31,10 @@ extends CanvasLayer
 ## world_saved while the game is not paused (an autosave: the pause menu shows the
 ## result of its own saves).
 ##
+## Task 27b (co-op): the CoopMessage at the top centre (below the boss bar when that shows):
+## who joined or left, "2/3 in bed" while somebody waits, and how to get up. On a client the
+## prompt follows the predicted player (`predicting`), who is ahead of the state.
+##
 ## Every frame, after the main scene moved the camera (process_priority
 ## PROCESS_PRIORITY): stats, starving warning, clock, prompt and fainted message from
 ## the state. The prompt shows HudModel.interaction_verb() for Interaction.target() at
@@ -53,7 +57,7 @@ const SAVED_TEXT: String = "Saved"
 const SAVE_FAILED_TEXT: String = "Autosave failed"
 const SAVE_TOAST_SECONDS: float = 2.0
 
-@export var player_id: int = 1
+var player_id: int = GameServer.local_player_id
 
 @onready var stats: StatsPanel = $Stats
 @onready var clock: ClockPanel = $Clock
@@ -73,6 +77,12 @@ var track_quests: bool = true
 ## the main scene; null = the target tile).
 var world_view: WorldView = null
 var npcs_view: NpcsView = null
+## Co-op client: the controller whose predicted tile and facing the prompt uses (set by the
+## main scene); null = the state's.
+var predicting: PlayerController = null
+var boss_bar: BossBar = null
+var coop_message: CoopMessage = null
+var coop_news: CoopNews = CoopNews.new()
 
 var _save_toast_left: float = 0.0
 
@@ -101,6 +111,11 @@ func _ready() -> void:
 	save_toast.name = "SaveToast"
 	save_toast.hide()
 	add_child(save_toast)
+	coop_message = CoopMessage.new()
+	add_child(coop_message)
+	coop_news.local_id = player_id
+	GameServer.player_joined.connect(coop_news.player_joined)
+	GameServer.player_left.connect(coop_news.player_left)
 	GameServer.hotbar_changed.connect(_on_hotbar_changed)
 	GameServer.inventory_changed.connect(_on_inventory_changed)
 	GameServer.player_respawned.connect(_on_player_respawned)
@@ -128,16 +143,26 @@ func _exit_tree() -> void:
 		GameServer.quest_ready.disconnect(_on_quest_ready)
 		GameServer.quest_completed.disconnect(_on_quest_completed)
 		GameServer.world_saved.disconnect(_on_world_saved)
+		GameServer.player_joined.disconnect(coop_news.player_joined)
+		GameServer.player_left.disconnect(coop_news.player_left)
 
 
 func _process(delta: float) -> void:
 	level_toast.advance(delta)
 	quest_toast.advance(delta)
 	quest_ping.advance(delta)
+	coop_news.advance(delta)
 	if save_toast.visible:
 		_save_toast_left -= delta
 		if _save_toast_left <= 0.0:
 			save_toast.hide()
+	_update()
+
+
+## Reads everything again from GameServer.state, which is another object now (co-op resync).
+func rebind() -> void:
+	_bind_hotbar()
+	_bind_skills()
 	_update()
 
 
@@ -169,6 +194,7 @@ func _update() -> void:
 	points_hint.set_points(player.stat_points)
 	for slot: int in PlayerState.SKILL_SLOT_COUNT:
 		hotbar.skills[slot].set_cooldown(skill_cooldown_fraction(player, slot, GameServer.tick_fraction()))
+	coop_message.show_lines(coop_news.lines(), CoopNews.sleep_line(state), CoopNews.hint(state, player_id))
 	if track_quests:
 		quest_tracker.set_quest(QuestLogModel.tracker_quest(state, player_id))
 	_layout()
@@ -190,7 +216,9 @@ static func skill_cooldown_fraction(player: PlayerState, slot: int, fraction: fl
 
 
 func _update_prompt(state: GameState, player: PlayerState) -> void:
-	var target: Dictionary = Interaction.target(state, player_id)
+	var target: Dictionary = Interaction.target(state, player_id) if predicting == null \
+			else Interaction.contents(state, predicting.target_tile())
+	var facing: Vector2i = player.facing if predicting == null else predicting.facing
 	var tile: Vector2i = target["tile"]
 	var verb: String = "" if not HudModel.shows_prompt(player) \
 			else HudModel.interaction_verb(target, state.world.is_door_open(tile))
@@ -205,8 +233,8 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var bottom_right: Vector2i = Vector2i((to_screen * Vector2(world_bounds.end)).round())
 	var bounds: Rect2i = Rect2i(top_left, bottom_right - top_left)
 	var clear_above: bool = target["kind"] == Interaction.KIND_NPC
-	var pos: Vector2i = HudModel.prompt_position(bounds, prompt_size, player.facing, _screen_size(), clear_above)
-	var side: StringName = HudModel.prompt_side(player.facing, clear_above)
+	var pos: Vector2i = HudModel.prompt_position(bounds, prompt_size, facing, _screen_size(), clear_above)
+	var side: StringName = HudModel.prompt_side(facing, clear_above)
 	prompt.position = Vector2(pos)
 	prompt.set_pointer(side, HudModel.prompt_pointer(bounds, pos, prompt_size, side))
 	prompt.show()
@@ -240,6 +268,12 @@ func _layout() -> void:
 	if points_hint.visible:
 		_fit(points_hint)
 		points_hint.position = Vector2(MARGIN, MARGIN + int(stats.size.y) + GAP)
+	if coop_message.visible:
+		var message_size: Vector2i = _fit(coop_message)
+		var top: int = MARGIN
+		if boss_bar != null and boss_bar.is_shown():
+			top = int(boss_bar.bar_origin().y) + BossBar.HEIGHT + BossBar.GAP + GAP
+		coop_message.position = Vector2(floori((screen.x - message_size.x) / 2.0), top)
 	_layout_toasts(screen)
 
 

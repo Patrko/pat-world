@@ -6,6 +6,8 @@ extends RefCounted
 ##   [display] window_mode = "windowed" | "fullscreen" | "borderless", integer_scale,
 ##             show_fps
 ##   [audio]   master_volume, music_volume, effects_volume = 0.0 .. 1.0
+##   [coop]    name, address = the last used name and address of a friend's world (task
+##             27b; "" = none yet, or a value that cannot be one)
 ## Loading never fails: a missing file gives the defaults; a missing or malformed value
 ## keeps its default (so a file from before the music has the default music and effects
 ## volume), an unknown window mode is windowed, a volume is clamped to 0..1 and snapped
@@ -29,6 +31,10 @@ const DEFAULT_MUSIC_VOLUME: float = 0.6
 const DEFAULT_EFFECTS_VOLUME: float = 0.8
 const SECTION_DISPLAY: String = "display"
 const SECTION_AUDIO: String = "audio"
+const SECTION_COOP: String = "coop"
+const ADDRESS_MAX_LENGTH: int = 80
+## What an address may contain: a host name, IPv4, IPv6 in brackets, a port.
+const ADDRESS_CHARACTERS: String = "abcdefghijklmnopqrstuvwxyz0123456789.-_:[]%"
 
 var window_mode: StringName = WINDOWED
 ## Scale the 480x270 picture by whole multiples only (sharp pixels, black borders);
@@ -38,6 +44,9 @@ var master_volume: float = DEFAULT_MASTER_VOLUME
 var music_volume: float = DEFAULT_MUSIC_VOLUME
 var effects_volume: float = DEFAULT_EFFECTS_VOLUME
 var show_fps: bool = false
+## Co-op: the own player name and the last address joined (class comment).
+var coop_name: String = ""
+var coop_address: String = ""
 
 
 ## The settings as a ConfigFile (class comment).
@@ -49,6 +58,8 @@ func to_config() -> ConfigFile:
 	cfg.set_value(SECTION_AUDIO, "master_volume", master_volume)
 	cfg.set_value(SECTION_AUDIO, "music_volume", music_volume)
 	cfg.set_value(SECTION_AUDIO, "effects_volume", effects_volume)
+	cfg.set_value(SECTION_COOP, "name", coop_name)
+	cfg.set_value(SECTION_COOP, "address", coop_address)
 	return cfg
 
 
@@ -63,6 +74,8 @@ static func from_config(cfg: ConfigFile) -> SettingsModel:
 	out.master_volume = _volume(cfg, "master_volume", DEFAULT_MASTER_VOLUME)
 	out.music_volume = _volume(cfg, "music_volume", DEFAULT_MUSIC_VOLUME)
 	out.effects_volume = _volume(cfg, "effects_volume", DEFAULT_EFFECTS_VOLUME)
+	out.coop_name = valid_name(_text(cfg, "name"))
+	out.coop_address = valid_address(_text(cfg, "address"))
 	return out
 
 
@@ -87,6 +100,8 @@ func copy() -> SettingsModel:
 	out.music_volume = music_volume
 	out.effects_volume = effects_volume
 	out.show_fps = show_fps
+	out.coop_name = coop_name
+	out.coop_address = coop_address
 	return out
 
 
@@ -94,7 +109,8 @@ func equals(other: SettingsModel) -> bool:
 	return other != null and window_mode == other.window_mode and integer_scale == other.integer_scale \
 			and is_equal_approx(master_volume, other.master_volume) \
 			and is_equal_approx(music_volume, other.music_volume) \
-			and is_equal_approx(effects_volume, other.effects_volume) and show_fps == other.show_fps
+			and is_equal_approx(effects_volume, other.effects_volume) and show_fps == other.show_fps \
+			and coop_name == other.coop_name and coop_address == other.coop_address
 
 
 ## The window mode after `mode` in WINDOW_MODES (wrapping); WINDOWED for an unknown one.
@@ -119,6 +135,28 @@ static func volume_text(volume: float) -> String:
 
 static func on_off_text(on: bool) -> String:
 	return "On" if on else "Off"
+
+
+## `text` cleaned as a player name (Presence); "" when it cannot be one.
+static func valid_name(text: String) -> String:
+	var clean: String = Presence.clean_name(text)
+	return clean if Presence.is_valid_name(clean) else ""
+
+
+## `text` trimmed, when it can be an address (ADDRESS_CHARACTERS); else "".
+static func valid_address(text: String) -> String:
+	var trimmed: String = text.strip_edges()
+	if trimmed.length() > ADDRESS_MAX_LENGTH:
+		return ""
+	for i: int in trimmed.length():
+		if not ADDRESS_CHARACTERS.contains(trimmed[i].to_lower()):
+			return ""
+	return trimmed
+
+
+static func _text(cfg: ConfigFile, key: String) -> String:
+	var value: Variant = cfg.get_value(SECTION_COOP, key, "")
+	return String(value) if value is String else ""
 
 
 static func _volume(cfg: ConfigFile, key: String, fallback: float) -> float:

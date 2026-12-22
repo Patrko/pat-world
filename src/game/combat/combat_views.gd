@@ -16,6 +16,9 @@ extends Node
 ## - task 16b: enemy wind-up telegraphs (Telegraphs, on the ground just under
 ##   entities_root, so they never cover the characters) and the boss HP bar (BossBar,
 ##   top centre of the screen).
+## Co-op (task 27b): the swing and skill effects of the other players (`others`) show at
+## their drawn feet; shake and XP numbers are only for the local player, and the boss_defeated
+## shake for the players whose screen showed the fight (the boss bar).
 ## Call update_views() once per frame after the camera moved. View only.
 
 const SHAKE_SECONDS: float = 0.15
@@ -40,8 +43,10 @@ var camera: Camera2D = null
 var fx_parent: Node2D = null
 var telegraphs: Telegraphs = null
 var boss_bar: BossBar = null
+## The other players' views (co-op); null = none.
+var others: RemotePlayersView = null
 
-## Pending lunge arcs: [seconds left, aim, arc_degrees, reach].
+## Pending lunge arcs: [seconds left, aim, arc_degrees, reach, player_id].
 var _pending_arcs: Array[Array] = []
 
 
@@ -115,46 +120,51 @@ func update_views(state: GameState, delta: float) -> void:
 		var aim: Vector2 = pending[1]
 		var arc: float = pending[2]
 		var reach: float = pending[3]
-		ArcFlash.swing(fx_parent, _player_center(), aim, arc, reach, SKILL_COLOR, 2.0, SKILL_SECONDS, SKILL_FILL_ALPHA)
+		var by: int = pending[4]
+		if _is_drawn(by):
+			ArcFlash.swing(fx_parent, _player_center(by), aim, arc, reach, SKILL_COLOR, 2.0, SKILL_SECONDS,
+					SKILL_FILL_ALPHA)
 
 
 func _local_player_id() -> int:
-	return player_view.controller.player_id if player_view != null and player_view.controller != null else 1
+	return player_view.controller.player_id if player_view != null and player_view.controller != null \
+			else GameServer.local_player_id
 
 
 func _is_me(player_id: int) -> bool:
 	return player_view != null and player_view.controller != null and player_id == player_view.controller.player_id
 
 
-## The local player's feet centre as drawn (the centre of its hit arcs).
-func _player_center() -> Vector2:
+## True for a player with a view: the local one or one of `others`.
+func _is_drawn(player_id: int) -> bool:
+	return _is_me(player_id) or (others != null and others.view_of(player_id) != null)
+
+
+## Player `player_id`'s feet centre as drawn (the centre of its hit arcs).
+func _player_center(player_id: int) -> Vector2:
+	if not _is_me(player_id) and others != null and others.view_of(player_id) != null:
+		return Interaction.feet_center(others.view_of(player_id).position)
 	return Interaction.feet_center(player_view.position) if player_view != null else Vector2.ZERO
 
 
-func _player_state() -> PlayerState:
-	var state: GameState = GameServer.state
-	if state == null or player_view == null or player_view.controller == null:
-		return null
-	return state.players.get(player_view.controller.player_id, null)
-
-
 func _on_attack_swung(player_id: int, aim: Vector2, item: StringName, ranged: bool) -> void:
-	if ranged or not _is_me(player_id):
+	if ranged or not _is_drawn(player_id):
 		return
 	var weapon: Combat.Weapon = Combat.fists()
 	var def: ItemDef = ContentDB.item(item) if not item.is_empty() else null
 	if def != null and Combat.is_melee_item(def):
 		weapon.arc_degrees = def.arc_degrees
 		weapon.reach_px = def.reach_px
-	ArcFlash.swing(fx_parent, _player_center(), aim, weapon.arc_degrees, weapon.reach_px, SWING_COLOR, 1.0,
+	ArcFlash.swing(fx_parent, _player_center(player_id), aim, weapon.arc_degrees, weapon.reach_px, SWING_COLOR, 1.0,
 			SWING_SECONDS)
 
 
 func _on_skill_used(player_id: int, skill_id: StringName, _slot: int, aim: Vector2) -> void:
-	if not _is_me(player_id):
+	if not _is_drawn(player_id):
 		return
 	var skill: SkillDef = ContentDB.skill(skill_id)
-	var player: PlayerState = _player_state()
+	var state: GameState = GameServer.state
+	var player: PlayerState = null if state == null else state.players.get(player_id, null)
 	if skill == null or player == null:
 		return
 	var weapon: Combat.Weapon = Combat.melee_weapon(player)
@@ -162,14 +172,15 @@ func _on_skill_used(player_id: int, skill_id: StringName, _slot: int, aim: Vecto
 	var reach: float = skill.reach_px if skill.reach_px > 0.0 else weapon.reach_px
 	match skill.shape:
 		SkillDef.SHAPE_ARC:
-			ArcFlash.swing(fx_parent, _player_center(), aim, arc, reach, SKILL_COLOR, 2.0, SKILL_SECONDS,
+			ArcFlash.swing(fx_parent, _player_center(player_id), aim, arc, reach, SKILL_COLOR, 2.0, SKILL_SECONDS,
 					SKILL_FILL_ALPHA)
 		SkillDef.SHAPE_CIRCLE:
-			ArcFlash.ring(fx_parent, _player_center(), reach, reach, SKILL_COLOR, 2.0, SKILL_SECONDS + 0.05)
+			ArcFlash.ring(fx_parent, _player_center(player_id), reach, reach, SKILL_COLOR, 2.0, SKILL_SECONDS + 0.05)
 		SkillDef.SHAPE_DASH:
-			_pending_arcs.append([float(Motion.DASH_TICKS) / float(ClockState.TICKS_PER_SECOND), aim, arc, reach])
+			_pending_arcs.append([float(Motion.DASH_TICKS) / float(ClockState.TICKS_PER_SECOND), aim, arc, reach,
+					player_id])
 		SkillDef.SHAPE_HEAL:
-			ArcFlash.ring(fx_parent, _player_center() - Vector2(0, 4), 3.0, 14.0, HEAL_COLOR, 1.0, HEAL_SECONDS)
+			ArcFlash.ring(fx_parent, _player_center(player_id) - Vector2(0, 4), 3.0, 14.0, HEAL_COLOR, 1.0, HEAL_SECONDS)
 
 
 func _on_player_hit(player_id: int, _damage: int, _hp_left: int, _source: Vector2, blocked: bool) -> void:
@@ -185,4 +196,6 @@ func _on_xp_gained(player_id: int, amount: int, _source: String) -> void:
 
 
 func _on_boss_defeated(_def_id: StringName) -> void:
+	if GameServer.role != GameServer.ROLE_OFFLINE and (boss_bar == null or not boss_bar.is_shown()):
+		return
 	shake.start(BOSS_SHAKE_PX, BOSS_SHAKE_SECONDS)

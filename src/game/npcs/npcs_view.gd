@@ -21,7 +21,7 @@ extends Node2D
 ## An NPC that leaves the state any other way is removed at once.
 
 ## Player whose quests, dialogue and distance count (local player).
-var player_id: int = 1
+var player_id: int = GameServer.local_player_id
 ## Where dust puffs go (null = this node).
 var fx_parent: Node = null
 ## Optional `func() -> bool`: true while the dialogue box's text is still revealing.
@@ -92,6 +92,16 @@ func sync(state: GameState) -> void:
 		view.set_bubble(NpcRules.bubble_for(state, player_id, entity))
 		view.set_dialogue(player != null and player.dialogue_npc == id)
 	_arriving.clear()
+
+
+## The state is another object now (a co-op resync): as EnemiesView.resync().
+func resync(state: GameState) -> void:
+	_synced_tick = -1
+	for id: int in _views.keys():
+		var entity: EntityState = state.entities.get(id, null)
+		if entity == null or entity.def_id != _views[id].def_id:
+			_views[id].queue_free()
+			_views.erase(id)
 
 
 ## Per frame: sync(state), then labels, dialogue facing and talk against the player's

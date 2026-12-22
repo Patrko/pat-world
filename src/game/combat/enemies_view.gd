@@ -104,6 +104,17 @@ func sync(state: GameState) -> void:
 			view.push_state(entity, state.tick)
 
 
+## The state is another object now (a co-op resync): reads it at the next sync() also when
+## its tick is the same, and drops the views of ids that are something else in it.
+func resync(state: GameState) -> void:
+	_synced_tick = -1
+	for id: int in _views.keys():
+		var entity: EntityState = state.entities.get(id, null)
+		if entity == null or entity.def_id != _views[id].def_id:
+			_views[id].queue_free()
+			_views.erase(id)
+
+
 ## Number of enemies shown (dying ones not counted).
 func count() -> int:
 	return _views.size()

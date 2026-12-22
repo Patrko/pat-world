@@ -6,14 +6,19 @@ extends Node
 ## (ui/logo.png, centred LOGO_TOP px from the top) and one screen at a time, centred
 ## under the logo:
 ## - main: MainMenuPanel (Continue = the newest loadable world, hidden with none; New
-##   World; Load World; Settings; Quit) and a warning line for a failed Continue;
+##   World; Load World; Join Game; Settings; Quit) and a warning line for a failed Continue
+##   or the end of a co-op connection (show_notice_next());
 ## - new_world: NewWorldPanel; Create -> GameServer.new_game(name, seed) -> the game;
 ## - load: LoadWorldPanel over SaveStore.list_worlds() (WorldListModel rows); Load ->
 ##   GameServer.load_world(slug) -> the game, or the error in the panel; Delete asks
 ##   (ConfirmDialog "Delete <name>? This cannot be undone.") -> SaveStore.delete_world;
+## - join: JoinPanel (task 27b); Join -> GameServer.join(), its progress and failures in the
+##   panel; `joined` -> the game (the world is only shown when it is complete); Cancel ->
+##   GameServer.leave();
 ## - settings: SettingsPanel (GameSettings).
 ## Esc (`pause`, or ui_cancel) answers the confirm dialog with no, else goes back to
-## the main screen. Each screen focuses its first control, so the keyboard works too.
+## the main screen (a running join is cancelled first). Each screen focuses its first
+## control, so the keyboard works too.
 ##
 ## Sets GameServer.autostart = false on entering the tree (before any child's _ready),
 ## so the dev auto-start never runs behind the menu, and calls GameServer.close_game(),
@@ -28,6 +33,7 @@ const GAME_SCENE: String = "res://main.tscn"
 const SCREEN_MAIN: StringName = &"main"
 const SCREEN_NEW_WORLD: StringName = &"new_world"
 const SCREEN_LOAD: StringName = &"load"
+const SCREEN_JOIN: StringName = &"join"
 const SCREEN_SETTINGS: StringName = &"settings"
 const LOGO: Texture2D = preload("res://assets/placeholder/ui/logo.png")
 ## Top of the logo and of the screens below it.
@@ -46,9 +52,10 @@ var logo: TextureRect = null
 var main_panel: MainMenuPanel = null
 var new_world_panel: NewWorldPanel = null
 var load_panel: LoadWorldPanel = null
+var join_panel: JoinPanel = null
 var settings_panel: SettingsPanel = null
 var confirm: ConfirmDialog = null
-## Warning under the main screen (a failed Continue).
+## Warning under the main screen (a failed Continue, a lost connection).
 var status: HudMessage = null
 ## SaveStore.list_worlds() at the last refresh, and its rows.
 var worlds: Array[Dictionary] = []
@@ -58,14 +65,32 @@ var screen: StringName = SCREEN_MAIN
 ## Menu music and interface sounds (task 25).
 var audio: MenuAudio = null
 
+## Text for the status line of the next menu that opens.
+static var _notice: String = ""
+
 var _delete_slug: String = ""
 var _entering: bool = false
+
+
+## The next main menu opens with `text` in its status line (why a connection ended).
+static func show_notice_next(text: String) -> void:
+	_notice = text
 
 
 func _enter_tree() -> void:
 	GameServer.autostart = false
 	# Back from a game (quit to menu): the menu does not keep it running behind it.
 	GameServer.close_game()
+	GameServer.joining.connect(_on_joining)
+	GameServer.joined.connect(_on_joined)
+	GameServer.join_failed.connect(_on_join_failed)
+
+
+func _exit_tree() -> void:
+	if GameServer.joining.is_connected(_on_joining):
+		GameServer.joining.disconnect(_on_joining)
+		GameServer.joined.disconnect(_on_joined)
+		GameServer.join_failed.disconnect(_on_join_failed)
 
 
 func _ready() -> void:
@@ -98,6 +123,11 @@ func _ready() -> void:
 	load_panel.delete_requested.connect(_on_delete)
 	load_panel.back_requested.connect(show_screen.bind(SCREEN_MAIN))
 	root.add_child(load_panel)
+	join_panel = JoinPanel.new()
+	join_panel.join_requested.connect(_on_join)
+	join_panel.cancel_requested.connect(_on_join_cancelled)
+	join_panel.back_requested.connect(show_screen.bind(SCREEN_MAIN))
+	root.add_child(join_panel)
 	settings_panel = SettingsPanel.new()
 	settings_panel.back_requested.connect(show_screen.bind(SCREEN_MAIN))
 	root.add_child(settings_panel)
@@ -107,6 +137,9 @@ func _ready() -> void:
 	root.add_child(confirm)
 	refresh_worlds()
 	show_screen(SCREEN_MAIN)
+	if not _notice.is_empty():
+		_show_status(_notice)
+		_notice = ""
 	# After the first screen: opening the menu makes no interface sound.
 	audio = MenuAudio.new()
 	audio.setup(self)
@@ -137,6 +170,7 @@ func show_screen(which: StringName) -> void:
 	main_panel.visible = which == SCREEN_MAIN
 	new_world_panel.visible = which == SCREEN_NEW_WORLD
 	load_panel.visible = which == SCREEN_LOAD
+	join_panel.visible = which == SCREEN_JOIN
 	settings_panel.visible = which == SCREEN_SETTINGS
 	match which:
 		SCREEN_NEW_WORLD:
@@ -144,6 +178,8 @@ func show_screen(which: StringName) -> void:
 		SCREEN_LOAD:
 			load_panel.set_error("")
 			refresh_worlds()
+		SCREEN_JOIN:
+			join_panel.open(GameSettings.settings.coop_name, GameSettings.settings.coop_address)
 		SCREEN_SETTINGS:
 			settings_panel.refresh()
 	_layout()
@@ -162,6 +198,8 @@ func current_panel() -> Control:
 			return new_world_panel
 		SCREEN_LOAD:
 			return load_panel
+		SCREEN_JOIN:
+			return join_panel
 		SCREEN_SETTINGS:
 			return settings_panel
 	return main_panel
@@ -172,6 +210,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if confirm.is_asking():
 		confirm.answer(false)
+	elif join_panel.visible and join_panel.is_joining():
+		_on_join_cancelled()
 	elif screen != SCREEN_MAIN:
 		show_screen(SCREEN_MAIN)
 	else:
@@ -215,6 +255,8 @@ func _focus_target() -> Control:
 	match screen:
 		SCREEN_LOAD:
 			return load_panel.focus_target()
+		SCREEN_JOIN:
+			return join_panel.focus_target()
 		SCREEN_SETTINGS:
 			return settings_panel.focus_target()
 		SCREEN_NEW_WORLD:
@@ -238,6 +280,8 @@ func _on_main_action(action: StringName) -> void:
 			show_screen(SCREEN_NEW_WORLD)
 		MainMenuPanel.ACTION_LOAD:
 			show_screen(SCREEN_LOAD)
+		MainMenuPanel.ACTION_JOIN:
+			show_screen(SCREEN_JOIN)
 		MainMenuPanel.ACTION_SETTINGS:
 			show_screen(SCREEN_SETTINGS)
 		MainMenuPanel.ACTION_QUIT:
@@ -274,6 +318,46 @@ func _load_world(slug: String, world_name: String) -> void:
 	else:
 		_show_status(text)
 	refresh_worlds()
+
+
+func _on_join(player_name: String, address: String) -> void:
+	if _entering or join_panel.is_joining():
+		return
+	GameSettings.remember_coop(player_name, address)
+	join_panel.set_joining(true)
+	join_panel.set_progress(&"connecting", 0.0)
+	# May answer at once (join_failed) before it returns.
+	GameServer.join(address, NetProtocol.DEFAULT_PORT, player_name)
+
+
+func _on_join_cancelled() -> void:
+	GameServer.leave()
+	join_panel.set_joining(false)
+	join_panel.clear_status()
+	_focus_join()
+
+
+func _on_joining(stage: StringName, progress: float) -> void:
+	if join_panel != null and join_panel.is_joining():
+		join_panel.set_progress(stage, progress)
+
+
+func _on_joined(_player_id: int) -> void:
+	if not _entering:
+		_enter_game()
+
+
+func _on_join_failed(reason: StringName) -> void:
+	if join_panel == null:
+		return
+	join_panel.set_error(CoopTexts.reason_text(reason))
+	_focus_join()
+
+
+## Join again is one Enter away after a failure or a cancelled try.
+func _focus_join() -> void:
+	if join_panel.join_button.is_inside_tree() and join_panel.is_visible_in_tree():
+		join_panel.join_button.grab_focus()
 
 
 func _enter_game() -> void:

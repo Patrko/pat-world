@@ -74,7 +74,8 @@ static func skill_icon(key: StringName) -> AtlasTexture:
 
 
 ## World map marker (task 19a; a key from map_markers.json: player_down/left/up/right,
-## home, hermit, smith, farmer, ranger, trader, lair, ice_cave), or null if the key is unknown.
+## home, hermit, smith, farmer, ranger, trader, lair, ice_cave, friend_blue/red/green/purple),
+## or null if the key is unknown.
 static func map_marker(key: StringName) -> AtlasTexture:
 	if _markers == null:
 		_markers = IconAtlas.new(MARKERS_PNG, MARKERS_JSON)

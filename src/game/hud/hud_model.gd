@@ -98,9 +98,10 @@ static func shows_outline(target: Dictionary) -> bool:
 
 
 ## True when the interaction prompt may show for `player`: not while fainted, nor while
-## in a dialogue (the dialogue box covers the HUD hotbar and E completes its text).
+## in a dialogue (the dialogue box covers the HUD hotbar and E completes its text), nor
+## while waiting in bed in co-op (the bed in front would still say "Sleep").
 static func shows_prompt(player: PlayerState) -> bool:
-	return not player.fainted and player.dialogue_npc == 0
+	return not player.fainted and player.dialogue_npc == 0 and not player.sleeping
 
 
 ## Gathering verb for a resource node. NodeDef has no verb field, so it follows the

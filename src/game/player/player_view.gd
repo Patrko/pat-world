@@ -37,6 +37,10 @@ extends Node2D
 ##   (BLOCK_TINT) and, while standing, the attack's first frame held (the shield-up
 ##   pose; the sheet has no block row); walking while blocking plays the walk cycle.
 ## Footsteps (task 25): `stepped` on the walk frames that put a foot down.
+## Co-op (task 27b): waiting in bed (PlayerState.sleeping) shows the SleepBubble; the sheet
+## (tunic colour) is set by RemotePlayersView (set_sheet()). RemotePlayerView draws the
+## other players with the same code: it replaces where the shown step comes from
+## (shown_player_id() and the _step_* functions).
 
 ## A foot came down at `feet` (the drawn position), for the footstep sound.
 signal stepped(feet: Vector2)
@@ -79,6 +83,7 @@ var controller: PlayerController = null
 ## Ground shadow (task 23c), drawn under `visual`; fades with it.
 var shadow: DropShadow = null
 var visual: AnimatedCharacter = null
+var sleep_bubble: SleepBubble = null
 
 ## Facing held while a swing plays (zero = none).
 var _held_facing: Vector2i = Vector2i.ZERO
@@ -103,6 +108,8 @@ func _init() -> void:
 	visual.setup(SHEET)
 	visual.action_finished.connect(_on_action_finished)
 	add_child(visual)
+	sleep_bubble = SleepBubble.new()
+	add_child(sleep_bubble)
 
 
 func _ready() -> void:
@@ -133,7 +140,22 @@ func _exit_tree() -> void:
 func update_view() -> void:
 	if controller == null:
 		return
-	_update(get_process_delta_time(), GameServer.tick_fraction(), _player_state())
+	_update(get_process_delta_time(), GameServer.input_fraction(), _player_state())
+
+
+## The player this view draws.
+func shown_player_id() -> int:
+	return controller.player_id if controller != null else 0
+
+
+## Uses character sheet `id` (another tunic colour); a running action ends.
+func set_sheet(id: StringName) -> void:
+	if visual.sheet_id == id:
+		return
+	visual.setup(id)
+	_block_pose = false
+	# A fainted player is shown fainted again by the next _update().
+	_fainted_shown = false
 
 
 ## Hurt pose + hit flash (damage). Ignored while fainted.
@@ -156,7 +178,7 @@ func play_swing(aim: Vector2) -> void:
 	if _fainted_shown:
 		return
 	_block_pose = false
-	_held_facing = CombatInput.aim_facing(aim, controller.facing if controller != null else visual.get_facing())
+	_held_facing = CombatInput.aim_facing(aim, _step_facing())
 	visual.set_facing(_held_facing)
 	visual.play_action(ATTACK_ACTION, ATTACK_SECONDS)
 
@@ -174,16 +196,17 @@ func is_fainted_shown() -> bool:
 	return _fainted_shown
 
 
-## One frame: `delta` seconds since the last, `fraction` = GameServer.tick_fraction(),
+## One frame: `delta` seconds since the last, `fraction` = GameServer.input_fraction(),
 ## `player` = this player's state (null if missing).
 func _update(delta: float, fraction: float, player: PlayerState) -> void:
-	position = controller.render_position_at(fraction)
+	position = _step_position(fraction)
 	var fainted: bool = player != null and player.fainted
 	if fainted and not _fainted_shown:
 		# Loaded (or first seen) already fainted: no hurt replay, faded at once.
 		_start_faint(player, false)
 	elif not fainted and _fainted_shown:
 		_end_faint()
+	sleep_bubble.update(player != null and player.sleeping and not fainted, -visual.art_height(), delta)
 	if _fainted_shown:
 		_faint_elapsed += delta
 		visual.set_faded(CharacterMotion.faint_alpha(_faint_elapsed, HURT_SECONDS, FADE_SECONDS, FAINTED_ALPHA))
@@ -194,14 +217,28 @@ func _update(delta: float, fraction: float, player: PlayerState) -> void:
 	shadow.follow_alpha(visual.modulate.a)
 	if visual.get_action() != ATTACK_ACTION:
 		_held_facing = Vector2i.ZERO
-	var from: Vector2 = controller.previous
-	var to: Vector2 = controller.predicted
-	var moving: bool = CharacterMotion.is_moving(from, to)
-	visual.set_facing(CharacterMotion.visual_facing(controller.facing, _held_facing))
-	visual.set_moving(moving, CharacterMotion.walk_speed_scale(from, to))
+	var step: PackedVector2Array = _step_segment()
+	var moving: bool = CharacterMotion.is_moving(step[0], step[1])
+	visual.set_facing(CharacterMotion.visual_facing(_step_facing(), _held_facing))
+	visual.set_moving(moving, CharacterMotion.walk_speed_scale(step[0], step[1]))
 	_update_steps()
 	_update_block(player != null and Combat.is_blocking(player), moving)
 	_update_trail(delta)
+
+
+## Feet to draw `fraction` of the way through the shown step, in whole pixels.
+func _step_position(fraction: float) -> Vector2:
+	return controller.render_position_at(fraction)
+
+
+## The shown step: [from, to], for walking and its speed.
+func _step_segment() -> PackedVector2Array:
+	return PackedVector2Array([controller.previous, controller.predicted])
+
+
+## The facing of the shown step.
+func _step_facing() -> Vector2i:
+	return controller.facing if controller != null else visual.get_facing()
 
 
 ## Footsteps: reports the walk frames on which a foot lands.
@@ -265,20 +302,18 @@ func _spawn_ghost() -> void:
 
 func _player_state() -> PlayerState:
 	var state: GameState = GameServer.state
-	if state == null or not state.players.has(controller.player_id):
-		return null
-	return state.players[controller.player_id]
+	return null if state == null else state.players.get(shown_player_id(), null)
 
 
 func _is_me(player_id: int) -> bool:
-	return controller != null and player_id == controller.player_id
+	return player_id == shown_player_id()
 
 
 func _swing(tile: Vector2i) -> void:
 	if _fainted_shown:
 		return
 	_block_pose = false
-	_held_facing = CharacterMotion.facing_toward_tile(controller.predicted, tile, controller.facing)
+	_held_facing = CharacterMotion.facing_toward_tile(_step_segment()[1], tile, _step_facing())
 	visual.set_facing(_held_facing)
 	visual.play_action(ATTACK_ACTION, ATTACK_SECONDS)
 
@@ -308,8 +343,8 @@ func _end_faint() -> void:
 func _on_action_finished(_action: StringName) -> void:
 	if visual.get_action() != ATTACK_ACTION and _held_facing != Vector2i.ZERO:
 		_held_facing = Vector2i.ZERO
-		if controller != null and not _fainted_shown:
-			visual.set_facing(controller.facing)
+		if not _fainted_shown:
+			visual.set_facing(_step_facing())
 
 
 func _on_node_hit(player_id: int, tile: Vector2i, _node_id: StringName, _hits_taken: int,

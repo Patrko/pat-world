@@ -45,7 +45,7 @@ class Item:
 
 
 ## Local player for the magnet.
-var player_id: int = 1
+var player_id: int = GameServer.local_player_id
 
 ## Entity id -> item.
 var _items: Dictionary[int, Item] = {}
@@ -116,6 +116,18 @@ func sync(state: GameState) -> void:
 	if not _pickup_items.is_empty():
 		_pickup_items.clear()
 	_first_sync = false
+
+
+## The state is another object now (a co-op resync): items that are something else in it go,
+## and the ones that appear lie there already (no hop).
+func resync(state: GameState) -> void:
+	_synced_tick = -1
+	_first_sync = true
+	for id: int in _items.keys():
+		var entity: EntityState = state.entities.get(id, null)
+		if entity == null or entity.def_id != _items[id].def_id:
+			_items[id].sprite.queue_free()
+			_items.erase(id)
 
 
 ## One frame: hops and the magnet toward the local player's drawn feet centre `feet`.

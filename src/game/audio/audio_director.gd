@@ -16,7 +16,8 @@ extends Node
 ## (SoundRules.nearest_fire(), FIRE_SECONDS apart).
 ##
 ## Ground: footsteps come from PlayerView.stepped (the frames of the walk cycle on which a
-## foot lands), the sound from the floor or the terrain under the feet.
+## foot lands), the sound from the floor or the terrain under the feet. Those of the other
+## players in co-op (watch_others()) come from where they walk.
 
 const QUIET_MSEC: int = 300
 const FIRE_SECONDS: float = 0.2
@@ -29,7 +30,7 @@ const DEFEATED_ROAR_PITCH: float = 0.72
 
 ## Tests: read this state instead of GameServer's.
 var state_override: GameState = null
-var player_id: int = 1
+var player_id: int = GameServer.local_player_id
 var player_view: PlayerView = null
 var panels: PanelManager = null
 var boss_bar: BossBar = null
@@ -77,6 +78,11 @@ func setup(p_player_view: PlayerView, p_panels: PanelManager, pause_menu: PauseM
 		ui.watch(pause_menu.root, true)
 	SoundBank.preload_all([SoundBank.MUSIC_DAY, SoundBank.MUSIC_NIGHT, SoundBank.MUSIC_SNOW, SoundBank.MUSIC_BOSS])
 	begin()
+
+
+## Also plays the footsteps of the other players (co-op).
+func watch_others(others: RemotePlayersView) -> void:
+	others.stepped.connect(_on_other_stepped)
 
 
 ## A world was just entered (or replaced under the views): silence for QUIET_MSEC, and the
@@ -287,11 +293,20 @@ func _on_world_loaded(_slug: String) -> void:
 
 
 func _on_stepped(feet: Vector2) -> void:
+	_mine(_step_effect(feet))
+
+
+func _on_other_stepped(_id: int, feet: Vector2) -> void:
+	_at(_step_effect(feet), Interaction.feet_center(feet))
+
+
+## The footstep on the ground under `feet`; &"" (nothing) without a game.
+func _step_effect(feet: Vector2) -> StringName:
 	var state: GameState = _state()
 	if state == null:
-		return
+		return &""
 	var tile: Vector2i = WorldMap.world_to_tile(Interaction.feet_center(feet))
-	_mine(FootstepRules.effect_for(Terrain.name_of(state.world.terrain_at(tile)), state.world.floor_at(tile)))
+	return FootstepRules.effect_for(Terrain.name_of(state.world.terrain_at(tile)), state.world.floor_at(tile))
 
 
 func _on_event(e: GameEvent) -> void:
@@ -417,7 +432,10 @@ func _on_projectile_spawned(entity_id: int, _def_id: StringName, team: StringNam
 		_at(SoundBank.BOW, projectile.position)
 
 
+## In co-op only for the players whose screen showed the fight.
 func _on_boss_defeated(_def_id: StringName) -> void:
+	if GameServer.role != GameServer.ROLE_OFFLINE and not _boss_shown:
+		return
 	if not _is_quiet():
 		effects.play(SoundBank.BOSS_ROAR, 1.0, DEFEATED_ROAR_PITCH)
 

@@ -54,6 +54,14 @@ func sync(state: GameState) -> void:
 	_fresh.clear()
 
 
+## The state is another object now (a co-op resync): every projectile is drawn anew.
+func resync() -> void:
+	_synced_tick = -1
+	for id: int in _views:
+		_views[id].queue_free()
+	_views.clear()
+
+
 func count() -> int:
 	return _views.size()
 

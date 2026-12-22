@@ -29,6 +29,8 @@ extends Node
 ##   ripe crop's ghost pops up and fades (a reharvestable crop also pops).
 ## - Campfires at night (LightLayer.darkness_at >= EMBER_MIN_DARKNESS): 1 px embers
 ##   rising from on-screen campfires, at most EMBER_CAP alive.
+## - Co-op (task 27b): chips fly away from the player who acts, as drawn (feet_of()); texts,
+##   flying items and the open chest are only for the local player.
 ## Everything is pooled (ChipParticles, FxSprites, SpriteEffects): nothing allocates per
 ## frame in steady state. `process_usec` / `ember_usec` hold the last frame's cost
 ## (the particle pools are advanced from here, so it includes them).
@@ -79,7 +81,9 @@ var ground_items: GroundItemsView = null
 var numbers: DamageNumbers = null
 var panels: PanelManager = null
 var camera: Camera2D = null
-var player_id: int = 1
+var player_id: int = GameServer.local_player_id
+## The other players' views (co-op); null = none.
+var others: RemotePlayersView = null
 
 var chips: ChipParticles = null
 var embers: ChipParticles = null
@@ -101,6 +105,9 @@ var _chest_tile: Vector2i = Vector2i.ZERO
 ## Where items gained this tick come from (node / crop tile centre), per source.
 var _gain_origin: Vector2 = Vector2.ZERO
 var _gain_origin_tick: int = -1
+## Who hit a node last, and where: a depleted node falls away from that player.
+var _hit_tile: Vector2i = Vector2i(-1, -1)
+var _hit_by: int = 0
 var _connected: bool = false
 
 
@@ -325,6 +332,13 @@ func _player_feet() -> Vector2:
 	return Interaction.feet_center(player_view.position) if player_view != null else Vector2.ZERO
 
 
+## Feet centre of player `id` as drawn; the local player's for one who is not shown.
+func feet_of(id: int) -> Vector2:
+	if not _is_me(id) and others != null and others.view_of(id) != null:
+		return Interaction.feet_center(others.view_of(id).position)
+	return _player_feet()
+
+
 ## Where flying icons go: the drawn player's chest.
 func _player_chest() -> Vector2:
 	if player_view == null:
@@ -389,22 +403,25 @@ func _fly_items(items: Dictionary, from: Vector2) -> void:
 
 # --- Gathering ---
 
-func _on_node_hit(_player_id: int, tile: Vector2i, node_id: StringName, _hits_taken: int, _hits_needed: int) -> void:
-	node_hit_fx(tile, node_id)
+func _on_node_hit(hit_by: int, tile: Vector2i, node_id: StringName, _hits_taken: int, _hits_needed: int) -> void:
+	_hit_tile = tile
+	_hit_by = hit_by
+	node_hit_fx(tile, node_id, hit_by)
 
 
-## Wobble + chips of a hit on node `node_id` on `tile` (also the bench's entry point).
-func node_hit_fx(tile: Vector2i, node_id: StringName) -> void:
+## Wobble + chips of player `hit_by`'s hit on node `node_id` on `tile` (also the bench's
+## entry point).
+func node_hit_fx(tile: Vector2i, node_id: StringName, hit_by: int = player_id) -> void:
 	var def: NodeDef = ContentDB.node(node_id)
 	var center: Vector2 = tile_center(tile)
-	var dir: int = FeedbackRules.away_sign(center.x, _player_feet().x)
+	var dir: int = FeedbackRules.away_sign(center.x, feet_of(hit_by).x)
 	effects.start(SpriteEffects.TARGET_NODE, tile, SpriteEffects.FX_WOBBLE, 0.0, dir)
 	var at: Vector2 = center + Vector2(dir * 3, -2 if NodeTypes.is_tree(node_id) else 0)
 	burst(FeedbackRules.hit_chips(def), at, dir, HIT_CHIPS, float((tile.y + 1) * TILE))
 
 
-func _on_gather_failed(_player_id: int, tile: Vector2i, _reason: String) -> void:
-	var dir: int = FeedbackRules.away_sign(tile_center(tile).x, _player_feet().x)
+func _on_gather_failed(tried_by: int, tile: Vector2i, _reason: String) -> void:
+	var dir: int = FeedbackRules.away_sign(tile_center(tile).x, feet_of(tried_by).x)
 	effects.start(SpriteEffects.TARGET_NODE, tile, SpriteEffects.FX_WOBBLE_WEAK, 0.0, dir)
 
 
@@ -417,7 +434,7 @@ func node_depleted_fx(tile: Vector2i, node_id: StringName) -> void:
 	effects.stop(SpriteEffects.TARGET_NODE, tile)
 	var def: NodeDef = ContentDB.node(node_id)
 	var center: Vector2 = tile_center(tile)
-	var dir: int = FeedbackRules.away_sign(center.x, _player_feet().x)
+	var dir: int = FeedbackRules.away_sign(center.x, feet_of(_hit_by if tile == _hit_tile else player_id).x)
 	var floor_y: float = float((tile.y + 1) * TILE)
 	var kinds: Array[StringName] = FeedbackRules.deplete_chips(def)
 	var tex: Texture2D = _node_texture(node_id)
@@ -556,11 +573,11 @@ func is_chest_open() -> bool:
 
 # --- Farming ---
 
-func _on_tile_tilled(_player_id: int, tile: Vector2i) -> void:
+func _on_tile_tilled(tilled_by: int, tile: Vector2i) -> void:
 	var center: Vector2 = tile_center(tile)
 	fx.strip(DUST_FX, center + Vector2(0, 2))
 	var kinds: Array[StringName] = [FeedbackRules.CHIP_DIRT]
-	burst(kinds, center + Vector2(0, 2), FeedbackRules.away_sign(center.x, _player_feet().x), 5,
+	burst(kinds, center + Vector2(0, 2), FeedbackRules.away_sign(center.x, feet_of(tilled_by).x), 5,
 			center.y + 6.0, 0.7, true)
 
 
@@ -573,10 +590,10 @@ func _on_crop_planted(_player_id: int, tile: Vector2i, _crop_id: StringName) -> 
 	effects.start(SpriteEffects.TARGET_CROP, tile, SpriteEffects.FX_POP, 0.15)
 
 
-func _on_crop_watered(_player_id: int, tile: Vector2i, _crop_id: StringName, _uses_left: int) -> void:
+func _on_crop_watered(watered_by: int, tile: Vector2i, _crop_id: StringName, _uses_left: int) -> void:
 	var center: Vector2 = tile_center(tile)
 	var colors: Array = CHIP_COLORS[FeedbackRules.CHIP_WATER]
-	var from_x: float = signf(_player_feet().x - center.x) * 3.0
+	var from_x: float = signf(feet_of(watered_by).x - center.x) * 3.0
 	for i: int in 4:
 		var at: Vector2 = center + Vector2(from_x + _rng.randf_range(-3.0, 3.0), -10.0 - _rng.randf_range(0.0, 3.0))
 		var vel: Vector2 = Vector2(_rng.randf_range(-12.0, 12.0), _rng.randf_range(-15.0, 0.0))
@@ -602,9 +619,10 @@ func _on_crop_grew(tile: Vector2i, crop_id: StringName, stage: int) -> void:
 		sprite.frame = hold
 
 
-func _on_crop_harvested(_player_id: int, tile: Vector2i, crop_id: StringName, removed: bool) -> void:
-	_gain_origin = tile_center(tile)
-	_gain_origin_tick = _tick()
+func _on_crop_harvested(harvested_by: int, tile: Vector2i, crop_id: StringName, removed: bool) -> void:
+	if _is_me(harvested_by):
+		_gain_origin = tile_center(tile)
+		_gain_origin_tick = _tick()
 	var def: CropDef = ContentDB.crop(crop_id)
 	if def != null and WorldView.CROP_ART.has(crop_id):
 		var tex: Texture2D = load(ArtStandIns.file(str(WorldView.CROP_ART[crop_id]))) as Texture2D

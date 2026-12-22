@@ -182,6 +182,35 @@ func build_world(p_world: WorldState) -> void:
 	build(p_world.map, p_world)
 
 
+## The running game's world is another object now (a co-op resync): draws `p_world` instead.
+## With the same map only what play changes is compared and redrawn (resource nodes,
+## structures, floors, tilled soil, crops), in a few milliseconds and without a frame in
+## between; sprites of tiles that stay the same keep their node. Depleted-node looks are
+## set by the caller again, as after build_world().
+func rebind(p_world: WorldState) -> void:
+	if p_world.map != map or world == null:
+		build_world(p_world)
+		return
+	world = p_world
+	for tile: Vector2i in map.nodes:
+		var id: StringName = world.node_id_at(tile)
+		if id.is_empty():
+			_free_sprite(_node_sprites, tile)
+		elif not _node_sprites.has(tile):
+			_add_node(tile, id)
+		elif not _node_sprites[tile].visible or _node_sprites[tile].texture != _texture(NODE_ART[id]):
+			set_node_visual(tile, NODE_NORMAL)
+	for tile: Vector2i in _floors.get_used_cells():
+		refresh_floor(tile)
+	for tile: Vector2i in _overrides.get_used_cells():
+		refresh_ground(tile)
+	for tile: Vector2i in _structure_sprites.keys():
+		refresh_structure(tile)
+	for tile: Vector2i in _crop_sprites.keys():
+		refresh_crop(tile)
+	_build_world_changes()
+
+
 ## Removes everything build() drew.
 func clear() -> void:
 	_bind()
@@ -413,12 +442,7 @@ func _build_entities() -> void:
 		var id: StringName = world.node_id_at(tile) if removed else map.nodes[tile]
 		if id.is_empty():
 			continue
-		if not NODE_ART.has(id):
-			push_error("WorldView: no sprite for resource node %s" % id)
-			continue
-		var sprite: Sprite2D = _new_sprite()
-		_place_on_tile(sprite, _texture(NODE_ART[id]), tile, not NodeTypes.blocks_movement(id))
-		_node_sprites[tile] = sprite
+		_add_node(tile, id)
 	for npc: StringName in map.dwellings:
 		if not DWELLING_ART.has(npc):
 			push_error("WorldView: no sprite for the %s dwelling" % npc)
@@ -429,6 +453,16 @@ func _build_entities() -> void:
 			push_error("WorldView: no sprite for lair %s" % lair_id)
 			continue
 		_add_footprint_sprite(_texture(LAIR_ART[lair_id]), map.lairs[lair_id])
+
+
+## The sprite of resource node `id` on `tile`, in its normal look.
+func _add_node(tile: Vector2i, id: StringName) -> void:
+	if not NODE_ART.has(id):
+		push_error("WorldView: no sprite for resource node %s" % id)
+		return
+	var sprite: Sprite2D = _new_sprite()
+	_place_on_tile(sprite, _texture(NODE_ART[id]), tile, not NodeTypes.blocks_movement(id))
+	_node_sprites[tile] = sprite
 
 
 ## Floors, structures, ground overrides and crops of `world`.

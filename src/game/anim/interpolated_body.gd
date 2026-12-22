@@ -16,6 +16,8 @@ extends Node2D
 ## this node's _process. It never runs past the newest push (no extrapolation); it is
 ## re-synced when it gets more than a tick ahead (pushes stopped, or GameServer dropped
 ## backlog) or LAG_RESYNC_TICKS behind.
+## A co-op client runs the host's ticks a few percent faster or slower than real time
+## (PlaybackClock), so there every body takes the clock from `shared_clock` instead.
 
 ## Seconds per simulation tick.
 const TICK_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
@@ -24,6 +26,9 @@ const TICK_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_INTERPOLATED_TICKS: int = 5
 ## Render clock further behind the newest push than this re-syncs to one tick behind.
 const LAG_RESYNC_TICKS: float = 3.0
+## The render clock of all bodies in ticks, while >= 0: set every frame by the game scene of a
+## co-op client (main.gd), -1 everywhere else.
+static var shared_clock: float = -1.0
 ## Pushed positions kept for interpolation.
 const HISTORY_SIZE: int = 6
 
@@ -140,7 +145,9 @@ func _process(delta: float) -> void:
 func _advance(delta: float, frame: int) -> void:
 	if _ticks.is_empty():
 		return
-	if frame != _sync_frame:
+	if shared_clock >= 0.0:
+		_render_tick = shared_clock
+	elif frame != _sync_frame:
 		_render_tick += delta / TICK_SECONDS
 	position = pixel_round(smooth_position())
 

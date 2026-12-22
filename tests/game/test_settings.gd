@@ -93,6 +93,51 @@ func test_an_old_file_gets_the_default_music_and_effects_volume() -> void:
 	assert_eq(s.effects_volume, 0.0, "clamped to 0..1")
 
 
+## Task 27b: the co-op name and the last address.
+func test_coop_name_and_address_round_trip() -> void:
+	var s: SettingsModel = _sample()
+	s.coop_name = "Zo\u00eb Ann"
+	s.coop_address = "my-pc.tail1234.ts.net:24600"
+	assert_eq(s.save(_path), OK)
+	var loaded: SettingsModel = SettingsModel.load_from(_path)
+	assert_eq(loaded.coop_name, "Zo\u00eb Ann")
+	assert_eq(loaded.coop_address, "my-pc.tail1234.ts.net:24600")
+	assert_true(loaded.equals(s) and loaded.equals(s.copy()))
+	s.coop_name = "Ben"
+	assert_false(loaded.equals(s), "a changed name is a change")
+
+
+func test_a_file_without_a_coop_section_and_bad_coop_values() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value(SettingsModel.SECTION_AUDIO, "master_volume", 0.5)
+	cfg.save(_path)
+	var s: SettingsModel = SettingsModel.load_from(_path)
+	assert_eq([s.coop_name, s.coop_address], ["", ""], "a file from before co-op")
+	assert_almost_eq(s.master_volume, 0.5, 0.00001, "the rest is read as ever")
+	for bad: Variant in ["   ", "A name of more than 16", "tab\there", 7, true, ["x"]]:
+		cfg.set_value(SettingsModel.SECTION_COOP, "name", bad)
+		assert_eq(SettingsModel.from_config(cfg).coop_name, SettingsModel.valid_name(str(bad)) if bad is String else "",
+				"name %s" % str(bad))
+	assert_eq(SettingsModel.valid_name("   "), "")
+	for bad: Variant in ["two words", "a/b", "x\ny", "a".repeat(81), 24565, null]:
+		cfg.set_value(SettingsModel.SECTION_COOP, "address", bad)
+		assert_eq(SettingsModel.from_config(cfg).coop_address, "", "address %s" % str(bad))
+	for good: String in ["192.168.1.20", "100.101.102.103:24600", "[fd7a::1]:24565", "my-pc"]:
+		cfg.set_value(SettingsModel.SECTION_COOP, "address", " %s " % good)
+		assert_eq(SettingsModel.from_config(cfg).coop_address, good, "trimmed")
+
+
+func test_remember_coop_saves_and_keeps_the_rest() -> void:
+	var node: Node = _settings_node()
+	node.call("update", _sample())
+	assert_true(node.call("remember_coop", "Ann", "192.168.1.20"))
+	assert_true(node.call("remember_coop", "Ben", ""), "no address (opening the own world)")
+	var loaded: SettingsModel = SettingsModel.load_from(_path)
+	assert_eq([loaded.coop_name, loaded.coop_address], ["Ben", "192.168.1.20"], "the address used last stays")
+	assert_almost_eq(loaded.master_volume, 0.35)
+	assert_eq(loaded.window_mode, SettingsModel.BORDERLESS)
+
+
 func test_volumes_are_applied_to_the_buses() -> void:
 	var node: Node = _settings_node()
 	var s: SettingsModel = _sample()

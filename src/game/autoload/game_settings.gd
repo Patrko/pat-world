@@ -64,6 +64,26 @@ func update(new_settings: SettingsModel) -> bool:
 	return last_save_error == OK
 
 
+## Keeps the co-op name and address for next time (task 27b); empty or impossible ones
+## leave the stored value alone. Only saves: nothing to apply. Returns false when the file
+## could not be written.
+func remember_coop(player_name: String, address: String) -> bool:
+	var changed_settings: SettingsModel = settings.copy()
+	var clean_name: String = SettingsModel.valid_name(player_name)
+	var clean_address: String = SettingsModel.valid_address(address)
+	if not clean_name.is_empty():
+		changed_settings.coop_name = clean_name
+	if not clean_address.is_empty():
+		changed_settings.coop_address = clean_address
+	if changed_settings.equals(settings):
+		return true
+	settings = changed_settings
+	last_save_error = settings.save(path)
+	if last_save_error != OK:
+		push_warning("GameSettings: cannot save %s (%s)" % [path, error_string(last_save_error)])
+	return last_save_error == OK
+
+
 ## Applies the current settings (class comment).
 func apply() -> void:
 	_apply_window()

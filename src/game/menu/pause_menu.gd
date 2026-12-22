@@ -12,6 +12,11 @@ extends CanvasLayer
 ## dev game), Settings (the shared SettingsPanel), "Save and quit to menu" ("Quit to
 ## menu" for an unsaved game), Quit game, and a status line: the result of Save
 ## ("Saved" / "Save failed: <reason>").
+## Co-op (task 27b), by GameServer.role: "Open to friends" (offline) or "Friends" (the
+## FriendsPanel; host, client) sits between Save and Settings. While the world is open to
+## friends or a friend's, it runs on behind the menu: the title is "Menu" with a muted line
+## under it. A client has no Save and leaves without saving ("Leave game"). A host with
+## friends inside is asked before quitting. Questions use `confirm` (Esc = no).
 ## Quitting saves first; when that save fails the status says so and a second press
 ## of the same button quits without saving. While open, every key the GUI leaves goes
 ## nowhere (_unhandled_input), so the controller never sees it.
@@ -27,6 +32,9 @@ signal screen_changed(which: StringName)
 const LAYER: int = 7
 const MENU_SCENE: String = "res://src/game/menu/main_menu.tscn"
 const TITLE: String = "Paused"
+const TITLE_RUNNING: String = "Menu"
+const RUNNING_TEXT: String = "The world keeps running"
+const QUIT_QUESTION: String = "Your friends will be disconnected."
 ## Column (world name, status line) width, and each menu item's (MenuItemButton) minimum
 ## width: room for the arrows beside the widest item, "Save and quit to menu".
 const BUTTON_WIDTH: int = 156
@@ -34,13 +42,16 @@ const ITEM_WIDTH: int = BUTTON_WIDTH - 2 * 8
 ## The status line wraps at this width (centred in the column).
 const STATUS_WIDTH: int = 132
 const SCREEN_PAUSE: StringName = &"pause"
+const SCREEN_FRIENDS: StringName = &"friends"
 const SCREEN_SETTINGS: StringName = &"settings"
 const ACTION_RESUME: StringName = &"resume"
 const ACTION_SAVE: StringName = &"save"
+const ACTION_FRIENDS: StringName = &"friends"
 const ACTION_SETTINGS: StringName = &"settings"
 const ACTION_QUIT_TO_MENU: StringName = &"quit_to_menu"
 const ACTION_QUIT_GAME: StringName = &"quit_game"
-const ACTIONS: Array[StringName] = [ACTION_RESUME, ACTION_SAVE, ACTION_SETTINGS, ACTION_QUIT_TO_MENU, ACTION_QUIT_GAME]
+const ACTIONS: Array[StringName] = [ACTION_RESUME, ACTION_SAVE, ACTION_FRIENDS, ACTION_SETTINGS, ACTION_QUIT_TO_MENU,
+		ACTION_QUIT_GAME]
 const SAVED_TEXT: String = "Saved"
 const UNSAVED_TEXT: String = "Unsaved game"
 const AGAIN_TEXT: String = "Press again to quit without saving."
@@ -53,9 +64,14 @@ var settings_node: Node = null
 var root: Control = null
 var dim: ColorRect = null
 var panel: PanelContainer = null
+var title_label: Label = null
 var world_label: Label = null
+## "The world keeps running", in co-op only.
+var running_label: Label = null
 var status_label: Label = null
+var friends_panel: FriendsPanel = null
 var settings_panel: SettingsPanel = null
+var confirm: ConfirmDialog = null
 var buttons: Dictionary[StringName, Button] = {}
 var screen: StringName = SCREEN_PAUSE
 ## What the last finished action did (tests, the input check): ACTION_* or "".
@@ -64,6 +80,9 @@ var last_action: StringName = &""
 ## The quit action armed by a failed save (pressing it again quits unsaved).
 var _armed: StringName = &""
 var _leaving: bool = false
+## What to do when the open question is answered with yes, and the control that asked.
+var _on_yes: Callable = Callable()
+var _asked_from: Control = null
 
 
 func _init() -> void:
@@ -88,9 +107,9 @@ func _init() -> void:
 	var column: VBoxContainer = MenuUi.vbox(3)
 	column.name = "Column"
 	panel.add_child(column)
-	var title: Label = MenuUi.label(TITLE, &"LabelTitle")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title)
+	title_label = MenuUi.label(TITLE, &"LabelTitle")
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title_label)
 	world_label = MenuUi.label("", &"LabelMuted")
 	world_label.name = "World"
 	world_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -98,6 +117,11 @@ func _init() -> void:
 	world_label.clip_text = true
 	world_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
 	column.add_child(world_label)
+	running_label = MenuUi.label(RUNNING_TEXT, &"LabelMuted")
+	running_label.name = "Running"
+	running_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	running_label.visible = false
+	column.add_child(running_label)
 	for action: StringName in ACTIONS:
 		var button: MenuItemButton = MenuItemButton.new("", ITEM_WIDTH)
 		button.name = str(action).to_pascal_case()
@@ -113,10 +137,33 @@ func _init() -> void:
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.custom_minimum_size = Vector2(STATUS_WIDTH, 0)
 	column.add_child(status_label)
+	friends_panel = FriendsPanel.new()
+	friends_panel.visible = false
+	friends_panel.back_requested.connect(show_screen.bind(SCREEN_PAUSE))
+	friends_panel.ask_requested.connect(_ask)
+	root.add_child(friends_panel)
 	settings_panel = SettingsPanel.new()
 	settings_panel.visible = false
 	settings_panel.back_requested.connect(show_screen.bind(SCREEN_PAUSE))
 	root.add_child(settings_panel)
+	confirm = ConfirmDialog.new()
+	confirm.confirmed.connect(_on_answered.bind(true))
+	confirm.cancelled.connect(_on_answered.bind(false))
+	root.add_child(confirm)
+
+
+func _enter_tree() -> void:
+	var game: Node = _server()
+	if game != null:
+		game.connect(&"role_changed", _on_role_changed)
+		game.connect(&"players_changed", _on_players_changed)
+
+
+func _exit_tree() -> void:
+	var game: Node = _server()
+	if game != null and game.is_connected(&"role_changed", _on_role_changed):
+		game.disconnect(&"role_changed", _on_role_changed)
+		game.disconnect(&"players_changed", _on_players_changed)
 
 
 func is_open() -> bool:
@@ -146,21 +193,34 @@ func resume() -> void:
 	if panel_manager != null:
 		panel_manager.suspended = false
 	root.visible = false
+	friends_panel.visible = false
 	settings_panel.visible = false
+	confirm.hide()
 	screen = SCREEN_PAUSE
 	pause_changed.emit(false)
 
 
-## Shows the pause screen or the settings (SCREEN_*).
+## Shows the pause screen, the friends or the settings (SCREEN_*).
 func show_screen(which: StringName) -> void:
 	screen = which
+	confirm.hide()
 	panel.visible = which == SCREEN_PAUSE
+	friends_panel.visible = which == SCREEN_FRIENDS
 	settings_panel.visible = which == SCREEN_SETTINGS
-	if which == SCREEN_SETTINGS:
-		settings_panel.settings_node = settings_node
-		settings_panel.refresh()
+	var focus: Control = buttons[ACTION_RESUME]
+	match which:
+		SCREEN_PAUSE:
+			_refresh_buttons()
+		SCREEN_FRIENDS:
+			friends_panel.server = server
+			friends_panel.settings_node = settings_node
+			friends_panel.open()
+			focus = friends_panel.focus_target()
+		SCREEN_SETTINGS:
+			settings_panel.settings_node = settings_node
+			settings_panel.refresh()
+			focus = settings_panel.focus_target()
 	_layout()
-	var focus: Control = settings_panel.focus_target() if which == SCREEN_SETTINGS else buttons[ACTION_RESUME]
 	if focus.is_inside_tree() and focus.is_visible_in_tree():
 		focus.grab_focus()
 	screen_changed.emit(which)
@@ -168,6 +228,9 @@ func show_screen(which: StringName) -> void:
 
 ## Does what Esc does now (PauseRules) and returns the PauseRules action.
 func handle_escape() -> StringName:
+	if confirm.is_asking():
+		confirm.answer(false)
+		return PauseRules.BACK
 	var open_panel: bool = panel_manager != null and panel_manager.open_panel() != PanelRules.NONE
 	var action: StringName = PauseRules.escape_action(is_open(), open_panel, screen != SCREEN_PAUSE)
 	match action:
@@ -191,6 +254,8 @@ func handle_action(action: StringName) -> void:
 			resume()
 		ACTION_SAVE:
 			_save()
+		ACTION_FRIENDS:
+			show_screen(SCREEN_FRIENDS)
 		ACTION_SETTINGS:
 			show_screen(SCREEN_SETTINGS)
 		ACTION_QUIT_TO_MENU, ACTION_QUIT_GAME:
@@ -224,18 +289,64 @@ func _server() -> Node:
 	return GameServer if is_instance_valid(GameServer) else null
 
 
+func _role() -> StringName:
+	var game: Node = _server()
+	return GameServer.ROLE_OFFLINE if game == null else StringName(game.get(&"role"))
+
+
+## Opened or closed the world, or the connection ended, while the menu may be open.
+func _on_role_changed(_new_role: StringName) -> void:
+	if is_open():
+		_refresh_buttons()
+
+
+func _on_players_changed() -> void:
+	if friends_panel.visible:
+		friends_panel.refresh()
+
+
+## Asks `text`; `on_yes` runs when the answer is yes. The focus goes back to the control
+## that had it, unless the answer moved it.
+func _ask(text: String, confirm_text: String, on_yes: Callable) -> void:
+	_on_yes = on_yes
+	_asked_from = root.get_viewport().gui_get_focus_owner() if root.is_inside_tree() else null
+	confirm.ask(text, confirm_text)
+
+
+func _on_answered(yes: bool) -> void:
+	var on_yes: Callable = _on_yes
+	_on_yes = Callable()
+	if is_instance_valid(_asked_from) and _asked_from.is_visible_in_tree():
+		_asked_from.grab_focus()
+	elif screen == SCREEN_FRIENDS and friends_panel.is_visible_in_tree():
+		friends_panel.focus_target().grab_focus()
+	_asked_from = null
+	if yes and on_yes.is_valid():
+		on_yes.call()
+
+
 func _has_slot() -> bool:
 	var game: Node = _server()
 	return game != null and not str(game.get(&"current_world_slug")).is_empty()
 
 
+## Texts and items for the role and the save slot now (class comment).
 func _refresh_buttons() -> void:
 	var has_slot: bool = _has_slot()
+	var role: StringName = _role()
+	var running: bool = role != GameServer.ROLE_OFFLINE
+	title_label.text = TITLE_RUNNING if running else TITLE
+	running_label.visible = running
+	world_label.visible = role != GameServer.ROLE_CLIENT
+	buttons[ACTION_SAVE].visible = PauseRules.can_save(role)
+	buttons[ACTION_FRIENDS].text = PauseRules.friends_text(role)
 	var game: Node = _server()
 	var world_name: String = "" if game == null else str(game.get(&"current_world_name"))
 	world_label.text = world_name if has_slot and not world_name.is_empty() else UNSAVED_TEXT
 	buttons[ACTION_SAVE].disabled = not has_slot
-	buttons[ACTION_QUIT_TO_MENU].text = PauseRules.quit_to_menu_text(has_slot)
+	buttons[ACTION_QUIT_TO_MENU].text = PauseRules.quit_to_menu_text(has_slot, role)
+	panel.reset_size()
+	_layout()
 
 
 ## Saves now; true when it worked (the status line shows the result).
@@ -259,6 +370,13 @@ func _save() -> bool:
 func _quit(action: StringName) -> void:
 	if _leaving:
 		return
+	if _armed != action and FriendsPanel.friend_count(_server()) > 0:
+		_ask(QUIT_QUESTION, "Quit", _quit_now.bind(action))
+		return
+	_quit_now(action)
+
+
+func _quit_now(action: StringName) -> void:
 	var unsaved_ok: bool = _armed == action
 	if _has_slot() and not unsaved_ok and not _save():
 		_armed = action
@@ -268,7 +386,10 @@ func _quit(action: StringName) -> void:
 	if not is_inside_tree():
 		return
 	_leaving = true
-	if action == ACTION_QUIT_GAME:
+	if action == ACTION_QUIT_GAME and _role() != GameServer.ROLE_OFFLINE:
+		# Like closing the window: GameServer says goodbye to the others first.
+		_server().notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	elif action == ACTION_QUIT_GAME:
 		get_tree().quit()
 	else:
 		get_tree().change_scene_to_file(MENU_SCENE)
@@ -285,6 +406,8 @@ func _layout() -> void:
 	var screen_size: Vector2i = MenuUi.screen_of(root)
 	if panel.visible:
 		MenuUi.place(panel, screen_size)
+	if friends_panel.visible:
+		MenuUi.place(friends_panel, screen_size)
 	if settings_panel.visible:
 		MenuUi.place(settings_panel, screen_size)
 

@@ -324,6 +324,111 @@
         96
       ]
     },
+    "chars/player_green.json": {
+      "purpose": "frame layout for chars/player_green.png"
+    },
+    "chars/player_green.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 10,
+      "purpose": "co-op player character (green tunic); the rest is chars/player.png",
+      "rows": 4,
+      "sidecar": "chars/player_green.json",
+      "size": [
+        160,
+        96
+      ]
+    },
+    "chars/player_purple.json": {
+      "purpose": "frame layout for chars/player_purple.png"
+    },
+    "chars/player_purple.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 10,
+      "purpose": "co-op player character (purple tunic); the rest is chars/player.png",
+      "rows": 4,
+      "sidecar": "chars/player_purple.json",
+      "size": [
+        160,
+        96
+      ]
+    },
+    "chars/player_red.json": {
+      "purpose": "frame layout for chars/player_red.png"
+    },
+    "chars/player_red.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 10,
+      "purpose": "co-op player character (red tunic); the rest is chars/player.png",
+      "rows": 4,
+      "sidecar": "chars/player_red.json",
+      "size": [
+        160,
+        96
+      ]
+    },
     "chars/ranger.json": {
       "purpose": "frame layout for chars/ranger.png"
     },
@@ -1691,10 +1796,10 @@
         11,
         11
       ],
-      "columns": 12,
-      "purpose": "world map markers (12, 11x11): player arrow per facing, home, NPC letter badges, lair, ice cave; see map_markers.json",
+      "columns": 16,
+      "purpose": "world map markers (16, 11x11): player arrow per facing, home, NPC letter badges, lair, ice cave, co-op player dots; see map_markers.json",
       "size": [
-        132,
+        176,
         11
       ]
     },

@@ -304,6 +304,26 @@ const NPC_BADGES: Dictionary[String, Array] = {
 const LATE_BADGES: Dictionary[String, Array] = {
 	"ranger": ["R", "CLOAK", "CREAM"],
 }
+## Other co-op players (task 27b), after the badges: a round dot in the tunic colour,
+## lit from the top-left; also the colour dot in the player lists.
+const FRIEND_MARKER: PackedStringArray = [
+	".........",
+	"..kkkkk..",
+	".kTTTTTk.",
+	".kTwTTTk.",
+	".kTTTTtk.",
+	".kTTTttk.",
+	".kTTtttk.",
+	"..kkkkk..",
+	".........",
+]
+## Marker key -> [shade, light]: the tunics of the player sheets (characters.gd).
+const FRIEND_COLORS: Dictionary[String, Array] = {
+	"friend_blue": ["BLUE", "BLUE_HI"],
+	"friend_red": ["RED_LO", "RED"],
+	"friend_green": ["LEAF_LO", "LEAF_HI"],
+	"friend_purple": ["PURPLE_LO", "PURPLE"],
+}
 
 
 ## Skill icons (task 17b), 16x16 in the item icon style (1 px INK outline on the solid
@@ -662,13 +682,18 @@ func _map_markers() -> void:
 	icons.append(["ice_cave", cave])
 	for late: String in LATE_BADGES:
 		icons.append([late, _badge(LATE_BADGES[late])])
+	for friend: String in FRIEND_COLORS:
+		var dot: Canvas = canvas(MARKER_CELL, MARKER_CELL)
+		dot.stamp(FRIEND_MARKER, 1, 1, legend({"k": "INK", "w": "WHITE",
+				"t": FRIEND_COLORS[friend][0], "T": FRIEND_COLORS[friend][1]}))
+		icons.append([friend, dot])
 	var frames: Array[Canvas] = []
 	var coords: Dictionary = {}
 	for i: int in icons.size():
 		frames.append(icons[i][1])
 		coords[icons[i][0]] = [i, 0]
 	add_png("ui/map_markers.png", strip(frames), {
-		"purpose": "world map markers (%d, %dx%d): player arrow per facing, home, NPC letter badges, lair, ice cave; see map_markers.json"
+		"purpose": "world map markers (%d, %dx%d): player arrow per facing, home, NPC letter badges, lair, ice cave, co-op player dots; see map_markers.json"
 				% [frames.size(), MARKER_CELL, MARKER_CELL],
 		"cell": [MARKER_CELL, MARKER_CELL], "columns": frames.size(),
 	})

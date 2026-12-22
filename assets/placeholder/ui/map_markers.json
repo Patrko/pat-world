@@ -1,9 +1,25 @@
 {
-  "columns": 12,
+  "columns": 16,
   "coords": "atlas coords in cells: [column, row]",
   "icons": {
     "farmer": [
       7,
+      0
+    ],
+    "friend_blue": [
+      12,
+      0
+    ],
+    "friend_green": [
+      14,
+      0
+    ],
+    "friend_purple": [
+      15,
+      0
+    ],
+    "friend_red": [
+      13,
       0
     ],
     "hermit": [

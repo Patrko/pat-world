@@ -20,12 +20,23 @@ extends Node2D
 ## the main menu after GameServer.new_game() / load_world(), or run directly with the
 ## dev auto-start; leaving it (back to the menu) frees every view, and each view
 ## disconnects its GameServer signals in _exit_tree. View only: never changes state.
+##
+## Co-op (task 27b, SPEC 10.3): the views show the player GameServer.local_player_id;
+## RemotePlayersView draws the others. A client enters this scene on GameServer.joined.
+## When its connection ends (connection_lost) it goes back to the main menu with the
+## reason. After a resync (desync_recovered) GameServer.state is another object: every view
+## that keeps a part of it is given the new one in place (_on_resynced()), so nothing
+## flashes and the music, held keys and the pause menu stay as they are. On a client the
+## target outline and the prompt follow the predicted player, and the bodies between ticks
+## follow the playback of the host's ticks (InterpolatedBody.shared_clock).
 
 const WORLD_VIEW_SCENE: PackedScene = preload("res://src/game/world/world_view.tscn")
 
 var world_view: WorldView = null
-var controller: PlayerController = null
+var controller: GameController = null
 var player_view: PlayerView = null
+## The other players of a co-op world.
+var others: RemotePlayersView = null
 var ground_items: GroundItemsView = null
 var target_outline: TargetOutline = null
 var camera: Camera2D = null
@@ -37,12 +48,17 @@ var feedback: WorldFeedback = null
 var npcs_view: NpcsView = null
 var pause_menu: PauseMenu = null
 var audio: AudioDirector = null
+var hud: Hud = null
+var light_layer: LightLayer = null
+## Milliseconds the last resync took here.
+var resync_msec: float = 0.0
 
 
 func _ready() -> void:
 	var state: GameState = GameServer.state
 	if state == null or state.world.map == null:
 		push_error("Main: no game running")
+		_leave_to_menu.call_deferred(CoopTexts.REASON_DEFAULT)
 		return
 	world_view = WORLD_VIEW_SCENE.instantiate() as WorldView
 	add_child(world_view)
@@ -52,12 +68,15 @@ func _ready() -> void:
 	ground_items = GroundItemsView.new()
 	world_view.entities_root.add_child(ground_items)
 
-	controller = PlayerController.new()
+	controller = GameController.new()
 	controller.name = "PlayerController"
 	add_child(controller)
 	player_view = PlayerView.new()
 	player_view.controller = controller
 	world_view.entities_root.add_child(player_view)
+	others = RemotePlayersView.new()
+	others.own_view = player_view
+	world_view.entities_root.add_child(others)
 
 	target_outline = TargetOutline.new()
 	add_child(target_outline)
@@ -83,6 +102,7 @@ func _ready() -> void:
 	# Task 16a: enemies, projectiles, damage numbers, swing/skill effects, screen shake.
 	combat_views = CombatViews.new()
 	combat_views.setup(world_view.entities_root, self, player_view, camera)
+	combat_views.others = others
 	add_child(combat_views)
 	# Task 19b: NPCs (walk/idle, talk, quest bubble, name label, trader puffs) in entities_root.
 	npcs_view = NpcsView.new()
@@ -94,13 +114,16 @@ func _ready() -> void:
 	add_child(NightTint.new())
 	# Task 7b: light-source glow through the tint (follows structure_placed/removed).
 	# Task 23c: its orange ground pools go just under the y-sorted entities.
-	var light_layer: LightLayer = LightLayer.new()
+	light_layer = LightLayer.new()
 	light_layer.place_glows_under(world_view, world_view.entities_root)
 	add_child(light_layer)
 	# Task 23d: the prompt sits off the target's bracket bounds (needs the views).
-	var hud: Hud = Hud.create()
+	hud = Hud.create()
 	hud.world_view = world_view
 	hud.npcs_view = npcs_view
+	hud.boss_bar = combat_views.boss_bar
+	if GameServer.role == GameServer.ROLE_CLIENT:
+		hud.predicting = controller
 	add_child(hud)
 	# Task 10: inventory / crafting / chest panels above the HUD, one at a time; while
 	# one is open the controller ignores attack, interact, block and skill input.
@@ -111,6 +134,7 @@ func _ready() -> void:
 	# Task 14: world feedback animation (pooled effects; reacts to events only).
 	feedback = WorldFeedback.new()
 	feedback.setup(world_view, player_view, ground_items, combat_views.numbers, panels, camera)
+	feedback.others = others
 	add_child(feedback)
 	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
 	pause_menu = PauseMenu.new()
@@ -120,16 +144,23 @@ func _ready() -> void:
 	# Task 25: music and sound effects.
 	audio = AudioDirector.new()
 	audio.setup(player_view, panels, pause_menu, combat_views.boss_bar)
+	audio.watch_others(others)
 	add_child(audio)
 
 	GameServer.node_depleted.connect(_on_node_depleted)
 	GameServer.node_regrown.connect(_on_node_regrown)
 	# Structures, floors, tilled soil and crops redraw the tiles each event changed.
 	GameServer.event.connect(world_view.apply_event)
+	GameServer.connection_lost.connect(_on_connection_lost)
+	GameServer.desync_recovered.connect(_on_resynced)
 	_update_views()
 
 
 func _exit_tree() -> void:
+	InterpolatedBody.shared_clock = -1.0
+	if GameServer.connection_lost.is_connected(_on_connection_lost):
+		GameServer.connection_lost.disconnect(_on_connection_lost)
+		GameServer.desync_recovered.disconnect(_on_resynced)
 	if GameServer.node_depleted.is_connected(_on_node_depleted):
 		GameServer.node_depleted.disconnect(_on_node_depleted)
 		GameServer.node_regrown.disconnect(_on_node_regrown)
@@ -145,16 +176,23 @@ func _update_views(delta: float = 0.0) -> void:
 	var state: GameState = GameServer.state
 	if state == null or world_view == null:
 		return
+	var is_client: bool = GameServer.role == GameServer.ROLE_CLIENT
+	InterpolatedBody.shared_clock = float(state.tick - 1) + GameServer.tick_fraction() if is_client else -1.0
 	player_view.update_view()
+	others.update_views(state)
 	camera.position = player_view.position
 	combat_views.update_views(state, delta)
 	ground_items.sync(state)
 	npcs_view.update_views(state, delta, player_view.position)
 	ground_items.animate(delta, Interaction.feet_center(player_view.position))
-	build_preview.enabled = not controller.actions_blocked
+	# Who waits in bed neither builds nor uses anything: no ghost, no brackets.
+	var me: PlayerState = state.players.get(controller.player_id, null)
+	var in_bed: bool = me != null and me.sleeping
+	build_preview.enabled = not controller.actions_blocked and not in_bed
 	var preview: StringName = build_preview.update_for(state, controller.player_id, controller.target_tile())
-	var target: Dictionary = Interaction.target(state, controller.player_id)
-	if not HudModel.shows_outline(target) or preview == BuildPreview.MODE_REMOVE:
+	var target: Dictionary = Interaction.contents(state, controller.target_tile()) if is_client \
+			else Interaction.target(state, controller.player_id)
+	if not HudModel.shows_outline(target) or preview == BuildPreview.MODE_REMOVE or in_bed:
 		target_outline.hide()
 	else:
 		# Task 23c: corner brackets around the target's sprite (a whole tree, an NPC).
@@ -197,9 +235,43 @@ func _on_pause_changed(_paused: bool) -> void:
 
 
 ## The controller ignores attack, interact, block and skills while a panel is open or
-## the game is paused.
+## the game is paused, and in the pause menu (behind which a co-op world runs on) walking.
 func _update_blocking() -> void:
-	controller.actions_blocked = panels.open_panel() != PanelRules.NONE or (pause_menu != null and pause_menu.is_open())
+	var in_menu: bool = pause_menu != null and pause_menu.is_open()
+	controller.actions_blocked = panels.open_panel() != PanelRules.NONE or in_menu
+	controller.movement_blocked = in_menu
+
+
+## Co-op client: the world is gone (the state is null already).
+func _on_connection_lost(reason: StringName) -> void:
+	_leave_to_menu(CoopTexts.reason_text(reason))
+
+
+func _leave_to_menu(notice: String) -> void:
+	if is_inside_tree() and get_tree().current_scene == self:
+		MainMenu.show_notice_next(notice)
+		get_tree().change_scene_to_file(PauseMenu.MENU_SCENE)
+
+
+## Co-op client: the host sent the world anew and GameServer.state is another object (class
+## comment).
+func _on_resynced(_tick: int, _part: StringName) -> void:
+	var state: GameState = GameServer.state
+	if state == null or world_view == null:
+		return
+	var start: int = Time.get_ticks_usec()
+	world_view.rebind(state.world)
+	_apply_node_states(state)
+	light_layer.build(state.world)
+	feedback.rebuild_campfires()
+	combat_views.enemies.resync(state)
+	combat_views.projectiles.resync()
+	npcs_view.resync(state)
+	ground_items.resync(state)
+	others.resync()
+	panels.rebind()
+	hud.rebind()
+	resync_msec = float(Time.get_ticks_usec() - start) / 1000.0
 
 
 ## WorldView node visual for NodeDef.depleted_to.

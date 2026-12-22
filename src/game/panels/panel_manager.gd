@@ -64,7 +64,7 @@ const DRAG_ICON_OFFSET: Vector2 = Vector2(4, 4)
 const CURSOR: Texture2D = preload("res://assets/placeholder/ui/cursor.png")
 const ITEM_SLOT_SCENE: PackedScene = preload("res://src/game/ui/item_slot.tscn")
 
-@export var player_id: int = 1
+@export var player_id: int = GameServer.local_player_id
 ## State to show instead of GameServer.state (gallery); commands are not submitted.
 var state_override: GameState = null
 ## While true (the pause menu is open, task 21) every input event is left alone: no
@@ -235,6 +235,24 @@ func open_chest(tile: Vector2i) -> void:
 
 func close() -> void:
 	_set_open(PanelRules.NONE)
+
+
+## GameServer.state is another object now (a co-op resync): every panel lets go of the old
+## one, and the open one shows the new, or closes when what it showed is gone.
+func rebind() -> void:
+	var state: GameState = current_state()
+	if state == null:
+		return
+	_cancel_drag()
+	for panel: GamePanel in [character_panel, crafting_panel, dialogue_box]:
+		panel.bind(state)
+	if _open == PanelRules.CHEST:
+		if state.world.container_at(_chest_tile) == null:
+			close()
+		else:
+			chest_panel.set_chest(state, _chest_tile)
+	if _open != PanelRules.NONE:
+		_bind(state)
 
 
 ## The state shown: state_override, else GameServer.state.

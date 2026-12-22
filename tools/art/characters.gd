@@ -1,6 +1,7 @@
 extends "res://tools/art/art_module.gd"
-## Humanoid sheets (chars/): player, hermit, smith, farmer, trader, skeleton, goblin, and
-## the snow's Ranger and frost archer, in
+## Humanoid sheets (chars/): player (and its co-op copies player_red, player_green and
+## player_purple, which differ only in the tunic), hermit, smith, farmer, trader,
+## skeleton, goblin, and the snow's Ranger and frost archer, in
 ## the Pat World "Big head" style (docs/SPEC.md 9.2): about 17 px tall in the 16x24 cell,
 ## a head of 11 rows (hair cap, big 2x2 eyes with a WHITE highlight, BLUSH cheeks, small
 ## mouth) over a body of 6 rows, 1 px INK outline, lit from the top-left.
@@ -65,6 +66,14 @@ const APPROVED: PackedStringArray = [
 	"..oooo..oooo..",
 ]
 
+## Tunic colours of the co-op players' sheets (task 27b): sheet id -> [shade, light]
+## (template letters t and T). Everything else is the player sheet's.
+const TUNICS: Dictionary[String, Array] = {
+	"player_red": ["RED_LO", "RED"],
+	"player_green": ["LEAF_LO", "LEAF_HI"],
+	"player_purple": ["PURPLE_LO", "PURPLE"],
+}
+
 ## The player's first frame (down idle), kept for _check_approved().
 var _player_down_idle: Canvas = null
 
@@ -72,7 +81,20 @@ var _player_down_idle: Canvas = null
 func build() -> void:
 	for spec: Dictionary in _specs():
 		_sheet(spec)
+	for id: String in TUNICS:
+		_sheet(_tunic_spec(id))
 	_check_approved()
+
+
+## The player's spec with the tunic colours of `id`.
+func _tunic_spec(id: String) -> Dictionary:
+	var spec: Dictionary = _specs()[0].duplicate(true)
+	spec["id"] = id
+	spec["head"] = "player"
+	spec["purpose"] = "co-op player character (%s tunic); the rest is chars/player.png" % id.trim_prefix("player_")
+	spec["colors"]["t"] = TUNICS[id][0]
+	spec["colors"]["T"] = TUNICS[id][1]
+	return spec
 
 
 # --- Character specs ---------------------------------------------------------------
@@ -1050,7 +1072,7 @@ func _frame(spec: Dictionary, lg: Dictionary[String, Color], dir: int, action: S
 	elif not _arm_over_head(p["arm_r"]):
 		_draw_arm(cv, lg, _arm(view, p["arm_r"], true), dx, dy)
 
-	var head: Dictionary = _head(spec["id"], view)
+	var head: Dictionary = _head(spec.get("head", spec["id"]), view)
 	var rows: PackedStringArray = _expression(PackedStringArray(head["rows"]), view, p["eyes"], p["mouth"])
 	_stamp_art(cv, rows, dx + int(p["head_dx"]), int(head["top"]) + dy + int(p["head_dy"]), lg)
 
@@ -1151,7 +1173,7 @@ func _check_templates(spec: Dictionary) -> void:
 	var id: String = spec["id"]
 	for view: String in ["down", "side", "up"]:
 		var sets: Array[PackedStringArray] = [
-			PackedStringArray(_head(id, view)["rows"]), _torso(spec["torso"], view),
+			PackedStringArray(_head(spec.get("head", id), view)["rows"]), _torso(spec["torso"], view),
 		]
 		for pose: String in ["stand", "stride", "lift_l", "lift_r"]:
 			sets.append(_leg_rows(spec["legs"], view, pose))

@@ -119,6 +119,9 @@ func test_npcs_say_talk_and_the_prompt_hides_in_a_dialogue() -> void:
 	assert_true(HudModel.shows_prompt(fx.player))
 	fx.player.fainted = true
 	assert_false(HudModel.shows_prompt(fx.player), "hidden while fainted")
+	fx.player.fainted = false
+	fx.player.sleeping = true
+	assert_false(HudModel.shows_prompt(fx.player), "hidden while waiting in bed")
 
 
 func test_dwelling_and_nothing() -> void:

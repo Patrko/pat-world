@@ -2,7 +2,7 @@ class_name MainMenuPanel
 extends PanelContainer
 ## The main menu's item column (task 21, SPEC 4.13; task 23d look, SPEC 9.3): Continue
 ## (the most recent world, hidden when there is none; its name and day in a muted line
-## under it), New World, Load World, Settings, Quit, as MenuItemButtons (cream outlined
+## under it), New World, Load World, Join Game, Settings, Quit, as MenuItemButtons (cream outlined
 ## text on the backdrop, no box; the focused one in a small panel with gold arrows).
 ## Reports presses with action_pressed(ACTION_*); the main menu acts on them. Purely
 ## visual.
@@ -12,13 +12,15 @@ signal action_pressed(action: StringName)
 const ACTION_CONTINUE: StringName = &"continue"
 const ACTION_NEW_WORLD: StringName = &"new_world"
 const ACTION_LOAD: StringName = &"load"
+const ACTION_JOIN: StringName = &"join"
 const ACTION_SETTINGS: StringName = &"settings"
 const ACTION_QUIT: StringName = &"quit"
-const ACTIONS: Array[StringName] = [ACTION_CONTINUE, ACTION_NEW_WORLD, ACTION_LOAD, ACTION_SETTINGS, ACTION_QUIT]
+const ACTIONS: Array[StringName] = [ACTION_CONTINUE, ACTION_NEW_WORLD, ACTION_LOAD, ACTION_JOIN, ACTION_SETTINGS, ACTION_QUIT]
 const LABELS: Dictionary[StringName, String] = {
 	ACTION_CONTINUE: "Continue",
 	ACTION_NEW_WORLD: "New World",
 	ACTION_LOAD: "Load World",
+	ACTION_JOIN: "Join Game",
 	ACTION_SETTINGS: "Settings",
 	ACTION_QUIT: "Quit",
 }

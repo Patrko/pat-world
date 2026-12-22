@@ -22,6 +22,19 @@ static func escape_action(paused: bool, panel_open: bool, in_sub_screen: bool) -
 	return CLOSE_PANEL if panel_open else PAUSE
 
 
-## Text of the quit buttons for a game with / without a save slot.
-static func quit_to_menu_text(has_slot: bool) -> String:
+## Text of the quit buttons for a game with / without a save slot; a co-op client leaves
+## a friend's world (`role`: GameServer.role).
+static func quit_to_menu_text(has_slot: bool, role: StringName = GameServer.ROLE_OFFLINE) -> String:
+	if role == GameServer.ROLE_CLIENT:
+		return "Leave game"
 	return "Save and quit to menu" if has_slot else "Quit to menu"
+
+
+## The world of a co-op client is saved by its host.
+static func can_save(role: StringName) -> bool:
+	return role != GameServer.ROLE_CLIENT
+
+
+## Text of the co-op item: the world is not open yet, or the players in it.
+static func friends_text(role: StringName) -> String:
+	return "Open to friends" if role == GameServer.ROLE_OFFLINE else "Friends"

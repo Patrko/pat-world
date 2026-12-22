@@ -13,7 +13,7 @@
 
 - `project.godot` — engine settings (480×270 viewport, integer scale, Compatibility
   renderer, nearest filter, pixel snap, GDScript warnings), input map (SPEC 4.14)
-- `main.tscn` — game scene: root `Node2D` with `src/game/main.gd` (views built in code); entered from the main menu after GameServer.new_game/load_world, or run directly with the dev auto-start. run/main_scene is `src/game/menu/main_menu.tscn`
+- `main.tscn` — game scene: root `Node2D` with `src/game/main.gd` (views built in code); entered from the main menu after GameServer.new_game/load_world, or run directly with the dev auto-start. run/main_scene is `src/game/menu/main_menu.tscn`; co-op wiring, resync rebind, `connection_lost` to the menu
 - `*.gd.uid` — Godot UID sidecars next to every script; commit them, never hand-edit
 - `.gdkeep` — empty placeholder keeping an otherwise empty folder in git; delete once
   the folder has real files
@@ -133,6 +133,14 @@
 - `src/game/net/{net_client,client_world,move_prediction,playback_clock}.gd` — client side: joining, stepping by frames, resync, prediction, jitter buffer
 - `src/game/net/{net_snapshot,snapshot_job,snapshot_pack_job,snapshot_unpack_job}.gd` — state copy: checks, packing and unpacking on a thread
 - `src/game/net/net_identity.gd` — `NetIdentity`: private player token and its key
+- `src/game/coop/{coop_texts,lan_addresses,player_names}.gd` — `CoopTexts`: reason, status and message texts; `LanAddresses`: which own addresses to show, Tailscale first; `PlayerNames`: names in letters the font has
+- `src/game/players/player_look.gd` — `PlayerLook`: tunic colour per player id, sheets and map markers
+- `src/game/players/{remote_players_view,remote_player_view,sleep_bubble}.gd` — the other players: movement between ticks, actions, name labels, "z z"
+- `src/game/menu/{join_panel,friends_panel}.gd` — Join Game screen; Open to friends / Friends screen (addresses, Copy, player list, Remove)
+- `src/game/hud/{coop_news,coop_message}.gd` — joined/left and "2/3 in bed" lines: rules and view
+- `src/game/player/game_controller.gd` — `GameController`: PlayerController with `movement_blocked` (pause menu open in co-op)
+- `src/game/dev/coop_check.gd/.tscn` — two-window host and friend check on 127.0.0.1 (`tools/godot.sh --path . --resolution 960x540 res://src/game/dev/coop_check.tscn`, `-- --shots`)
+- `src/game/dev/coop_preview.gd` + `coop_*.tscn` — co-op screenshot scenes (temporary store, settings and token)
 - `src/game/autoload/game_settings.gd` — `GameSettings` autoload: loads/applies/saves SettingsModel (user://settings.cfg): window mode, integer scale, Master volume, FPS label; `update(settings)`, signal `changed`; runs UserDataMigration first
 - `src/game/panels/panel_manager.gd` — `PanelManager` CanvasLayer (layer 6): inventory/crafting/chest panels, one at a time (Tab/I, C, Esc), custom drag/drop, tooltip, rejection toast, chest auto-close, `state_override` + staging API; `suspended` (ignores input while the pause menu is open)
 - `src/game/panels/character_panel.gd` — `CharacterPanel` (K): level/XP, stats with [+], derived values, equipment slots, skills with Q/R assignment
@@ -140,7 +148,7 @@
 - `src/game/panels/dialogue_model.gd` / `dialogue_box.gd` — `DialogueModel` (offered choices, keys 1-8, formatting, typewriter); `DialogueBox`: bottom box over the hotbar (portrait, typewriter, numbered choices)
 - `src/game/panels/shop_model.gd` / `shop_panel.gd` — `ShopModel` (rows, prices, button states and reasons, TradeCommand); `ShopPanel`: Buy/Sell columns, coin prices, x1/x5
 - `src/game/panels/quest_log_model.gd` / `quest_log_panel.gd` — `QuestLogModel` (sorting, objective texts, return marker, rewards, tracker quest, toast/ping lines); `QuestLogPanel` (J): list + details + Track
-- `src/game/panels/map_model.gd` / `map_view.gd` / `map_panel.gd` — `MapModel` (1 px/tile terrain image, marker rules: found NPCs, trader while present, lair once reached); `MapView`; `MapPanel` (M) with legend
+- `src/game/panels/map_model.gd` / `map_view.gd` / `map_panel.gd` — `MapModel` (1 px/tile terrain image, marker rules: found NPCs, trader while present, lair once reached); `MapView`; `MapPanel` (M) with legend; friend markers and legend
 - `src/game/panels/panel_rules.gd` — `PanelRules`: panel ids (incl. CHARACTER/K), key→panel rules, chest close rule, toast text
 - `src/game/panels/slot_actions.gd` / `slot_ref.gd` — slot-to-command mapping (move/container move/split/drop/hotbar key, equip/unequip, click, right-click) and slot addresses (player/chest/equipment)
 - `src/game/panels/item_info.gd` — tooltip lines and placement
@@ -211,15 +219,15 @@
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`, `faded`, `framed`
 - `src/game/ui/text_wrap.gd` — `TextWrap`: word wrap at a pixel width for the 5×7 font
 - `src/game/menu/main_menu.tscn`, `main_menu.gd` — `MainMenu`: backdrop (dimmed) + PAT WORLD logo + screens (main / new world / load / settings), Continue, delete confirm, Esc back; sets GameServer.autostart = false
-- `src/game/menu/main_menu_panel.gd` — `MainMenuPanel`: Continue (+ caption), New World, Load World, Settings, Quit as MenuItemButtons, no box
+- `src/game/menu/main_menu_panel.gd` — `MainMenuPanel`: Continue (+ caption), New World, Load World, Settings, Quit as MenuItemButtons, no box; Join Game
 - `src/game/menu/menu_backdrop.gd` — `MenuBackdrop`: hand-built night camp scene (WorldView, characters, NightTint, lights, embers)
 - `src/game/menu/menu_ui.gd` — `MenuUi`: label/button/box builders, whole-pixel placement, DIM_COLOR
 - `src/game/menu/new_world_panel.gd`, `new_world_model.gd` — name (unique default "World N", errors), seed (empty = rolled, number, text hash)
 - `src/game/menu/load_world_panel.gd`, `world_row.gd`, `world_list_model.gd` — saved worlds list (newest first, broken saves with error), Load/Delete/Back, Continue row
 - `src/game/menu/confirm_dialog.gd` — `ConfirmDialog`: dimmed yes/no question (Cancel focused)
 - `src/game/menu/menu_item_button.gd` — `MenuItemButton`: title/pause menu item (cream outlined; focused = small panel, gold text, gold arrows; hover focuses it)
-- `src/game/menu/settings_panel.gd`, `settings_model.gd` — `SettingsPanel` (menu and pause) / `SettingsModel` (ConfigFile round trip)
-- `src/game/menu/pause_menu.gd`, `pause_rules.gd` — `PauseMenu` CanvasLayer (layer 7): Resume, Save, Settings, Save and quit to menu, Quit game; `PauseRules` Esc rules; MenuItemButtons in its panel
+- `src/game/menu/settings_panel.gd`, `settings_model.gd` — `SettingsPanel` (menu and pause) / `SettingsModel` (ConfigFile round trip); `[coop]` name and address
+- `src/game/menu/pause_menu.gd`, `pause_rules.gd` — `PauseMenu` CanvasLayer (layer 7): Resume, Save, Settings, Save and quit to menu, Quit game; `PauseRules` Esc rules; MenuItemButtons in its panel; host and client entries
 - `src/game/ui/panel_gallery.gd/.tscn` — panels in sample states (keys 1-4, 4 = character)
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
 - `data/items/` — `ItemDef` .tres, one per item (id = file name)
@@ -262,6 +270,7 @@
 - `tests/core/test_multiplayer.gd` — rules with several players
 - `tests/net/run_coop.gd` — co-op network test with real processes (`tools/godot.sh --headless --path . -s tests/net/run_coop.gd`, options `-- --case=quick|lan|ping|stall|walk|desync|life|four --seconds=`); uses `coop_peer*.gd`, `coop_bot.gd`, `coop_camp.gd`, `udp_relay.gd`
 - `tests/net/coop_fixture.gd`, `test_coop_session.gd`, `test_coop_audio.gd` — host and friends in one process
+- `tests/game/test_coop_{texts,news,menus,scene}.gd`, `test_player_look.gd` — co-op texts, messages, menus, colours; `test_coop_scene` runs `run_scene_cases.gd` (`coop_scene_cases.gd`) in its own process
 - `tests/net/test_{command_codec,net_protocol,peer_input,state_hash,resync_copy}.gd` — codec, fuzz, snapshot, validation, prediction, jitter buffer, hash, swapping in a new copy
 - `tests/core/test_ranger_playthrough.gd` — `PlaythroughBot` plays the Ranger chain in a real version 2 world (`PLAYTHROUGH_SEED`, `PLAYTHROUGH_TRACE=1`)
 - `tests/game/test_dialogue_fit.gd` — every dialogue line at most 4 lines in the dialogue box, every choice on one line
