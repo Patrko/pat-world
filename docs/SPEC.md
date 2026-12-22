@@ -312,7 +312,7 @@ Accents: `CREAM #fff6e0`, `PARCHMENT #f2e2c0`, `TAN #d9b98a`, `GOLD #ffd23f`,
 Bar ramps: `RED_HI #ff9a8a`, `AMBER_HI #ffd27a`, `AMBER_LO #c87010`, `GREEN #5de05a`,
 `GREEN_HI #b8ff90`, `GREEN_LO #2fa03a`.
 UI: `UI_EDGE #0e0a1c`, `UI_INK #241a3a`, `UI_INK_HI #43356a`, `UI_SELECT #3a2c5e`,
-`UI_TRACK #2a1e40`, `UI_MUTED #b8a8e8`. Bars: health `RED`/hi `#ff9a8a`/lo `RED_LO`;
+`UI_TRACK #150e26`, `UI_MUTED #b8a8e8`. Bars: health `RED`/hi `#ff9a8a`/lo `RED_LO`;
 hunger `AMBER`/hi `#ffd27a`/lo `#c87010`; stamina `#5de05a`/hi `#b8ff90`/lo `#2fa03a`.
 
 ### 9.2 World art
