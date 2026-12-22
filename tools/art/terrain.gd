@@ -5,10 +5,12 @@ extends "res://tools/art/art_module.gd"
 ## Look (docs/SPEC.md 9.2): flat colour fills, no per-pixel noise. Variation comes from
 ## rare weighted variants with hand-placed details that stay off the tile edges (grass
 ## tufts, single flowers, a soft lighter patch; forest floor tufts; pebbles on dirt and
-## rocky ground; light specks on sand). Rocky ground is cool grey with clean 1 px cracks
-## that outline plates, lit on their far edge (ROCKY_CRACKS). Water: deep core, shallow
-## water with ripple dashes and sparkles (2 animation frames), a lighter shallow band
-## and a dashed foam line along the shore.
+## rocky ground; light specks on sand). Rocky ground is cool grey split by clean 1 px
+## cracks into irregular plates, some lit on their far edge: one large pattern cut into
+## tiles by world position (ROCK_*, terrain.json "patterns"), so cracks run on from tile
+## to tile and nothing repeats at tile size; next to other materials it is plain. Water:
+## deep core, shallow water with ripple dashes and sparkles (2 animation frames), a
+## lighter shallow band and a dashed foam line along the shore.
 ##
 ## A transition tile holds only its upper material plus its edge decoration; the rest
 ## is fully transparent (alpha 0), so the renderer stacks one layer per set and the
@@ -130,23 +132,30 @@ const RIPPLES_SHALLOW: Array[Array] = [
 ## Hand-placed details. Legend keys: H tip, P mid, B base (tufts); c petal, y centre,
 ## s stem (flowers). '.' is transparent.
 const TUFT: PackedStringArray = ["H.H.H", ".PPP.", ".BBB."]
-## Rocky ground cracks, rows 0-7 of the 16x16 texture: x a crack (ROCK_LO), o the lit
-## edge of the plate beyond it (ROCK_HI), on ROCK. Rows 8-15 repeat these rows shifted
-## 8 px in x, so the texture is unchanged by a (8, 8) shift: base tiles (normal grid)
-## and the rocky transition set (display cells, half a tile off) line up wherever they
-## meet. Arcs join from tile to tile into irregular plates.
-const ROCKY_CRACKS: PackedStringArray = [
-	"................",
-	"..x.............",
-	"..xo.........x..",
-	"...x........x...",
-	"...xx......xo...",
-	"....x.xxxxx.....",
-	"....xxo.........",
-	".....x..........",
-]
 const TUFT_SMALL: PackedStringArray = ["H.H", ".B."]
 const FLOWER: PackedStringArray = [".c.", "cyc", ".c.", ".s."]
+
+## Rocky ground pattern: size in tiles (the bottom atlas rows; width = ATLAS_COLS) and
+## the shift in tiles of each repeat below the last one, so repeats never line up in a
+## column. World tile (x, y) shows pattern tile
+## ((x - ROCK_SHIFT * floor(y / ROCK_TILES.y)) mod ROCK_TILES.x, y mod ROCK_TILES.y).
+const ROCK_TILES: Vector2i = Vector2i(ATLAS_COLS, 12)
+const ROCK_SHIFT: int = 8
+const ROCK_SALT: int = 7
+## Plate radius range (px), how strongly a large plate pushes its borders outwards, the
+## share of borders left out (neighbours merge into larger, less regular plates) and the
+## share of plates with a lit upper edge.
+const ROCK_RADIUS_MIN: float = 5.0
+const ROCK_RADIUS_MAX: float = 17.0
+const ROCK_RADIUS_PUSH: float = 0.35
+const ROCK_OPEN_BORDERS: float = 0.27
+const ROCK_LIT_PLATES: float = 0.65
+## Cracks shorter than this (px) are dropped as specks.
+const ROCK_MIN_CRACK: int = 6
+## Marks of the pattern: plain rock, a crack (ROCK_LO), a lit edge (ROCK_HI).
+const ROCK_PLAIN: int = 0
+const ROCK_CRACK: int = 1
+const ROCK_LIT: int = 2
 
 
 func build() -> void:
@@ -154,6 +163,8 @@ func build() -> void:
 	for tr: Array in TRANSITIONS:
 		rows += int(tr[5])
 	var extra_row: int = rows - 1
+	var rock_row: int = rows
+	rows += ROCK_TILES.y
 	var atlas: Canvas = canvas(ATLAS_COLS * T, rows * T)
 	var tiles: Dictionary = {}
 	for i: int in range(BASE_TILES.size()):
@@ -164,6 +175,7 @@ func build() -> void:
 		var spec2: Array = EXTRA_TILES[i]
 		atlas.blit_image(base_tile(spec2[1], spec2[2], spec2[3]).img, i * T, extra_row * T)
 		tiles[spec2[0]] = [i, extra_row]
+	atlas.blit_image(_rock_pattern().img, 0, rock_row * T)
 	var transitions: Dictionary = {}
 	var animations: Dictionary = {
 		"water_deep": ["water_deep_0", "water_deep_1"],
@@ -194,7 +206,7 @@ func build() -> void:
 		transitions[set_name] = {"lower": lower, "upper": upper, "row": row, "fill": fill}
 		row += frames
 	add_png("terrain/terrain.png", atlas, {
-		"purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) and more base tile variants (row 8); lower-material areas are transparent; see terrain.json",
+		"purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8) and the rocky ground pattern (rows 9-20); lower-material areas are transparent; see terrain.json",
 		"tile_size": [T, T],
 	})
 	add_json("terrain/terrain.json", {
@@ -206,6 +218,10 @@ func build() -> void:
 		"animation_frames": "frames of one animation lie next to each other: base tiles left to right, transition tiles top to bottom (one atlas row per frame)",
 		"variants": VARIANTS,
 		"variant_weights": VARIANT_WEIGHTS,
+		"patterns": {
+			"rocky": {"origin": [0, rock_row], "size": [ROCK_TILES.x, ROCK_TILES.y], "row_shift": ROCK_SHIFT},
+		},
+		"patterns_note": "a material drawn from one large seamless block of tiles instead of its variants, by world position: tile (x, y) shows origin + ((x - row_shift * floor(y / size[1])) mod size[0], y mod size[1]); its variants (plain edges) are used next to borders",
 		"transitions": transitions,
 		"transition_mask": {
 			"layout": "dual grid: a transition tile is drawn offset by half a tile, over the point where 4 world cells meet; its 4 quadrants show those 4 cells",
@@ -216,7 +232,7 @@ func build() -> void:
 			"fill": "what to draw for mask 15 next to borders: a material (its variants) or a tile",
 			"note": "deep_over_shallow animates like the water base tiles (see animations) and draws its water half a tile shifted, so it lines up with the base tiles on the normal grid",
 		},
-	}, "terrain atlas names -> coords, animations, variants, dual-grid mask order")
+	}, "terrain atlas names -> coords, animations, variants, patterns, dual-grid mask order")
 
 
 # --- Base tiles --------------------------------------------------------------------
@@ -250,11 +266,6 @@ func _tex(mat: String, frame: int, x: int, y: int) -> Color:
 		"dirt":
 			return c("DIRT")
 		"rocky":
-			var mark: String = ROCKY_CRACKS[y & 7][(x + (y & 8)) & 15]
-			if mark == "x":
-				return c("ROCK_LO")
-			if mark == "o":
-				return c("ROCK_HI")
 			return c("ROCK")
 		"tilled_dry":
 			return _tilled(y, "DIRT_HI", "DIRT", "DIRT_LO")
@@ -331,7 +342,7 @@ func _details(tile: Canvas, mat: String, variant: int, frame: int) -> void:
 				_pebble(tile, 11, 10, 1, "DIRT_HI", "DIRT_LO")
 		"rocky":
 			if variant == 1:
-				# Two loose pebbles on the plates, clear of the cracks.
+				# Two loose pebbles.
 				_pebble(tile, 7, 11, 2, "ROCK_HI", "ROCK_LO")
 				_pebble(tile, 13, 6, 1, "ROCK_HI", "ROCK_LO")
 
@@ -352,6 +363,167 @@ func _pebble(tile: Canvas, x: int, y: int, w: int, hi: String, lo: String) -> vo
 func _patch(tile: Canvas) -> void:
 	tile.ellipse(6.5, 9.0, 5.0, 3.0, c("GRASS_PATCH"))
 	tile.ellipse(9.5, 10.5, 4.0, 2.5, c("GRASS_PATCH"))
+
+
+# --- Rocky ground pattern ------------------------------------------------------------
+
+## Index of pattern pixel (x, y) in the row-major pattern; wraps like the tiles do.
+static func _rock_at(x: int, y: int) -> int:
+	var w: int = ROCK_TILES.x * T
+	var h: int = ROCK_TILES.y * T
+	return posmod(y, h) * w + posmod(x - floori(float(y) / float(h)) * ROCK_SHIFT * T, w)
+
+
+## Offsets of the pattern copies around the first one.
+static func _rock_wraps() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for n: int in range(-1, 2):
+		for m: int in range(-2, 3):
+			out.append(Vector2((m * ROCK_TILES.x + n * ROCK_SHIFT) * T, n * ROCK_TILES.y * T))
+	return out
+
+
+## The whole pattern: plates of very different sizes (borders of a weighted Voronoi
+## diagram), cracks along most borders, lit edges under some, a few pebbles.
+func _rock_pattern() -> Canvas:
+	var w: int = ROCK_TILES.x * T
+	var h: int = ROCK_TILES.y * T
+	var owner: PackedInt32Array = _rock_owners(_rock_plates())
+	var marks: PackedByteArray = PackedByteArray()
+	marks.resize(w * h)
+	for y: int in range(h):
+		for x: int in range(w):
+			var me: int = owner[y * w + x]
+			for other: int in [owner[_rock_at(x + 1, y)], owner[_rock_at(x, y + 1)]]:
+				if other != me and Canvas.hash01(mini(me, other), maxi(me, other), ROCK_SALT + 5) >= ROCK_OPEN_BORDERS:
+					marks[y * w + x] = ROCK_CRACK
+	_rock_thin(marks)
+	_rock_drop_specks(marks)
+	var lit: PackedByteArray = marks.duplicate()
+	for y: int in range(h):
+		for x: int in range(w):
+			# Under a flat or shallow stretch of crack: the plate edge facing the light.
+			if marks[y * w + x] == ROCK_PLAIN and marks[_rock_at(x, y - 1)] == ROCK_CRACK \
+					and (marks[_rock_at(x - 1, y - 1)] == ROCK_CRACK or marks[_rock_at(x + 1, y - 1)] == ROCK_CRACK) \
+					and Canvas.hash01(owner[y * w + x], 3, ROCK_SALT + 9) < ROCK_LIT_PLATES:
+				lit[y * w + x] = ROCK_LIT
+	_rock_pebbles(lit)
+	var colors: Array[Color] = [c("ROCK"), c("ROCK_LO"), c("ROCK_HI")]
+	var out: Canvas = canvas(w, h)
+	for y: int in range(h):
+		for x: int in range(w):
+			out.px(x, y, colors[lit[y * w + x]])
+	return out
+
+
+## Plates as (x, y, radius), large ones first, spread so that they hardly overlap.
+func _rock_plates() -> Array[Vector3]:
+	var wraps: Array[Vector2] = _rock_wraps()
+	var out: Array[Vector3] = []
+	for k: int in range(6000):
+		var shrink: float = maxf(1.0 - float(k) / 1500.0, 0.0)
+		var radius: float = lerpf(ROCK_RADIUS_MIN, ROCK_RADIUS_MAX,
+				shrink * shrink * lerpf(0.5, 1.0, Canvas.hash01(k, 1, ROCK_SALT)))
+		var p: Vector2 = Vector2(floorf(Canvas.hash01(k, 2, ROCK_SALT) * float(ROCK_TILES.x * T)),
+				floorf(Canvas.hash01(k, 3, ROCK_SALT) * float(ROCK_TILES.y * T)))
+		var free: bool = true
+		for q: Vector3 in out:
+			var reach: float = (radius + q.z) * 0.92
+			for wrap: Vector2 in wraps:
+				if p.distance_squared_to(Vector2(q.x, q.y) + wrap) < reach * reach:
+					free = false
+					break
+			if not free:
+				break
+		if free:
+			out.append(Vector3(p.x, p.y, radius))
+	return out
+
+
+## Index of the plate each pattern pixel belongs to.
+func _rock_owners(plates: Array[Vector3]) -> PackedInt32Array:
+	var w: int = ROCK_TILES.x * T
+	var out: PackedInt32Array = PackedInt32Array()
+	out.resize(w * ROCK_TILES.y * T)
+	var wraps: Array[Vector2] = _rock_wraps()
+	for ty: int in range(ROCK_TILES.y):
+		for tx: int in range(ROCK_TILES.x):
+			# Only the plates near this tile can own its pixels: (x, y, push, index).
+			var near: Array[Vector4] = []
+			for i: int in range(plates.size()):
+				for wrap: Vector2 in wraps:
+					var q: Vector2 = Vector2(plates[i].x, plates[i].y) + wrap
+					if absf(q.x - (float(tx) + 0.5) * T) < 56.0 and absf(q.y - (float(ty) + 0.5) * T) < 56.0:
+						near.append(Vector4(q.x, q.y, plates[i].z * plates[i].z * ROCK_RADIUS_PUSH, i))
+			for y: int in range(ty * T, (ty + 1) * T):
+				for x: int in range(tx * T, (tx + 1) * T):
+					var best: float = INF
+					for n: Vector4 in near:
+						var d: float = (n.x - x) * (n.x - x) + (n.y - y) * (n.y - y) - n.z
+						if d < best:
+							best = d
+							out[y * w + x] = int(n.w)
+	return out
+
+
+## Removes the inner corner pixels of stepped cracks, so lines are 1 px wide.
+func _rock_thin(marks: PackedByteArray) -> void:
+	var w: int = ROCK_TILES.x * T
+	for y: int in range(ROCK_TILES.y * T):
+		for x: int in range(w):
+			if marks[y * w + x] != ROCK_CRACK:
+				continue
+			var left: bool = marks[_rock_at(x - 1, y)] == ROCK_CRACK
+			var right: bool = marks[_rock_at(x + 1, y)] == ROCK_CRACK
+			var up: bool = marks[_rock_at(x, y - 1)] == ROCK_CRACK
+			var down: bool = marks[_rock_at(x, y + 1)] == ROCK_CRACK
+			if left == right or up == down:
+				continue
+			var dx: int = -1 if left else 1
+			var dy: int = -1 if up else 1
+			if marks[_rock_at(x - dx, y - dy)] != ROCK_CRACK and marks[_rock_at(x - dx, y + dy)] != ROCK_CRACK \
+					and marks[_rock_at(x + dx, y - dy)] != ROCK_CRACK:
+				marks[y * w + x] = ROCK_PLAIN
+
+
+## Removes connected cracks of fewer than ROCK_MIN_CRACK pixels.
+func _rock_drop_specks(marks: PackedByteArray) -> void:
+	var w: int = ROCK_TILES.x * T
+	var seen: Dictionary[int, bool] = {}
+	for y: int in range(ROCK_TILES.y * T):
+		for x: int in range(w):
+			if marks[y * w + x] != ROCK_CRACK or seen.has(y * w + x):
+				continue
+			var part: Array[Vector2i] = [Vector2i(x, y)]
+			seen[y * w + x] = true
+			var k: int = 0
+			while k < part.size():
+				for dy: int in range(-1, 2):
+					for dx: int in range(-1, 2):
+						var at: int = _rock_at(part[k].x + dx, part[k].y + dy)
+						if marks[at] == ROCK_CRACK and not seen.has(at):
+							seen[at] = true
+							part.append(part[k] + Vector2i(dx, dy))
+				k += 1
+			if part.size() < ROCK_MIN_CRACK:
+				for p: Vector2i in part:
+					marks[_rock_at(p.x, p.y)] = ROCK_PLAIN
+
+
+## A few loose pebbles, 2-3 px wide, in the open middle of plates.
+func _rock_pebbles(marks: PackedByteArray) -> void:
+	for k: int in range(60):
+		var x: int = int(Canvas.hash01(k, 21, ROCK_SALT) * float(ROCK_TILES.x * T))
+		var y: int = int(Canvas.hash01(k, 22, ROCK_SALT) * float(ROCK_TILES.y * T))
+		var free: bool = true
+		for dy: int in range(-4, 6):
+			for dx: int in range(-4, 7):
+				if marks[_rock_at(x + dx, y + dy)] != ROCK_PLAIN:
+					free = false
+		if free:
+			for dx: int in range(2 + k % 2):
+				marks[_rock_at(x + dx, y)] = ROCK_LIT
+				marks[_rock_at(x + dx, y + 1)] = ROCK_CRACK
 
 
 # --- Transitions -------------------------------------------------------------------

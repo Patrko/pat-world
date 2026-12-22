@@ -12,7 +12,7 @@ const HEIGHT: int = 2
 ## Empty pixels between the bar and the top of the sprite.
 const GAP_PX: int = 3
 ## SPEC 9.1 palette: UI_TRACK bar track, RED health.
-const TRACK_COLOR: Color = Color("2a1e40")
+const TRACK_COLOR: Color = Color("150e26")
 const FILL_COLOR: Color = Color("ff4d4d")
 const Z_INDEX: int = 10
 

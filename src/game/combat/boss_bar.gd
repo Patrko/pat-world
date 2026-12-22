@@ -27,7 +27,7 @@ const FONT_SIZE: int = 8
 ## SPEC 9.1 palette: UI_EDGE frame and text outline, UI_TRACK track, RED health, CREAM
 ## text, PARCHMENT trail.
 const EDGE_COLOR: Color = Color("0e0a1c")
-const TRACK_COLOR: Color = Color("2a1e40")
+const TRACK_COLOR: Color = Color("150e26")
 const FILL_COLOR: Color = Color("ff4d4d")
 const TEXT_COLOR: Color = Color("fff6e0")
 const TRAIL_COLOR: Color = Color("f2e2c0")

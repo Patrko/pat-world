@@ -84,6 +84,20 @@
   },
   "coords": "atlas coords in tiles: [column, row]",
   "image": "terrain/terrain.png",
+  "patterns": {
+    "rocky": {
+      "origin": [
+        0,
+        9
+      ],
+      "row_shift": 8,
+      "size": [
+        16,
+        12
+      ]
+    }
+  },
+  "patterns_note": "a material drawn from one large seamless block of tiles instead of its variants, by world position: tile (x, y) shows origin + ((x - row_shift * floor(y / size[1])) mod size[0], y mod size[1]); its variants (plain edges) are used next to borders",
   "tile_size": 16,
   "tiles": {
     "deep_over_shallow_0": [

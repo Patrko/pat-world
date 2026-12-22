@@ -213,7 +213,7 @@ and `filemap.md` is updated for added or moved files.
 
 ## Phase 8: update 2 (SPEC 10)
 
-- [ ] **24a. Art polish** · game-design · after: 23d
+- [x] **24a. Art polish** · game-design · after: 23d
   Rocky ground without the honeycomb repeat, goblin side wind-up spear held in the hand,
   `UI_TRACK` readable against `UI_INK`.
   Verify: generator, forest_rocky / anim_preview / hud captures.
@@ -243,12 +243,11 @@ and `filemap.md` is updated for added or moved files.
 
 ## Later
 
-- Redesign leftovers: low-alpha firelight edge reads olive over dark grass (menu backdrop); rocky plates repeat as a regular honeycomb; goblin side wind-up spear floats; UI_TRACK is lighter than UI_INK. `test_enemy_ai_perf` swings 700–1400 µs/tick with machine load (core unchanged).
+- `test_enemy_ai_perf` swings 700–1400 µs/tick with machine load (core unchanged).
 
 - Task 22 tuning: XP curve factor 5→10, hunger empties in 1 day (was 1.5), troll 800 HP / strength 30 / shorter cooldowns. Bot playthrough: troll and Hermit chain done day 3, harvest day 5.
 - Art generator: a broken helper module (canvas, art_file, art_module, font) can still hang it.
 - Loading takes ~300 ms, almost all regenerating the map from the seed; cache the map if it matters.
-- Placement ghost: keep its dark outline pixels dark and make it unshaded so it reads at night. (not MVP)
 
 - (now task 27) Online co-op: host runs `GameServer`, clients send commands. Limit MoveCommands to one
   per player per tick and scale the step limit by ticks since the last accepted move.

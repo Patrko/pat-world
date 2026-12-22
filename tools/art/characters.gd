@@ -741,15 +741,17 @@ func _weapon_behind(kind: String, view: String, state: String) -> bool:
 	if view == "up":
 		return state != "strike"
 	if kind == "spear":
-		return view == "side" and state != "windup" or view != "side" and state == "windup"
+		return view == "side" and state != "windup"
 	return state == "windup"
 
 
 ## Skeleton's rusty sword and the goblin's spear, per view and state. Pixels in art
-## coordinates; the spear is gone once thrown (strike, recover).
+## coordinates; the spear is gone once thrown (strike, recover). Its wind-up points at
+## the target (side: levelled under the chin, down: point down, up: raised) and includes
+## the hand on the shaft (G, L light, l shade), which joins the wind-up arm of _arm().
 func _weapon(cv: Canvas, kind: String, view: String, state: String, dx: int, dy: int) -> void:
 	var lg: Dictionary[String, Color] = legend({"B": "STEEL", "b": "STONE_LO", "w": "WHITE",
-		"h": "WOOD_LO", "g": "COPPER", "s": "WOOD", "S": "WOOD_LO", "r": "RED", "t": "STONE_HI", "G": "OLIVE"})
+		"h": "WOOD_LO", "g": "COPPER", "s": "WOOD", "S": "WOOD_LO", "r": "RED", "t": "STONE_HI", "G": "OLIVE", "L": "LIME", "l": "LEAF"})
 	var rows: PackedStringArray = []
 	var x: int = 0
 	var y: int = 0
@@ -797,23 +799,21 @@ func _weapon(cv: Canvas, kind: String, view: String, state: String, dx: int, dy:
 				x = 11
 				y = -2
 				rows = ["w", "t", "B", "r", "s", "s", "s", "s", "s", "s", "s", "s", "s", "s", "S", "S", "S"]
-			["down", "windup"], ["up", "windup"]:
-				x = 6
+			["down", "windup"]:
+				x = 12
 				y = -4
-				rows = [
-					"w.......",
-					".t......",
-					"..B.....",
-					"...r....",
-					"....s...",
-					".....s..",
-					"......s.",
-					".......S",
-				]
+				rows = [".S", ".S", ".s", ".s", ".s", ".s", ".s", ".s", ".s", ".s", ".s", ".s",
+					"LG", "GG", ".s", ".r", ".B", ".t", ".w"]
+			["up", "windup"]:
+				x = 12
+				y = -6
+				rows = [".w", ".t", ".B", ".r", ".s", ".s", ".s", ".s", ".s", ".s", ".s", ".s",
+					".s", ".s", "LG", "GG", ".S", ".S"]
 			["side", "windup"]:
-				x = 1
-				y = -2
-				rows = ["wtBrsssssssSS", ".........G..."]
+				# The elbow is bent behind the body (rows under the shaft).
+				x = -1
+				y = 10
+				rows = ["...........LG.", "wtBrsssssssGGS", ".........G.Gl.", ".........lGl.."]
 	_stamp_art(cv, rows, x + dx, y + dy, lg)
 
 

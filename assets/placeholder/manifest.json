@@ -1061,13 +1061,13 @@
       ]
     },
     "terrain/terrain.json": {
-      "purpose": "terrain atlas names -> coords, animations, variants, dual-grid mask order"
+      "purpose": "terrain atlas names -> coords, animations, variants, patterns, dual-grid mask order"
     },
     "terrain/terrain.png": {
-      "purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) and more base tile variants (row 8); lower-material areas are transparent; see terrain.json",
+      "purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8) and the rocky ground pattern (rows 9-20); lower-material areas are transparent; see terrain.json",
       "size": [
         256,
-        144
+        336
       ],
       "tile_size": [
         16,
@@ -1558,7 +1558,7 @@
     "UI_INK_HI": "#43356a",
     "UI_MUTED": "#b8a8e8",
     "UI_SELECT": "#3a2c5e",
-    "UI_TRACK": "#2a1e40",
+    "UI_TRACK": "#150e26",
     "UMBER": "#5a2e1a",
     "WATER": "#2a82e0",
     "WATER_DEEP": "#1d58b8",

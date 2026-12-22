@@ -97,7 +97,7 @@ const PALETTE: Dictionary[String, Color] = {
 	"UI_INK": Color("241a3a"), # UI panel fill
 	"UI_INK_HI": Color("43356a"), # UI panel top highlight
 	"UI_SELECT": Color("3a2c5e"), # UI selected slot fill
-	"UI_TRACK": Color("2a1e40"), # UI bar track
+	"UI_TRACK": Color("150e26"), # UI bar track, sunken wells
 	"UI_MUTED": Color("b8a8e8"), # UI secondary text
 	# Bar ramps (UI): health RED_HI/RED/RED_LO, hunger AMBER_HI/AMBER/AMBER_LO, stamina
 	# GREEN_HI/GREEN/GREEN_LO.
