@@ -105,7 +105,7 @@ and `filemap.md` is updated for added or moved files.
   - [x] 7b. Light sources' look (campfire/torch/furnace glow cutting the night tint) from
     `WorldState.light_sources()`, plus structure rendering; after 12.
 
-- [ ] **8. Character animation and interpolation** · game-animation · after: 3, 6b
+- [x] **8. Character animation and interpolation** · game-animation · after: 3, 6b
   Reusable `AnimatedCharacter` view: builds `SpriteFrames` from sheet + sidecar JSON,
   plays idle/walk/attack/hurt per direction from state, interpolates entity positions
   between 20 Hz ticks; smooth dusk/dawn transitions.
@@ -211,6 +211,36 @@ and `filemap.md` is updated for added or moved files.
   with a one-time copy of saves and settings from the old user folder.
   Verify: tests, input checks, captures of HUD, panels and menus.
 
+## Phase 8: update 2 (SPEC 10)
+
+- [ ] **24a. Art polish** · game-design · after: 23d
+  Rocky ground without the honeycomb repeat, goblin side wind-up spear held in the hand,
+  `UI_TRACK` readable against `UI_INK`.
+  Verify: generator, forest_rocky / anim_preview / hud captures.
+- [ ] **24b. Light and ghost polish** · game-animation · after: 23d (parallel with 24a)
+  Firelight edge no longer olive on grass; placement ghost readable at night.
+  Verify: light_night, menu_main and a night build capture.
+- [ ] **25. Sound and music** · game-animation · after: 24b
+  SPEC 10.1: generator, buses, AudioDirector, settings sliders.
+  Verify: tests, automated signal checks on every file, soak run without errors.
+- [ ] **26a. Frozen North rules** · game-core · after: 23d (parallel with 24a, 24b)
+  SPEC 10.2: worldgen version 2, snow, cold, nodes, enemies, lair list, items, recipes, crop.
+  Verify: version 1 worlds hash unchanged, placement over 10 seeds, tests.
+- [ ] **26b. Frozen North art** · game-design · after: 24a, 26a
+  SPEC 10.2 look: terrain, nodes, creatures, Ranger, cabin, cave, items, cold badge.
+  Verify: generator, contact sheet, snow captures by day and night.
+- [ ] **26c. Ranger and quests** · game-core · after: 26a
+  SPEC 10.2 story content, Hermit hint, Farmer pumpkin quest and seeds.
+  Verify: story tests, bot run through the Ranger chain.
+- [ ] **27a. Co-op core and network** · savvy-heavy · after: 26c
+  SPEC 10.3: session, snapshot, frames, hash and resync, host validation, multi-player rules.
+  Verify: headless host + clients with latency and loss, malformed input tests.
+- [ ] **27b. Co-op views and menus** · game-design · after: 27a, 26b, 25
+  Join / open screens, remote players, names, map markers, messages.
+  Verify: two windowed instances on one machine, captures of both.
+- [ ] **28. Integration pass** · savvy-medium · after: all
+  Full tests, soak, playthrough, old-world load check.
+
 ## Later
 
 - Redesign leftovers: low-alpha firelight edge reads olive over dark grass (menu backdrop); rocky plates repeat as a regular honeycomb; goblin side wind-up spear floats; UI_TRACK is lighter than UI_INK. `test_enemy_ai_perf` swings 700–1400 µs/tick with machine load (core unchanged).
@@ -220,6 +250,6 @@ and `filemap.md` is updated for added or moved files.
 - Loading takes ~300 ms, almost all regenerating the map from the seed; cache the map if it matters.
 - Placement ghost: keep its dark outline pixels dark and make it unshaded so it reads at night. (not MVP)
 
-- Online co-op: host runs `GameServer`, clients send commands. Limit MoveCommands to one
+- (now task 27) Online co-op: host runs `GameServer`, clients send commands. Limit MoveCommands to one
   per player per tick and scale the step limit by ticks since the last accepted move.
 - Real art and audio, more biomes, caves, enemies that break walls.
