@@ -6,10 +6,17 @@ extends RefCounted
 ## Save format version written by to_dict(). Bump when the format changes and add a
 ## migration step in SaveMigrations (from_dict() runs it). The save file itself is
 ## SaveFormat's: this dict plus an envelope (world name, timestamps, play time).
-const VERSION: int = 3
+const VERSION: int = 4
+## The player the world belongs to: the one of a single-player game and the host of a
+## co-op one.
+const OWNER_ID: int = 1
 
 var world: WorldState = WorldState.new()
+## The players in the world now, by id. Every rule that goes over "the players" means these.
 var players: Dictionary[int, PlayerState] = {}
+## Friends who left (co-op): their characters wait here, out of the world, until they come
+## back (Presence, JoinCommand / LeaveCommand).
+var away_players: Dictionary[int, PlayerState] = {}
 var entities: Dictionary[int, EntityState] = {}
 var clock: ClockState = ClockState.new()
 var rng: RngService = RngService.new()
@@ -31,10 +38,15 @@ static func create(world_seed: int) -> GameState:
 	return s
 
 
-func to_dict() -> Dictionary:
+## `world_dict`: the world part when the caller makes it another way (NetSnapshot), else it
+## is world.to_dict().
+func to_dict(world_dict: Dictionary = {}) -> Dictionary:
 	var players_out: Dictionary = {}
 	for player_id: int in players:
 		players_out[str(player_id)] = players[player_id].to_dict()
+	var away_out: Dictionary = {}
+	for player_id: int in away_players:
+		away_out[str(player_id)] = away_players[player_id].to_dict()
 	var entities_out: Dictionary = {}
 	for entity_id: int in entities:
 		entities_out[str(entity_id)] = entities[entity_id].to_dict()
@@ -45,10 +57,11 @@ func to_dict() -> Dictionary:
 		"version": VERSION,
 		"tick": tick,
 		"next_entity_id": next_entity_id,
-		"world": world.to_dict(),
+		"world": world.to_dict() if world_dict.is_empty() else world_dict,
 		"clock": clock.to_dict(),
 		"rng": rng.to_dict(),
 		"players": players_out,
+		"away_players": away_out,
 		"entities": entities_out,
 		"npcs": npcs_out,
 	}
@@ -56,8 +69,9 @@ func to_dict() -> Dictionary:
 
 ## Returns null when `d` comes from a newer, unsupported format version; older versions
 ## are migrated first (SaveMigrations.migrate). The world map is not in the save: it is
-## regenerated from the saved seed, generation version and size.
-static func from_dict(p_d: Dictionary) -> GameState:
+## regenerated from the saved seed, generation version and size, or taken from `map` when
+## that is the same one (a map never changes, so states can share it).
+static func from_dict(p_d: Dictionary, map: WorldMap = null) -> GameState:
 	var version: int = SerialUtil.to_int(p_d.get("version"), VERSION)
 	if version > VERSION:
 		return null
@@ -71,11 +85,10 @@ static func from_dict(p_d: Dictionary) -> GameState:
 		s.rng = RngService.from_dict(SerialUtil.to_dict(d.get("rng")))
 	else:
 		s.rng = RngService.new(s.world.seed)
-	var saved_players: Dictionary = SerialUtil.to_dict(d.get("players"))
-	for key: Variant in saved_players:
-		var player: PlayerState = PlayerState.from_dict(SerialUtil.to_dict(saved_players[key]))
-		player.id = SerialUtil.to_int(key, player.id)
-		s.players[player.id] = player
+	_players_from_dict(SerialUtil.to_dict(d.get("players")), s.players)
+	_players_from_dict(SerialUtil.to_dict(d.get("away_players")), s.away_players)
+	for player_id: int in s.players:
+		s.away_players.erase(player_id)
 	var saved_entities: Dictionary = SerialUtil.to_dict(d.get("entities"))
 	for key: Variant in saved_entities:
 		var entity: EntityState = EntityState.from_dict(SerialUtil.to_dict(saved_entities[key]))
@@ -88,5 +101,15 @@ static func from_dict(p_d: Dictionary) -> GameState:
 		npc.def_id = SerialUtil.to_string_name(key, npc.def_id)
 		if not npc.def_id.is_empty():
 			s.npcs[npc.def_id] = npc
-	s.world.regenerate_map()
+	if map != null and s.world.is_map_of(map):
+		s.world.map = map
+	else:
+		s.world.regenerate_map()
 	return s
+
+
+static func _players_from_dict(saved: Dictionary, out: Dictionary[int, PlayerState]) -> void:
+	for key: Variant in saved:
+		var player: PlayerState = PlayerState.from_dict(SerialUtil.to_dict(saved[key]))
+		player.id = SerialUtil.to_int(key, player.id)
+		out[player.id] = player

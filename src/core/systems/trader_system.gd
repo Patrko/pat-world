@@ -58,8 +58,9 @@ func tick(state: GameState) -> Array[GameEvent]:
 	return events
 
 
-## Tile of the spawn point of the lowest-id player; the map's spawn tile without
-## players.
+## Tile of the spawn point of the lowest-id player: the owner of the world, who is always
+## in it (Presence), so the trader comes to the owner's base however many friends are
+## there. The map's spawn tile without players.
 static func anchor_tile(state: GameState) -> Vector2i:
 	var ids: Array[int] = []
 	ids.assign(state.players.keys())

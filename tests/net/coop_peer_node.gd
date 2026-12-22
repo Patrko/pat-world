@@ -1,0 +1,317 @@
+class_name CoopPeerNode
+extends Node
+## One computer of the co-op network test (tests/net/run_coop.gd starts it as its own
+## process): a host or a friend with a CoopBot. Writes what it saw to --out as lines:
+## "H <tick> <hash>" = the whole state before that tick, "L <text>" = something happened,
+## and at the end "R <json>" with counters and measurements.
+##
+## --role=host|client --port=N --out=FILE --folder=DIR --seconds=N --seed=N --name=TEXT
+## --bot=play|walk|none --world=camp|walk|big --hour=N --checks=TICKS
+## Client: --leave-at=S --back-at=S (leaves and joins again), --corrupt-at=S (changes its own
+## state behind the game's back), --delay=S (waits before joining), --token=NAME.
+## A host ends after --seconds; a client when the host ends or its --seconds are over.
+
+const FRAME_USEC: int = 16667
+
+var args: Dictionary[String, String] = {}
+var _server: Node
+var _out: FileAccess
+var _bot: CoopBot = null
+var _seconds: float = 0.0
+var _last_usec: int = 0
+var _ending: bool = false
+var _left: bool = false
+var _started_join: float = 0.0
+var _check_every: int = 100
+var _last_check: int = -1
+var _corrupted: bool = false
+var _check_usec: int = 0
+var _bot_usec_before: int = 0
+## Milliseconds of every GameServer frame without the bot and the checks.
+var _frame_ms: PackedFloat32Array = PackedFloat32Array()
+## The same for frames in which a snapshot was made.
+var _snapshot_ms: PackedFloat32Array = PackedFloat32Array()
+var _snapshots_before: int = 0
+var _traffic: Vector2i = Vector2i.ZERO
+var _traffic_seconds: float = 0.0
+var _events: Dictionary[String, int] = {}
+var _rejected: Dictionary[String, int] = {}
+var _corrections: Array[float] = []
+var _forced: int = 0
+var _snaps: int = 0
+var _drawn: Vector2 = Vector2.INF
+var _worst_draw_step: float = 0.0
+var _resyncs: int = 0
+var _joins: int = 0
+var _stalls: int = 0
+var _tick_gap_usec: int = 0
+var _last_tick_usec: int = 0
+var _worst_gap_ms: float = 0.0
+var _max_waiting: int = 0
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		args[arg.get_slice("=", 0).trim_prefix("--")] = arg.get_slice("=", 1)
+	_out = FileAccess.open(args["out"], FileAccess.WRITE)
+	Engine.max_fps = 0
+	_server = GameServer
+	_server.set_process(false)
+	GameServer.autostart = false
+	GameServer.store = SaveStore.new(args["folder"].path_join("worlds"))
+	GameServer.token_path = args["folder"].path_join("token_%s.bin" % args.get("token", args.get("name", "x")))
+	GameServer.host_address = "127.0.0.1"
+	_check_every = int(args.get("checks", "100"))
+	GameServer.event.connect(_on_event)
+	GameServer.command_rejected.connect(_on_rejected)
+	GameServer.joined.connect(_on_joined)
+	GameServer.join_failed.connect(func(reason: StringName) -> void: _line("L join_failed %s" % reason); _finish())
+	GameServer.connection_lost.connect(func(reason: StringName) -> void: _line("L connection_lost %s" % reason); _finish())
+	GameServer.player_joined.connect(func(id: int, who: String) -> void: _line("L player_joined %d %s" % [id, who]))
+	GameServer.player_left.connect(func(id: int, who: String) -> void: _line("L player_left %d %s" % [id, who]))
+	GameServer.desync_recovered.connect(_on_recovered)
+	GameServer.prediction_corrected.connect(_on_corrected)
+	_last_usec = Time.get_ticks_usec()
+	if args["role"] == "host":
+		_open()
+	elif not args.has("delay"):
+		_join()
+
+
+func _process(_delta: float) -> void:
+	# An even 60 frames per second, whatever the headless main loop does.
+	var now: int = Time.get_ticks_usec()
+	while now - _last_usec < FRAME_USEC:
+		OS.delay_usec(500)
+		now = Time.get_ticks_usec()
+	var delta: float = float(now - _last_usec) / 1000000.0
+	_last_usec = now
+	_seconds += delta
+	_schedule()
+	_check_usec = 0
+	_bot_usec_before = 0 if _bot == null else _bot.spent_usec
+	var started: int = Time.get_ticks_usec()
+	_server.call("_process", delta)
+	var spent: int = Time.get_ticks_usec() - started - _check_usec
+	if _bot != null:
+		spent -= _bot.spent_usec - _bot_usec_before
+	_measure(float(spent) / 1000.0, delta)
+	if _ending and GameServer.role == GameServer.ROLE_OFFLINE and _server.get("_closing_host") == null \
+			and _server.get("_closing_client") == null:
+		get_tree().quit()
+
+
+func _schedule() -> void:
+	if _ending:
+		return
+	if args["role"] == "client":
+		var delay: float = float(args.get("delay", "0"))
+		if _started_join == 0.0 and _seconds > delay:
+			_join()
+		if args.has("leave-at") and not _left and _seconds > float(args["leave-at"]):
+			_left = true
+			_line("L leaving at tick %d with %s" % [GameServer.state.tick, _me_line()])
+			_drop_bot()
+			GameServer.leave()
+		if args.has("back-at") and _left and _joins == 1 and _started_join < float(args["back-at"]) \
+				and _seconds > float(args["back-at"]):
+			_join()
+		if args.has("corrupt-at") and not _corrupted and _seconds > float(args["corrupt-at"]):
+			_corrupted = true
+			GameServer.state.players[1].inventory.set_slot(20, ItemStack.new(&"coin", 7))
+			_line("L corrupted at tick %d" % GameServer.state.tick)
+	if _seconds > float(args.get("seconds", "60")):
+		_line("L time is over")
+		_finish()
+
+
+func _open() -> void:
+	GameServer.new_game("Test world", int(args.get("seed", "7")))
+	var state: GameState = GameServer.state
+	var world: String = args.get("world", "camp")
+	CoopCamp.prepare(state, world != "walk")
+	if world == "big":
+		CoopCamp.develop(state)
+	if args.has("hour"):
+		state.clock.tick_in_day = ClockState.ticks_at(int(args["hour"].get_slice(":", 0)), int(args["hour"].get_slice(":", 1)))
+	var reason: StringName = GameServer.host_open(int(args["port"]), "Host")
+	_line("L host_open %s" % reason)
+	GameServer.pre_step.connect(_check_host)
+	_start_bot()
+
+
+func _join() -> void:
+	_started_join = _seconds
+	GameServer.join("127.0.0.1", int(args["port"]), args.get("name", "Bot"))
+
+
+func _on_joined(player_id: int) -> void:
+	_joins += 1
+	var size: Vector2i = GameServer.client_world().net.last_snapshot_bytes
+	_line("L joined as %d after %.2f s, snapshot %d bytes (%d raw), %s" % [player_id, _seconds - _started_join, size.x,
+			size.y, _me_line()])
+	GameServer.client_world().stepped.connect(_check_client)
+	_start_bot()
+
+
+## What identifies the own character: where it is and what it carries.
+func _me_line() -> String:
+	var player: PlayerState = GameServer.state.players[GameServer.local_player_id]
+	return "xp %d level %d items %s at %s" % [player.xp, player.level,
+			str(player.inventory.to_dict()).sha256_text().left(12), player.position]
+
+
+func _start_bot() -> void:
+	if args.get("bot", "play") == "none":
+		return
+	_bot = CoopBot.new()
+	_bot.only_walk = args.get("bot", "play") == "walk"
+	_bot.rng.seed = hash(args.get("name", "Host") + args.get("seed", "7"))
+	add_child(_bot)
+	_drawn = Vector2.INF
+
+
+func _drop_bot() -> void:
+	if _bot != null:
+		_bot.free()
+		_bot = null
+
+
+func _check_host() -> void:
+	_check(GameServer.state)
+	if args.has("copies") and GameServer.state.tick % int(args["copies"]) == 0:
+		_check_copy(GameServer.state)
+
+
+## --copies=TICKS: takes a snapshot, reads it and compares, without sending it.
+func _check_copy(state: GameState) -> void:
+	var started: int = Time.get_ticks_usec()
+	var job: SnapshotPackJob = SnapshotPackJob.new(state)
+	job.finish()
+	var out: Array[GameState] = []
+	var problem: String = NetSnapshot.unpack(job.packed, job.raw_size, state.world.map, out)
+	if problem.is_empty() and StateHash.of_state(out[0]) != StateHash.of_state(state):
+		problem = "not equal"
+	if not problem.is_empty():
+		_line("L bad copy at tick %d: %s" % [state.tick, problem])
+	_check_usec += Time.get_ticks_usec() - started
+
+
+func _check_client(_new_events: Array[GameEvent]) -> void:
+	if GameServer.state != null:
+		_check(GameServer.state)
+
+
+func _check(state: GameState) -> void:
+	var now: int = Time.get_ticks_usec()
+	if _last_tick_usec > 0:
+		_worst_gap_ms = maxf(_worst_gap_ms, float(now - _last_tick_usec) / 1000.0)
+	_last_tick_usec = now
+	if state.tick % _check_every == 0 and state.tick != _last_check:
+		_last_check = state.tick
+		_line("H %d %s" % [state.tick, StateHash.of_state(state).left(24)])
+		_check_usec += Time.get_ticks_usec() - now
+
+
+func _measure(ms: float, delta: float) -> void:
+	if _bot != null and GameServer.state != null:
+		var at: Vector2 = InterpolatedBody.interpolate(_bot.previous, _bot.predicted, GameServer.input_fraction()) + _bot.correction
+		if _drawn != Vector2.INF:
+			_worst_draw_step = maxf(_worst_draw_step, _drawn.distance_to(at) / maxf(delta, 0.001))
+		_drawn = at
+	var side: Object = GameServer.net_host() if args["role"] == "host" else null
+	if side != null:
+		var host: NetHost = GameServer.net_host()
+		if host.snapshots != _snapshots_before:
+			_snapshots_before = host.snapshots
+			_snapshot_ms.append(ms)
+			_line("L snapshot started: frame took %.1f ms" % ms)
+		_traffic += host.pop_traffic()
+		_traffic_seconds += delta
+		_frame_ms.append(ms)
+	elif GameServer.client_world() != null:
+		var client: ClientWorld = GameServer.client_world()
+		_stalls = client.clock.stalls
+		_traffic += client.net.pop_traffic()
+		_traffic_seconds += delta
+		if client.is_in:
+			_frame_ms.append(ms)
+			_max_waiting = maxi(_max_waiting, client.net.frames.size())
+
+
+func _on_event(e: GameEvent) -> void:
+	_events[String(e.type)] = _events.get(String(e.type), 0) + 1
+
+
+func _on_rejected(player_id: int, command: StringName, reason: String) -> void:
+	if player_id == GameServer.local_player_id:
+		_rejected["%s: %s" % [command, reason]] = _rejected.get("%s: %s" % [command, reason], 0) + 1
+
+
+func _on_corrected(offset: Vector2, snap: bool) -> void:
+	if GameServer.client_world().prediction.last_was_forced:
+		_forced += 1
+		return
+	_corrections.append(offset.length())
+	if offset.length() > 4.0:
+		var player: PlayerState = GameServer.state.players[GameServer.local_player_id]
+		_line("L correction of %.1f px at tick %d: fainted %s, blocking %s, stamina %.0f, %d moves waiting" % [offset.length(),
+				GameServer.state.tick, player.fainted, player.blocking, player.stamina,
+				GameServer.client_world().prediction.waiting()])
+	if snap:
+		_snaps += 1
+
+
+func _on_recovered(tick: int, part: StringName) -> void:
+	_resyncs += 1
+	_line("L desync_recovered found at tick %d in %s, now tick %d" % [tick, part, GameServer.state.tick])
+
+
+func _finish() -> void:
+	if _ending:
+		return
+	_ending = true
+	var result: Dictionary = {"role": args["role"], "name": args.get("name", "Host"), "joins": _joins, "resyncs": _resyncs,
+			"stalls": _stalls, "events": _events, "rejected": _rejected, "activities": {} if _bot == null else _bot.done,
+			"corrections": _corrections.size(), "forced_corrections": _forced, "snaps": _snaps,
+			"max_correction_px": _max(_corrections), "mean_correction_px": _mean(_corrections),
+			"corrections_over_1px": _corrections.filter(func(v: float) -> bool: return v > 1.0).size(),
+			"worst_draw_speed_px_s": _worst_draw_step, "worst_tick_gap_ms": _worst_gap_ms, "max_waiting_frames": _max_waiting,
+			"sent_bytes_s": float(_traffic.x) / maxf(_traffic_seconds, 0.01),
+			"received_bytes_s": float(_traffic.y) / maxf(_traffic_seconds, 0.01),
+			"frame_ms": _spread(_frame_ms), "snapshot_frame_ms": _snapshot_ms, "seconds": _seconds}
+	if GameServer.net_host() != null:
+		result["bad_messages"] = GameServer.net_host().bad_messages
+		result["snapshot_bytes"] = GameServer.net_host().last_snapshot_bytes.x
+	if GameServer.state != null:
+		result["tick"] = GameServer.state.tick
+	_line("R " + JSON.stringify(result))
+	_drop_bot()
+	if GameServer.role != GameServer.ROLE_OFFLINE:
+		GameServer.close_game()
+
+
+static func _max(values: Array[float]) -> float:
+	return 0.0 if values.is_empty() else float(values.max())
+
+
+static func _mean(values: Array[float]) -> float:
+	var sum: float = 0.0
+	for value: float in values:
+		sum += value
+	return sum / maxf(float(values.size()), 1.0)
+
+
+## [median, 99th percentile, maximum]
+static func _spread(values: PackedFloat32Array) -> Array:
+	if values.is_empty():
+		return [0.0, 0.0, 0.0]
+	var sorted: PackedFloat32Array = values.duplicate()
+	sorted.sort()
+	return [snappedf(sorted[sorted.size() / 2], 0.01), snappedf(sorted[int(float(sorted.size() - 1) * 0.99)], 0.01),
+			snappedf(sorted[sorted.size() - 1], 0.01)]
+
+
+func _line(text: String) -> void:
+	_out.store_line(text)
+	_out.flush()

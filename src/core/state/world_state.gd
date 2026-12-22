@@ -74,6 +74,37 @@ func regenerate_map() -> void:
 	map = WorldGen.generate(seed, width, height, gen_version)
 
 
+## True when `p_map` is the map this world has (or would generate).
+func is_map_of(p_map: WorldMap) -> bool:
+	return p_map.world_seed == seed and p_map.gen_version == gen_version and p_map.width == width \
+			and p_map.height == height
+
+
+## A copy that no later change of this world touches, without the map, made as fast as
+## possible: to_dict() of the copy can then run on another thread while the game goes on.
+func frozen_copy() -> WorldState:
+	var out: WorldState = WorldState.new(seed)
+	out.gen_version = gen_version
+	out.width = width
+	out.height = height
+	out.tile_overrides = tile_overrides.duplicate()
+	out.structures = structures.duplicate(true)
+	for tile: Vector2i in out.structures:
+		var contents: Variant = out.structures[tile].get(KEY_INVENTORY)
+		if contents is Inventory:
+			var container: Inventory = contents
+			out.structures[tile][KEY_INVENTORY] = container.copy()
+	out.floors = floors.duplicate()
+	out.removed_nodes = removed_nodes.duplicate()
+	out.crops = crops.duplicate(true)
+	out.tilled_idle_days = tilled_idle_days.duplicate()
+	out.farm_day = farm_day
+	out.enemy_spawning = enemy_spawning
+	out.defeated_bosses = defeated_bosses.duplicate()
+	out.node_state = node_state.duplicate(true)
+	return out
+
+
 ## True when the lair boss `def_id` (EnemyDef id) was killed.
 func is_boss_defeated(def_id: StringName) -> bool:
 	return defeated_bosses.has(def_id)

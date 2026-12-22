@@ -87,7 +87,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 		if player.fainted:
 			player.faint_ticks_left -= 1
 			if player.faint_ticks_left <= 0:
-				events.append(_respawn(state, player))
+				events.append(respawn(state, player))
 			continue
 		if player.hp <= 0:
 			events.append(faint(player))
@@ -166,7 +166,10 @@ static func faint(player: PlayerState) -> GameEvent:
 	return GameEvent.new(&"player_fainted", {"position": player.position}, player.id)
 
 
-func _respawn(state: GameState, player: PlayerState) -> GameEvent:
+## Ends `player`'s fainting now: drops part of the inventory (class comment) and puts it at
+## its spawn point. The tick above does it after FAINT_TICKS, Presence.leave() for a player
+## who leaves while fainted. Changes state.
+static func respawn(state: GameState, player: PlayerState) -> GameEvent:
 	var dropped: Array[int] = _drop_items(state, player)
 	player.fainted = false
 	player.faint_ticks_left = 0
@@ -186,7 +189,7 @@ func _respawn(state: GameState, player: PlayerState) -> GameEvent:
 ## Moves about DROP_FRACTION of the player's non-empty inventory stacks to ground_item
 ## entities around the player's position. Equipment is never dropped. Returns the new
 ## entity ids.
-func _drop_items(state: GameState, player: PlayerState) -> Array[int]:
+static func _drop_items(state: GameState, player: PlayerState) -> Array[int]:
 	var created: Array[int] = []
 	var filled: Array[int] = []
 	for i: int in Inventory.SIZE:
@@ -215,7 +218,7 @@ func _drop_items(state: GameState, player: PlayerState) -> Array[int]:
 
 
 ## Free tiles DROP_RADIUS_MIN..DROP_RADIUS_MAX tiles (Chebyshev) from `spot`, row by row.
-func _drop_tiles(state: GameState, spot: Vector2i) -> Array[Vector2i]:
+static func _drop_tiles(state: GameState, spot: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for dy: int in range(-DROP_RADIUS_MAX, DROP_RADIUS_MAX + 1):
 		for dx: int in range(-DROP_RADIUS_MAX, DROP_RADIUS_MAX + 1):

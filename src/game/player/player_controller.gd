@@ -60,11 +60,21 @@ extends Node
 ## between two steps is not lost) and as held-state edges (scripted Input.action_press
 ## sends no events).
 ##
+## Co-op client (GameServer.ROLE_CLIENT, `remote`): the state is behind by the time the
+## network takes, so rules 1 and 2 do not apply. Walking goes on from the predicted position
+## whatever the state does; a dodge or dash is sent next to the MoveCommand and shows when the
+## host's frame brings it. After each step GameServer has the predicted position, and
+## prediction_corrected moves it when the host decided otherwise: `correction` keeps the drawn
+## player where it was and fades out in a moment (CORRECTION_SECONDS), or is dropped when the
+## jump is big. Because an answer takes several ticks, the client also keeps what it sent in
+## mind: the action cooldown (_action_wait), the raised shield (_block_sent) and the hotbar
+## slot; a click while the slot is not confirmed yet waits for it.
+##
 ## Corrections: `position_corrected` and `player_respawned` for this player snap the
 ## prediction (and the rendered position) to the given position.
 ##
 ## Rendering: render_position() interpolates between the previous and the current
-## predicted position with GameServer.tick_fraction(), rounded to whole pixels the
+## predicted position with GameServer.input_fraction(), rounded to whole pixels the
 ## same way as InterpolatedBody (floor(x + 0.5)). `facing` is the facing of that same
 ## step, so a view that draws it with the position turns in step with the motion.
 
@@ -76,6 +86,10 @@ const SKILL_ACTIONS: Array[StringName] = [&"skill_1", &"skill_2"]
 ## Ticks the aim keeps driving the facing after an attack or skill: the drawn swing
 ## (PlayerView.ATTACK_SECONDS).
 const SWING_FACING_TICKS: int = 6
+## Co-op client: time constant of the fading `correction`, and the ticks after which an
+## unconfirmed hotbar slot or shield is taken from the state / sent again.
+const CORRECTION_SECONDS: float = 0.08
+const CONFIRM_TICKS: int = 30
 
 
 ## One tick of input, as read at pre_step (tests build it by hand).
@@ -98,7 +112,11 @@ class TickInput:
 	var has_aim: bool = false
 
 
-var player_id: int = 1
+var player_id: int = GameServer.local_player_id
+## Co-op client (class comment).
+var remote: bool = false
+## Drawn position - predicted position while an error is smoothed (co-op client).
+var correction: Vector2 = Vector2.ZERO
 ## Predicted feet position after the last step.
 var predicted: Vector2 = Vector2.ZERO
 ## Predicted feet position before the last step (interpolation start).
@@ -132,9 +150,17 @@ var _skill_was_down: Array[bool] = [false, false]
 var _click_repeats: bool = false
 var _interact_repeats: bool = false
 var _aim_facing_left: int = 0
+## Co-op client: ticks until the action cooldown is over by the own count; the last sent
+## shield state and hotbar slot and how long to wait for their confirmation.
+var _action_wait: int = 0
+var _block_sent: bool = false
+var _block_wait: int = 0
+var _hotbar_wait: int = 0
 
 
 func _ready() -> void:
+	remote = GameServer.role == GameServer.ROLE_CLIENT
+	GameServer.prediction_corrected.connect(_on_prediction_corrected)
 	GameServer.pre_step.connect(_on_pre_step)
 	GameServer.position_corrected.connect(_on_position_corrected)
 	GameServer.player_respawned.connect(_on_player_respawned)
@@ -148,6 +174,14 @@ func _exit_tree() -> void:
 		GameServer.position_corrected.disconnect(_on_position_corrected)
 		GameServer.player_respawned.disconnect(_on_player_respawned)
 		GameServer.hotbar_changed.disconnect(_on_hotbar_changed)
+		GameServer.prediction_corrected.disconnect(_on_prediction_corrected)
+
+
+func _process(delta: float) -> void:
+	if correction != Vector2.ZERO:
+		correction *= exp(-delta / CORRECTION_SECONDS)
+		if correction.length_squared() < 0.01:
+			correction = Vector2.ZERO
 
 
 ## Resets the prediction to the authoritative player state.
@@ -155,21 +189,22 @@ func sync_from_state() -> void:
 	var player: PlayerState = _player()
 	if player == null:
 		return
-	predicted = player.position
-	previous = player.position
+	predicted = GameServer.predicted_position() if remote else player.position
+	previous = predicted
+	correction = Vector2.ZERO
 	facing = player.facing
 	_hotbar_index = player.hotbar_index
 
 
 ## Interpolated feet position for drawing, in whole pixels.
 func render_position() -> Vector2:
-	return render_position_at(GameServer.tick_fraction())
+	return render_position_at(GameServer.input_fraction())
 
 
 ## Feet position `fraction` (0..1) of the way from `previous` to `predicted`, rounded
 ## like InterpolatedBody (InterpolatedBody.pixel_round: halves up on both axes).
 func render_position_at(fraction: float) -> Vector2:
-	return InterpolatedBody.pixel_round(InterpolatedBody.interpolate(previous, predicted, fraction))
+	return InterpolatedBody.pixel_round(InterpolatedBody.interpolate(previous, predicted, fraction) + correction)
 
 
 ## The tile the player would interact with from the predicted position and facing.
@@ -195,8 +230,23 @@ func _on_pre_step() -> void:
 	if player == null:
 		return
 	var input: TickInput = _read_input()
+	if remote:
+		_wait_for_answers(player)
 	for cmd: Command in step_input(state, player, input):
 		GameServer.submit(cmd)
+	if remote:
+		predicted = GameServer.predicted_position()
+
+
+## Co-op client: counts down what was sent and is not confirmed yet (class comment).
+func _wait_for_answers(player: PlayerState) -> void:
+	_action_wait = maxi(_action_wait - 1, 0)
+	_block_wait = maxi(_block_wait - 1, 0)
+	_hotbar_wait = maxi(_hotbar_wait - 1, 0)
+	if _block_wait == 0:
+		_block_sent = player.blocking
+	if _hotbar_wait == 0:
+		_hotbar_index = player.hotbar_index
 
 
 ## This tick's input from the Input singleton and the event latches (cleared here).
@@ -253,7 +303,8 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 	var gesture: SprintDodgeInput.Result = _shift.step(input.shift_down, input.move_dir)
 	var stamina: float = player.stamina
 	var hotbar_pending: bool = _hotbar_index != player.hotbar_index
-	var forced: bool = player.forced_ticks_left > 0
+	var forced: bool = player.forced_ticks_left > 0 and not remote
+	var dash_running: bool = player.forced_ticks_left > 0
 	var dodge: DodgeCommand = null
 	var move_facing: Vector2i = facing
 	var walked: Vector2 = player.position
@@ -267,7 +318,7 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 		dodge.player_id = player_id
 		stamina -= Combat.DODGE_STAMINA_COST
 		move_facing = Combat.cardinal(dir)
-	else:
+	if not forced and (dodge == null or remote):
 		var blocking: bool = _walk_blocking(player, hotbar_pending)
 		var moving: bool = input.move_dir != Vector2i.ZERO
 		sprint = moving and gesture == SprintDodgeInput.Result.SPRINT and player.stamina > 0.0 and not blocking
@@ -279,9 +330,18 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 			walked = Collision.move_and_slide(state, predicted, motion, Collision.PLAYER_BOX)
 	# Where the body is when this tick's other commands apply: after the move (a dodge or
 	# dash moves later, in MotionSystem).
-	var origin: Vector2 = walked if dodge == null and not forced else player.position
+	var origin: Vector2 = walked if remote or (dodge == null and not forced) else player.position
 	aim = CombatInput.aim(origin, input.aim_point) if input.has_aim else Vector2.ZERO
 	var actions: Array[Command] = []
+	if remote:
+		if dodge != null:
+			actions.append(dodge)
+		if hotbar_pending:
+			_attack_latch = _attack_latch or input.attack_pressed
+			_interact_latch = _interact_latch or input.interact_pressed
+			for slot: int in input.skill_pressed.size():
+				_skill_latch[slot] = _skill_latch[slot] or input.skill_pressed[slot]
+	var cooldown: int = _action_wait if remote else -1
 	var action_used: bool = false
 	var aimed: bool = false
 	# Skill first (one per tick): a dash skill replaces this tick's walk.
@@ -290,10 +350,10 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 		for slot: int in PlayerState.SKILL_SLOT_COUNT:
 			if not input.skill_pressed[slot]:
 				continue
-			var skill: SkillDef = CombatInput.usable_skill(player, slot, stamina, forced or dodge != null)
+			var skill: SkillDef = CombatInput.usable_skill(player, slot, stamina, dash_running or dodge != null)
 			if skill == null:
 				continue
-			if skill.shape == SkillDef.SHAPE_DASH:
+			if skill.shape == SkillDef.SHAPE_DASH and not remote:
 				dash_skill = skill
 				origin = player.position
 				aim = CombatInput.aim(origin, input.aim_point) if input.has_aim else Vector2.ZERO
@@ -307,7 +367,10 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 	var tile: Vector2i = CombatInput.tile_in_front(origin, move_facing)
 	# Block (after the move, which validates with the pre-step blocking state).
 	var want_block: bool = input.block_down and CombatInput.can_act(player) and Combat.active_shield(player) != null
-	if want_block != player.blocking and not (want_block and hotbar_pending):
+	var blocking_now: bool = _block_sent if remote else player.blocking
+	if want_block != blocking_now and not (want_block and hotbar_pending):
+		_block_sent = want_block
+		_block_wait = CONFIRM_TICKS
 		var block: SetBlockCommand = SetBlockCommand.new(want_block)
 		block.player_id = player_id
 		actions.append(block)
@@ -319,7 +382,8 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 		if click != null and (input.attack_pressed or CombatInput.repeats_on_hold(click)):
 			if click is AttackCommand:
 				aimed = true
-			if CombatInput.is_ready(click, state, player, origin, stamina):
+			if CombatInput.is_ready(click, state, player, origin, stamina, cooldown):
+				_action_wait = maxi(_action_wait, CombatInput.cooldown_of(click, player))
 				stamina -= CombatInput.stamina_cost(click, player)
 				action_used = CombatInput.uses_action_cooldown(click)
 				actions.append(click)
@@ -334,7 +398,8 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 		var interact: Command = CombatInput.interact_command(state, player_id, tile)
 		if interact != null and (input.interact_pressed or CombatInput.repeats_on_hold(interact)):
 			var gated: bool = CombatInput.uses_action_cooldown(interact)
-			if not (gated and action_used) and CombatInput.is_ready(interact, state, player, origin, stamina):
+			if not (gated and action_used) and CombatInput.is_ready(interact, state, player, origin, stamina, cooldown):
+				_action_wait = maxi(_action_wait, CombatInput.cooldown_of(interact, player))
 				stamina -= CombatInput.stamina_cost(interact, player)
 				action_used = action_used or gated
 				actions.append(interact)
@@ -350,7 +415,7 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 	# Movement first, then the actions.
 	if forced:
 		predicted = Motion.step_forced(state, player)
-	elif dodge != null:
+	elif dodge != null and not remote:
 		predicted = Motion.predict_dodge(state, player, dodge.direction)
 		out.append(dodge)
 	elif dash_skill != null:
@@ -409,14 +474,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _select_hotbar(index: int) -> void:
 	_hotbar_index = index
+	_hotbar_wait = CONFIRM_TICKS
 	var cmd: SelectHotbarCommand = SelectHotbarCommand.new(index)
 	cmd.player_id = player_id
 	GameServer.submit(cmd)
 
 
 func _on_position_corrected(p_player_id: int, position: Vector2) -> void:
-	if p_player_id == player_id:
+	if p_player_id == player_id and not remote:
 		_snap(position)
+
+
+## Co-op client: the host had the player elsewhere (class comment).
+func _on_prediction_corrected(offset: Vector2, snap: bool) -> void:
+	previous += offset
+	predicted += offset
+	correction = Vector2.ZERO if snap else correction - offset
 
 
 func _on_player_respawned(p_player_id: int, position: Vector2) -> void:
@@ -425,11 +498,12 @@ func _on_player_respawned(p_player_id: int, position: Vector2) -> void:
 
 
 func _on_hotbar_changed(p_player_id: int, index: int) -> void:
-	if p_player_id == player_id:
+	if p_player_id == player_id and not (remote and _hotbar_wait > 0 and index != _hotbar_index):
 		_hotbar_index = index
 
 
 func _snap(position: Vector2) -> void:
+	correction = Vector2.ZERO
 	predicted = position
 	previous = position
 

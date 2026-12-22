@@ -21,7 +21,10 @@ extends TestCase
 ## Re-pinned in task 26a: only the save shape changed it (GameState.VERSION 2 -> 3; WorldState
 ## "gen_version" new, "defeated_bosses" instead of the bool "boss_defeated"); in the old
 ## shape the hash 0357ee1d0942e090 comes out again.
-const FIGHT_HASH: String = "4675317fe7de1a1b"
+## Re-pinned in task 27a: only the save shape changed it (GameState.VERSION 3 -> 4; new keys
+## GameState "away_players", PlayerState "name", "sleeping", "bed_tile"); in the old shape
+## the hash 4675317fe7de1a1b comes out again.
+const FIGHT_HASH: String = "6d0437fba7b22330"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].

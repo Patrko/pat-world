@@ -24,10 +24,10 @@
 - `src/core/save/save_info.gd` — `SaveInfo`: envelope fields
 - `src/core/save/save_migrations.gd` — `SaveMigrations.migrate(d)`: step-by-step upgrade to GameState.VERSION; format history
 - `src/core/save/save_sanitizer.gd` — `SaveSanitizer.drop_unknown_content(state)`: drops removed content ids, `save_content_dropped` events
-- `src/core/simulation.gd` — `Simulation`: owns GameState, queues commands, `step()` = commands → systems → tick++; register systems here (order: Clock, Survival, Motion, Projectile, EnemyAI, Spawn, Cooldown, Regrow, Farming, Pickup, Npc, Trader, then `QuestSystem.process` on the step's events); `remove_system()` for tests only
+- `src/core/simulation.gd` — `Simulation`: owns GameState, queues commands, `step()` = commands → systems → tick++; register systems here (order: Clock, Survival, Motion, Projectile, EnemyAI, Spawn, Cooldown, Regrow, Farming, Pickup, Npc, Trader, then `QuestSystem.process` on the step's events); `remove_system()` for tests only; `SleepSystem` runs first; `take_pending()`
 - `src/core/rng_service.gd` — `RngService`: named seeded RNG streams (FNV-1a 64), serializable
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex); `json_safe`/`from_json_safe` for exact floats in JSON text
-- `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`
+- `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`; `away_players` (friends not in the world), `OWNER_ID`
 - `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), `enemy_spawning`, `gen_version` (worldgen rules of this world), `defeated_bosses` (`is_boss_defeated(id)`), typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
 - `src/core/state/npc_state.gd` — `NpcState`: per-NPC entity id, home tile, trader schedule day
 - `src/core/state/quest_state.gd` — `QuestState`: active progress, completed, tracked, flags (per player)
@@ -58,6 +58,11 @@
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
 - `src/core/systems/survival_system.gd` — `SurvivalSystem`: hunger/starvation/HP regen/stamina, `spend_stamina()`, faint → drop ~half the stacks as ground items → respawn after 60 ticks; tuning constants at top
 - `src/core/systems/warmth.gd` — `Warmth`: cold on snow, `is_cold(state, player_id)` (clothing warmth or a campfire within 4 tiles), constants
+- `src/core/systems/presence.gd` — `Presence`: co-op names, player ids, enter/leave, `away_players`, `free_spot`
+- `src/core/systems/sleep_system.gd` — `SleepSystem`: players waiting in bed; skips the night when all living players sleep
+- `src/core/commands/{join,leave,set_name}_command.gd` — host-only co-op commands: player enters, leaves, is named
+- `src/core/state_hash.gd` — `StateHash`: state hash in slots spread over 100 ticks, names the differing part
+- `src/core/data/content_hash.gd` — `ContentHash`: SHA-256 of the loaded definitions
 - `src/core/systems/gathering.gd` — `Gathering`: held tool, effective tier, hits needed, reach, drop rolls; tuning constants
 - `src/core/systems/ground_items.gd` — `GroundItems`: ground item data keys, `spawn()`, pickup radius/delay/despawn constants
 - `src/core/systems/cooldown_system.gd` — `CooldownSystem`: counts down action, dodge, invulnerability and skill cooldowns (runs after combat)
@@ -121,7 +126,13 @@
 - `src/game/anim/character_motion.gd` — `CharacterMotion`: pure view decisions (moving/walk rate from the drawn step, facing, facing toward a tile, faint fade)
 - `src/game/anim/screen_shake.gd` — `ScreenShake`: whole-pixel camera shake pattern
 - `src/game/anim/anim_preview.tscn` + `.gd` — dev preview of every sheet cycling idle/walk/wind-up/attack/hurt (screenshot target)
-- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept, combat signals (attack_swung, enemy_hit/killed, xp_gained, player_hit, dodged, block_changed, skill_used, projectile_*, enemy_spawned/despawned/windup/attacked/state_changed, boss_defeated, level_up, skill_unlocked, stat_spent, equipment_changed), story signals, world_loaded/world_saved); `new_game(name, seed)`, `load_world(slug)`, `save_now()`, autosave at dawn and on sleep; `pre_step` signal + `tick_fraction()` for client prediction/interpolation; dev auto-start on first use unless `autostart = false` (the menu sets it); `close_game()` (main menu), saves on window close when a world has a slot; `paused` (pause menu: no steps, no accumulator build-up; new_game/load_world unpause)
+- `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept, combat signals (attack_swung, enemy_hit/killed, xp_gained, player_hit, dodged, block_changed, skill_used, projectile_*, enemy_spawned/despawned/windup/attacked/state_changed, boss_defeated, level_up, skill_unlocked, stat_spent, equipment_changed), story signals, world_loaded/world_saved); `new_game(name, seed)`, `load_world(slug)`, `save_now()`, autosave at dawn and on sleep; `pre_step` signal + `tick_fraction()` for client prediction/interpolation; dev auto-start on first use unless `autostart = false` (the menu sets it); `close_game()` (main menu), saves on window close when a world has a slot; `paused` (pause menu: no steps, no accumulator build-up; new_game/load_world unpause); co-op: `role`, `local_player_id`, `host_open`/`host_close`/`host_remove`, `join`/`leave`, `player_list()`, `predicted_position()`, co-op signals
+- `src/game/net/net_protocol.gd` — `NetProtocol`: messages, channels, reason codes, strict parsing
+- `src/game/net/{net_reader,net_writer,command_codec}.gd` — checked byte reading and writing; commands as bytes, allow-list and schemas (a new client command must be listed here)
+- `src/game/net/{net_host,peer_input,rate_limit}.gd` — host side: connections, validation, move credit, limits, removed friends
+- `src/game/net/{net_client,client_world,move_prediction,playback_clock}.gd` — client side: joining, stepping by frames, resync, prediction, jitter buffer
+- `src/game/net/{net_snapshot,snapshot_job,snapshot_pack_job,snapshot_unpack_job}.gd` — state copy: checks, packing and unpacking on a thread
+- `src/game/net/net_identity.gd` — `NetIdentity`: private player token and its key
 - `src/game/autoload/game_settings.gd` — `GameSettings` autoload: loads/applies/saves SettingsModel (user://settings.cfg): window mode, integer scale, Master volume, FPS label; `update(settings)`, signal `changed`; runs UserDataMigration first
 - `src/game/panels/panel_manager.gd` — `PanelManager` CanvasLayer (layer 6): inventory/crafting/chest panels, one at a time (Tab/I, C, Esc), custom drag/drop, tooltip, rejection toast, chest auto-close, `state_override` + staging API; `suspended` (ignores input while the pause menu is open)
 - `src/game/panels/character_panel.gd` — `CharacterPanel` (K): level/XP, stats with [+], derived values, equipment slots, skills with Q/R assignment
@@ -248,6 +259,10 @@
 - `tests/core/test_progression.gd` — task 17a rules (curve, cap, skill unlock/auto-assign, stat points, equip/unequip, equipped weapon, XP sources)
 - `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs; `NpcFixture.new(seed, true)` adds the Ranger and the ice cave
 - `tests/core/test_ranger.gd` — Ranger chain through commands, greeting, Hermit hint, Farmer pumpkins, missing Ranger placed on load
+- `tests/core/test_multiplayer.gd` — rules with several players
+- `tests/net/run_coop.gd` — co-op network test with real processes (`tools/godot.sh --headless --path . -s tests/net/run_coop.gd`, options `-- --case=quick|lan|ping|stall|walk|desync|life|four --seconds=`); uses `coop_peer*.gd`, `coop_bot.gd`, `coop_camp.gd`, `udp_relay.gd`
+- `tests/net/coop_fixture.gd`, `test_coop_session.gd`, `test_coop_audio.gd` — host and friends in one process
+- `tests/net/test_{command_codec,net_protocol,peer_input,state_hash,resync_copy}.gd` — codec, fuzz, snapshot, validation, prediction, jitter buffer, hash, swapping in a new copy
 - `tests/core/test_ranger_playthrough.gd` — `PlaythroughBot` plays the Ranger chain in a real version 2 world (`PLAYTHROUGH_SEED`, `PLAYTHROUGH_TRACE=1`)
 - `tests/game/test_dialogue_fit.gd` — every dialogue line at most 4 lines in the dialogue box, every choice on one line
 - `tests/core/test_{npcs,trader,dialogue,quests,trading}.gd`, `data/test_story_content.gd` — task 18 rules and content

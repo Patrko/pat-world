@@ -25,6 +25,9 @@ func _make_player() -> PlayerState:
 	var p: PlayerState = PlayerState.new(1)
 	p.position = Vector2(2056.5, -77.25)
 	p.facing = Vector2i.LEFT
+	p.name = "Jörg"
+	p.sleeping = true
+	p.bed_tile = Vector2i(12, -4)
 	p.hp = 63
 	p.max_hp = 115
 	p.hunger = 73.123456789012345
@@ -141,6 +144,8 @@ func _assert_inventory_eq(actual: Inventory, expected: Inventory, label: String)
 
 func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
 	assert_eq(a.id, b.id, "id")
+	assert_eq(a.name, b.name, "name")
+	assert_eq([a.sleeping, a.bed_tile], [b.sleeping, b.bed_tile], "bed")
 	assert_eq(a.position, b.position, "position")
 	assert_eq(a.facing, b.facing, "facing")
 	assert_eq(a.hp, b.hp, "hp")
@@ -363,6 +368,10 @@ func test_game_state_round_trip() -> void:
 	var second: PlayerState = PlayerState.new(2)
 	second.position = Vector2(1.5, 2.5)
 	state.players[2] = second
+	var away: PlayerState = _make_player()
+	away.id = 3
+	away.name = "Cat"
+	state.away_players[3] = away
 	state.entities[42] = _make_entity(42)
 	var hermit: NpcState = NpcState.new(&"hermit")
 	hermit.entity_id = 7
@@ -399,6 +408,8 @@ func test_game_state_round_trip() -> void:
 		assert_eq(typeof(key), TYPE_INT, "entity id key is int")
 	_assert_player_eq(restored.players[1], state.players[1])
 	_assert_player_eq(restored.players[2], state.players[2])
+	assert_eq(restored.away_players.keys(), [3], "players who are away")
+	_assert_player_eq(restored.away_players[3], state.away_players[3])
 	assert_eq(restored.entities.size(), 3, "entity count")
 	var restored_pile: EntityState = restored.entities[43]
 	assert_eq(GroundItems.count_of(restored_pile), 17, "ground item count")

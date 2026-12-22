@@ -106,6 +106,9 @@ static func vec2i_from_key(key: Variant, fallback: Vector2i = Vector2i.ZERO) -> 
 	var parts: PackedStringArray = str(key).split(",")
 	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
 		return fallback
+	# Longer than any 32-bit number: to_int() would log an error.
+	if parts[0].length() > 11 or parts[1].length() > 11:
+		return fallback
 	return Vector2i(parts[0].to_int(), parts[1].to_int())
 
 

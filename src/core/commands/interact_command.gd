@@ -5,13 +5,14 @@ extends Command
 ## - chest: emits `chest_opened` {tile} for the player (the UI opens it; moving items
 ##   is ContainerMoveCommand, allowed while the chest is within
 ##   Building.CONTAINER_RANGE_PX; there is no lock);
-## - bed: sleeps (rules in Sleep): spawn point, clock to the next morning, stamina;
-##   emits the clock events and `slept` {day}.
+## - bed: goes to bed (rules in Sleep): spawn point; once every living player is in bed,
+##   clock to the next morning and stamina, with the clock events and `slept` {day}; until
+##   then `sleeping_changed`.
 ##
 ## Rejected when: the player is unknown, fainted or at 0 HP; the tile is out of reach;
 ## there is no structure on it or it has no interaction; closing a door while a body
-## overlaps its tile ("something is in the way"); sleeping outside dusk/night or with an
-## enemy within Sleep.ENEMY_RADIUS_TILES tiles.
+## overlaps its tile ("something is in the way"); sleeping outside dusk/night, with an
+## enemy within Sleep.ENEMY_RADIUS_TILES tiles, or when already in bed.
 
 const TYPE: StringName = &"interact"
 

@@ -9,13 +9,19 @@ extends Command
 ## position is longer than max_step(); or the target box overlaps a blocked tile it
 ## did not already overlap (see Collision). A rejection for a known player also emits
 ## `position_corrected` {position} with the authoritative position, so the client can
-## snap back. No event on success (views read the state).
+## snap back. No event on success (views read the state), but a sleeping player whose
+## position changes gets out of bed (Sleep.get_up).
 ##
 ## While a forced motion runs (PlayerState.forced_ticks_left > 0: dodge, lunge,
 ## knockback; see Motion) a move that passes the unknown/fainted/cardinal/finite checks
 ## is accepted and changes nothing (no correction). While blocking (Combat.is_blocking)
 ## the speed is WALK_SPEED * Combat.BLOCK_SPEED_FACTOR, sprint or not, and the player
 ## does not count as sprinting.
+##
+## `ticks` is how many ticks of movement the step stands for: 1 for a player at this
+## computer. The host of a co-op world sets it when it puts several late moves of a client
+## into one command (PeerInput); a client cannot send it. It scales the allowed step, up to
+## MAX_TICKS.
 
 const TYPE: StringName = &"move"
 
@@ -26,12 +32,15 @@ const SPRINT_MULTIPLIER: float = 1.6
 ## Allowed step = one tick of movement * STEP_TOLERANCE + STEP_SLACK_PX.
 const STEP_TOLERANCE: float = 1.25
 const STEP_SLACK_PX: float = 0.5
+## Most ticks of movement one command may stand for.
+const MAX_TICKS: int = 4
 
 ## New feet position in pixels.
 var target_position: Vector2 = Vector2.ZERO
 ## Vector2i.UP / DOWN / LEFT / RIGHT.
 var facing: Vector2i = Vector2i.DOWN
 var sprinting: bool = false
+var ticks: int = 1
 
 
 func _init(p_target_position: Vector2 = Vector2.ZERO, p_facing: Vector2i = Vector2i.DOWN,
@@ -48,9 +57,10 @@ static func speed(p_sprinting: bool, p_blocking: bool = false) -> float:
 	return WALK_SPEED * (SPRINT_MULTIPLIER if p_sprinting else 1.0)
 
 
-## Longest step one MoveCommand may make, in pixels.
-static func max_step(p_sprinting: bool, p_blocking: bool = false) -> float:
-	return speed(p_sprinting, p_blocking) / float(ClockState.TICKS_PER_SECOND) * STEP_TOLERANCE + STEP_SLACK_PX
+## Longest step one MoveCommand for `p_ticks` ticks of movement may make, in pixels.
+static func max_step(p_sprinting: bool, p_blocking: bool = false, p_ticks: int = 1) -> float:
+	return speed(p_sprinting, p_blocking) / float(ClockState.TICKS_PER_SECOND) * STEP_TOLERANCE * float(p_ticks) \
+			+ STEP_SLACK_PX
 
 
 func type_name() -> StringName:
@@ -67,11 +77,13 @@ func validate(state: GameState) -> String:
 		return "facing is not cardinal"
 	if not target_position.is_finite():
 		return "position is not finite"
+	if ticks < 1 or ticks > MAX_TICKS:
+		return "bad tick count"
 	if player.forced_ticks_left > 0:
 		return ""
 	if sprinting and player.stamina <= 0.0:
 		return "no stamina to sprint"
-	if player.position.distance_to(target_position) > max_step(sprinting, Combat.is_blocking(player)):
+	if player.position.distance_to(target_position) > max_step(sprinting, Combat.is_blocking(player), ticks):
 		return "step too long"
 	var blocked: Array[Vector2i] = Collision.blocked_tiles(state, target_position, Collision.PLAYER_BOX)
 	if not blocked.is_empty():
@@ -87,12 +99,14 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var player: PlayerState = state.players[player_id]
 	if player.forced_ticks_left > 0:
 		return []
+	var events: Array[GameEvent] = []
 	if player.position != target_position:
 		player.last_move_tick = state.tick
+		events = Sleep.get_up(state, player)
 	player.position = target_position
 	player.facing = facing
 	player.is_sprinting = sprinting and not Combat.is_blocking(player)
-	return []
+	return events
 
 
 func on_rejected(state: GameState) -> Array[GameEvent]:
@@ -107,6 +121,7 @@ func _args_to_dict() -> Dictionary:
 		"target_position": SerialUtil.vec2_to(target_position),
 		"facing": SerialUtil.vec2i_to(facing),
 		"sprinting": sprinting,
+		"ticks": ticks,
 	}
 
 
@@ -114,3 +129,4 @@ func _args_from_dict(args: Dictionary) -> void:
 	target_position = SerialUtil.vec2_from(args.get("target_position"), Vector2(NAN, NAN))
 	facing = SerialUtil.vec2i_from(args.get("facing"), Vector2i.ZERO)
 	sprinting = SerialUtil.to_bool(args.get("sprinting"), false)
+	ticks = SerialUtil.to_int(args.get("ticks"), 1)

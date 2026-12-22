@@ -235,6 +235,30 @@ func test_real_v2_save_still_has_its_troll() -> void:
 	assert_null(LairBoss.living_boss(state, &"forest_troll"), "once")
 
 
+## A save in the shape of format 3 (one player, before co-op) loads unchanged.
+func test_v3_shaped_save_loads() -> void:
+	var sim: Simulation = Simulation.new_game(7)
+	for i: int in 30:
+		sim.step()
+	var error: Array[String] = []
+	var v3: Dictionary = SaveFormat.parse(SaveFormat.encode(sim.state, _info()), error)
+	v3["version"] = 3
+	for key: String in ["away_players", "player_keys"]:
+		assert_true(v3.has(key), "%s is new" % key)
+		v3.erase(key)
+	for player: Dictionary in (v3["players"] as Dictionary).values():
+		for key: String in ["name", "sleeping", "bed_tile"]:
+			assert_true(player.has(key), "%s is new" % key)
+			player.erase(key)
+	var result: SaveFormat.LoadResult = SaveFormat.from_dict(v3)
+	if not assert_true(result.ok(), result.error):
+		return
+	assert_eq(_state_text(result.state), _state_text(sim.state), "same state as saved")
+	assert_eq(result.state.players.keys(), [GameState.OWNER_ID], "the owner of an old world is player 1")
+	assert_true(result.state.away_players.is_empty() and result.info.player_keys.is_empty())
+	assert_eq(result.info.world_name, "Test World")
+
+
 func test_unknown_gen_version_is_refused() -> void:
 	var d: Dictionary = GameState.create(1).to_dict()
 	for version: int in [0, WorldGen.CURRENT_VERSION + 1]:

@@ -9,12 +9,19 @@ extends RefCounted
 ## arguments, _args_to_dict()/_args_from_dict(). It must be registered in
 ## CommandRegistry and constructible with no arguments.
 
-## Player who sent the command. Always 1 in single-player.
+## Player who sent the command. Always 1 in single-player; in a co-op world the host sets
+## it for every command it takes from a client.
 var player_id: int = 1
 
 
 ## Unique type name, used for serialization.
 @abstract func type_name() -> StringName
+
+
+## True for the commands only the host of a co-op world may create (JoinCommand, SetNameCommand,
+## LeaveCommand): GameServer.submit() refuses them and clients can never send them.
+func host_only() -> bool:
+	return false
 
 
 ## Returns "" when the command can be applied to `state`, else a short rejection reason.

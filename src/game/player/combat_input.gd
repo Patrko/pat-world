@@ -64,10 +64,23 @@ static func can_act(player: PlayerState) -> bool:
 	return not player.fainted and player.hp > 0
 
 
-## True when an AttackCommand would validate: action cooldown over, ammo for a ranged
-## weapon, `stamina` >= the weapon's cost.
-static func can_attack(player: PlayerState, stamina: float) -> bool:
-	if not can_act(player) or player.action_cooldown_ticks > 0:
+## Ticks until `player` may use the action cooldown again: `known` when that is not negative
+## (a co-op client counts on its own, the state is behind), else the state's.
+static func cooldown_left(player: PlayerState, known: int = -1) -> int:
+	return known if known >= 0 else player.action_cooldown_ticks
+
+
+## The action cooldown `cmd` starts (0 for a command that does not use it).
+static func cooldown_of(cmd: Command, player: PlayerState) -> int:
+	if cmd is AttackCommand:
+		return Combat.weapon_of(player).cooldown_ticks
+	return Gathering.COOLDOWN_TICKS if uses_action_cooldown(cmd) else 0
+
+
+## True when an AttackCommand would validate: action cooldown over (cooldown_left), ammo for
+## a ranged weapon, `stamina` >= the weapon's cost.
+static func can_attack(player: PlayerState, stamina: float, cooldown: int = -1) -> bool:
+	if not can_act(player) or cooldown_left(player, cooldown) > 0:
 		return false
 	var weapon: Combat.Weapon = Combat.weapon_of(player)
 	if weapon.is_ranged() and not player.inventory.has(weapon.ammo_item):
@@ -101,10 +114,10 @@ static func usable_skill(player: PlayerState, slot: int, stamina: float, dashing
 
 
 ## True when a GatherCommand on `tile` would validate for a player whose feet will be at
-## `feet` when it applies: a live node, cooldown over, stamina, in reach.
+## `feet` when it applies: a live node, cooldown over (cooldown_left), stamina, in reach.
 static func can_gather(state: GameState, player: PlayerState, feet: Vector2, tile: Vector2i,
-		stamina: float) -> bool:
-	if not can_act(player) or player.action_cooldown_ticks > 0 or stamina < Gathering.STAMINA_COST:
+		stamina: float, cooldown: int = -1) -> bool:
+	if not can_act(player) or cooldown_left(player, cooldown) > 0 or stamina < Gathering.STAMINA_COST:
 		return false
 	if state.world.live_node_at(tile).is_empty():
 		return false
@@ -128,15 +141,17 @@ static func can_place(state: GameState, player: PlayerState, feet: Vector2, tile
 ## True when `cmd` passes the cooldown and stamina gates now (attack, gather, farming)
 ## or, for a placement, the ghost's validity (can_place: no rejection for a red ghost);
 ## other commands are always sent (once per press) and the server explains a rejection.
-static func is_ready(cmd: Command, state: GameState, player: PlayerState, feet: Vector2, stamina: float) -> bool:
+## `cooldown`: see cooldown_left().
+static func is_ready(cmd: Command, state: GameState, player: PlayerState, feet: Vector2, stamina: float,
+		cooldown: int = -1) -> bool:
 	if cmd is AttackCommand:
-		return can_attack(player, stamina)
+		return can_attack(player, stamina, cooldown)
 	if cmd is GatherCommand:
-		return can_gather(state, player, feet, (cmd as GatherCommand).tile, stamina)
+		return can_gather(state, player, feet, (cmd as GatherCommand).tile, stamina, cooldown)
 	if cmd is PlaceStructureCommand:
 		return can_place(state, player, feet, (cmd as PlaceStructureCommand).tile)
 	if uses_action_cooldown(cmd):
-		return can_act(player) and player.action_cooldown_ticks <= 0 and stamina >= Farming.STAMINA_COST
+		return can_act(player) and cooldown_left(player, cooldown) <= 0 and stamina >= Farming.STAMINA_COST
 	return true
 
 

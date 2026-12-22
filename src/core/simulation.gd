@@ -22,6 +22,7 @@ func _init(p_state: GameState = null) -> void:
 	# hit source (commands and these systems) sees the same invulnerability windows.
 	# SpawnSystem after the AI: new enemies act from the next tick on.
 	_systems = [
+		SleepSystem.new(),
 		ClockSystem.new(),
 		SurvivalSystem.new(),
 		MotionSystem.new(),
@@ -73,6 +74,14 @@ func pending_count() -> int:
 	return _queue.size()
 
 
+## Takes the waiting commands out of the queue, in order (the host of a co-op world sends
+## them to its clients before it submits them again).
+func take_pending() -> Array[Command]:
+	var commands: Array[Command] = _queue
+	_queue = []
+	return commands
+
+
 ## Advances the simulation by one tick and returns the events it produced, in order.
 func step() -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
@@ -81,7 +90,10 @@ func step() -> Array[GameEvent]:
 	for cmd: Command in commands:
 		var reason: String = cmd.validate(state)
 		if reason.is_empty():
+			var in_bed: bool = _is_sleeping(cmd.player_id)
 			events.append_array(cmd.apply(state))
+			if in_bed and Sleep.GETS_UP.has(cmd.type_name()):
+				events.append_array(Sleep.get_up(state, state.players[cmd.player_id]))
 		else:
 			events.append(GameEvent.new(&"command_rejected",
 					{"command": cmd.type_name(), "reason": reason}, cmd.player_id))
@@ -91,3 +103,7 @@ func step() -> Array[GameEvent]:
 	events.append_array(QuestSystem.process(state, events))
 	state.tick += 1
 	return events
+
+
+func _is_sleeping(player_id: int) -> bool:
+	return state.players.has(player_id) and state.players[player_id].sleeping

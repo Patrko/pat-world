@@ -9,6 +9,9 @@ extends RefCounted
 ##      "created" / "saved" (unix seconds, 0 = unknown) and "played_ticks".
 ##   3  world: "gen_version" (all older worlds are version 1 of the world generation) and
 ##      "defeated_bosses" (a list of EnemyDef ids) instead of the bool "boss_defeated".
+##   4  co-op: "away_players" (friends who are not in the world, like "players"),
+##      "player_keys" in the envelope (SaveInfo), and per player "name", "sleeping" and
+##      "bed_tile".
 ##
 ## To change the format: bump GameState.VERSION, write `_vN_to_vN+1()` below and call it
 ## from migrate(), and add a test that a v(N)-shaped dict still loads
@@ -38,6 +41,8 @@ static func migrate(d: Dictionary) -> Dictionary:
 		out = _v1_to_v2(out)
 	if version < 3:
 		out = _v2_to_v3(out)
+	if version < 4:
+		out = _v3_to_v4(out)
 	out["version"] = GameState.VERSION
 	return out
 
@@ -68,4 +73,19 @@ static func _v2_to_v3(d: Dictionary) -> Dictionary:
 		world["defeated_bosses"] = [V2_BOSS] if SerialUtil.to_bool(world.get("boss_defeated"), false) else []
 		world.erase("boss_defeated")
 	d["version"] = 3
+	return d
+
+
+## v3 -> v4: worlds had one player, awake and without a name.
+static func _v3_to_v4(d: Dictionary) -> Dictionary:
+	var players: Dictionary = SerialUtil.to_dict(d.get("players"))
+	for key: Variant in players:
+		if players[key] is Dictionary:
+			var player: Dictionary = players[key]
+			player["name"] = ""
+			player["sleeping"] = false
+			player["bed_tile"] = [0, 0]
+	d["away_players"] = {}
+	d["player_keys"] = {}
+	d["version"] = 4
 	return d

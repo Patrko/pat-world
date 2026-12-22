@@ -27,6 +27,22 @@ extends Node
 ## auto_accept_quit is off exactly while such a world runs (needs_save_on_quit()), so an
 ## unsaved game (dev runs, the dev scenes) still quits the normal way.
 ##
+## Co-op (SPEC 10.3, task 27a): `role` is ROLE_OFFLINE (nothing listens on the network,
+## the game runs exactly as without co-op), ROLE_HOST or ROLE_CLIENT.
+## - Host: host_open() lets friends into the running world, host_close() ends that. Every
+##   step then runs the commands of all players in one list, which is also sent to the
+##   clients (NetHost). `paused` does nothing while the world is open. host_remove() sends
+##   a friend away for as long as the world is open.
+## - Client: join() leaves the running game and connects; the world comes from the host
+##   (ClientWorld) and only steps with the host's frames. `state` is null until `joined`.
+##   submit() sends commands to the host: their events come back with a frame. Only the own
+##   player's walking shows at once: predicted_position(), input_fraction(),
+##   prediction_corrected. A client's world has no save slot: it is never saved.
+## - `local_player_id` is the player at this computer; it is 1 except on a client.
+## Leaving: leave() / host_close(), close_game() (going to the menu) or closing the window;
+## a host saves its world and tells the clients, a client says goodbye. All of the co-op
+## signals are at the end of the signal list.
+##
 ## Dev auto-start: while `autostart` is true and no game was started or loaded, the
 ## first read of `state` (or submit, or the first frame) starts an unsaved game with
 ## DEFAULT_SEED, so main.tscn and the dev scenes run directly. The main menu sets
@@ -169,11 +185,42 @@ signal quest_tracked(player_id: int, quest: StringName)
 ## the tick counter may have jumped. Views rebuild everything from `state` here.
 ## `slug` is the world's save slot ("" for an unsaved game).
 signal world_loaded(slug: String)
+## Co-op: `role` changed (ROLE_*).
+signal role_changed(role: StringName)
+## Co-op, client: how far joining is. `stage`: &"connecting", &"downloading" (`progress` 0..1),
+## &"loading".
+signal joining(stage: StringName, progress: float)
+## Co-op, client: the own player (`player_id` = local_player_id) is in the host's world and
+## `state` can be read; comes right after world_loaded("").
+signal joined(player_id: int)
+## Co-op, client: join() did not work; the role is offline again. `reason`: NetProtocol.REASON_*
+## except REASON_LEFT.
+signal join_failed(reason: StringName)
+## Co-op, client: the world was left without leave(): the host closed it or the connection
+## broke. `state` is null and the role offline when this comes. `reason`: NetProtocol.REASON_*.
+signal connection_lost(reason: StringName)
+## Co-op: a player came into the world (also the own one, on a client) or left it.
+signal player_joined(player_id: int, player_name: String)
+signal player_left(player_id: int, player_name: String)
+## Co-op: player_list() changed (someone starts joining, joined, left, was renamed).
+signal players_changed
+## Co-op: `sleeping` of `needed` players are in bed; the night is skipped when both are the
+## same. Only comes while somebody waits in bed (0 of n: nobody any more).
+signal sleeping_changed(sleeping: int, needed: int)
+## Co-op, client: the own world differed from the host's (from about `tick` on, in `part` of
+## the state) and was replaced: world_loaded("") came just before, every view must rebuild.
+signal desync_recovered(tick: int, part: StringName)
+## Co-op, client: predicted_position() moved by `offset` because the host had the player
+## elsewhere; `snap`: too far to smooth. Dashes and pushes come as offsets too.
+signal prediction_corrected(offset: Vector2, snap: bool)
 ## A save finished (manual or autosave): `ok`, else `reason` says why it failed.
 signal world_saved(ok: bool, reason: String)
 
 const STEP_SECONDS: float = 1.0 / ClockState.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME: int = 5
+const ROLE_OFFLINE: StringName = &"offline"
+const ROLE_HOST: StringName = &"host"
+const ROLE_CLIENT: StringName = &"client"
 ## Seed of the unsaved dev game started by the auto-start (see the class comment).
 const DEFAULT_SEED: int = 1
 
@@ -203,6 +250,22 @@ var current_world_name: String:
 		return _info.world_name
 	set(_value):
 		push_error("GameServer.current_world_name is read-only.")
+## Co-op role (class comment). Read-only.
+var role: StringName:
+	get:
+		return _role
+	set(_value):
+		push_error("GameServer.role is read-only; use host_open(), join() or leave().")
+## The player at this computer. Read-only.
+var local_player_id: int:
+	get:
+		return GameState.OWNER_ID if _client == null or not _client.is_in else _client.net.player_id
+	set(_value):
+		push_error("GameServer.local_player_id is read-only.")
+## Where this computer's private player token is kept; tests use their own file.
+var token_path: String = NetIdentity.DEFAULT_PATH
+## Address the host listens on: "*" = every network of this computer. Tests use 127.0.0.1.
+var host_address: String = "*"
 ## Why the last load_world() failed ("" after a successful one).
 var last_load_error: String = ""
 ## `save_content_dropped` events of the last load (content ids the save names but
@@ -218,6 +281,16 @@ var _autostart_pending: bool = false
 var _in_step: bool = false
 ## A save is due after the current step (autosave event, or save_now() mid-step).
 var _save_pending: bool = false
+## Tick of the last save (-1 = none), so closing an open world does not save it twice.
+var _saved_tick: int = -1
+var _role: StringName = ROLE_OFFLINE
+## Set while the world is open.
+var _host: NetHost = null
+## Set from join() until the world is left.
+var _client: ClientWorld = null
+## Connections that are over but still say goodbye (at most a second).
+var _closing_host: NetHost = null
+var _closing_client: NetClient = null
 
 
 func _ready() -> void:
@@ -240,6 +313,7 @@ func _autostart_if_pending() -> void:
 ## an unsaved game (returns true). Emits world_loaded.
 func new_game(world_name: String, world_seed: int) -> bool:
 	_autostart_pending = false
+	_end_coop()
 	var trimmed: String = world_name.strip_edges()
 	_install(Simulation.new_game(world_seed), "" if trimmed.is_empty() else store.unique_slug(trimmed))
 	_info = SaveInfo.new()
@@ -253,9 +327,13 @@ func new_game(world_name: String, world_seed: int) -> bool:
 
 
 ## Drops the running game: no simulation, `state` null, no save slot, not paused. Does
-## not save (the pause menu saves before quitting to the menu). Safe with no game.
+## not save (the pause menu saves before quitting to the menu), except a world that is open
+## to friends. Ends co-op. Safe with no game.
 func close_game() -> void:
 	_autostart_pending = false
+	if _role == ROLE_HOST and needs_save_on_quit() and _saved_tick != _sim.state.tick:
+		save_now()
+	_end_coop()
 	_sim = null
 	_slug = ""
 	_info = SaveInfo.new()
@@ -272,19 +350,32 @@ func needs_save_on_quit() -> bool:
 
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_WM_CLOSE_REQUEST or not needs_save_on_quit():
+	if what != NOTIFICATION_WM_CLOSE_REQUEST or not (needs_save_on_quit() or _role != ROLE_OFFLINE):
 		return
-	if not save_now():
+	if needs_save_on_quit() and not save_now():
 		push_warning("GameServer: could not save %s before quitting." % _slug)
+	_end_coop()
+	if _closing_host != null:
+		_closing_host.close_and_wait()
+	if _closing_client != null:
+		_closing_client.leave_and_wait()
 	if is_inside_tree():
 		get_tree().quit()
 
 
-## auto_accept_quit off while a saved world runs (class comment). Only the instance in
+func _exit_tree() -> void:
+	_end_coop()
+	if _closing_host != null:
+		_closing_host.destroy()
+	if _closing_client != null:
+		_closing_client.destroy()
+
+
+## auto_accept_quit off while a saved world runs (class comment) or in co-op. Only the instance in
 ## the tree (the autoload) touches the tree's setting.
 func _update_quit_guard() -> void:
 	if is_inside_tree():
-		get_tree().auto_accept_quit = not needs_save_on_quit()
+		get_tree().auto_accept_quit = not needs_save_on_quit() and _role == ROLE_OFFLINE
 
 
 ## Replaces the current game with the saved world `slug`. On failure the current game
@@ -302,6 +393,7 @@ func load_world(slug: String) -> bool:
 		last_load_error = result.error
 		return false
 	_autostart_pending = false
+	_end_coop()
 	_install(Simulation.new(result.state), slug)
 	_info = result.info
 	load_warnings = result.warnings
@@ -330,6 +422,8 @@ func save_now() -> bool:
 	_save_pending = false
 	_info.saved_unix = _now()
 	var reason: String = store.write(_slug, SaveFormat.encode(_sim.state, _info))
+	if reason.is_empty():
+		_saved_tick = _sim.state.tick
 	world_saved.emit(reason.is_empty(), reason)
 	return reason.is_empty()
 
@@ -339,6 +433,7 @@ func _install(sim: Simulation, slug: String) -> void:
 	_slug = slug
 	_accumulator = 0.0
 	_save_pending = false
+	_saved_tick = -1
 	paused = false
 	_update_quit_guard()
 
@@ -353,9 +448,16 @@ static func _now() -> int:
 	return int(Time.get_unix_time_from_system())
 
 
-## Queues `cmd` for the next tick. Ignored when no game is running.
+## Queues `cmd` for the next tick; on a client it goes to the host instead. Ignored when no
+## game is running, and for commands only the host itself makes (Command.host_only).
 func submit(cmd: Command) -> void:
 	_autostart_if_pending()
+	if cmd != null and cmd.host_only():
+		push_warning("GameServer.submit: %s cannot be submitted." % cmd.type_name())
+		return
+	if _role == ROLE_CLIENT:
+		_client.submit(cmd)
+		return
 	if _sim == null:
 		push_warning("GameServer.submit: no game running; command ignored.")
 		return
@@ -365,19 +467,249 @@ func submit(cmd: Command) -> void:
 ## How far the time since the last step is towards the next one (0..1), for
 ## interpolating views between ticks.
 func tick_fraction() -> float:
+	if _role == ROLE_CLIENT:
+		return _client.clock.fraction()
 	return clampf(_accumulator / STEP_SECONDS, 0.0, 1.0)
+
+
+## tick_fraction() for the player at this computer, whose own walking is predicted: how far
+## the time since the last pre_step is towards the next one. The same as tick_fraction()
+## except on a client.
+func input_fraction() -> float:
+	return _client.input_fraction() if _role == ROLE_CLIENT else tick_fraction()
+
+
+# --- co-op ------------------------------------------------------------------------------
+
+## Opens the running world to friends on UDP `port`, up to `max_players` in all (2-4).
+## `player_name` is the owner's name; "" keeps the one the world has. Returns &"" when it is
+## open now, else &"no_game", &"already_open" (or this is a client), &"bad_name"
+## (Presence.is_valid_name after clean_name) or &"port_in_use".
+func host_open(port: int = NetProtocol.DEFAULT_PORT, player_name: String = "",
+		max_players: int = Presence.MAX_PLAYERS) -> StringName:
+	_autostart_if_pending()
+	if _role != ROLE_OFFLINE:
+		return &"already_open"
+	if _sim == null or not _sim.state.players.has(GameState.OWNER_ID):
+		return &"no_game"
+	var clean: String = Presence.clean_name(player_name)
+	if clean.is_empty():
+		clean = _sim.state.players[GameState.OWNER_ID].name
+	if not Presence.is_valid_name(clean):
+		return &"bad_name"
+	if _closing_host != null:
+		_closing_host.close_and_wait()
+		_closing_host = null
+	var host: NetHost = NetHost.new()
+	if port < 0 or port > 65535 or host.open(host_address, port, max_players) != OK:
+		return &"port_in_use"
+	host.player_keys = _info.player_keys
+	host.noted.connect(func(text: String) -> void: print_verbose("Co-op: " + text))
+	host.roster_changed.connect(players_changed.emit)
+	_host = host
+	var rename: SetNameCommand = SetNameCommand.new(clean)
+	rename.player_id = GameState.OWNER_ID
+	_sim.submit(rename)
+	_set_role(ROLE_HOST)
+	return &""
+
+
+## Closes the world to friends: they are told, their players leave with the next step, and
+## the game goes on alone. Does nothing when it is not open.
+func host_close() -> void:
+	if _role != ROLE_HOST:
+		return
+	for player_id: int in _sim.state.players:
+		if player_id != GameState.OWNER_ID:
+			var leave_command: LeaveCommand = LeaveCommand.new()
+			leave_command.player_id = player_id
+			_sim.submit(leave_command)
+	_end_coop()
+
+
+## Host only: sends the friend `player_id` away, also one that is still joining. Its connection
+## ends with NetProtocol.REASON_KICKED, its player leaves with the next step (`player_left`;
+## the character stays in the world's save), and that computer is refused with the same reason
+## until the world is closed. False when this is not a host, for the owner and for nobody.
+func host_remove(player_id: int) -> bool:
+	return _role == ROLE_HOST and player_id != GameState.OWNER_ID and _host.remove(player_id)
+
+
+## The UDP port the open world listens on, 0 when it is not open.
+func host_port() -> int:
+	return 0 if _host == null else _host.port()
+
+
+## Leaves the running game (saved first when it has a slot) and joins the world at
+## `address` ("name", "1.2.3.4", or with ":port", which then counts instead of `port`) as
+## `player_name`. The result comes with the signals: joining, then joined or join_failed
+## (also for a bad name or address, before this returns).
+func join(address: String, port: int, player_name: String) -> void:
+	if needs_save_on_quit():
+		save_now()
+	close_game()
+	var hello: NetProtocol.Hello = NetProtocol.Hello.new()
+	hello.name = Presence.clean_name(player_name)
+	if not Presence.is_valid_name(hello.name):
+		join_failed.emit(NetProtocol.REASON_NAME)
+		return
+	hello.game_version = NetProtocol.game_version()
+	hello.content_hash = ContentHash.of_game()
+	hello.token = NetIdentity.load_token(token_path)
+	if hello.token.is_empty():
+		push_warning("GameServer: the player token cannot be saved; coming back to the same character will not work.")
+		hello.token = Crypto.new().generate_random_bytes(NetIdentity.TOKEN_BYTES)
+	var target: Array = NetClient.split_address(address, port)
+	_client = ClientWorld.new()
+	_client.progressed.connect(joining.emit)
+	_client.entered.connect(_on_client_entered)
+	_client.stepped.connect(_dispatch)
+	_client.input_due.connect(pre_step.emit)
+	_client.corrected.connect(prediction_corrected.emit)
+	_client.resynced.connect(_on_client_resynced)
+	_client.ended.connect(_on_client_ended)
+	_set_role(ROLE_CLIENT)
+	_client.start(target[0], target[1], hello)
+
+
+## Leaves the host's world, or stops joining it. `state` is null afterwards; no signal but
+## role_changed.
+func leave() -> void:
+	if _role == ROLE_CLIENT:
+		close_game()
+
+
+## The players of a co-op world by id, also those still loading it: [{id, name, local,
+## stage: &"playing" / &"joining", ping_ms}]. ping_ms is 0 for the host itself; a client only
+## knows its own. In single-player just the owner.
+func player_list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _sim == null:
+		return out
+	if _host != null:
+		out.append(_player_entry(GameState.OWNER_ID, 0))
+		out.append_array(_host.roster())
+		return out
+	var ids: Array[int] = _sim.state.players.keys()
+	ids.sort()
+	for player_id: int in ids:
+		out.append(_player_entry(player_id, _client.net.ping_ms() if player_id == local_player_id and _client != null else 0))
+	return out
+
+
+## The own player's feet position after every move already made (class comment); on a
+## client ahead of the state by the time the network takes.
+func predicted_position() -> Vector2:
+	if _role == ROLE_CLIENT:
+		return _client.prediction.position
+	return Vector2.ZERO if _sim == null else _sim.state.players[GameState.OWNER_ID].position
+
+
+## The running host / client side, null in the other roles: for tests and measurements.
+func net_host() -> NetHost:
+	return _host
+
+
+func client_world() -> ClientWorld:
+	return _client
+
+
+func _player_entry(player_id: int, ping_ms: int) -> Dictionary:
+	return {"id": player_id, "name": _sim.state.players[player_id].name, "local": player_id == local_player_id,
+			"stage": &"playing", "ping_ms": ping_ms}
+
+
+func _set_role(value: StringName) -> void:
+	if _role == value:
+		return
+	_role = value
+	_update_quit_guard()
+	role_changed.emit(_role)
+
+
+## Ends hosting or being a client; the goodbyes are finished by _process. A client's world
+## is gone then, a host's goes on.
+func _end_coop() -> void:
+	if _role == ROLE_OFFLINE:
+		return
+	if _host != null:
+		_closing_host = _host
+		_host.close()
+		_host = null
+	if _client != null:
+		_client.stop()
+		_closing_client = _client.net
+		_closing_client.leave()
+		_client = null
+		_sim = null
+	_set_role(ROLE_OFFLINE)
+
+
+func _on_client_entered() -> void:
+	_install(_client.sim, "")
+	_info = SaveInfo.new()
+	load_warnings = []
+	world_loaded.emit(_slug)
+	joined.emit(local_player_id)
+
+
+func _on_client_resynced(tick: int, part: StringName) -> void:
+	if not _client.is_in:
+		return
+	_sim = _client.sim
+	world_loaded.emit(_slug)
+	desync_recovered.emit(tick, part)
+
+
+func _on_client_ended(reason: StringName) -> void:
+	var was_in: bool = _client.is_in
+	close_game()
+	if was_in:
+		connection_lost.emit(reason)
+	else:
+		join_failed.emit(reason)
+
+
+## One step of an open world: the commands of the friends (NetHost) and the own ones go
+## out as the frame of this tick, and exactly what that frame holds is applied here.
+func _submit_frame() -> void:
+	var commands: Array[Command] = _host.collect(_sim.state)
+	commands.append_array(_sim.take_pending())
+	var frame: NetProtocol.Frame = NetProtocol.parse_frame(_host.send_frame(_sim.state, commands))
+	if frame == null:
+		push_error("GameServer: could not read the own frame of tick %d." % _sim.state.tick)
+		return
+	for cmd: Command in frame.commands:
+		_sim.submit(cmd)
 
 
 func _process(delta: float) -> void:
 	_autostart_if_pending()
-	if _sim == null or paused:
+	if _closing_host != null:
+		_closing_host.poll(delta, null)
+		if _closing_host.is_closed():
+			_closing_host = null
+	if _closing_client != null:
+		_closing_client.poll(delta, null)
+		if _closing_client.is_closed():
+			_closing_client = null
+	if _client != null:
+		# A local name keeps it alive when a signal handler leaves the world.
+		var client: ClientWorld = _client
+		client.process(delta)
 		return
+	if _sim == null or (paused and _role == ROLE_OFFLINE):
+		return
+	if _host != null:
+		_host.poll(delta, _sim.state)
 	_accumulator += delta
 	var steps: int = 0
 	while _accumulator >= STEP_SECONDS and steps < MAX_STEPS_PER_FRAME:
 		_accumulator -= STEP_SECONDS
 		steps += 1
 		pre_step.emit()
+		if _host != null:
+			_submit_frame()
 		var sim: Simulation = _sim
 		_in_step = true
 		var events: Array[GameEvent] = sim.step()
@@ -388,6 +720,8 @@ func _process(delta: float) -> void:
 			save_now()
 	if _accumulator >= STEP_SECONDS:
 		_accumulator = 0.0
+	if _host != null:
+		_host.flush()
 
 
 func _dispatch(events: Array[GameEvent]) -> void:
@@ -551,6 +885,17 @@ func _dispatch(events: Array[GameEvent]) -> void:
 						SerialUtil.to_array(e.data.get("recipes")))
 			&"quest_tracked":
 				quest_tracked.emit(e.player_id, SerialUtil.to_string_name(e.data.get("quest")))
+			&"player_joined":
+				player_joined.emit(e.player_id, str(e.data.get("name", "")))
+				players_changed.emit()
+			&"player_left":
+				player_left.emit(e.player_id, str(e.data.get("name", "")))
+				players_changed.emit()
+			&"player_renamed":
+				players_changed.emit()
+			&"sleeping_changed":
+				sleeping_changed.emit(SerialUtil.to_int(e.data.get("sleeping"), 0),
+						SerialUtil.to_int(e.data.get("needed"), 0))
 
 
 static func _vec2i(value: Variant) -> Vector2i:

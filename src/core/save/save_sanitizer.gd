@@ -18,6 +18,11 @@ static func drop_unknown_content(state: GameState) -> Array[GameEvent]:
 	player_ids.sort()
 	for player_id: int in player_ids:
 		_clean_player(state.players[player_id], events)
+	var away_ids: Array[int] = []
+	away_ids.assign(state.away_players.keys())
+	away_ids.sort()
+	for player_id: int in away_ids:
+		_clean_player(state.away_players[player_id], events)
 	_clean_world(state.world, events)
 	_clean_entities(state, events)
 	return events

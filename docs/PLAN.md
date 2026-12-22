@@ -232,7 +232,7 @@ and `filemap.md` is updated for added or moved files.
 - [x] **26c. Ranger and quests** · game-core · after: 26a
   SPEC 10.2 story content, Hermit hint, Farmer pumpkin quest and seeds.
   Verify: story tests, bot run through the Ranger chain.
-- [ ] **27a. Co-op core and network** · savvy-heavy · after: 26c
+- [x] **27a. Co-op core and network** · savvy-heavy · after: 26c
   SPEC 10.3: session, snapshot, frames, hash and resync, host validation, multi-player rules.
   Verify: headless host + clients with latency and loss, malformed input tests.
 - [ ] **27b. Co-op views and menus** · game-design · after: 27a, 26b, 25
@@ -240,7 +240,8 @@ and `filemap.md` is updated for added or moved files.
   Verify: two windowed instances on one machine, captures of both.
 - [ ] **28. Integration pass** · savvy-medium · after: all
   Full tests, soak, playthrough, old-world load check. Fix `story_preview.gd` staging (no open 5x5
-  area near the Hermit on version 2 maps, so `story_input_check` fails since 26a).
+  area near the Hermit on version 2 maps, so `story_input_check` fails since 26a). Make
+  `test_enemy_ai_perf` robust against machine load (median instead of mean).
 
 ## Later
 

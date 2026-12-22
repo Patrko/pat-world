@@ -401,6 +401,7 @@ static func damage_player(state: GameState, player_id: int, raw: int, source_pos
 	events.append(GameEvent.new(&"player_hit", {
 		"damage": damage, "hp_left": player.hp, "source": source_pos, "blocked": blocked,
 	}, player_id))
+	events.append_array(Sleep.get_up(state, player))
 	if player.hp <= 0:
 		events.append(SurvivalSystem.faint(player))
 		return events

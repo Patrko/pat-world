@@ -8,6 +8,9 @@ const DEFAULT_STAT: int = 5
 const SKILL_SLOT_COUNT: int = 2
 
 var id: int = 0
+## Name shown to the other players in a co-op world (JoinCommand); "" for the owner of a
+## world that was never opened.
+var name: String = ""
 ## World position in pixels.
 var position: Vector2 = Vector2.ZERO
 ## One of Vector2i.UP / DOWN / LEFT / RIGHT.
@@ -90,6 +93,13 @@ var dialogue_npc: int = 0
 ## Dialogue node shown (in that NPC's DialogueDef) while dialogue_npc != 0.
 var dialogue_node: StringName = &""
 
+# Sleeping with several players (rules in Sleep).
+## In a bed, waiting for the other players to go to bed too. Never true between steps in
+## single-player: there the night is skipped at once.
+var sleeping: bool = false
+## The bed's tile while `sleeping`.
+var bed_tile: Vector2i = Vector2i.ZERO
+
 
 func _init(p_id: int = 0) -> void:
 	id = p_id
@@ -110,6 +120,7 @@ func to_dict() -> Dictionary:
 		skill_cooldowns_out[String(skill_id)] = skill_cooldowns[skill_id]
 	return {
 		"id": id,
+		"name": name,
 		"position": SerialUtil.vec2_to(position),
 		"facing": SerialUtil.vec2i_to(facing),
 		"hp": hp,
@@ -147,12 +158,17 @@ func to_dict() -> Dictionary:
 		"unlocked_recipes": _sorted_strings(unlocked_recipes.keys()),
 		"dialogue_npc": dialogue_npc,
 		"dialogue_node": String(dialogue_node),
+		"sleeping": sleeping,
+		"bed_tile": SerialUtil.vec2i_to(bed_tile),
 	}
 
 
 ## Missing fields keep the new-character defaults.
 static func from_dict(d: Dictionary) -> PlayerState:
 	var p: PlayerState = PlayerState.new(SerialUtil.to_int(d.get("id"), 0))
+	var saved_name: Variant = d.get("name")
+	if saved_name is String:
+		p.name = saved_name
 	p.position = SerialUtil.vec2_from(d.get("position"), p.position)
 	var saved_facing: Vector2i = SerialUtil.vec2i_from(d.get("facing"), p.facing)
 	if absi(saved_facing.x) + absi(saved_facing.y) == 1:
@@ -218,6 +234,8 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	p.dialogue_node = SerialUtil.to_string_name(d.get("dialogue_node"))
 	if p.dialogue_npc == 0:
 		p.dialogue_node = &""
+	p.sleeping = SerialUtil.to_bool(d.get("sleeping"), false)
+	p.bed_tile = SerialUtil.vec2i_from(d.get("bed_tile"), Vector2i.ZERO)
 	return p
 
 

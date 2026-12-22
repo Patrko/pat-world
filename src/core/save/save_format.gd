@@ -6,6 +6,7 @@ extends RefCounted
 ## entities incl. ground items and enemies, NPC bookkeeping) plus the envelope:
 ##   "seed": String         world seed, 16 hex digits (= world.seed; for the menu)
 ##   "world_name": String, "created": int, "saved": int (unix s), "played_ticks": int
+##   "player_keys": co-op friends' characters (SaveInfo.player_keys)
 ## The generated world map is never saved: it is regenerated from the seed and the world's
 ## generation version on load.
 ##
@@ -97,7 +98,8 @@ static func check_version(d: Dictionary) -> String:
 ## Loads a parsed save (see the class comment). A save without players gets player 1
 ## as a new character at the world spawn; one without NPC bookkeeping gets the NPCs of
 ## a new game. A Frozen North world whose map has a home for an NPC it lacks (saved before
-## the Ranger existed) gets that NPC; original worlds are left as they are.
+## the Ranger existed) gets that NPC; original worlds are left as they are. Friends who
+## were in the world when it was saved are away now (Presence.send_friends_away).
 static func from_dict(d: Dictionary) -> LoadResult:
 	var result: LoadResult = LoadResult.new()
 	result.error = check_version(d)
@@ -125,6 +127,7 @@ static func from_dict(d: Dictionary) -> LoadResult:
 	result.warnings = SaveSanitizer.drop_unknown_content(state)
 	if state.world.gen_version >= WorldGen.VERSION_FROZEN_NORTH:
 		Npcs.place_missing(state)
+	Presence.send_friends_away(state)
 	result.info = SaveInfo.from_dict(current)
 	result.state = state
 	return result
