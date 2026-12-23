@@ -460,3 +460,217 @@ longer non-goals).
   the host quits, the world is saved and clients are told.
 - With the world not open, nothing listens on the network and single-player behaves exactly
   as before.
+
+## 11. Update 3 (requested 2026-12-23): version 2.0
+
+Section 11 wins over earlier sections where they differ. Content ids below are fixed: art,
+rules and views are built in parallel against them. Every rule here is deterministic, goes
+through commands, is in `to_dict()`/`from_dict()`, `StateHash` and (new commands)
+`CommandCodec`, and works with several players. `GameState.VERSION` becomes 5 for the whole
+update, `NetProtocol.PROTOCOL_VERSION` 2, the world generation version 3. A save of format 4
+must load with everything it had; old worlds get every feature except the new land (11.6).
+
+### 11.1 Play with friends from anywhere
+
+- The host presses "Open to friends" and gets a **friend code**. The friend types or pastes
+  it in "Join game". No accounts, no router settings, no VPN, no same Wi-Fi. Addresses still
+  work, under "Same Wi-Fi", for a LAN without internet.
+- `NetLink` hides the transport from `NetHost`/`NetClient`: `EnetLink` (as today) and
+  `SocketLink` (WebSocket messages: channel u8 + payload; TCP, so "unreliable" is sent
+  normally and FRAMES duplicates are not sent). A host listens on both at once.
+- The internet side is a tunnel program run by the host's game only while the world is open.
+  It connects outwards to a public relay network and forwards to the WebSocket listener,
+  which binds to 127.0.0.1 only. The program is pinned by version and SHA-256 and checked
+  before every start; it ends when the world closes, the game quits or crashes.
+- Everything the host already refuses from a peer it refuses here too. The code is the
+  secret: it is new every time the world opens, and never written to a log.
+- UI: "Making your code…", then the code large with a Copy button; plain failures with what
+  to do ("No internet", "Couldn't make a code. Try again."). Joining accepts a code with
+  spaces, capitals or a whole pasted link.
+
+### 11.2 Auto-update
+
+- On start the menu asks the GitHub releases API for the newest release of
+  `Patrko/pat-world` (at most every 30 minutes, never blocking the menu, silent when
+  offline). A newer version shows a banner in the menu: "Update 2.1.0 is ready", with
+  "Update now", "What's new" and "Later". Setting "Check for updates" (default on).
+- "Update now" downloads `PatWorld.exe` over HTTPS beside the running exe with a progress
+  bar and a Cancel button, checks its size and the SHA-256 digest from the API, swaps the
+  files (running exe renamed to `.old`, new one takes its name), starts the new game and
+  quits. The `.old` is deleted at the next start. Any failure leaves the old game working and
+  says what happened. A folder that cannot be written: say so and open the download page.
+- Worlds and settings live in `user://` and are never touched by an update.
+- Never runs in the editor or from the console binary. Only the configured repository, only
+  HTTPS, only an exact digest match. When joining fails because versions differ, the message
+  offers the update.
+
+### 11.3 Animals, food, pets, riding, fishing
+
+- `AnimalDef` in `data/animals/`, entity kind `animal`. Wander in small groups, flee when hit
+  or (shy ones) when a player runs near. Can be hunted; drops land on the ground. They spawn
+  over time around players on their land, by day, with their own cap (8), not near players'
+  view, and despawn far away unless tamed.
+
+| id | lives on | hunted gives | tamed with | tamed gives |
+|----|----------|--------------|-----------|-------------|
+| `chicken` | grass | `raw_chicken`, `feather` | `wheat_seeds` | `egg` daily |
+| `pig` | grass, forest | `raw_pork` ×2 | `carrot` | finds `truffle` sometimes |
+| `cow` | grass | `raw_beef` ×3, `leather` | `wheat` | `milk` daily (needs `bucket`) |
+| `sheep` | grass | `raw_mutton` ×2, `wool` | `wheat` | `wool` ×2 every 2 days |
+| `rabbit` | grass, snow | `raw_meat` | no | |
+| `deer` | forest | `raw_venison` ×2, `leather` | no | |
+| `penguin` | snow | `raw_fish`, `feather` | `raw_fish` | a cute follower |
+| `horse` | grass (rare) | `raw_meat` | `carrot` ×3 | riding, with a `saddle` |
+
+- **Taming:** use the food on it (E): each feeding has a growing chance, certain at the third.
+  A tamed animal has an owner and a home where it was tamed; wanders within 5 tiles of it,
+  follows a player who holds its food (then its new home is where it stops), never despawns,
+  is not hurt by players' attacks. Two fed adults of one kind near each other have a baby,
+  which grows up in 2 days. At most 40 tamed animals in a world.
+- **Pets:** a `wolf` below 40 % health can be tamed with a `bone`; a `baby_dragon` hatches
+  from a `dragon_egg` placed by a lit campfire for a day. A pet follows its owner, fights what
+  the owner fights, gets up again a while after falling, and stays or follows on E. One pet
+  follows at a time.
+- **Riding:** E on your saddled horse. 1.8× walking speed, no sprint stamina; hitting works,
+  blocking and dodging don't; E gets off; getting off is always on free ground. Damage above
+  15 throws you off.
+- **Cooking (campfire):** `roast_chicken`, `pork_chop`, `steak`, `mutton_chop`,
+  `venison_steak`, `cooked_fish`, `fried_egg`; `cake` (wheat 3, egg 1, milk 1, berries 2),
+  `omelette` (egg 2, truffle 1), `fish_stew`. Better food gives a **buff** for a day part
+  (`speed`, `strength`, `regen`, `luck`), shown on the HUD with its time.
+- **Fishing:** `fishing_rod`, used on water within 5 tiles. A bite comes after 3 to 10 s
+  (shorter in rain); press again within 0.7 s. Gives `raw_fish`, `raw_salmon`, `pufferfish`
+  (poison if eaten raw), `golden_fish`, junk, or a `treasure_map`.
+- **Treasure maps** mark an X on the map screen 40 to 90 tiles away; dig there with the hoe for
+  a chest's worth of coins and good items.
+
+### 11.4 Trees, stumps and saplings
+
+- A stump can be broken with an axe (`stump_hits` 4 at the tree's tier rules): 1 to 2 `wood`
+  and a `sapling` half of the time. The tile is then free for good (building, tilling).
+  A stump that is left alone still grows back.
+- `sapling`: planted on grass, dirt, forest or snow ground, grows into a tree in 3 days.
+
+### 11.5 Building
+
+- **Build menu (B):** pieces in tabs (Walls, Floors, Doors, Furniture, Farm, Defence, Light)
+  with a picture, name and cost. Choosing one starts build mode: ghost on the grid, holding the
+  button places a line, right click or Esc stops. It takes the materials straight from the
+  inventory (`BuildCommand`); a `workbench` piece needs a workbench within 8 tiles. The old
+  way, crafting a piece as an item and placing it, keeps working. The hammer takes any piece
+  back as an item, and repairs a damaged one with left click for 1 of its main material.
+- Placed pieces have health by material: wood 60, stone 160, brick 260, iron 500.
+- New structures (item id = structure id). Walls: `stone_wall`, `brick_wall`, `iron_wall`,
+  `window_wall`, `brick_window`, `hedge`. Floors: `stone_floor`, `brick_floor`, `gravel_path`,
+  `carpet_red`, `carpet_blue`, `checker_floor`. Doors: `stone_door`, `iron_door`,
+  `fence_gate`. Roofs (own layer, hidden while you are under that roof): `thatch_roof`,
+  `tile_roof`. Furniture: `table`, `chair`, `bookshelf`, `flower_pot`, `painting`, `banner_red`,
+  `banner_blue`, `big_chest` (32 slots), `barrel` (12 slots), `armor_stand`, `trophy_troll`,
+  `trophy_yeti`, `trophy_dragon`. Farm: `scarecrow` (animals and crows keep off, crops within 4
+  grow 25 % faster), `sprinkler` (waters 3×3 every dawn), `beehive` (`honey` every 2 days),
+  `well` (fills the watering can and bucket), `feeding_trough` (tamed animals within 6 are
+  fed from it). Defence: `spike_trap` (hurts enemies on it), `ballista` (shoots enemies within
+  8 tiles, uses `arrow`s put into it), `alarm_bell`, `cannon` (uses `bomb`s, hits an area).
+  Light: `wall_torch`, `street_lamp`, `brazier` (warms like a campfire), `star_lamp`.
+  Other: `teleporter` (two of them with the same colour link; E moves you, cooldown 30 s,
+  needs `star_shard`), `cauldron` (station `cauldron`: potions).
+- Materials: `brick` (furnace: `clay` 2), `glass` (furnace: `sand` 2), `sand` (dug from sand
+  with the hoe or a shovel), `nails` (iron bar 1 → 8), `star_bar` (furnace: `star_shard` 3 +
+  iron bar).
+
+### 11.6 The Ember Wastes (world generation version 3)
+
+- South of a noisy border about 45 tiles south of spawn: terrain `ASH`, `BASALT` and `LAVA`
+  (lava cannot be walked on; standing next to it at night glows). **Heat:** without
+  `cooling_charm` or `dragon_armor`, thirst is simple: hunger drains twice as fast, by day
+  only. At least 4 % of land; never within 40 tiles of spawn.
+- Nodes: `charred_tree` (`wood`, `coal`), `obsidian_rock` (frost pickaxe tier; `obsidian`),
+  `sulfur_vent` (`sulfur`), `fire_flower` (`fire_petal`), `cactus` on sand (`cactus_fruit`).
+- Enemies: `fire_slime` (splits in two), `ember_imp` (throws fire, teleports a little),
+  `scorpion` (poison), `lava_golem` (slow, heavy, ring 3), `ash_wraith` (night, passes
+  through walls slowly).
+- **The dragon** (`dragon`, lair `dragon_nest`, ring 3, 48×48): the hardest fight. Three
+  phases by health: claw and tail sweep; fire breath cone that leaves burning ground;
+  takes off, shadow circles, fireballs rain in marked circles, then lands with a shock
+  wave and summons imps. Drops `dragon_scale`, `dragon_heart`, `dragon_egg` (always one).
+- Gear: `obsidian_sword`/`_axe`/`_pickaxe`, `dragon_sword` (burns), `dragon_armor` (no heat,
+  no burning), `cooling_charm`.
+- NPC `alchemist` in a tower at the edge of the wastes (potions, sulfur, bombs) and `fisher` in
+  a hut on a beach (rod, bait, fish), each at least 60 tiles from the other dwellings. NPCs stay
+  rare.
+
+### 11.7 Things that happen
+
+- **Weather:** clear, rain (waters crops, puts out campfires without a roof, fish bite more),
+  storm (rain; lightning strikes near players after a marked circle of 1 s, hits enemies too,
+  splits trees), fog, snowfall in the north, ash fall in the south. Changes every quarter to
+  whole day, never a storm on day 1.
+- **Blood moon:** night 6 and then every 6 to 9 nights; the Hermit and a red dusk warn of it.
+  Night cap ×2, enemies come for the player's base and **break what is in their way**
+  (structure health), a wave every 40 s with a horn, at dawn a chest `moon_chest` by the bed
+  for the players who lived. Beds don't skip it.
+- **Meteor showers:** on some nights 3 to 6 meteors fall in marked circles within 30 tiles and
+  leave `meteor_rock` (iron tier or better, `star_shard`, glows). Star gear: `star_sword`
+  (every third hit sends a star), `star_pickaxe` (mines 3 in a row).
+- **Elites:** 6 % of enemies (12 % at night, ring 2+; 20 % in a blood moon) get one power:
+  `giant` (bigger, 3× health), `swift`, `burning` (sets on fire), `frozen` (slows),
+  `vampire` (heals), `explosive` (blows up after a marked second), `golden` (runs away, drops
+  coins). Tint, name over the bar, triple XP, better loot.
+- **Status effects** (`burning`, `poisoned`, `frozen`, `stunned`, `wet`) on players, enemies and
+  animals. Wet things don't burn and take double lightning; frozen things take 1.5× from
+  hammers; fire spreads to wooden enemies, never to buildings.
+- **New weapons:** `bomb` (thrown; hurts, breaks nodes, no harm to players' structures or
+  friends), `fire_staff`, `ice_staff`, `lightning_staff` (chains to 3), `boomerang`,
+  `war_hammer` (stuns), `crossbow`, `grapple_hook` (pulls you to a tree, rock or wall within 7
+  tiles, or a small enemy to you). Staffs use `mana_crystal` charges.
+- **Kill streak:** kills within 6 s of each other raise a multiplier up to ×5 on XP, shown
+  big on the HUD.
+- **Potions (cauldron):** `speed_potion`, `strength_potion`, `fire_potion` (no burning),
+  `invisibility_potion` (enemies don't notice you), `giant_potion` (30 s: bigger, double
+  damage, tramples stumps).
+- **Skills** at levels 12, 15 and 18: `whirlwind`, `meteor_strike`, `shadow_step`. Level cap 30.
+- **Difficulty** per world: Peaceful (no enemies come by themselves), Normal, Hard, Crazy
+  (more, stronger, elites ×2, blood moon every 4 nights; +50 % XP). Chosen for a new world,
+  changeable by the owner in the pause menu. Old worlds are Normal.
+
+### 11.8 NPCs
+
+- An NPC stands still and faces the player during talking **and trading**
+  (`PlayerState.trading_npc`, set when the shop opens, cleared on closing, distance, fainting
+  or leaving; `CloseShopCommand`).
+- **Daily life:** by day they work near home at 2 or 3 fixed spots; at dusk they go to their
+  door; at night they are inside (not on the map; knocking on the door wakes them for a short
+  grumpy talk). In rain they shelter at the door. They wave (emote) at a player they know.
+- **Short remarks** in a bubble when you come near, by weather, time, blood moon ahead, your
+  gear, your pet, a slain boss, friendship. Data in `data/barks/`. Not more than one in 30 s.
+- **Friendship** 0 to 5 hearts per player: a gift a day (each likes and dislikes things),
+  quests and trades. Hearts give lower prices (3 % each), new lines, and at 3 and 5 a present
+  or a recipe. Shown in the talk window.
+- **Jobs:** each NPC has one small job a day (gather, hunt, fish, build, deliver), drawn from
+  `data/jobs/`, paid in coins, XP and friendship. Shown with quests.
+- They run from enemies and are never hurt. The talk window shows a portrait.
+- The Alchemist's and Fisher's quest chains (4 each) lead to the dragon and the golden fish.
+
+### 11.9 Settings
+
+- Tabs: **Game** (camera zoom 1×/1.5×/2×, screen shake 0 to 100 %, damage numbers, tutorial
+  hints, autosave every 5/10/20 min, text speed, check for updates), **Display** (window mode,
+  window size, sharp pixels, V-Sync, frame limit, brightness, FPS), **Sound** (master, music,
+  effects, ambience, mute in background), **Controls** (every action, rebindable to a key or
+  mouse button, with conflicts shown and swapped; reset), **Accessibility** (colour-blind
+  markers, reduce flashing, bigger text for messages, hold or toggle sprint).
+- "Reset this tab". Changes apply at once. Every prompt in the game shows the bound key.
+
+### 11.10 New actions
+
+`build_menu` B, `ping` middle mouse (marks a place for friends for 5 s). E does everything with
+animals, pets and mounts. No other new keys.
+
+### 11.11 Look and sound
+
+- Same style as section 9. Extra ramps: ember (`#3a1410`, `#a8281c`, `#f0501e`, `#ffb43c`,
+  `#fff0a0`), ash (`#2c2a33`, `#4a4652`, `#77707c`), star (`#5a2ca0`, `#a050ff`, `#ffc8ff`).
+- Animals use the character sheet layout with idle (2), walk (4), hurt (1), eat (2).
+- Portraits 32×32 in `assets/placeholder/portraits/<npc>.png`.
+- Music: `ember`, `dragon`, `blood_moon`. Ambience: rain, storm, wind, birds, night insects.
+  Sounds for every animal and new action.

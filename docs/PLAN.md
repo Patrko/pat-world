@@ -243,6 +243,28 @@ and `filemap.md` is updated for added or moved files.
   area near the Hermit on version 2 maps, so `story_input_check` fails since 26a). Make
   `test_enemy_ai_perf` robust against machine load (median instead of mean).
 
+## Phase 9: update 3 (SPEC 11)
+
+Tasks run in their own git worktrees and are merged by the orchestrator. Wave 1 tasks add
+fields and files side by side; nobody reformats or reorders shared files.
+
+- [ ] **29. Friend codes** · savvy-heavy · SPEC 11.1: NetLink, SocketLink, tunnel, screens.
+- [ ] **30. Auto-update** · savvy-careful · SPEC 11.2.
+- [ ] **31. Animals, pets, riding, fishing** · game-core · SPEC 11.3 rules, 11.4 saplings and stumps.
+- [ ] **32. Building** · game-core · SPEC 11.5 rules: BuildCommand, health, traps, stations, roofs.
+- [ ] **33. Ember Wastes and status effects** · game-core · SPEC 11.6 rules, 11.7 status effects.
+- [ ] **34. NPC life** · game-core · SPEC 11.8 rules and content.
+- [ ] **35. Settings and controls** · game-design · SPEC 11.9, 11.10.
+- [ ] **36. Art, part 1** · game-design · every new item, structure, animal, portrait.
+- [ ] **37. Things that happen** · game-core · after 32, 33 · SPEC 11.7: weather, blood moon, meteors,
+  elites, weapons, potions, skills, difficulty.
+- [ ] **38. Art, part 2** · game-design · after 36 · Ember Wastes, enemies, dragon, effects.
+- [ ] **39. Views: animals and building** · game-animation · after 31, 32, 36.
+- [ ] **40. Screens** · game-design · after 31, 32, 34, 36 · build menu, talk window, jobs, buffs, hints.
+- [ ] **41. Views: wastes and events** · game-animation · after 37, 38.
+- [ ] **42. Sound, part 2** · game-animation · after 37.
+- [ ] **43. Integration** · savvy-heavy · after all: old saves, co-op, soak, balance bot, performance.
+
 ## Later
 
 - Task 22 tuning: XP curve factor 5→10, hunger empties in 1 day (was 1.5), troll 800 HP / strength 30 / shorter cooldowns. Bot playthrough: troll and Hermit chain done day 3, harvest day 5.
