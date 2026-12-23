@@ -5,13 +5,13 @@ extends RefCounted
 ## is ever looked up or sent.
 ##
 ## Kept: IPv4 of a Tailscale network (100.64.0.0/10, "Tailscale") and of a private network
-## (10/8, 172.16/12, 192.168/16, "Same network"). Everything else (loopback, link-local,
+## (10/8, 172.16/12, 192.168/16, "Same Wi-Fi": it never works from another house). Everything else (loopback, link-local,
 ## IPv6, public addresses) is left out. Tailscale first, then in the given order, without
 ## doubles, at most MAX_SHOWN.
 
 const MAX_SHOWN: int = 3
 const TAILSCALE: String = "Tailscale"
-const SAME_NETWORK: String = "Same network"
+const SAME_NETWORK: String = "Same Wi-Fi"
 
 
 ## [{label, address}] for `addresses`; `port` is added (":24600") unless it is the default.

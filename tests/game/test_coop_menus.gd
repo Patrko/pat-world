@@ -128,6 +128,19 @@ func test_open_the_world_and_close_it() -> void:
 	assert_eq(panel.title.text, "Open to friends")
 
 
+func test_only_a_home_address_says_who_it_reaches() -> void:
+	var panel: FriendsPanel = _open_menu(_coop.host)
+	_menu.handle_action(PauseMenu.ACTION_FRIENDS)
+	assert_false(panel.same_network_hint.visible, "a Tailscale address reaches other houses")
+	_found = PackedStringArray(["127.0.0.1", "192.168.1.20"])
+	panel.open()
+	assert_eq(panel.address_rows.get_child_count(), 1)
+	assert_true(panel.same_network_hint.visible)
+	_found = PackedStringArray(["127.0.0.1"])
+	panel.open()
+	assert_false(panel.same_network_hint.visible, "no address, nothing to explain")
+
+
 func test_no_network() -> void:
 	_found = PackedStringArray(["127.0.0.1", "::1"])
 	var panel: FriendsPanel = _open_menu(_coop.host)

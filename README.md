@@ -29,11 +29,19 @@ Everyone needs the same version of the game.
 
 **Everyone else:** choose **Join Game** in the main menu, then type your name and that address.
 
-**Not in the same house?** Two ways to connect:
+**Not in the same house?** You don't need the same Wi-Fi, but an address that starts with `192.168.`
+or `10.` only works inside one house. Use Tailscale (free), which connects the two computers over the
+internet:
 
-- The easier way: both install [Tailscale](https://tailscale.com/download) (free), and the host shares
-  their computer with the friend in Tailscale. Then use the address marked "Tailscale" in the game.
-- Or the host opens UDP port 24565 on their router and shares their public address.
+1. Both of you: install [Tailscale](https://tailscale.com/download), open it and sign in, each with
+   your own account. Keep it on while you play.
+2. The host: open the [Machines page](https://console.tailscale.com/admin/machines), open the menu next
+   to your computer, choose **Share**, copy the invite link and send it to your friend.
+3. The friend: open the link and accept.
+4. The host: open the world to friends and send the address marked **Tailscale** (it starts with `100.`).
+   The friend joins with that one.
+
+The computer that is shared must be the one that hosts.
 
 ## Controls
 

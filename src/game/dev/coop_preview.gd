@@ -124,7 +124,7 @@ func _join_shot() -> void:
 			panel.set_joining(true)
 			panel.set_progress(&"downloading", 0.57)
 		"join_failed":
-			panel.set_error(CoopTexts.reason_text(NetProtocol.REASON_UNREACHABLE))
+			panel.set_error(CoopTexts.join_failed_text(NetProtocol.REASON_UNREACHABLE, panel.address_field.text))
 
 
 func _menu_shot(state: GameState) -> void:

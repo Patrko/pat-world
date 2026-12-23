@@ -39,6 +39,20 @@ func test_reason_texts() -> void:
 		assert_eq(CoopTexts.reason_text(odd), CoopTexts.REASON_DEFAULT, "unknown: a safe text, not the code")
 
 
+func test_nobody_answered_explains_the_address() -> void:
+	var home: String = "Nobody answered. That address only works on the same Wi-Fi as the host."
+	for address: String in ["192.168.8.30", " 10.0.0.5 ", "172.16.0.2:24600"]:
+		assert_eq(CoopTexts.join_failed_text(&"unreachable", address), home, address)
+	assert_eq(CoopTexts.join_failed_text(&"unreachable", "100.101.102.103"),
+			"Nobody answered. Is the world open, and Tailscale on for you both?")
+	for address: String in ["my-pc", "8.8.8.8", "[fd7a::1]:24565", ""]:
+		assert_eq(CoopTexts.join_failed_text(&"unreachable", address), "Nobody answered. Is the world open?", address)
+	assert_eq(CoopTexts.join_failed_text(&"full", "192.168.8.30"), "That world is full.", "other reasons stay")
+	for text: String in [CoopTexts.UNREACHABLE_SAME_NETWORK, CoopTexts.UNREACHABLE_TAILSCALE]:
+		var lines: String = TextWrap.wrap(text, TextWrap.theme_font(), TextWrap.theme_font_size(), JoinPanel.TEXT_WIDTH)
+		assert_true(lines.count("\n") < JoinPanel.STATUS_LINES, "fits the status line: " + lines)
+
+
 func test_open_errors() -> void:
 	assert_eq(CoopTexts.open_error_text(&""), "", "opened")
 	assert_eq(CoopTexts.open_error_text(&"bad_name"), "Pick a name with 1 to 16 letters.")
@@ -75,7 +89,7 @@ func test_address_labels() -> void:
 	for address: String in ["100.64.0.0", "100.101.102.103", "100.127.255.255"]:
 		assert_eq(LanAddresses.label_of(address), "Tailscale", address)
 	for address: String in ["10.0.0.1", "10.255.1.2", "172.16.0.1", "172.31.255.254", "192.168.1.20"]:
-		assert_eq(LanAddresses.label_of(address), "Same network", address)
+		assert_eq(LanAddresses.label_of(address), "Same Wi-Fi", address)
 	for address: String in ["127.0.0.1", "169.254.10.1", "0.0.0.0", "8.8.8.8", "100.63.255.255", "100.128.0.1",
 			"172.15.0.1", "172.32.0.1", "192.169.1.1", "11.0.0.1", "::1", "fe80::1", "fd7a:115c:a1e0::1",
 			"0:0:0:0:0:0:0:1", "", "192.168.1", "192.168.1.20.5", "192.168.1.256", "192.168.1.-1", "192.168.a.1",
@@ -89,7 +103,7 @@ func test_addresses_tailscale_first_no_doubles_three_at_most() -> void:
 	var rows: Array[Dictionary] = LanAddresses.pick(found, NetProtocol.DEFAULT_PORT)
 	assert_eq(_addresses(rows), ["100.101.102.103", "192.168.1.20", "10.0.0.5"] as Array[String])
 	assert_eq(rows[0]["label"], "Tailscale")
-	assert_eq(rows[1]["label"], "Same network")
+	assert_eq(rows[1]["label"], "Same Wi-Fi")
 	assert_eq(LanAddresses.pick(PackedStringArray(["127.0.0.1", "::1"]), 24565).size(), 0, "nothing to show")
 
 

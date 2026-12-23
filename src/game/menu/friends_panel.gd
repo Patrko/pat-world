@@ -23,6 +23,8 @@ const NAME_LABEL: String = "Your name"
 const OPEN_HINT: String = "Up to 3 friends can join while your world is open. Windows may ask for permission: choose Allow."
 const ADDRESS_TITLE: String = "Friends can join at"
 const NO_ADDRESS: String = "No network found."
+## Under the addresses while there is no Tailscale one.
+const SAME_NETWORK_HINT: String = "Friend in another house? This won't reach them. Turn on Tailscale on both computers."
 const TRUST_HINT: String = "Only share this with people you trust."
 const COPY_TEXT: String = "Copy"
 const COPIED_TEXT: String = "Copied"
@@ -92,6 +94,7 @@ var open_button: Button = null
 var address_box: VBoxContainer = null
 var address_rows: VBoxContainer = null
 var no_address_label: Label = null
+var same_network_hint: Label = null
 var player_rows: VBoxContainer = null
 var trust_label: Label = null
 var close_button: Button = null
@@ -244,6 +247,9 @@ func _build_open(column: VBoxContainer) -> void:
 	address_box.add_child(address_rows)
 	no_address_label = MenuUi.label(NO_ADDRESS, &"LabelMuted")
 	address_box.add_child(no_address_label)
+	same_network_hint = _wrapped(SAME_NETWORK_HINT, &"LabelMuted")
+	same_network_hint.name = "SameNetworkHint"
+	address_box.add_child(same_network_hint)
 	player_rows = MenuUi.vbox(2)
 	player_rows.name = "Players"
 	column.add_child(player_rows)
@@ -258,6 +264,8 @@ static func _wrapped(text: String, variation: StringName) -> Label:
 func _show_addresses(picked: Array[Dictionary]) -> void:
 	no_address_label.visible = picked.is_empty()
 	address_rows.visible = not picked.is_empty()
+	same_network_hint.visible = not picked.is_empty() and not picked.any(
+			func(entry: Dictionary) -> bool: return entry["label"] == LanAddresses.TAILSCALE)
 	if picked == addresses and address_rows.get_child_count() == picked.size():
 		return
 	addresses = picked

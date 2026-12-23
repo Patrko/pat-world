@@ -350,7 +350,7 @@ func _on_joined(_player_id: int) -> void:
 func _on_join_failed(reason: StringName) -> void:
 	if join_panel == null:
 		return
-	join_panel.set_error(CoopTexts.reason_text(reason))
+	join_panel.set_error(CoopTexts.join_failed_text(reason, join_panel.address_field.text))
 	_focus_join()
 
 

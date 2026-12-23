@@ -19,6 +19,10 @@ const REASON_TEXTS: Dictionary[StringName, String] = {
 	NetProtocol.REASON_ADDRESS: "That address does not look right.",
 	NetProtocol.REASON_UNREACHABLE: "Nobody answered. Is the world open?",
 }
+## Nobody answered, for the two kinds of address the host's game shows (LanAddresses): a home
+## address typed in another house looks right but can never answer.
+const UNREACHABLE_SAME_NETWORK: String = "Nobody answered. That address only works on the same Wi-Fi as the host."
+const UNREACHABLE_TAILSCALE: String = "Nobody answered. Is the world open, and Tailscale on for you both?"
 const REASON_DEFAULT: String = "The connection was lost."
 ## Why GameServer.host_open() did not open the world.
 const OPEN_ERRORS: Dictionary[StringName, String] = {
@@ -36,6 +40,18 @@ const DOWNLOAD_SHARE: float = 0.8
 ## Text for a join_failed or connection_lost reason.
 static func reason_text(reason: StringName) -> String:
 	return REASON_TEXTS.get(reason, REASON_DEFAULT)
+
+
+## Text for a failed try to join `address`, as typed (may have ":port").
+static func join_failed_text(reason: StringName, address: String) -> String:
+	if reason == NetProtocol.REASON_UNREACHABLE:
+		var host: String = NetClient.split_address(address)[0]
+		match LanAddresses.label_of(host):
+			LanAddresses.SAME_NETWORK:
+				return UNREACHABLE_SAME_NETWORK
+			LanAddresses.TAILSCALE:
+				return UNREACHABLE_TAILSCALE
+	return reason_text(reason)
 
 
 ## Text for a host_open() answer; "" when it worked.
