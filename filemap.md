@@ -2,6 +2,10 @@
 
 - `CLAUDE.md` — commands and rules for agents; keep under 60 lines
 - `filemap.md` — this index; update when adding or moving files
+- `README.md` — public GitHub page: download link, how to play and join friends, controls
+- `export_presets.cfg` — Windows export (one exe, without tests, tools, docs, dev scenes); output in `build/` (ignored)
+- `docs/readme/` — pictures for README.md (not imported by Godot)
+- `docs/GODOT_LICENSE.txt` — Godot's license notice
 - `docs/SPEC.md` — game design and architecture; source of truth for behaviour
 - `docs/PLAN.md` — ordered tasks, tiers, status checkboxes
 - `docs/screenshots/` — screenshots attached to task reviews
