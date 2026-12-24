@@ -33,6 +33,8 @@ const SPLASH_FX: StringName = &"water_splash"
 const GOLDEN: StringName = &"golden_fish"
 const NAME_SECONDS: float = 1.3
 const NAME_RISE_PX: float = 12.0
+## Height of a friend's name over its baseline, with the outline and a gap.
+const NAME_HEIGHT_PX: float = 10.0
 ## Nibbles in these last waiting ticks before a bite.
 const NIBBLE_TICKS: Array[Vector2i] = [Vector2i(5, 9), Vector2i(14, 19), Vector2i(48, 52)]
 const Z_INDEX: int = 2
@@ -199,6 +201,16 @@ static func rod_tip(feet: Vector2, facing: Vector2i) -> Vector2:
 	return feet + TIPS.get(facing, TIPS[Vector2i.DOWN])
 
 
+## Where something stands clear over the head of `view` (world px): above the hair, for a
+## friend above the name.
+static func over_head(view: PlayerView) -> Vector2:
+	var up: float = -float(view.head_height()) - 2.0
+	var friend: RemotePlayerView = view as RemotePlayerView
+	if friend != null and friend.label != null and friend.label.visible:
+		up = minf(up, friend.label.position.y - NAME_HEIGHT_PX)
+	return view.position + Vector2(0, up)
+
+
 func _view_of(id: int) -> PlayerView:
 	if id == player_id:
 		return player_view
@@ -257,7 +269,7 @@ func _land(caught: Catch) -> void:
 		if feedback != null:
 			feedback.sparkles(FeedbackRules.CHIP_EMBER, view.position - Vector2(0, 10), 10)
 	numbers.add_text(text, DamageNumbers.HIGHLIGHT if golden else DamageNumbers.WHITE,
-			view.position - Vector2(0, view.head_height() + 2), NAME_SECONDS, NAME_RISE_PX)
+			over_head(view), NAME_SECONDS, NAME_RISE_PX)
 
 
 func _draw() -> void:
@@ -299,7 +311,7 @@ func _draw_line(line: Line) -> void:
 	if line.biting:
 		var up: int = EnemyMarker.pop_offset(line.bite_age)
 		_draw_bite(at + Vector2(0, -9 + up), line.bite_age)
-		_draw_bite(view.position + Vector2(0, -view.head_height() - 3 + up), line.bite_age)
+		_draw_bite(over_head(view) + Vector2(0, up - 1), line.bite_age)
 
 
 ## The rod: 2 px thick at the hand, 1 px at the tip.

@@ -133,7 +133,8 @@ func bounds_of(entity_id: int) -> Rect2i:
 		var rider: PlayerView = _view_of_player(view.rider)
 		if rider != null:
 			var art: Rect2i = rider.ride.mount.row_art_rect()
-			return Rect2i(Vector2i(rider.position) + art.position, art.size)
+			var up: int = maxi(rider.head_height() + art.position.y, 0)
+			return Rect2i(Vector2i(rider.position) + art.position - Vector2i(0, up), art.size + Vector2i(0, up))
 	var enemy: EnemyView = enemies.view_of(entity_id) if enemies != null else null
 	if enemy != null:
 		var body: Rect2i = enemy.visual.row_art_rect()
@@ -166,8 +167,10 @@ func _show_event(e: GameEvent) -> void:
 			else:
 				_hearts(view, 2)
 		&"animal_tamed":
-			var needed: int = AnimalLooks.hearts_needed(ContentDB.animal(view.def_id))
-			view.bubble.show_hearts(needed, needed, HEARTS_SECONDS)
+			# A hatched one never had to be won over.
+			if view.def_id != Pets.EGG_ANIMAL:
+				var needed: int = AnimalLooks.hearts_needed(ContentDB.animal(view.def_id))
+				view.bubble.show_hearts(needed, needed, HEARTS_SECONDS)
 			view.hop()
 			_hearts(view, 5)
 			_strip(&"pickup_sparkle", view, view.body_center())

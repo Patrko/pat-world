@@ -238,6 +238,9 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var bottom_right: Vector2i = Vector2i((to_screen * Vector2(world_bounds.end)).round())
 	var bounds: Rect2i = Rect2i(top_left, bottom_right - top_left)
 	var clear_above: bool = target["kind"] == Interaction.KIND_NPC
+	# An animal's bubble and hearts are above it; a rider's own horse has none.
+	if target["kind"] == Interaction.KIND_ANIMAL and target.get("action") != Interaction.ACTION_DISMOUNT:
+		clear_above = true
 	var pos: Vector2i = HudModel.prompt_position(bounds, prompt_size, facing, _screen_size(), clear_above)
 	var side: StringName = HudModel.prompt_side(facing, clear_above)
 	prompt.position = Vector2(pos)

@@ -64,7 +64,7 @@ const RIDE_LENGTH: float = 46.0
 ## Fishing page: [player id, tile offset, facing, line offset, wait ticks, bite ticks].
 const FISHERS: Array[Array] = [
 	[1, Vector2i(0, 3), UP, Vector2i(0, 0), 100, 0], [2, Vector2i(-5, 0), RIGHT, Vector2i(-1, 0), 0, 14],
-	[3, Vector2i(5, -1), LEFT, Vector2i(2, -1), 7, 0], [4, Vector2i(1, -4), DOWN, Vector2i(1, -2), 100, 0],
+	[3, Vector2i(5, -1), LEFT, Vector2i(2, -1), 7, 0], [4, Vector2i(1, -3), DOWN, Vector2i(1, -2), 100, 0],
 ]
 ## Play page: [seconds, step].
 const PLAY: Array[Array] = [
@@ -129,7 +129,7 @@ func _process(delta: float) -> void:
 			if _once("throw", 0.55):
 				_emit(&"fishing_started", {"tile": _p + Vector2i(1, -2)}, 4)
 				GameServer.state.players[4].fishing = true
-			if _once("catch", 1.6):
+			if _once("catch", 1.3):
 				GameServer.state.players[1].fishing = false
 				_emit(&"fish_caught", {"tile": _p, "item": &"golden_fish", "count": 1}, 1)
 				_emit(&"fishing_ended", {"tile": _p, "reason": "caught"}, 1)
@@ -169,7 +169,7 @@ func _freeze() -> void:
 
 
 func _herd(state: GameState) -> void:
-	state.players[1].position = _at(8, 74)
+	state.players[1].position = _at(8, -22)
 	for entry: Array in HERD:
 		var options: String = entry[4]
 		var animal: EntityState = Animals.spawn(state, entry[0], _at(entry[1], entry[2]), 1 if "tamed" in options else 0)
@@ -271,6 +271,7 @@ func _fishing(state: GameState) -> void:
 
 
 func _growth(state: GameState) -> void:
+	state.clock.day = 5
 	var world: WorldState = state.world
 	var now: int = state.clock.total_ticks()
 	var day: int = ClockState.TICKS_PER_DAY
