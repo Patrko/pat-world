@@ -37,8 +37,6 @@ const MARGIN: int = 4
 const FPS_REFRESH_SECONDS: float = 0.5
 ## Until a real window said how much it is.
 const DECORATION: Vector2i = Vector2i(16, 39)
-## Engine options that say how big the window is.
-const SIZE_OPTIONS: PackedStringArray = ["--resolution", "--fullscreen", "-f", "--maximized", "-m"]
 
 ## Where the settings are stored; tests and dev checks point it at a temporary file.
 var path: String = DEFAULT_PATH
@@ -213,17 +211,23 @@ func _apply_window_size(window: Window) -> void:
 		return
 	var starting: bool = _window_size == Vector2i.ZERO
 	_window_size = settings.window_size
-	if starting:
-		for option: String in SIZE_OPTIONS:
-			if OS.get_cmdline_args().has(option):
-				return
-	window.mode = Window.MODE_WINDOWED
 	_decoration = window.get_size_with_decorations() - window.size
+	if starting and (window.mode == Window.MODE_MAXIMIZED or size_was_given(window.size, screen_size())):
+		return
+	window.mode = Window.MODE_WINDOWED
 	window.size = SettingsModel.fitting_size(settings.window_size, screen_size())
 	var free: Rect2i = DisplayServer.screen_get_usable_rect(window.current_screen)
 	var whole: Vector2i = window.get_size_with_decorations()
 	@warning_ignore("integer_division")
 	window.position = free.position + (free.size - whole) / 2 + window.position - window.get_position_with_decorations()
+
+
+## True when a window that starts with `size` got it from an engine option (--resolution)
+## and not from project.godot: the engine keeps such options to itself. `room` =
+## screen_size(); on a small monitor Windows makes the usual window smaller, down to that.
+static func size_was_given(size: Vector2i, room: Vector2i) -> bool:
+	var usual: Vector2i = SettingsModel.DEFAULT_WINDOW_SIZE
+	return size.x > usual.x or size.y > usual.y or size.x < mini(usual.x, room.x) or size.y < mini(usual.y, room.y)
 
 
 ## The biggest window the monitor has room for, beside the task bar and with its title bar.

@@ -312,6 +312,16 @@ func test_window_sizes_fit_the_monitor() -> void:
 		assert_true(SettingsModel.is_window_size(size), "%s can be stored" % size)
 
 
+## The checks start the game with --resolution: that size stays.
+func test_a_size_from_the_command_line_is_noticed() -> void:
+	var room: Vector2i = Vector2i(1904, 993)
+	assert_false(GameSettingsScript.call("size_was_given", Vector2i(1920, 1080), Vector2i(2544, 1353)), "as usual")
+	assert_false(GameSettingsScript.call("size_was_given", Vector2i(1920, 1061), room), "cut to a full HD monitor")
+	assert_false(GameSettingsScript.call("size_was_given", Vector2i(1366, 749), Vector2i(1350, 689)), "a small one")
+	assert_true(GameSettingsScript.call("size_was_given", Vector2i(960, 540), room))
+	assert_true(GameSettingsScript.call("size_was_given", Vector2i(2880, 1620), Vector2i(3824, 2073)))
+
+
 func test_texts_and_cycling() -> void:
 	assert_eq(SettingsModel.next_window_mode(SettingsModel.WINDOWED), SettingsModel.FULLSCREEN)
 	assert_eq(SettingsModel.next_window_mode(SettingsModel.FULLSCREEN), SettingsModel.BORDERLESS)
