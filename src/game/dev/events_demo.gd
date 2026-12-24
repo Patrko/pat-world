@@ -5,7 +5,8 @@ extends Node
 ##   EVENTS_SHOT=fog tools/godot.sh --path . -s tools/capture_scene.gd -- --scene=res://src/game/dev/events_demo.tscn --out=fog.png --delay=1.5
 ## With EVENTS_DIR=<folder> it saves the pictures of every shot (or of those in EVENTS_SHOT,
 ## split by commas) there as events_<shot>.png and _3x.png, then quits. EVENTS_BENCH=1 measures
-## frames of a storm in a blood moon with 20 enemies, prints them and quits.
+## frames of a storm in a blood moon with 20 enemies, prints them and quits. EVENTS_CALM=1 looks
+## at them with less flashing.
 ##
 ## It starts unsaved worlds with WORLD_SEED and writes GameServer.state before it instances
 ## main.tscn (dev only: views never do this). The systems of STILL are off, so what is staged
@@ -38,6 +39,7 @@ var _at: Vector2i = Vector2i.ZERO
 func _ready() -> void:
 	GameServer.make_friend_codes = false
 	HintStore.path = "user://_events_demo_hints.cfg"
+	AccessOptions.reduce_flashing = not OS.get_environment("EVENTS_CALM").is_empty()
 	var wanted: String = OS.get_environment("EVENTS_SHOT")
 	if not OS.get_environment("EVENTS_BENCH").is_empty():
 		_bench.call_deferred()
@@ -132,10 +134,10 @@ func _show(id: StringName) -> void:
 		&"elites", &"elites_night":
 			_place_open(_player.position)
 			_set_time(12 if id == &"elites" else 23, 0)
-			_line([&"wolf", &"slime", &"goblin"])
+			_line([&"wolf", &"goblin"])
 		&"elites_big":
 			_place_open(_player.position)
-			_line([&"frost_wolf", &"skeleton", &"yeti"])
+			_line([&"slime", &"yeti"])
 		&"elites_move":
 			_place_open(_player.position)
 			_enemy(&"wolf", Vector2i(-6, 2), Elites.SWIFT)
@@ -310,12 +312,12 @@ func _enemy(id: StringName, offset: Vector2i, power: StringName) -> void:
 		enemy.facing = Vector2i.LEFT if offset.x > 0 else Vector2i.RIGHT
 
 
-## Every power side by side, a row for each kind of `ids`.
+## Every power side by side, a row for each kind of `ids`, in a zigzag: the names are wide.
 func _line(ids: Array[StringName]) -> void:
 	for row: int in ids.size():
-		_enemy(ids[row], Vector2i(-12, row * 4 - 4), &"")
+		_enemy(ids[row], Vector2i(-12, row * 6 - 4), &"")
 		for i: int in Elites.IDS.size():
-			_enemy(ids[row], Vector2i(i * 3 - 9 + (row % 2), row * 4 - 4), Elites.IDS[i])
+			_enemy(ids[row], Vector2i(i * 3 - 9, row * 6 - 4 + (i % 2) * 2), Elites.IDS[i])
 
 
 func _moon(wave: int, angle: float) -> void:

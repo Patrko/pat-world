@@ -13,6 +13,9 @@ const STAR: Color = Color("a050ff")
 const FIRE: Color = Color("ff8a1f")
 const BOLT_BLUE: Color = Color("bfe0ff")
 const INK: Color = Color("1a1230")
+const WOOD: Color = Color("e0a060")
+const WOOD_DARK: Color = Color("8a5030")
+const SPLINTERS: int = 18
 const BOLT_SECONDS: float = 0.3
 const SCORCH_SECONDS: float = 14.0
 const CRATER_HOT_SECONDS: float = 2.5
@@ -171,6 +174,11 @@ func _splinters(tile: Vector2i) -> void:
 	var leaves: Array[StringName] = [FeedbackRules.CHIP_LEAF, FeedbackRules.CHIP_WOOD]
 	fx.feedback.burst(wood, at + Vector2(0, -10), 1, 18, at.y + 9.0, 1.9, true)
 	fx.feedback.burst(leaves, at + Vector2(0, -24), 1, 16, at.y + 9.0, 1.3, true, 180.0)
+	for i: int in SPLINTERS:
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var flight: Vector2 = Vector2(side * fx.rng.randf_range(25.0, 95.0), fx.rng.randf_range(-130.0, -50.0))
+		fx.sparks.spawn(at + Vector2(side * 2.0, fx.rng.randf_range(-22.0, -4.0)), flight, fx.rng.randf_range(0.7, 1.1), 340.0,
+				at.y + fx.rng.randf_range(2.0, 14.0), WOOD if i % 3 != 0 else WOOD_DARK, Vector2(3, 2) if i % 4 < 2 else Vector2(2, 3))
 	for i: int in 8:
 		fx.spark(at + Vector2(0, -12) + fx.scatter(8.0), Vector2(fx.rng.randf_range(-12, 12), fx.rng.randf_range(-34, -12)),
 				fx.rng.randf_range(0.5, 1.0), FIRE)
