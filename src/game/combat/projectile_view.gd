@@ -16,6 +16,8 @@ const LIFT_PX: int = 5
 
 var entity_id: int = 0
 var sprite: Sprite2D = null
+## The look of a bomb, boomerang, staff shot, bolt or star; null = an arrow or ball.
+var look: ThrownLook = null
 var _end_tick: int = -1
 
 
@@ -42,6 +44,9 @@ static func direction_frame(velocity: Vector2, frames: int = DIRECTIONS) -> int:
 func setup(entity: EntityState, tick: int, fired_now: bool) -> void:
 	entity_id = entity.id
 	name = "Projectile%d" % entity.id
+	if look != null:
+		_place_first(entity, tick, fired_now)
+		return
 	var id: StringName = entity.def_id
 	if not ResourceLoader.exists("%s%s.png" % [FxStrip.FX_DIR, id]) and UiAssets.has_item_icon(id):
 		# A cannon ball: round, so its icon will do for every direction.
@@ -65,6 +70,9 @@ func _place_first(entity: EntityState, tick: int, fired_now: bool) -> void:
 
 func push_state(entity: EntityState, tick: int) -> void:
 	push_position(entity.position, tick)
+	if look != null:
+		look.push(entity)
+		return
 	sprite.frame = direction_frame(entity.velocity, sprite.hframes)
 
 

@@ -67,6 +67,8 @@ var build_mode: BuildMode = null
 var structure_feedback: StructureFeedback = null
 ## Weather, blood moon, elites, kill streak (SPEC 11.7).
 var event_views: EventViews = null
+## Weapons, potions and skills of version 2.0 (SPEC 11.7).
+var weapon_fx: WeaponFx = null
 ## Milliseconds the last resync took here.
 var resync_msec: float = 0.0
 
@@ -165,6 +167,10 @@ func _ready() -> void:
 	event_views = EventViews.new()
 	event_views.setup(world_view, player_view, combat_views, hud, night_tint, feedback)
 	add_child(event_views)
+	weapon_fx = WeaponFx.new()
+	weapon_fx.setup(feedback, combat_views, animals_view, others)
+	add_child(weapon_fx)
+	weapon_fx.staff_empty.connect(hud.staff_empty)
 	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
 	pause_menu = PauseMenu.new()
 	pause_menu.panel_manager = panels
@@ -275,6 +281,8 @@ func _update_views(delta: float = 0.0) -> void:
 	else:
 		# Task 23c: corner brackets around the target's sprite (a whole tree, an NPC).
 		target_outline.show_rect(TargetOutline.target_bounds(target, world_view, npcs_view))
+	weapon_fx.aims = not controller.actions_blocked and not in_bed
+	weapon_fx.update(state, delta)
 	debug_overlay.refresh(state, controller.player_id)
 
 
@@ -295,11 +303,13 @@ func _apply_node_states(state: GameState) -> void:
 		var def: NodeDef = ContentDB.node(state.world.node_id_at(tile))
 		if def != null:
 			world_view.set_node_visual(tile, _depleted_visual(def.depleted_to))
+			TroddenLook.apply(world_view, state.world, tile)
 
 
 func _on_node_depleted(tile: Vector2i, _node_id: StringName, depleted_to: StringName) -> void:
 	if world_view.node_sprite(tile) != null:
 		world_view.set_node_visual(tile, _depleted_visual(depleted_to))
+		TroddenLook.apply(world_view, world_view.world, tile)
 
 
 func _on_node_regrown(tile: Vector2i, _node_id: StringName) -> void:
@@ -385,6 +395,7 @@ func _on_resynced(_tick: int, _part: StringName) -> void:
 	others.resync()
 	build_mode.resync()
 	structure_feedback.resync(state.world)
+	weapon_fx.resync()
 	panels.rebind()
 	hud.rebind()
 	resync_msec = float(Time.get_ticks_usec() - start) / 1000.0

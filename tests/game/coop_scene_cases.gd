@@ -368,3 +368,41 @@ func test_connections_end_with_the_scene() -> void:
 		for connection: Dictionary in GameServer.get_signal_connection_list(StringName(info["name"])):
 			var callable: Callable = connection["callable"]
 			assert_true(callable.is_valid() and not callable.get_object() is CanvasItem, "%s: %s" % [info["name"], callable])
+
+
+## Version 2.0: a friend's giant potion and bomb show on this screen at her place, the bomb's
+## circle where it lands, and after the blast nothing of it is left.
+func test_a_friends_bomb_and_potion_show_here() -> void:
+	_coop.pump_until(func() -> bool: return CoopFixture.state_of(_ann).players.has(3))
+	for server: Node in [_coop.host, _ann, GameServer]:
+		var bag: Inventory = CoopFixture.state_of(server).players[2].inventory
+		bag.set_slot(0, ItemStack.new(&"bomb", 2))
+		bag.set_slot(1, ItemStack.new(&"giant_potion", 1))
+	var fx: WeaponFx = _view("weapon_fx")
+	var others: RemotePlayersView = _view("others")
+	var own: PlayerView = _view("player_view")
+	_ann.call("submit", UseItemCommand.new(1))
+	_ann.call("submit", SelectHotbarCommand.new(0))
+	for i: int in 20:
+		_frame()
+	assert_eq(others.view_of(2).visual.scale, Vector2(2, 2), "Ann is a giant here too")
+	assert_eq(own.visual.scale, Vector2.ONE)
+	var blasts: Array[Vector2] = []
+	var note: Callable = func(e: GameEvent) -> void:
+		if e.type == &"explosion":
+			blasts.append(e.data["position"])
+	GameServer.event.connect(note)
+	_ann.call("submit", AttackCommand.new(Vector2.RIGHT, 60))
+	var marked: Vector2 = Vector2.INF
+	for i: int in 80:
+		_frame()
+		if fx.marks.count() > 0:
+			marked = fx.marks.mark(0).at
+	GameServer.event.disconnect(note)
+	if assert_eq(blasts.size(), 1, "one blast"):
+		assert_true(marked.distance_to(blasts[0]) <= 2.0, "it went off in its circle: %s, %s" % [marked, blasts[0]])
+	assert_eq(fx.marks.count(), 0)
+	for i: int in 120:
+		_frame()
+	assert_eq(fx.active_count(), 0, "nothing left of it")
+	assert_eq(_coop.differences(), "")

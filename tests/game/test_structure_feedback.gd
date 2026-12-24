@@ -1,6 +1,6 @@
 extends TestCase
 ## What damage, repair and the working pieces look like (SPEC 11.5): health bars, chips and
-## collapses, teleporter and explosion effects, the lamps' light, the prompts and the
+## collapses, teleporter effects, the lamps' light, the prompts and the
 ## container panel. Nodes not in the tree, driven by hand.
 
 const WorldViewScene: PackedScene = preload("res://src/game/world/world_view.tscn")
@@ -134,7 +134,7 @@ func test_a_new_floor_and_roof_pop_in() -> void:
 		assert_false(pop.sprite.visible)
 
 
-# --- Teleporter, explosion, sand ---------------------------------------------------
+# --- Teleporter, sand ---------------------------------------------------
 
 func test_effects_run_without_errors_for_every_event() -> void:
 	_put(AT, &"teleporter", {WorldState.KEY_LINK: 1})
@@ -151,24 +151,6 @@ func test_effects_run_without_errors_for_every_event() -> void:
 	fx._on_event(_event(&"structure_collected", {"tile": AT, "item_id": &"honey", "count": 2}))
 	fx._on_event(_event(&"sand_dug", {"tile": AT}))
 	assert_true(fx.feedback.chips.alive > 0)
-
-
-func _bright_rings(fx: StructureFeedback) -> int:
-	var n: int = 0
-	for child: Node in fx.feedback.fx_layer.get_children():
-		if child is ArcFlash and (child as ArcFlash).fill_alpha > 0.0:
-			n += 1
-	return n
-
-
-func test_an_explosion_flashes_only_when_allowed() -> void:
-	var fx: StructureFeedback = _feedback()
-	AccessOptions.reduce_flashing = true
-	fx.explosion_fx(Vector2(200, 130), 40.0)
-	assert_eq(_bright_rings(fx), 0)
-	AccessOptions.reduce_flashing = false
-	fx.explosion_fx(Vector2(200, 130), 40.0)
-	assert_eq(_bright_rings(fx), 2)
 
 
 func test_refusals_the_player_cannot_see_are_explained() -> void:

@@ -108,3 +108,8 @@ func _on_player_respawned(respawned_id: int, at: Vector2) -> void:
 	if _is_me(respawned_id):
 		_to = at
 		snap()
+
+
+func jump_to(feet: Vector2) -> void:
+	_to = feet
+	snap()

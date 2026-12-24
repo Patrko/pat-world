@@ -44,6 +44,16 @@ static func depleted_effect(node: NodeDef) -> StringName:
 	return SoundBank.PLUCK if gather_effect(node) == SoundBank.PLUCK else SoundBank.NODE_DEPLETED
 
 
+## A swing with an attack style (ItemDef.STYLE_*): staffs sound like a skill, what is thrown
+## like a swing.
+static func swing_effect(style: StringName, ranged: bool) -> StringName:
+	if style in [ItemDef.STYLE_FIREBALL, ItemDef.STYLE_SHARDS, ItemDef.STYLE_LIGHTNING]:
+		return SoundBank.SKILL
+	if style in [ItemDef.STYLE_BOMB, ItemDef.STYLE_BOOMERANG]:
+		return SoundBank.SWING
+	return SoundBank.BOW if ranged else SoundBank.SWING
+
+
 ## What a panel command sounds like when it is sent; HANDLED = its event does it, &"" =
 ## none known.
 static func command_effect(command: StringName) -> StringName:
