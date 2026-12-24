@@ -28,8 +28,8 @@ const STAT_HINTS: Dictionary[StringName, String] = {
 }
 const MAX_TEXT: String = "MAX"
 const FISTS_NAME: String = "Fists"
-## Key letter per skill slot (PlayerState.skill_slots index).
-const SLOT_KEYS: Array[String] = ["Q", "R"]
+## The action whose key uses a skill slot (PlayerState.skill_slots index).
+const SLOT_ACTIONS: Array[StringName] = [&"skill_1", &"skill_2"]
 
 
 ## "Level N".
@@ -145,9 +145,9 @@ static func seconds_text(ticks: int) -> String:
 	return "%.1f" % seconds
 
 
-## Key letter of skill slot `slot` ("Q" / "R"), "" for none.
+## The bound key of skill slot `slot`, short ("Q" / "R"); "" for none.
 static func slot_key(slot: int) -> String:
-	return SLOT_KEYS[slot] if slot >= 0 and slot < SLOT_KEYS.size() else ""
+	return KeyNames.short(SLOT_ACTIONS[slot]) if slot >= 0 and slot < SLOT_ACTIONS.size() else ""
 
 
 ## The command for the [+] button of `stat`, or null when no point can be spent on it

@@ -1,9 +1,12 @@
 class_name HudMessage
 extends PanelContainer
 ## A short HUD message in a panel (one line of text), e.g. the fainted notice
-## "You passed out...". Purely visual: set_text(); the HUD places and shows it.
+## "You passed out...". Purely visual: set_text(); the HUD places and shows it. Twice as big
+## with "Bigger messages" (AccessOptions).
 
 var label: Label = null
+var _text: String = ""
+var _big: bool = false
 
 
 func _init() -> void:
@@ -18,11 +21,13 @@ func _init() -> void:
 
 
 func set_text(text: String) -> void:
-	if label.text == text:
+	if text == _text and _big == AccessOptions.big_messages:
 		return
-	label.text = text
+	_text = text
+	_big = AccessOptions.big_messages
+	AccessOptions.show_message(label, text)
 	reset_size()
 
 
 func text() -> String:
-	return label.text
+	return _text

@@ -39,7 +39,7 @@ func show_quest(quest_id: StringName, xp: int, items: Dictionary, recipes: Array
 		child.queue_free()
 	for line: Dictionary in _lines:
 		var label: Label = Label.new()
-		label.text = str(line["text"])
+		AccessOptions.show_message(label, str(line["text"]))
 		label.theme_type_variation = LINE_VARIATIONS.get(SerialUtil.to_string_name(line["style"]), &"")
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.mouse_filter = MOUSE_FILTER_IGNORE

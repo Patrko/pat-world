@@ -26,7 +26,7 @@ extends GamePanel
 
 const TITLE: String = "Character"
 ## Muted hint lines at the bottom of the left column.
-const HINTS: Array[String] = ["Skills: click, then Q/R or drag to a slot", "Gear: click to unequip"]
+const HINTS: Array[String] = ["Skills: click, then {skill_1}/{skill_2} or drag to a slot", "Gear: click to unequip"]
 const EQUIP_LABELS: Array[String] = ["Weapon", "Shield", "Armor"]
 const COLUMN_GAP: int = 10
 const ROW_GAP: int = 2
@@ -194,7 +194,7 @@ func _build_stats() -> Control:
 	left.add_child(fill)
 	var hints: VBoxContainer = _vbox("Hints", 0)
 	for text: String in HINTS:
-		hints.add_child(_label(text, &"LabelMuted"))
+		hints.add_child(KeyLabel.new(text, &"LabelMuted", true))
 	left.add_child(hints)
 	return left
 
@@ -243,11 +243,11 @@ func _build_gear_and_skills() -> Control:
 	spacer.size_flags_horizontal = SIZE_EXPAND_FILL
 	skills_title.add_child(spacer)
 	for slot_index: int in PlayerState.SKILL_SLOT_COUNT:
-		var key: Label = _label(CharacterModel.slot_key(slot_index), &"LabelMuted")
+		var key: KeyLabel = KeyLabel.new("{%s}" % CharacterModel.SLOT_ACTIONS[slot_index], &"LabelMuted", true)
 		key.size_flags_vertical = SIZE_SHRINK_CENTER
 		skills_title.add_child(key)
 		var target: SkillSlot = SkillSlot.new()
-		target.name = "Target" + CharacterModel.slot_key(slot_index)
+		target.name = "Target%d" % (slot_index + 1)
 		target.mouse_filter = MOUSE_FILTER_STOP
 		target.gui_input.connect(_on_target_input.bind(slot_index))
 		skills_title.add_child(target)

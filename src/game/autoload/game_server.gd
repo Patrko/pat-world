@@ -10,9 +10,11 @@ extends Node
 ## Worlds (SPEC 4.12, task 20): new_game(name, seed) starts a world with its own save
 ## slot (SaveStore, user://worlds/<slug>/save.json), load_world(slug) replaces the
 ## running game with a saved one, save_now() saves it (pause menu). The game autosaves
-## at dawn (`phase_changed` to dawn) and when a player sleeps (`slept`), always after
-## the step that produced the event, never in the middle of one. A game without a slot
-## (an empty world name, the dev auto-start) is never saved.
+## at dawn (`phase_changed` to dawn), when a player sleeps (`slept`) and after
+## `autosave_minutes` of play without a save (a setting; the time in a paused game does not
+## count), always after the step that produced the event, never in the middle of one. A game
+## without a slot (an empty world name, the dev auto-start, a friend's world) is never
+## saved.
 ##
 ## Pause (task 21): while `paused` is true the simulation does not step. _process then
 ## neither adds to the accumulator nor emits pre_step, so no time builds up (resuming
@@ -266,6 +268,8 @@ var local_player_id: int:
 var token_path: String = NetIdentity.DEFAULT_PATH
 ## Address the host listens on: "*" = every network of this computer. Tests use 127.0.0.1.
 var host_address: String = "*"
+## Minutes of play between saves (class comment); GameSettings sets it.
+var autosave_minutes: int = SettingsModel.DEFAULT_AUTOSAVE_MINUTES
 ## Why the last load_world() failed ("" after a successful one).
 var last_load_error: String = ""
 ## `save_content_dropped` events of the last load (content ids the save names but
@@ -283,6 +287,8 @@ var _in_step: bool = false
 var _save_pending: bool = false
 ## Tick of the last save (-1 = none), so closing an open world does not save it twice.
 var _saved_tick: int = -1
+## Steps run since the last save (or since the world was started or loaded).
+var _steps_since_save: int = 0
 var _role: StringName = ROLE_OFFLINE
 ## Set while the world is open.
 var _host: NetHost = null
@@ -420,6 +426,7 @@ func save_now() -> bool:
 		_save_pending = true
 		return true
 	_save_pending = false
+	_steps_since_save = 0
 	_info.saved_unix = _now()
 	var reason: String = store.write(_slug, SaveFormat.encode(_sim.state, _info))
 	if reason.is_empty():
@@ -434,11 +441,12 @@ func _install(sim: Simulation, slug: String) -> void:
 	_accumulator = 0.0
 	_save_pending = false
 	_saved_tick = -1
+	_steps_since_save = 0
 	paused = false
 	_update_quit_guard()
 
 
-## Autosave request (dawn, sleeping): a no-op for an unsaved game.
+## Autosave request (dawn, sleeping, enough time played): a no-op for an unsaved game.
 func _request_autosave() -> void:
 	if not _slug.is_empty():
 		_save_pending = true
@@ -715,6 +723,9 @@ func _process(delta: float) -> void:
 		var events: Array[GameEvent] = sim.step()
 		_in_step = false
 		_dispatch(events)
+		_steps_since_save += 1
+		if _steps_since_save >= autosave_minutes * 60 * ClockState.TICKS_PER_SECOND:
+			_request_autosave()
 		# Between steps: the step is fully applied and its events dispatched.
 		if _save_pending and _sim == sim:
 			save_now()

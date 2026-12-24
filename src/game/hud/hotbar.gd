@@ -4,8 +4,8 @@ extends Control
 ## (the player's inventory slots 0..7) SLOT_GAP px apart on the world, no panel and no
 ## number row; the selected slot is raised RAISE px with the GOLD frame and UI_SELECT
 ## fill (ItemSlot.selected); stack counts bottom right in outlined cream (ItemSlot).
-## The Q and R SkillSlots (SPEC 4.13) sit SKILLS_GAP px to the right, the key letter
-## muted (outlined, on the world) above each, the dark sweep on cooldown.
+## The Q and R SkillSlots (SPEC 4.13) sit SKILLS_GAP px to the right, the bound key
+## (short: "Q", "LMB") muted (outlined, on the world) above each, the dark sweep on cooldown.
 ## Purely visual: the HUD binds it with set_slots() (HudModel.hotbar_slots()) and
 ## set_selected(). Whole-pixel layout in code: the slot row's top is at SLOTS_TOP (the
 ## key letters and the raised slot use the rows above it); the node's size covers
@@ -20,7 +20,6 @@ const SLOT_GAP: int = 2
 const SKILLS_GAP: int = 6
 ## How far the selected slot is raised.
 const RAISE: int = 2
-const SKILL_KEYS: Array[String] = ["Q", "R"]
 ## Top of the slot row: the key letters' caps start 1 px below the node's top (their
 ## outline on row 0) and end 2 px above the slots (outline, then 1 clear row).
 const SLOTS_TOP: int = 10
@@ -44,17 +43,14 @@ func _init() -> void:
 		slot.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(slot)
 		slots.append(slot)
-	for key_text: String in SKILL_KEYS:
+	for i: int in PlayerState.SKILL_SLOT_COUNT:
 		var skill: SkillSlot = SkillSlot.new()
-		skill.name = "Skill" + key_text
+		skill.name = "Skill%d" % (i + 1)
 		add_child(skill)
 		skills.append(skill)
-		var key: Label = Label.new()
-		key.name = "Key" + key_text
-		key.text = key_text
-		key.theme_type_variation = &"LabelOutlinedMuted"
+		var key: KeyLabel = KeyLabel.new("{skill_%d}" % (i + 1), &"LabelOutlinedMuted", true)
+		key.name = "Key%d" % (i + 1)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		key.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(key)
 		keys.append(key)
 	set_selected(0)

@@ -231,6 +231,8 @@ func handle_escape() -> StringName:
 	if confirm.is_asking():
 		confirm.answer(false)
 		return PauseRules.BACK
+	if settings_panel.visible and settings_panel.stop_waiting():
+		return PauseRules.BACK
 	var open_panel: bool = panel_manager != null and panel_manager.open_panel() != PanelRules.NONE
 	var action: StringName = PauseRules.escape_action(is_open(), open_panel, screen != SCREEN_PAUSE)
 	match action:

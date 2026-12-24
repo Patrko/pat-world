@@ -38,6 +38,7 @@ const WINDUP_STRIKE_SECONDS: float = 0.25
 const MIN_ACTION_SECONDS: float = 0.001
 ## Default hit flash length, in rendered frames.
 const FLASH_FRAMES: int = 2
+const CALM_FLASH: float = 0.3
 
 const CHARS_DIR: String = "res://assets/placeholder/chars/"
 const FLASH_SHADER: Shader = preload("res://src/game/anim/flash.gdshader")
@@ -268,11 +269,14 @@ func walk_frame() -> int:
 
 ## Hit flash: the sprite is drawn in `color` (alpha = strength) for `frames` rendered
 ## frames, counting the frame this is called in. A new flash restarts the count;
-## frames <= 0 ends a running flash.
+## frames <= 0 ends a running flash. With "reduce flashing" (AccessOptions) it is a faint
+## tint (CALM_FLASH of its strength).
 func flash(color: Color = Color.WHITE, frames: int = FLASH_FRAMES) -> void:
 	if frames <= 0:
 		_end_flash()
 		return
+	if AccessOptions.reduce_flashing:
+		color.a *= CALM_FLASH
 	if _flash_material == null:
 		_flash_material = ShaderMaterial.new()
 		_flash_material.shader = FLASH_SHADER

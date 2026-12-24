@@ -4,7 +4,8 @@ extends Node2D
 ## tile semi-transparent and tinted green when it can be placed there or red when not
 ## (Building.place_check(), the same rule PlaceStructureCommand validates). The shader is
 ## unshaded and keeps the art's INK outline dark, so the ghost reads the same by day, at
-## night and in firelight (task 24b). Walls and
+## night and in firelight (task 24b). With colour-blind markers on (AccessOptions) a sign in
+## the tile's corner says the same: a round tick or a square cross. Walls and
 ## fences show the shape they would join into (WorldChanges.connect_mask()). View only:
 ## reads state, never changes it.
 ##
@@ -20,6 +21,8 @@ const INVALID_TINT: Color = Color("ff4d4d")
 ## Luminance (LUMA weights) below which the shader leaves a pixel alone as outline: INK
 ## (#1a1230) is 0.09, the darkest fill (UMBER #5a2e1a) 0.22.
 const INK_LUMINANCE: float = 0.14
+## Top-left of the sign from the tile's: over its lower right corner.
+const SIGN_OFFSET: Vector2 = Vector2(9, 9)
 const LUMA: Vector3 = Vector3(0.299, 0.587, 0.114)
 
 ## Whether the last shown placement is valid.
@@ -32,6 +35,7 @@ var structure_id: StringName = &""
 
 var _sprite: Sprite2D = null
 var _material: ShaderMaterial = null
+var _sign: Sprite2D = null
 
 
 func _init() -> void:
@@ -45,6 +49,14 @@ func _init() -> void:
 	_sprite.centered = false
 	_sprite.material = _material
 	add_child(_sprite)
+	_sign = Sprite2D.new()
+	_sign.name = "Sign"
+	_sign.centered = false
+	_sign.visible = false
+	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_sign.material = unshaded
+	add_child(_sign)
 	visible = false
 
 
@@ -84,4 +96,8 @@ func show_structure(id: StringName, p_tile: Vector2i, p_valid: bool, mask: int =
 		visible = false
 		return
 	_material.set_shader_parameter(&"tint", VALID_TINT if p_valid else INVALID_TINT)
+	_sign.visible = AccessOptions.colour_blind_markers
+	if _sign.visible:
+		_sign.texture = UiAssets.shape_marker(&"spot_free" if p_valid else &"spot_blocked")
+		_sign.position = Vector2(p_tile * WorldMap.TILE_SIZE) + SIGN_OFFSET
 	visible = true

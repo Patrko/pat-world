@@ -15,7 +15,8 @@ extends Node
 ## - join: JoinPanel (task 27b); Join -> GameServer.join(), its progress and failures in the
 ##   panel; `joined` -> the game (the world is only shown when it is complete); Cancel ->
 ##   GameServer.leave();
-## - settings: SettingsPanel (GameSettings).
+## - settings: SettingsPanel (GameSettings); it needs the room of the logo, which is hidden
+##   while it shows.
 ## Esc (`pause`, or ui_cancel) answers the confirm dialog with no, else goes back to
 ## the main screen (a running join is cancelled first). Each screen focuses its first
 ## control, so the keyboard works too.
@@ -172,6 +173,7 @@ func show_screen(which: StringName) -> void:
 	load_panel.visible = which == SCREEN_LOAD
 	join_panel.visible = which == SCREEN_JOIN
 	settings_panel.visible = which == SCREEN_SETTINGS
+	logo.visible = which != SCREEN_SETTINGS
 	match which:
 		SCREEN_NEW_WORLD:
 			new_world_panel.open(worlds, NewWorldModel.roll_seed())
@@ -210,6 +212,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if confirm.is_asking():
 		confirm.answer(false)
+	elif settings_panel.visible and settings_panel.stop_waiting():
+		pass
 	elif join_panel.visible and join_panel.is_joining():
 		_on_join_cancelled()
 	elif screen != SCREEN_MAIN:
@@ -230,7 +234,7 @@ func _layout() -> void:
 		logo.size = LOGO.get_size()
 		logo.position = Vector2(floori((screen_size.x - LOGO.get_width()) / 2.0), LOGO_TOP)
 	var panel: Control = current_panel()
-	MenuUi.place(panel, screen_size, SCREEN_TOP)
+	MenuUi.place(panel, screen_size, -1 if panel == settings_panel else SCREEN_TOP)
 	if status.visible:
 		var fitted: Vector2i = MenuUi.fit(status)
 		status.position = Vector2(floori((screen_size.x - fitted.x) / 2.0),

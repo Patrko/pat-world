@@ -64,7 +64,7 @@ func _init() -> void:
 	grid = SlotGrid.for_player()
 	body.add_child(grid)
 	_add_grid(grid)
-	column.add_child(_label(SLOT_HINT, &"LabelMuted"))
+	column.add_child(KeyLabel.new(SLOT_HINT, &"LabelMuted", true))
 
 
 ## Top of each equipment row inside the body, so they line up with the slot rows

@@ -2,7 +2,7 @@ class_name UiAssets
 extends RefCounted
 ## Shared loader for UI art. Reads the icon atlas sidecars once
 ## (assets/placeholder/items/items.json, assets/placeholder/ui/skill_icons.json,
-## assets/placeholder/ui/map_markers.json) and hands out cached AtlasTextures by key,
+## assets/placeholder/ui/map_markers.json, assets/placeholder/ui/shape_markers.json) and hands out cached AtlasTextures by key,
 ## so every UI view uses the same textures. Static only; never instanced.
 
 const ITEMS_JSON: String = "res://assets/placeholder/items/items.json"
@@ -11,12 +11,15 @@ const SKILLS_JSON: String = "res://assets/placeholder/ui/skill_icons.json"
 const SKILLS_PNG: String = "res://assets/placeholder/ui/skill_icons.png"
 const MARKERS_JSON: String = "res://assets/placeholder/ui/map_markers.json"
 const MARKERS_PNG: String = "res://assets/placeholder/ui/map_markers.png"
+const SHAPES_JSON: String = "res://assets/placeholder/ui/shape_markers.json"
+const SHAPES_PNG: String = "res://assets/placeholder/ui/shape_markers.png"
 ## Map marker cell size (map_markers.json tile_size).
 const MARKERS_CELL: int = 11
 
 static var _items: IconAtlas = null
 static var _skills: IconAtlas = null
 static var _markers: IconAtlas = null
+static var _shapes: IconAtlas = null
 
 
 ## One icon atlas: a PNG of square cells and its JSON sidecar {tile_size, icons: {key:
@@ -75,11 +78,29 @@ static func skill_icon(key: StringName) -> AtlasTexture:
 
 ## World map marker (task 19a; a key from map_markers.json: player_down/left/up/right,
 ## home, hermit, smith, farmer, ranger, trader, lair, ice_cave, friend_blue/red/green/purple),
-## or null if the key is unknown.
+## or null if the key is unknown. With colour-blind markers on (AccessOptions) a key that
+## shape_markers.json has too gives its shape.
 static func map_marker(key: StringName) -> AtlasTexture:
+	if AccessOptions.colour_blind_markers and has_shape_marker(key):
+		return shape_marker(key)
 	if _markers == null:
 		_markers = IconAtlas.new(MARKERS_PNG, MARKERS_JSON)
 	return _markers.icon(key, "map marker", ArtStandIns.MARKERS)
+
+
+## A mark with its own shape (a key from shape_markers.json: friend_blue/red/green/purple,
+## quest_offer, quest_turn_in, spot_free, spot_blocked), or null if the key is unknown.
+static func shape_marker(key: StringName) -> AtlasTexture:
+	if _shapes == null:
+		_shapes = IconAtlas.new(SHAPES_PNG, SHAPES_JSON)
+	return _shapes.icon(key, "shape marker")
+
+
+## True when shape_markers.json has `key`.
+static func has_shape_marker(key: StringName) -> bool:
+	if _shapes == null:
+		_shapes = IconAtlas.new(SHAPES_PNG, SHAPES_JSON)
+	return _shapes.has(key)
 
 
 ## True when items.json has `key`.

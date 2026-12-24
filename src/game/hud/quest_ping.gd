@@ -7,8 +7,11 @@ extends PanelContainer
 ## places it under the quest tracker.
 
 const SECONDS: float = 1.5
+## With "Bigger messages": it sits at the right edge, under the tracker.
+const BIG_LINE_WIDTH: int = 220
 
 var label: Label = null
+var _text: String = ""
 var _left: float = 0.0
 
 
@@ -28,7 +31,8 @@ func _init() -> void:
 func ping(text: String) -> void:
 	if text.is_empty():
 		return
-	label.text = text
+	_text = text
+	AccessOptions.show_message(label, text, BIG_LINE_WIDTH)
 	reset_size()
 	_left = SECONDS
 	visible = true
@@ -45,4 +49,4 @@ func advance(delta: float) -> void:
 
 ## The text shown ("" when hidden).
 func text() -> String:
-	return label.text if visible else ""
+	return _text if visible else ""

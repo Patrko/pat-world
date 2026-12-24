@@ -67,6 +67,9 @@ class Entry:
 		return 1.0 - (t - HOLD_PART) / (1.0 - HOLD_PART)
 
 
+## The damage numbers setting: off = add_damage() shows nothing (XP and other texts stay).
+var show_damage: bool = true
+
 var _entries: Array[Entry] = []
 
 
@@ -111,8 +114,10 @@ static func stack_offset(anchor: Vector2, size: Vector2, live: Array[Rect2]) -> 
 	return offsets[offsets.size() - 1]
 
 
-## A damage number at `anchor` (white; crit: highlight).
+## A damage number at `anchor` (white; crit: highlight); null while `show_damage` is off.
 func add_damage(amount: int, crit: bool, anchor: Vector2) -> Entry:
+	if not show_damage:
+		return null
 	return add_text(str(amount), HIGHLIGHT if crit else WHITE, anchor, LIFE_SECONDS, RISE_PX)
 
 

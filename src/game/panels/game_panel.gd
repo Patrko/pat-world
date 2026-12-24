@@ -10,8 +10,8 @@ signal slot_input(slot: PanelSlot, event: InputEvent)
 signal hover_changed(slot: PanelSlot, inside: bool)
 signal command_requested(cmd: Command)
 
-## Muted key hint under the inventory and chest grids.
-const SLOT_HINT: String = "Right-click: split/equip   Drag out: drop   1-8: hotbar"
+## Muted key hint (a KeyLabel) under the inventory and chest grids.
+const SLOT_HINT: String = "Right-click: split/equip   Drag out: drop   {hotbar_1}-{hotbar_8}: hotbar"
 
 var player_id: int = GameServer.local_player_id
 

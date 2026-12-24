@@ -7,7 +7,7 @@ extends PanelContainer
 ## PULSE_SECONDS, then muted for PULSE_SECONDS), then stays still. Purely visual: the
 ## HUD calls set_points() every frame.
 
-const KEY_TEXT: String = "[%s]" % HudModel.CHARACTER_KEY
+const KEY_TEXT: String = "[{character}]"
 const PULSES: int = 3
 const PULSE_SECONDS: float = 0.4
 
@@ -29,11 +29,8 @@ func _init() -> void:
 	row.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", 3)
 	add_child(row)
-	key_label = Label.new()
+	key_label = KeyLabel.new(KEY_TEXT, &"LabelHighlight")
 	key_label.name = "Key"
-	key_label.text = KEY_TEXT
-	key_label.theme_type_variation = &"LabelHighlight"
-	key_label.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(key_label)
 	text_label = Label.new()
 	text_label.name = "Text"
@@ -46,7 +43,7 @@ func _init() -> void:
 func set_points(points: int) -> void:
 	if points == _points:
 		return
-	if points > _points:
+	if points > _points and AccessOptions.allows_flashing():
 		_pulse_left = PULSES * 2 * PULSE_SECONDS
 	_points = points
 	text_label.text = HudModel.points_hint_text(points)

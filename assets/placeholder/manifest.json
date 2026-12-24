@@ -1877,6 +1877,21 @@
         4
       ]
     },
+    "ui/shape_markers.json": {
+      "purpose": "colour-blind marker keys -> atlas coords"
+    },
+    "ui/shape_markers.png": {
+      "cell": [
+        11,
+        11
+      ],
+      "columns": 8,
+      "purpose": "colour-blind markers (8, 11x11): co-op players as circle, square, triangle, diamond; quest offer / turn in; build spot free / blocked; see shape_markers.json",
+      "size": [
+        88,
+        11
+      ]
+    },
     "ui/skill_icons.json": {
       "purpose": "skill icon keys (SkillDef.icon) -> atlas coords"
     },

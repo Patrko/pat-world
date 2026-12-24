@@ -13,9 +13,16 @@ const FONT_SIZE: int = 8
 const TEXT: Color = Color("fff6e0") # CREAM (SPEC 9.1)
 const INK: Color = Color("0e0a1c") # UI_EDGE
 const Z_INDEX: int = 15
+const BADGE_GAP: int = 2
 
 var text: String = ""
 var alpha: float = 0.0
+## A small mark in front of the name (null = none), e.g. a friend's shape.
+var badge: Texture2D = null:
+	set(value):
+		if value != badge:
+			badge = value
+			queue_redraw()
 
 
 func _init() -> void:
@@ -38,6 +45,11 @@ func set_baseline(baseline: Vector2) -> void:
 	position = baseline.round()
 
 
+## Pixels the text and the badge take, without the outline.
+func width() -> int:
+	return TextWrap.text_width(text, FONT, FONT_SIZE) + (0 if badge == null else badge.get_width() + BADGE_GAP)
+
+
 ## Opacity 0..1 (0 hides).
 func set_alpha(a: float) -> void:
 	alpha = clampf(a, 0.0, 1.0)
@@ -48,8 +60,10 @@ func set_alpha(a: float) -> void:
 func _draw() -> void:
 	if text.is_empty():
 		return
-	var size: Vector2 = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE)
-	var left: float = -roundf(ceilf(size.x) * 0.5)
+	var left: float = -roundf(width() * 0.5)
+	if badge != null:
+		draw_texture(badge, Vector2(left, -badge.get_height() + 2))
+		left += badge.get_width() + BADGE_GAP
 	var baseline: Vector2 = Vector2(left, 0.0)
 	draw_string_outline(FONT, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 1, INK)
 	draw_string(FONT, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT)

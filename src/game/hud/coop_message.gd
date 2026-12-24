@@ -10,6 +10,7 @@ const MAX_WIDTH: int = 150
 var _column: VBoxContainer = null
 var _labels: Array[Label] = []
 var _shown: Array[String] = []
+var _big: bool = false
 
 
 func _init() -> void:
@@ -34,19 +35,22 @@ func show_lines(news: Array[String], sleep_line: String, hint: String) -> void:
 		texts.append(news[i] if i < news.size() else "")
 	texts.append(sleep_line)
 	texts.append(hint)
-	if texts == _shown:
+	if texts == _shown and _big == AccessOptions.big_messages:
 		return
 	_shown = texts
+	_big = AccessOptions.big_messages
+	var font_size: int = AccessOptions.message_font_size()
+	var most: int = MAX_WIDTH * (2 if _big else 1)
 	var any: bool = false
 	for i: int in texts.size():
 		var label: Label = _labels[i]
 		label.visible = not texts[i].is_empty()
 		any = any or label.visible
-		var width: int = TextWrap.text_width(texts[i], TextWrap.theme_font(), TextWrap.theme_font_size())
-		label.clip_text = width > MAX_WIDTH
-		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR if width > MAX_WIDTH else TextServer.OVERRUN_NO_TRIMMING
-		label.custom_minimum_size = Vector2(mini(width, MAX_WIDTH), 0)
-		label.text = texts[i]
+		var width: int = TextWrap.text_width(texts[i], TextWrap.theme_font(), font_size)
+		label.clip_text = width > most
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR if width > most else TextServer.OVERRUN_NO_TRIMMING
+		label.custom_minimum_size = Vector2(mini(width, most), 0)
+		AccessOptions.show_message(label, texts[i], width)
 	visible = any
 	reset_size()
 
