@@ -82,9 +82,12 @@ static func choice_command(dialogue_view: Dictionary, key_index: int, player_id:
 
 ## The "N." label in front of choice `number`.
 static func number_text(number: int) -> String:
-	return "%d." % number
+	return "%s." % (KeyNames.short(StringName("hotbar_%d" % number)) if number <= MAX_KEYS else str(number))
 
 
-## Characters of a `length`-character text shown `elapsed` seconds after it started.
-static func revealed_count(length: int, elapsed: float) -> int:
-	return clampi(floori(maxf(elapsed, 0.0) * CHARS_PER_SECOND), 0, maxi(length, 0))
+## Characters of a `length`-character text shown `elapsed` seconds after it started, at
+## `chars_per_second` (SettingsModel.text_chars_per_second(); 0 = the whole text at once).
+static func revealed_count(length: int, elapsed: float, chars_per_second: float = CHARS_PER_SECOND) -> int:
+	if chars_per_second <= 0.0:
+		return maxi(length, 0)
+	return clampi(floori(maxf(elapsed, 0.0) * chars_per_second), 0, maxi(length, 0))

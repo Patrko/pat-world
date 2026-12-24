@@ -29,6 +29,9 @@ extends Node2D
 ## flashes and the music, held keys and the pause menu stay as they are. On a client the
 ## target outline and the prompt follow the predicted player, and the bodies between ticks
 ## follow the playback of the host's ticks (InterpolatedBody.shared_clock).
+##
+## Settings (SPEC 11.9): _apply_settings() gives the views the camera zoom, screen shake,
+## damage numbers, text speed and sprint mode, on start and on GameSettings.changed.
 
 const WORLD_VIEW_SCENE: PackedScene = preload("res://src/game/world/world_view.tscn")
 
@@ -147,6 +150,8 @@ func _ready() -> void:
 	audio.watch_others(others)
 	add_child(audio)
 
+	_apply_settings(GameSettings.settings)
+	GameSettings.changed.connect(_apply_settings)
 	GameServer.node_depleted.connect(_on_node_depleted)
 	GameServer.node_regrown.connect(_on_node_regrown)
 	# Structures, floors, tilled soil and crops redraw the tiles each event changed.
@@ -158,6 +163,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	InterpolatedBody.shared_clock = -1.0
+	if GameSettings.changed.is_connected(_apply_settings):
+		GameSettings.changed.disconnect(_apply_settings)
 	if GameServer.connection_lost.is_connected(_on_connection_lost):
 		GameServer.connection_lost.disconnect(_on_connection_lost)
 		GameServer.desync_recovered.disconnect(_on_resynced)
@@ -198,6 +205,15 @@ func _update_views(delta: float = 0.0) -> void:
 		# Task 23c: corner brackets around the target's sprite (a whole tree, an NPC).
 		target_outline.show_rect(TargetOutline.target_bounds(target, world_view, npcs_view))
 	debug_overlay.refresh(state, controller.player_id)
+
+
+## Hands the player's settings to the views that need them (class comment).
+func _apply_settings(settings: SettingsModel) -> void:
+	camera.zoom = Vector2.ONE * settings.camera_zoom
+	combat_views.shake.strength = settings.screen_shake
+	combat_views.numbers.show_damage = settings.damage_numbers
+	panels.dialogue_box.chars_per_second = settings.text_chars_per_second()
+	controller.set_sprint_toggle(settings.sprint_toggle)
 
 
 ## Shows depleted resource nodes of a loaded state (stumps, picked bushes, gone).

@@ -135,7 +135,9 @@ func _set_target(index: int, value: float, max_value: float) -> void:
 
 
 func _update_blink() -> void:
-	var on: bool = _starving and posmod(floori(_blink_time / BLINK_SECONDS), 2) == 0
+	# Steadily red instead of blinking with "reduce flashing".
+	var on: bool = _starving and (AccessOptions.reduce_flashing
+			or posmod(floori(_blink_time / BLINK_SECONDS), 2) == 0)
 	var tex: Texture2D = BADGE_HUNGER_STARVING if on else BADGE_HUNGER
 	if hunger_icon.texture != tex:
 		hunger_icon.texture = tex

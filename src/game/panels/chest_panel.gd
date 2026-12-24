@@ -39,7 +39,7 @@ func _init() -> void:
 	player_grid = SlotGrid.for_player()
 	player_column.add_child(player_grid)
 	_add_grid(player_grid)
-	column.add_child(_label(SLOT_HINT, &"LabelMuted"))
+	column.add_child(KeyLabel.new(SLOT_HINT, &"LabelMuted", true))
 
 
 ## Shows the chest on `p_tile` of `state` (rebuilds its slots when the chest or its

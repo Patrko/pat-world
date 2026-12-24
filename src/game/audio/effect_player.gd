@@ -53,7 +53,7 @@ func _init() -> void:
 	for i: int in VOICES + LOOPS:
 		var voice: AudioStreamPlayer2D = AudioStreamPlayer2D.new()
 		voice.name = "Voice%d" % i
-		voice.bus = SoundBank.BUS_SFX
+		voice.bus = SoundBank.BUS_SFX if i < VOICES else SoundBank.BUS_AMBIENCE
 		voice.attenuation = 0.0
 		voice.max_distance = 100000.0
 		voice.panning_strength = 1.0 / strength

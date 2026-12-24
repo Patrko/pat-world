@@ -135,6 +135,7 @@ const MODULE_PATHS: Array[String] = [
 	"res://tools/art/yeti.gd",
 	"res://tools/art/fx.gd",
 	"res://tools/art/ui.gd",
+	"res://tools/art/shapes.gd",
 ]
 
 ## Contact sheet layout.

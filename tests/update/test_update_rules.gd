@@ -93,7 +93,7 @@ func test_the_setting() -> void:
 	assert_false(SettingsModel.load_from(_path).check_for_updates)
 	assert_true(SettingsModel.load_from(_path).equals(s))
 	var cfg: ConfigFile = ConfigFile.new()
-	cfg.set_value(SettingsModel.SECTION_UPDATES, "check_for_updates", "no")
+	cfg.set_value(SettingsModel.SECTION_GAME, "check_for_updates", "no")
 	assert_true(SettingsModel.from_config(cfg).check_for_updates, "not a bool: default")
 
 

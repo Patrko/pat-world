@@ -27,6 +27,8 @@ var _views: Dictionary[int, RemotePlayerView] = {}
 var _synced_tick: int = -1
 ## Colours of the ids they were made for.
 var _color_ids: Array[int] = []
+## The names carry the colour-blind shapes.
+var _shapes: bool = false
 
 
 func _init() -> void:
@@ -103,12 +105,14 @@ static func label_lifts(rects: Array[Rect2i]) -> Array[int]:
 
 func _color(state: GameState) -> void:
 	var ids: Array[int] = PlayerLook.ids_in(state)
-	if ids == _color_ids:
+	if ids == _color_ids and _shapes == AccessOptions.colour_blind_markers:
 		return
 	_color_ids = ids
+	_shapes = AccessOptions.colour_blind_markers
 	var colors: Dictionary[int, int] = PlayerLook.color_indices(ids)
 	for id: int in _views:
 		_views[id].set_sheet(PlayerLook.sheet(colors.get(id, 0)))
+		_views[id].label.badge = UiAssets.map_marker(PlayerLook.marker(colors.get(id, 0))) if _shapes else null
 	if own_view != null and colors.has(player_id):
 		own_view.set_sheet(PlayerLook.sheet(colors[player_id]))
 
@@ -127,7 +131,7 @@ func _lift_labels() -> void:
 		return a.position.y > b.position.y if a.position.y != b.position.y else a.player_id < b.player_id)
 	var rects: Array[Rect2i] = []
 	for view: RemotePlayerView in shown:
-		var width: int = TextWrap.text_width(view.label.text, NpcNameLabel.FONT, NpcNameLabel.FONT_SIZE) + 2
+		var width: int = view.label.width() + 2
 		var baseline: Vector2 = view.position + view.label.position + Vector2(0, view.label_lift)
 		@warning_ignore("integer_division")
 		rects.append(Rect2i(int(baseline.x) - width / 2, int(baseline.y) - LABEL_HEIGHT_PX + 3, width, LABEL_HEIGHT_PX))

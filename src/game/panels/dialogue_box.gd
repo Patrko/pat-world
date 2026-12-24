@@ -46,6 +46,9 @@ var choices_box: VBoxContainer = null
 ## One row per offered choice, in order.
 var choice_rows: Array[PanelContainer] = []
 
+## Typing speed (the text speed setting; 0 = the whole text at once).
+var chars_per_second: float = DialogueModel.CHARS_PER_SECOND
+
 var _state: GameState = null
 var _view: Dictionary = {}
 var _full_text: String = ""
@@ -152,12 +155,12 @@ func advance(delta: float) -> void:
 
 ## True when the whole text shows (the choices can be picked).
 func is_revealed() -> bool:
-	return DialogueModel.revealed_count(_full_text.length(), _elapsed) >= _full_text.length()
+	return DialogueModel.revealed_count(_full_text.length(), _elapsed, chars_per_second) >= _full_text.length()
 
 
 ## Shows the whole text at once.
 func skip_reveal() -> void:
-	_elapsed = float(_full_text.length()) / DialogueModel.CHARS_PER_SECOND + 1.0
+	_elapsed = float(_full_text.length()) / maxf(chars_per_second, 1.0) + 1.0
 	_apply_reveal()
 
 
@@ -257,7 +260,7 @@ func _style_row(row: PanelContainer, hovered: bool) -> void:
 
 ## Shows the revealed part of the text; the choices once it is complete.
 func _apply_reveal() -> void:
-	var count: int = DialogueModel.revealed_count(_full_text.length(), _elapsed)
+	var count: int = DialogueModel.revealed_count(_full_text.length(), _elapsed, chars_per_second)
 	if count == _shown:
 		return
 	_shown = count

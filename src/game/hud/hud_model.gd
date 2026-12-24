@@ -50,8 +50,8 @@ const POINTER_INSET: int = 4
 const STYLE_HIGHLIGHT: StringName = &"highlight"
 const STYLE_MUTED: StringName = &"muted"
 const STYLE_NORMAL: StringName = &"normal"
-## Key of the character panel, named in the level-up toast and the points hint.
-const CHARACTER_KEY: String = "K"
+## Action of the character panel, whose key the level-up toast names.
+const CHARACTER_ACTION: StringName = &"character"
 
 
 ## "Day N HH:MM" for `clock`, minutes rounded down to CLOCK_MINUTE_STEP.
@@ -251,7 +251,7 @@ static func level_up_lines(level: int, points: int, skills: Array[String]) -> Ar
 	if level > 0:
 		out.append({"text": "Level %d!" % level, "style": STYLE_HIGHLIGHT})
 	if points > 0:
-		out.append({"text": "+%d stat point%s (%s)" % [points, "" if points == 1 else "s", CHARACTER_KEY],
+		out.append({"text": "+%d stat point%s (%s)" % [points, "" if points == 1 else "s", KeyNames.of(CHARACTER_ACTION)],
 				"style": STYLE_MUTED})
 	for skill_name: String in skills:
 		out.append({"text": skill_unlocked_text(skill_name), "style": STYLE_NORMAL})

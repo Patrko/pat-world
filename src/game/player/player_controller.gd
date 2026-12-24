@@ -35,7 +35,8 @@ extends Node
 ## Sprint / dodge (`sprint_dodge`, Shift): SprintDodgeInput: holding sprints from the
 ## 5th tick seen held (0.20-0.25 s after the press; a tap never sprints or spends sprint
 ## stamina); a tap (seen held at most 4 ticks, < 0.2 s) dodges on release along the
-## move input. Sprint needs move input and stamina > 0.
+## move input. Sprint needs move input and stamina > 0. With set_sprint_toggle(true) a hold
+## starts a sprint that goes on by itself (SprintDodgeInput.toggle).
 ##
 ## Actions:
 ## - `attack` (left click / Space), on press: CombatInput.click_command on the tile in
@@ -210,6 +211,11 @@ func render_position_at(fraction: float) -> Vector2:
 ## The tile the player would interact with from the predicted position and facing.
 func target_tile() -> Vector2i:
 	return CombatInput.tile_in_front(predicted, facing)
+
+
+## The "Sprint" setting: hold the key (false) or toggle (true).
+func set_sprint_toggle(on: bool) -> void:
+	_shift.toggle = on
 
 
 ## Hotbar slot selected locally (may be ahead of the state by one queued command).

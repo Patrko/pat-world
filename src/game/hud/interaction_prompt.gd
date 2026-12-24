@@ -1,14 +1,14 @@
 class_name InteractionPrompt
 extends PanelContainer
-## HUD interaction prompt (SPEC 9.3): "[E] <verb>" in a small panel (theme SmallPanel),
-## the key in the highlight colour (GOLD) and the verb in the text colour (CREAM), with
+## HUD interaction prompt (SPEC 9.3): "[E] <verb>" (the bound key, KeyLabel) in a small
+## panel (theme SmallPanel), the key in the highlight colour (GOLD) and the verb in the text colour (CREAM), with
 ## a 3 px pointer (ui/prompt_pointer_*.png) on the panel's edge facing the target:
 ## under the panel when it sits above the target, over it below, at its left edge
 ## beside it. Purely visual: the HUD sets the verb (HudModel.interaction_verb()),
 ## places it off the target's bracket bounds (HudModel.prompt_position()) and aims the
 ## pointer (set_pointer(), HudModel.prompt_side() / prompt_pointer()).
 
-const KEY_TEXT: String = "[E]"
+const KEY_TEXT: String = "[{interact}]"
 const POINTER_DOWN: Texture2D = preload("res://assets/placeholder/ui/prompt_pointer_down.png")
 const POINTER_UP: Texture2D = preload("res://assets/placeholder/ui/prompt_pointer_up.png")
 const POINTER_LEFT: Texture2D = preload("res://assets/placeholder/ui/prompt_pointer_left.png")
@@ -32,11 +32,8 @@ func _init() -> void:
 	row.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", 3)
 	add_child(row)
-	key_label = Label.new()
+	key_label = KeyLabel.new(KEY_TEXT, &"LabelHighlight")
 	key_label.name = "Key"
-	key_label.text = KEY_TEXT
-	key_label.theme_type_variation = &"LabelHighlight"
-	key_label.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(key_label)
 	verb_label = Label.new()
 	verb_label.name = "Verb"

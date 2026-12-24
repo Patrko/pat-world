@@ -6,12 +6,13 @@ extends Node
 ## Saves go to a temporary SaveStore (one broken save planted in it) and the settings
 ## to a temporary file. The menu is made the current scene (this node stays under the
 ## root, so it survives the scene changes). Checks, in order:
-## 1 the menu: no Continue (only a broken save); Settings, Esc goes back;
+## 1 the menu: no Continue (only a broken save); Settings (_check_settings()), Esc goes back;
 ## 2 New World: the default name "World 1", a typed seed, Create -> the game runs world
 ##   "World 1" with that seed;
 ## 3 in game: Tab opens the inventory and Esc closes it (no pause); Esc pauses (ticks
-##   stop, controller blocked), Esc resumes (ticks run), walk a little; a save while
-##   running (like the autosave) shows the HUD toast "Saved" left of the clock; Esc pauses;
+##   stop, controller blocked), Esc resumes (ticks run), walk a little; the camera zooms
+##   (_check_zoom()); a save while
+##   running (like the autosave) shows the HUD toast "Saved" left of the clock; Esc pauses; Settings again;
 ##   Save shows "Saved" (tick and player position noted); Save and quit to menu;
 ## 4 back in the menu: the game views are gone (GameServer signal connections back to
 ##   the count before the game), the game is closed (task 22: no state, no slot);
@@ -65,6 +66,7 @@ func _run() -> void:
 	_click_control(menu.main_panel.buttons[MainMenuPanel.ACTION_SETTINGS])
 	await _frames(2)
 	_check(menu.screen == MainMenu.SCREEN_SETTINGS and menu.settings_panel.visible, "Settings opens")
+	await _check_settings(menu.settings_panel, func() -> bool: return menu.screen == MainMenu.SCREEN_SETTINGS)
 	_key(KEY_ESCAPE)
 	await _frames(2)
 	_check(menu.screen == MainMenu.SCREEN_MAIN and menu.main_panel.visible, "Esc goes back to the main screen")
@@ -118,6 +120,7 @@ func _run() -> void:
 	Input.action_release(&"move_right")
 	await _ticks(2)
 	_check(GameServer.state.tick > frozen, "ticks run again (%d)" % GameServer.state.tick)
+	await _check_zoom(game, controller)
 	# A save while running (as the autosave does): the HUD toast left of the clock.
 	var hud: Hud = game.get_node_or_null(^"Hud") as Hud
 	GameServer.save_now()
@@ -129,6 +132,12 @@ func _run() -> void:
 	_key(KEY_ESCAPE)
 	await _frames(2)
 	_check(pause.is_open() and GameServer.paused, "Esc pauses again")
+	_click_control(pause.buttons[PauseMenu.ACTION_SETTINGS])
+	await _frames(2)
+	await _check_settings(pause.settings_panel, func() -> bool: return pause.is_open())
+	_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(pause.is_open() and not pause.settings_panel.visible, "Esc goes from Settings to the pause menu")
 	_click_control(pause.buttons[PauseMenu.ACTION_SAVE])
 	await _frames(2)
 	_check(pause.status_label.text == PauseMenu.SAVED_TEXT, "Save: \"%s\"" % pause.status_label.text)
@@ -197,6 +206,105 @@ func _run() -> void:
 	_check(_connection_count() == first_game_connections,
 			"GameServer connections as in the first game (%d, was %d)" % [_connection_count(), first_game_connections])
 	_finish()
+
+
+## The settings screen by mouse and keyboard, as it is open now: a click on a row, on a tab,
+## Q and E, the arrow keys, a new key for an action, Esc while it waits for one. Leaves
+## everything as it was. `is_open` = the menu around it still shows it.
+func _check_settings(panel: SettingsPanel, is_open: Callable) -> void:
+	_check(panel.tab == SettingsTabs.GAME and panel.rows[&"camera_zoom"].control.has_focus(),
+			"settings: the first row has the focus")
+	_key(KEY_RIGHT)
+	await _frames(2)
+	_check(GameSettings.settings.camera_zoom == 1.5, "settings: right arrow = zoom 1.5x")
+	_key(KEY_LEFT)
+	_key(KEY_DOWN)
+	_key(KEY_LEFT)
+	await _frames(2)
+	_check(GameSettings.settings.camera_zoom == 1.0 and is_equal_approx(GameSettings.settings.screen_shake, 0.9),
+			"settings: down and left = shake 90 %%, zoom back (%s, %s)" % [GameSettings.settings.screen_shake,
+			GameSettings.settings.camera_zoom])
+	_click_control(panel.reset_button)
+	await _frames(2)
+	_check(GameSettings.settings.screen_shake == 1.0, "settings: Reset this tab")
+	_click_control(panel.rows[&"damage_numbers"].value_button)
+	await _frames(1)
+	_check(not GameSettings.settings.damage_numbers, "settings: a click turns damage numbers off")
+	_click_control(panel.rows[&"damage_numbers"].value_button)
+	_key(KEY_E)
+	await _frames(2)
+	_check(panel.tab == SettingsTabs.DISPLAY and GameSettings.settings.damage_numbers, "settings: E = next tab")
+	_click_control(panel.tab_buttons[SettingsTabs.CONTROLS])
+	await _frames(2)
+	_check(panel.tab == SettingsTabs.CONTROLS, "settings: a click opens Controls")
+	_click_control(panel.key_rows[&"move_up"].key_buttons[1])
+	await _frames(1)
+	_check(panel.is_waiting(), "settings: a click on a key waits for the new one")
+	_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(not panel.is_waiting() and is_open.call() and panel.is_visible_in_tree(),
+			"settings: Esc only cancels the waiting")
+	_click_control(panel.key_rows[&"move_up"].key_buttons[1])
+	await _frames(1)
+	_key(KEY_TAB)
+	await _frames(2)
+	_check(panel.is_asking(), "settings: Tab belongs to the inventory: asks")
+	_key(KEY_ENTER)
+	await _frames(2)
+	_check(KeyNames.name_of(KeyBindings.current_codes(&"move_up")[1]) == "Tab"
+			and KeyNames.of(&"inventory") == "Arrow up", "settings: Enter swaps the two")
+	_click_control(panel.reset_button)
+	await _frames(1)
+	_click_control(panel.yes_button)
+	await _frames(2)
+	_check(GameSettings.settings.key_bindings.is_empty() and KeyNames.of(&"inventory") == "Tab",
+			"settings: all keys back")
+	_key(KEY_Q)
+	_key(KEY_Q)
+	_key(KEY_Q)
+	await _frames(2)
+	_check(panel.tab == SettingsTabs.GAME and GameSettings.settings.equals(SettingsModel.new()),
+			"settings: Q goes back; nothing is left changed")
+
+
+## Every camera zoom in the running game: the mouse aims at the point of the world drawn
+## under it, and at the corner of the map the camera still shows only the map.
+func _check_zoom(game: Node, controller: PlayerController) -> void:
+	var camera: Camera2D = game.get("camera") as Camera2D
+	var feedback: WorldFeedback = game.get("feedback") as WorldFeedback
+	var player: PlayerState = GameServer.state.players[1]
+	var home: Vector2 = player.position
+	var map: Rect2 = Rect2(Vector2.ZERO, Vector2(GameServer.state.world.map.width, GameServer.state.world.map.height)
+			* WorldMap.TILE_SIZE)
+	for zoom: float in SettingsModel.CAMERA_ZOOMS:
+		var changed: SettingsModel = GameSettings.settings.copy()
+		changed.camera_zoom = zoom
+		GameSettings.update(changed)
+		await _frames(3)
+		var text: String = SettingsModel.zoom_text(zoom)
+		var off: float = 0.0
+		for at: Vector2 in [Vector2(240, 135), Vector2(12, 20), Vector2(470, 260), Vector2(100, 200)]:
+			# Through Input, which is where the mouse position comes from; in window pixels.
+			var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+			motion.position = get_viewport().get_screen_transform() * at
+			motion.global_position = motion.position
+			Input.parse_input_event(motion)
+			Input.flush_buffered_events()
+			var under: Vector2 = camera.get_screen_center_position() + (at - Vector2(240, 135)) / zoom
+			var input: PlayerController.TickInput = controller.call(&"_read_input")
+			off = maxf(off, input.aim_point.distance_to(under))
+		_check(off < 1.0, "zoom %s: the mouse aims where it points (%.2f px off)" % [text, off])
+		player.position = Vector2(20, 24)
+		controller.sync_from_state()
+		await _frames(3)
+		var view: Rect2 = feedback.view_rect()
+		_check(map.encloses(view) and view.position.length() < 1.0 and view.size.is_equal_approx(Vector2(480, 270) / zoom),
+				"zoom %s: nothing beyond the edge of the map %s" % [text, view])
+		player.position = home
+		controller.sync_from_state()
+		await _frames(3)
+	GameSettings.update(SettingsModel.new())
+	await _frames(2)
 
 
 func _on_world_loaded(_slug: String) -> void:

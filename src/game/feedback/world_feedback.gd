@@ -243,6 +243,8 @@ func view_rect() -> Rect2:
 	var size: Vector2 = world_view.get_viewport_rect().size if world_view.is_inside_tree() else Vector2(480, 270)
 	var center: Vector2 = camera.get_screen_center_position() if camera != null and camera.is_inside_tree() \
 			else _player_feet()
+	if camera != null:
+		size /= camera.zoom
 	return Rect2(center - size * 0.5, size)
 
 

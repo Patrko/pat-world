@@ -11,7 +11,7 @@ extends GamePanel
 ## bind() only moves the markers.
 
 const TITLE: String = "Map"
-const HINT: String = "M: close"
+const HINT: String = "{map}: close"
 ## Fits "Wandering Trader" with its marker.
 const LEGEND_WIDTH: int = 108
 const COLUMN_GAP: int = 6
@@ -21,6 +21,8 @@ var legend_box: VBoxContainer = null
 
 var _map: WorldMap = null
 var _legend: Array[Dictionary] = []
+## The markers were drawn with their colour-blind shapes.
+var _shapes: bool = false
 
 
 func _init() -> void:
@@ -53,7 +55,7 @@ func _init() -> void:
 	spacer.mouse_filter = MOUSE_FILTER_IGNORE
 	spacer.size_flags_vertical = SIZE_EXPAND_FILL
 	side.add_child(spacer)
-	side.add_child(_label(HINT, &"LabelMuted"))
+	side.add_child(KeyLabel.new(HINT, &"LabelMuted"))
 
 
 func bind(state: GameState) -> void:
@@ -65,7 +67,11 @@ func bind(state: GameState) -> void:
 	var marker_list: Array[Dictionary] = MapModel.markers(state, player_id)
 	map_view.set_markers(marker_list)
 	var legend: Array[Dictionary] = MapModel.legend(marker_list)
-	if legend != _legend:
+	var changed: bool = _shapes != AccessOptions.colour_blind_markers
+	if changed:
+		_shapes = AccessOptions.colour_blind_markers
+		map_view.queue_redraw()
+	if legend != _legend or changed:
 		_legend = legend
 		_rebuild_legend()
 

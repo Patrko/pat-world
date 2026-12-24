@@ -35,6 +35,10 @@ extends CanvasLayer
 ## who joined or left, "2/3 in bed" while somebody waits, and how to get up. On a client the
 ## prompt follows the predicted player (`predicting`), who is ahead of the state.
 ##
+## Bigger messages (AccessOptions): there is no room for them beside the clock, so the save
+## toast and the quest ping stack up from the hotbar at the right edge instead, and the
+## level-up and quest toasts keep clear of the co-op message.
+##
 ## Every frame, after the main scene moved the camera (process_priority
 ## PROCESS_PRIORITY): stats, starving warning, clock, prompt and fainted message from
 ## the state. The prompt shows HudModel.interaction_verb() for Interaction.target() at
@@ -190,6 +194,7 @@ func _update() -> void:
 	stats.set_starving(player.starving)
 	stats.set_cold(Warmth.is_cold(state, player_id))
 	clock.set_clock(HudModel.clock_text(state.clock), HudModel.shows_moon(state.clock.phase()))
+	fainted_message.set_text(FAINTED_TEXT)
 	fainted_message.visible = player.fainted
 	points_hint.set_points(player.stat_points)
 	for slot: int in PlayerState.SKILL_SLOT_COUNT:
@@ -253,14 +258,22 @@ func _layout() -> void:
 		quest_tracker.size = Vector2(quest_size)
 		quest_tracker.position = Vector2(screen.x - MARGIN - quest_size.x, right_bottom + GAP)
 		right_bottom += GAP + quest_size.y
-	if save_toast.visible:
-		var toast_size: Vector2i = _fit(save_toast)
-		save_toast.position = Vector2(int(clock.position.x) - GAP - toast_size.x, MARGIN)
-	if quest_ping.visible:
-		var ping_size: Vector2i = _fit(quest_ping)
-		quest_ping.position = Vector2(screen.x - MARGIN - ping_size.x, right_bottom + GAP)
 	hotbar.position = Vector2(floori((screen.x - hotbar.items_width()) / 2.0),
 			screen.y - MARGIN - int(hotbar.size.y))
+	if AccessOptions.big_messages:
+		var bottom: int = int(hotbar.position.y)
+		for note: Control in [save_toast, quest_ping]:
+			if note.visible:
+				var note_size: Vector2i = _fit(note)
+				bottom -= GAP + note_size.y
+				note.position = Vector2(screen.x - MARGIN - note_size.x, bottom)
+	else:
+		if save_toast.visible:
+			var toast_size: Vector2i = _fit(save_toast)
+			save_toast.position = Vector2(int(clock.position.x) - GAP - toast_size.x, MARGIN)
+		if quest_ping.visible:
+			var ping_size: Vector2i = _fit(quest_ping)
+			quest_ping.position = Vector2(screen.x - MARGIN - ping_size.x, right_bottom + GAP)
 	if fainted_message.visible:
 		var message_size: Vector2i = _fit(fainted_message)
 		fainted_message.position = Vector2(floori((screen.x - message_size.x) / 2.0),
@@ -282,6 +295,9 @@ func _layout() -> void:
 ## centre), the quest toast GAP px above the level-up toast when both show.
 func _layout_toasts(screen: Vector2i) -> void:
 	var y: int = floori(screen.y / 3.0)
+	if AccessOptions.big_messages:
+		_layout_big_toasts(screen, y)
+		return
 	var below: Control = null
 	for toast: Control in [level_toast, quest_toast]:
 		if not toast.visible:
@@ -290,6 +306,21 @@ func _layout_toasts(screen: Vector2i) -> void:
 		var top: int = y - floori(fitted.y / 2.0) if below == null else int(below.position.y) - GAP - fitted.y
 		toast.position = Vector2(floori((screen.x - fitted.x) / 2.0), maxi(top, MARGIN))
 		below = toast
+
+
+## The big toasts: from the upper third line, or right below the co-op message, downwards.
+func _layout_big_toasts(screen: Vector2i, y: int) -> void:
+	var top: int = MARGIN
+	if coop_message.visible:
+		top = int(coop_message.position.y + coop_message.size.y) + GAP
+	for toast: Control in [quest_toast, level_toast]:
+		if not toast.visible:
+			continue
+		var fitted: Vector2i = _fit(toast)
+		if not (quest_toast.visible and level_toast.visible):
+			top = maxi(top, y - floori(fitted.y / 2.0))
+		toast.position = Vector2(floori((screen.x - fitted.x) / 2.0), top)
+		top += fitted.y + GAP
 
 
 ## Sizes `control` to its minimum size (whole pixels) and returns that size.

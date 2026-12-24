@@ -1,0 +1,40 @@
+{
+  "columns": 8,
+  "coords": "atlas coords in cells: [column, row]",
+  "icons": {
+    "friend_blue": [
+      0,
+      0
+    ],
+    "friend_green": [
+      2,
+      0
+    ],
+    "friend_purple": [
+      3,
+      0
+    ],
+    "friend_red": [
+      1,
+      0
+    ],
+    "quest_offer": [
+      4,
+      0
+    ],
+    "quest_turn_in": [
+      5,
+      0
+    ],
+    "spot_blocked": [
+      7,
+      0
+    ],
+    "spot_free": [
+      6,
+      0
+    ]
+  },
+  "image": "ui/shape_markers.png",
+  "tile_size": 11
+}

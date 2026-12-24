@@ -6,7 +6,8 @@ extends RefCounted
 ## small jumps (each axis -1, 0 or 1 times the amplitude), changing every STEP_SECONDS so
 ## it reads as a shake at any frame rate, and is exactly zero once the time is up.
 ## A new shake replaces a running one when it is at least as strong, else it only
-## extends it.
+## extends it. `strength` is the player's screen shake setting: the amplitudes are that
+## part of the full ones, rounded up to whole pixels; 0 = no shake at all.
 
 ## Seconds between jumps (30 Hz).
 const STEP_SECONDS: float = 1.0 / 30.0
@@ -16,14 +17,19 @@ const PATTERN: Array[Vector2i] = [
 	Vector2i(1, -1), Vector2i(-1, -1),
 ]
 
+## 0..1.
+var strength: float = 1.0
+
 var _amplitude: int = 0
 var _left: float = 0.0
 var _elapsed: float = 0.0
 var _offset: Vector2 = Vector2.ZERO
 
 
-## Starts a shake of `amplitude_px` (whole pixels, >= 1) lasting `seconds`.
-func start(amplitude_px: int, seconds: float) -> void:
+## Starts a shake of `full_amplitude_px` (whole pixels, >= 1, at full strength) lasting
+## `seconds`.
+func start(full_amplitude_px: int, seconds: float) -> void:
+	var amplitude_px: int = ceili(full_amplitude_px * clampf(strength, 0.0, 1.0))
 	if amplitude_px <= 0 or seconds <= 0.0:
 		return
 	if _left > 0.0 and amplitude_px < _amplitude:

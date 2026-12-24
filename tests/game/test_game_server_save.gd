@@ -132,6 +132,38 @@ func test_load_failures_keep_the_current_game() -> void:
 	assert_eq(_signals, [["world_loaded", ""]], "no world_loaded for a failed load")
 
 
+## The "Autosave every" setting: minutes of play since the last save, whoever made it.
+func test_autosave_after_some_minutes_of_play() -> void:
+	var server: Node = _server()
+	server.call("new_game", "Timer", 4)
+	server.set("autosave_minutes", 5)
+	var steps: int = 5 * 60 * ClockState.TICKS_PER_SECOND
+	_signals.clear()
+	server.set("_steps_since_save", steps - 2)
+	server.call("_process", 0.05)
+	assert_eq(_signals, [], "a step too early")
+	server.set("paused", true)
+	for i: int in 5:
+		server.call("_process", 0.05)
+	assert_eq(_signals, [], "a paused game does not count")
+	server.set("paused", false)
+	server.call("_process", 0.05)
+	assert_eq(_signals, [["world_saved", true, ""]])
+	assert_eq(SaveFormat.decode(_store(server).read("timer")).state.tick, _state(server).tick, "after the step")
+	server.call("_process", 0.05)
+	assert_eq(_signals.size(), 1, "the time starts again")
+	server.set("_steps_since_save", steps - 1)
+	server.call("save_now")
+	server.call("_process", 0.05)
+	assert_eq(_signals.size(), 2, "saving by hand starts it again too")
+	var unsaved: Node = _server()
+	unsaved.call("new_game", "", 4)
+	unsaved.set("_steps_since_save", steps * 2)
+	_signals.clear()
+	unsaved.call("_process", 0.05)
+	assert_eq(_signals, [], "a game without a slot is never saved")
+
+
 func test_autosave_at_dawn_after_the_step() -> void:
 	var server: Node = _server()
 	server.call("new_game", "Dawn", 4)
