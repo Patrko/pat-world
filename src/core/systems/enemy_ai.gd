@@ -248,7 +248,7 @@ static func leash_px(def: EnemyDef) -> float:
 
 ## The point enemies aim at and measure to on a player: its feet centre.
 static func player_center(player: PlayerState) -> Vector2:
-	return Interaction.feet_center(player.position)
+	return player.position - Vector2(0.0, Collision.PLAYER_BOX.y * 0.5) # Interaction.feet_center()
 
 
 ## True when the player can be noticed, targeted and hit: not fainted, HP > 0.
@@ -312,7 +312,7 @@ static func nearest_player(state: GameState, from: Vector2, radius: float, need_
 	var best_dist: float = INF
 	for player_id: int in state.players:
 		var player: PlayerState = state.players[player_id]
-		var center: Vector2 = player_center(player)
+		var center: Vector2 = player.position - Vector2(0.0, Collision.PLAYER_BOX.y * 0.5) # player_center()
 		var dist: float = from.distance_to(center)
 		if dist > radius or dist > best_dist or (dist == best_dist and player_id > best.id):
 			continue
@@ -330,7 +330,7 @@ static func nearest_player(state: GameState, from: Vector2, radius: float, need_
 ## When that moves less than STUCK_FRACTION of the step it tries the two perpendicular
 ## directions (the side that last worked first) and keeps the one that moves for
 ## DETOUR_TICKS ticks (not with `detour` false: then it only slides). A frozen enemy takes
-## shorter steps (StatusEffects), a ghost goes through things (EnemyPowers.drift). Sets position,
+## shorter steps (StatusEffects). Not for ghosts: EnemyPowers.drift(). Sets position,
 ## velocity (the displacement) and facing. Changes state.
 static func steer(state: GameState, entity: EntityState, direction: Vector2, distance: float,
 		flying: bool, detour: bool = true) -> void:
@@ -340,10 +340,7 @@ static func steer(state: GameState, entity: EntityState, direction: Vector2, dis
 	if distance <= 0.0 or direction.length_squared() < 0.000001:
 		entity.velocity = Vector2.ZERO
 		return
-	if entity.kind == EntityState.KIND_ENEMY and EnemyPowers.is_ghost(entity):
-		EnemyPowers.drift(state, entity, direction, distance)
-		return
-	var box: Vector2 = Enemies.box_of(entity)
+	var box: Vector2 = Vector2(entity.radius * 2.0, entity.radius) if entity.radius > 0.0 else Collision.PLAYER_BOX
 	var want: Vector2 = direction
 	var detour_left: int = get_int(entity, KEY_DETOUR_LEFT) if detour else 0
 	if detour_left > 0:

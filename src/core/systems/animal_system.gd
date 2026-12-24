@@ -95,7 +95,11 @@ func tick(state: GameState) -> Array[GameEvent]:
 	var holding: Dictionary[StringName, Array] = _players_holding(state)
 	var runners: Array[PlayerState] = _runners(state)
 	for animal: EntityState in Animals.all(state):
-		if animal.forced_ticks_left <= 0 and Animals.rider_of(animal) == 0:
+		if animal.forced_ticks_left > 0:
+			continue
+		if runners.is_empty() and _is_resting(animal, state.tick):
+			animal.velocity = Vector2.ZERO
+		elif Animals.rider_of(animal) == 0:
 			_act(state, animal, holding, runners, events)
 	if world.enemy_spawning and (state.tick + 1) % SPAWN_TICKS == 0:
 		events.append_array(despawn_far(state))
@@ -120,6 +124,16 @@ func _new_days(state: GameState) -> Array[GameEvent]:
 
 
 # --- Behaviour --------------------------------------------------------------------------
+
+## True for a wild animal that stands or eats until later: _act() would do nothing. (Only a
+## runner could startle it.) Most animals of a world, most of the time.
+static func _is_resting(animal: EntityState, tick_now: int) -> bool:
+	if animal.ai_state != STATE_IDLE and animal.ai_state != STATE_EAT:
+		return false
+	var until: Variant = animal.ai.get(KEY_UNTIL)
+	return until is float and tick_now < int(until) and not animal.ai.has(KEY_FLEE_UNTIL) \
+			and not Animals.is_tamed(animal)
+
 
 func _act(state: GameState, animal: EntityState, holding: Dictionary[StringName, Array],
 		runners: Array[PlayerState], events: Array[GameEvent]) -> void:

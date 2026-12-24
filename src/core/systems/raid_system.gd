@@ -221,7 +221,10 @@ func _follow_way(state: GameState, e: EntityState, def: EnemyDef) -> bool:
 	var to_waypoint: Vector2 = SerialUtil.vec2_from(path[0]) - e.position
 	var step: float = minf(_step_px(e, def), to_waypoint.length())
 	var start: Vector2 = e.position
-	EnemyAI.steer(state, e, to_waypoint / to_waypoint.length(), step, Enemies.is_flying(e), false)
+	if def.move_style == EnemyDef.MOVE_GHOST:
+		EnemyPowers.drift(state, e, to_waypoint / to_waypoint.length(), step)
+	else:
+		EnemyAI.steer(state, e, to_waypoint / to_waypoint.length(), step, def.move_style == EnemyDef.MOVE_FLY, false)
 	if e.position.distance_to(start) < step * EnemyAI.STUCK_FRACTION:
 		e.ai.erase(EnemyAI.KEY_PATH)
 	return true

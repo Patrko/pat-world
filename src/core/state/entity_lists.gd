@@ -1,62 +1,48 @@
 class_name EntityLists
 extends RefCounted
 ## The entities of a GameState sorted by id, all of them and per kind, so the rules that run
-## every tick never sort or search the whole map. GameState owns one (GameState.entities_of()).
+## every tick never sort or search the whole map. GameState owns one: read it with
+## GameState.sorted_entities(), entities_of() and enemy_kinds().
 ##
 ## Only a cache: never saved, not part of StateHash. A new entity always takes the next id and
-## no id is used twice, so `next_entity_id` and the number of entities tell whether one came or
-## went; then the lists are made again when somebody asks. The lists are read-only, and old ones
-## are never changed: a loop goes on over the entities that were there when it started.
+## no id is used twice, so `next_id` and `count` (of the state the lists were made for) tell
+## whether one came or went; then GameState has them made again. The lists are read-only, and
+## old ones are never changed: a loop goes on over the entities that were there when it started.
 
-const _NONE: Array[EntityState] = []
+const NONE: Array[EntityState] = []
 
-var _next_id: int = -1
-var _count: int = -1
-var _all: Array[EntityState] = []
-## EntityState.KIND_* -> Array[EntityState]
-var _by_kind: Dictionary[StringName, Array] = {}
-var _enemy_ids: Array[StringName] = []
+## GameState.next_entity_id and the number of entities when the lists were made.
+var next_id: int = -1
+var count: int = -1
+
+## Every entity, in ascending id.
+var all: Array[EntityState] = []
+## EntityState.KIND_* -> Array[EntityState], in ascending id.
+var by_kind: Dictionary[StringName, Array] = {}
+## The EnemyDef ids of the enemies on the map, each once.
+var enemy_ids: Array[StringName] = []
 
 
-## Makes the lists again when `state` got or lost an entity. Call before reading them.
-func update(state: GameState) -> void:
-	if state.next_entity_id == _next_id and state.entities.size() == _count:
-		return
-	_next_id = state.next_entity_id
-	_count = state.entities.size()
+## Makes the lists for `state` as it is now.
+func rebuild(state: GameState) -> void:
+	next_id = state.next_entity_id
+	count = state.entities.size()
 	var ids: Array[int] = []
 	ids.assign(state.entities.keys())
 	ids.sort()
-	_all = []
-	_by_kind = {}
-	_enemy_ids = []
+	all = []
+	by_kind = {}
+	enemy_ids = []
 	for id: int in ids:
 		var entity: EntityState = state.entities[id]
-		_all.append(entity)
-		if not _by_kind.has(entity.kind):
+		all.append(entity)
+		if not by_kind.has(entity.kind):
 			var list: Array[EntityState] = []
-			_by_kind[entity.kind] = list
-		_by_kind[entity.kind].append(entity)
-		if entity.kind == EntityState.KIND_ENEMY and not _enemy_ids.has(entity.def_id):
-			_enemy_ids.append(entity.def_id)
-	_all.make_read_only()
-	_enemy_ids.make_read_only()
-	for kind: StringName in _by_kind:
-		_by_kind[kind].make_read_only()
-
-
-## Every entity, in ascending id.
-func all() -> Array[EntityState]:
-	return _all
-
-
-## The entities of `kind` (EntityState.KIND_*), in ascending id.
-func of_kind(kind: StringName) -> Array[EntityState]:
-	if _by_kind.has(kind):
-		return _by_kind[kind]
-	return _NONE
-
-
-## The EnemyDef ids of the enemies on the map, each once.
-func enemy_ids() -> Array[StringName]:
-	return _enemy_ids
+			by_kind[entity.kind] = list
+		by_kind[entity.kind].append(entity)
+		if entity.kind == EntityState.KIND_ENEMY and not enemy_ids.has(entity.def_id):
+			enemy_ids.append(entity.def_id)
+	all.make_read_only()
+	enemy_ids.make_read_only()
+	for kind: StringName in by_kind:
+		by_kind[kind].make_read_only()

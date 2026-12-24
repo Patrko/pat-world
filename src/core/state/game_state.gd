@@ -43,20 +43,23 @@ static func create(world_seed: int) -> GameState:
 
 ## Every entity in ascending id. Read-only; stays as it is when entities come and go later.
 func sorted_entities() -> Array[EntityState]:
-	_lists.update(self)
-	return _lists.all()
+	if _lists.next_id != next_entity_id or _lists.count != entities.size():
+		_lists.rebuild(self)
+	return _lists.all
 
 
 ## The entities of `kind` (EntityState.KIND_*) in ascending id; read-only like above.
 func entities_of(kind: StringName) -> Array[EntityState]:
-	_lists.update(self)
-	return _lists.of_kind(kind)
+	if _lists.next_id != next_entity_id or _lists.count != entities.size():
+		_lists.rebuild(self)
+	return _lists.by_kind.get(kind, EntityLists.NONE)
 
 
 ## The kinds of enemies on the map (EnemyDef ids), each once; read-only like above.
 func enemy_kinds() -> Array[StringName]:
-	_lists.update(self)
-	return _lists.enemy_ids()
+	if _lists.next_id != next_entity_id or _lists.count != entities.size():
+		_lists.rebuild(self)
+	return _lists.enemy_ids
 
 
 ## `world_dict`: the world part when the caller makes it another way (NetSnapshot), else it

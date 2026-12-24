@@ -271,7 +271,8 @@ static func attack_id(attack: Dictionary) -> StringName:
 
 
 static func attack_range(attack: Dictionary) -> float:
-	return SerialUtil.to_float(attack.get("range_px"), 0.0)
+	var value: Variant = attack.get("range_px")
+	return value if value is float else SerialUtil.to_float(value, 0.0)
 
 
 static func attack_windup_ticks(attack: Dictionary) -> int:

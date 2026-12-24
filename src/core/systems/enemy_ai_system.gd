@@ -127,12 +127,10 @@ func _tick_enemy(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNum
 	if e.effects.has(StatusEffects.STUNNED):
 		e.velocity = Vector2.ZERO
 		return
-	var last_hp: int = EnemyAI.get_int(e, EnemyAI.KEY_LAST_HP, e.hp)
-	var was_hit: bool = e.hp < last_hp
-	if e.hp != last_hp:
-		EnemyAI.set_num(e, EnemyAI.KEY_LAST_HP, float(e.hp))
-	if was_hit:
-		EnemyAI.set_num(e, EnemyAI.KEY_HIT_TICK, float(state.tick))
+	var last_hp: Variant = e.ai.get(EnemyAI.KEY_LAST_HP)
+	var was_hit: bool = false
+	if not last_hp is float or last_hp != float(e.hp):
+		was_hit = _was_hit(state, e)
 	var can_move: bool = e.forced_ticks_left <= 0
 	var look: bool = (state.tick + e.id) % EnemyAI.SIGHT_CHECK_TICKS == 0
 	e.velocity = Vector2.ZERO
@@ -156,6 +154,16 @@ func _tick_enemy(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNum
 		_:
 			# Unknown state (a malformed save): start over, idle where it stands.
 			EnemyAI.init_ai(e, e.position, EnemyAI.pack_of(e), rng, state.tick)
+
+
+## Notes the new HP of `e`; true when it has less than in the tick before.
+func _was_hit(state: GameState, e: EntityState) -> bool:
+	var last_hp: int = EnemyAI.get_int(e, EnemyAI.KEY_LAST_HP, e.hp)
+	if e.hp != last_hp:
+		EnemyAI.set_num(e, EnemyAI.KEY_LAST_HP, float(e.hp))
+	if e.hp < last_hp:
+		EnemyAI.set_num(e, EnemyAI.KEY_HIT_TICK, float(state.tick))
+	return e.hp < last_hp
 
 
 # --- States -----------------------------------------------------------------------------
@@ -201,7 +209,7 @@ func _notice(state: GameState, e: EntityState, def: EnemyDef, events: Array[Game
 func _fight(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGenerator, can_move: bool,
 		events: Array[GameEvent]) -> void:
 	var target: PlayerState = _target(state, e)
-	if target == null or e.position.distance_to(EnemyAI.home_of(e)) > EnemyAI.leash_px(def):
+	if target == null or e.position.distance_to(EnemyAI.get_vec(e, EnemyAI.KEY_HOME, e.position)) > EnemyAI.leash_px(def):
 		_start_return(state, e, events)
 		return
 	var center: Vector2 = Enemies.body_center(e)
@@ -216,7 +224,7 @@ func _fight(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGe
 	if def.blink_tiles > 0 and EnemyPowers.try_blink(state, e, def, dist, rng, events):
 		return
 	var ready: bool = state.tick >= EnemyAI.get_int(e, EnemyAI.KEY_READY_TICK)
-	if ready and EnemyAI.state_of(e) == EnemyAI.STATE_COOLDOWN:
+	if ready and e.ai_state == EnemyAI.STATE_COOLDOWN:
 		_set_state(e, EnemyAI.STATE_CHASE, events)
 	var attack: Dictionary = _next_attack(e, def)
 	var in_range: bool = EnemyAI.in_attack_range(attack, dist)
@@ -286,7 +294,7 @@ func _flee(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGen
 # --- Transitions ------------------------------------------------------------------------
 
 func _set_state(e: EntityState, new_state: StringName, events: Array[GameEvent]) -> void:
-	if EnemyAI.state_of(e) == new_state:
+	if e.ai_state == new_state:
 		return
 	if new_state != EnemyAI.STATE_CHASE and new_state != EnemyAI.STATE_COOLDOWN:
 		e.ai.erase(EnemyAI.KEY_PATH)
@@ -443,19 +451,20 @@ func _tiles_in_sector(state: GameState, center: Vector2, aim: Vector2, reach: fl
 
 ## The target player when it is still valid, else null.
 func _target(state: GameState, e: EntityState) -> PlayerState:
-	var player: PlayerState = state.players.get(EnemyAI.target_of(e))
-	if not EnemyAI.is_valid_target(player) or (Stealth.is_invisible(player) \
-			and Stealth.is_hidden_from(player, Enemies.def_of(e))):
+	var player: PlayerState = state.players.get(EnemyAI.get_int(e, EnemyAI.KEY_TARGET))
+	if not EnemyAI.is_valid_target(player):
 		return null
-	return player
+	return player if player.buffs.is_empty() or not Stealth.is_hidden_from(player, Enemies.def_of(e)) else null
 
 
 ## Pixels per tick `e` can walk: its kind's speed and its own power (Elites).
 func _step_px(e: EntityState, def: EnemyDef) -> float:
-	return EnemyAI.step_px(def) * Elites.speed_factor(e, def)
+	return EnemyAI.step_px(def) * Elites.speed_factor(e, def) if Elites.is_elite(e) else EnemyAI.step_px(def)
 
 
 func _should_flee(e: EntityState, def: EnemyDef) -> bool:
+	if def.flee_below_hp_fraction <= 0.0 and not Elites.is_elite(e):
+		return false
 	return Elites.runs_away(e) or def.flee_below_hp_fraction > 0.0 and float(e.hp) < def.flee_below_hp_fraction * float(Enemies.max_hp(e))
 
 
@@ -504,6 +513,10 @@ func _approach(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumbe
 func _path_step(state: GameState, e: EntityState, def: EnemyDef, attack: Dictionary, to_target: Vector2,
 		dist: float, unseen: bool) -> bool:
 	if def.move_style == EnemyDef.MOVE_GHOST:
+		return false
+	# Nearly always: no path, and too soon to say that it is stuck (_stalled()).
+	if not unseen and not e.ai.has(EnemyAI.KEY_PATH) \
+			and state.tick - EnemyAI.get_int(e, EnemyAI.KEY_STALL_TICK, -1000000) < EnemyAI.STALL_TICKS:
 		return false
 	var flying: bool = def.move_style == EnemyDef.MOVE_FLY
 	var path_value: Variant = e.ai.get(EnemyAI.KEY_PATH)
@@ -574,7 +587,10 @@ func _move(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGen
 	var dir: Vector2 = direction
 	if def.jitter_degrees > 0.0:
 		dir = dir.rotated(deg_to_rad(rng.randf_range(-def.jitter_degrees, def.jitter_degrees)))
-	EnemyAI.steer(state, e, dir, distance, def.move_style == EnemyDef.MOVE_FLY)
+	if def.move_style == EnemyDef.MOVE_GHOST:
+		EnemyPowers.drift(state, e, dir, distance)
+	else:
+		EnemyAI.steer(state, e, dir, distance, def.move_style == EnemyDef.MOVE_FLY)
 
 
 func _face(e: EntityState, direction: Vector2) -> void:

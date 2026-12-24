@@ -30,11 +30,19 @@ const _TILE: float = float(WorldMap.TILE_SIZE)
 ## True when a body cannot stand on `tile`. Hot path (movement, AI, line of sight): few calls,
 ## and the node and structure rules are only asked for tiles that have one.
 static func is_tile_blocked(state: GameState, tile: Vector2i) -> bool:
-	var map: WorldMap = state.world.map
-	if map == null or tile.x < 0 or tile.y < 0 or tile.x >= map.width or tile.y >= map.height \
-			or not Terrain.is_land(map.terrain[tile.y * map.width + tile.x]):
+	var world: WorldState = state.world
+	var map: WorldMap = world.map
+	if map == null or tile.x < 0 or tile.y < 0 or tile.x >= map.width or tile.y >= map.height:
 		return true
-	return _blocked_by_things(state.world, map, tile)
+	var ground: int = map.terrain[tile.y * map.width + tile.x]
+	if ground != Terrain.GRASS and not Terrain.is_land(ground):
+		return true
+	# _blocked_by_things() written out.
+	if (map.nodes.has(tile) or world.planted.has(tile)) and world.node_blocks(tile):
+		return true
+	if world.structures.has(tile) and world.structure_blocks(tile):
+		return true
+	return map.solid_footprints().has(tile)
 
 
 ## True when a flying body cannot be over `tile`: outside the map, the solid part of a
@@ -124,16 +132,20 @@ static func move_and_slide(state: GameState, pos: Vector2, motion: Vector2, box:
 	if not (pos.is_finite() and motion.is_finite() and box.is_finite()):
 		return pos
 	var out: Vector2 = pos
-	if motion.x != 0.0:
+	var r: Rect2 = Rect2(pos.x - box.x * 0.5, pos.y - box.y, box.x, box.y)
+	# Most steps stay on the tiles the body is on: then nothing can be in the way.
+	if ceili(r.end.x / _TILE) == ceili((r.end.x + motion.x) / _TILE) \
+			and floori(r.position.x / _TILE) == floori((r.position.x + motion.x) / _TILE):
+		out.x = pos.x + motion.x
+	else:
 		out.x = _sweep_x(state, out, motion.x, box, flying)
-	if motion.y != 0.0:
+	if ceili(r.end.y / _TILE) == ceili((r.end.y + motion.y) / _TILE) \
+			and floori(r.position.y / _TILE) == floori((r.position.y + motion.y) / _TILE):
+		out.y = pos.y + motion.y
+	else:
 		out.y = _sweep_y(state, out, motion.y, box, flying)
 	return out
 
-
-# The sweeps are the most called functions of the simulation. Most steps stay on the tiles the
-# body is on: those return before anything else is worked out, and first_cell() and last_cell()
-# are written out.
 
 ## New x after moving the box at `pos` by `dx` along x.
 static func _sweep_x(state: GameState, pos: Vector2, dx: float, box: Vector2, flying: bool) -> float:

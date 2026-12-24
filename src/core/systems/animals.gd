@@ -113,7 +113,8 @@ static func owner_of(animal: EntityState) -> int:
 
 
 static func is_tamed(animal: EntityState) -> bool:
-	return _int(animal, KEY_OWNER) != 0
+	var owner: Variant = animal.data.get(KEY_OWNER)
+	return (int(owner) if owner is float else SerialUtil.to_int(owner, 0)) != 0
 
 
 static func is_baby(animal: EntityState) -> bool:
@@ -136,7 +137,8 @@ static func is_saddled(animal: EntityState) -> bool:
 
 ## Id of the player riding it; 0 = nobody.
 static func rider_of(animal: EntityState) -> int:
-	return _int(animal, KEY_RIDER)
+	var rider: Variant = animal.data.get(KEY_RIDER)
+	return int(rider) if rider is float else SerialUtil.to_int(rider, 0)
 
 
 static func is_staying(animal: EntityState) -> bool:

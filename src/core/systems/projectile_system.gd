@@ -167,7 +167,7 @@ func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
 	var enemies: Array[EntityState] = []
 	var animals: Array[EntityState] = []
 	if team == TEAM_PLAYER:
-		enemies = in_reach(Enemies.living(state), start, travel)
+		enemies = in_reach(state.entities_of(EntityState.KIND_ENEMY), start, travel)
 		animals = in_reach(Animals.all(state), start, travel)
 	for i: int in range(0, steps + 1):
 		var p: Vector2 = start + dir * (travel * float(i) / float(steps))
@@ -225,13 +225,13 @@ func _end(state: GameState, entity: EntityState, reason: String) -> Array[GameEv
 	return events
 
 
-## The one of `enemies` (living) that is not invulnerable and whose body circle touches `p`
+## The one of `enemies` that is alive, not invulnerable and whose body circle touches `p`
 ## (nearest, then lowest id), or null.
 func _enemy_at(enemies: Array[EntityState], p: Vector2) -> EntityState:
 	var best: EntityState = null
 	var best_dist: float = INF
 	for enemy: EntityState in enemies:
-		if enemy.invulnerable_ticks > 0:
+		if enemy.invulnerable_ticks > 0 or enemy.hp <= 0:
 			continue
 		var dist: float = p.distance_to(Enemies.body_center(enemy))
 		if dist <= enemy.radius + PROJECTILE_RADIUS_PX + Combat.GEOMETRY_EPSILON and dist < best_dist:

@@ -65,13 +65,12 @@ static func try_blink(state: GameState, e: EntityState, def: EnemyDef, dist: flo
 	return false
 
 
-static func is_ghost(entity: EntityState) -> bool:
-	var def: EnemyDef = Enemies.def_of(entity)
-	return def != null and def.move_style == EnemyDef.MOVE_GHOST
-
-
 ## One step of `distance` px along `direction` (normalized), inside the map. Changes state.
 static func drift(state: GameState, entity: EntityState, direction: Vector2, distance: float) -> void:
+	distance *= StatusEffects.speed_factor(entity)
+	if distance <= 0.0 or direction.length_squared() < 0.000001:
+		entity.velocity = Vector2.ZERO
+		return
 	var start: Vector2 = entity.position
 	var box: Vector2 = Enemies.box_of(entity)
 	if Collision.is_box_blocked(state, start, box, true):
