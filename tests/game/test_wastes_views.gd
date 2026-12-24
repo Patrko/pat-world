@@ -228,6 +228,25 @@ func test_the_circles_of_strikes_are_drawn_from_the_state() -> void:
 		assert_true(landed, "%s landed" % kind)
 
 
+func test_the_outline_follows_a_new_aim() -> void:
+	_wake_dragon()
+	_build()
+	while dragon.ai_state != EnemyAI.STATE_WINDUP:
+		_tick()
+	EnemyAI.set_vec(dragon, EnemyAI.KEY_AIM, -EnemyAI.aim_of(dragon))
+	_frame(0.01)
+	var area: DangerRules.Area = DangerRules.areas_of(dragon, f.state.tick, 0.0)[0]
+	assert_eq(_fx.danger.shape_of(area.key).slice(1), _moved(DangerRules.outline(area.radius, area.direction, area.arc_degrees),
+			area.center.round()).slice(1))
+
+
+func _moved(shape: PackedVector2Array, by: Vector2) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in shape:
+		out.append(point + by)
+	return out
+
+
 ## What cannot be cut into triangles is not drawn at all.
 func test_every_size_and_direction_is_a_proper_shape() -> void:
 	var bad: int = 0

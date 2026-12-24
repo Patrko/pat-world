@@ -163,7 +163,13 @@
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h, version)`: island → land mass → spawn → snow (version 2) → rings → nodes → dwellings → lairs; what a released version generates must never change; retries; tuning constants at top
 - `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, BuildPreview, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay, WorldFeedback (task 14), `ground_items.animate` per frame, NpcsView in entities_root
 - `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: ground, 7 dual-grid transition layers, ground overrides (tilled soil), `Floors` layer, y-sorted `Entities` (nodes, dwellings, lair, structures, crops; add character views to `entities_root`); `build_world(world)` draws a WorldState (removed nodes skipped); `apply_event(e)` redraws only changed tiles; `node_sprite`/`structure_sprite`/`crop_sprite`
-- `src/game/world/wastes_ground.gd` — `WastesGround`: flat stand-in colours over ash, basalt and lava until their tiles are drawn
+- `src/game/wastes/wastes_fx.gd` — `WastesFx`: root of all Ember Wastes, dragon and status effect views (pools, events, lights, `resync()`); made by `main.gd`
+- `src/game/wastes/danger_rules.gd`, `danger_areas.gd` — `DangerRules`: the areas about to hurt, from the state alone (dragon attacks, `WorldEvents.strikes`); `DangerAreas` draws them
+- `src/game/wastes/dragon_view.gd`, `falling_fire.gd` — `DragonView` (sleep, flight height and shadow, roars, slow death); fireballs coming down
+- `src/game/wastes/status_overlays.gd`, `status_overlay.gd`, `burning_ground_view.gd` — status effects on every body; burning tiles
+- `src/game/wastes/wastes_ambience.gd`, `lava_map.gd`, `lava_glow.gdshader`, `heat_shimmer.gdshader` — embers, ash prints, lava glow, hot air
+- `src/game/wastes/heat_edge.gd`, `heat_edge.gdshader` — warm rim of the screen while the player is in the heat
+- `src/game/combat/effect_hits.gd` — `EffectHits`: tells damage of a status effect from a real hit, colours of its numbers
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights` and picked by stable hash, `patterns` = large seamless blocks picked by world position, used by rocky ground and snow)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/structure_looks.gd` — `StructureLooks`: structure id → sheet, frames, kind (autotile / door run+open / flame loop / still); `apply()` places a sprite bottom-centre; floor TileSet
@@ -341,6 +347,8 @@
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
 - `src/game/dev/art_preview.gd`, `art_preview_{base,animals,people}.tscn` — the 2.0 art staged with the real lookups, incl. a mounted player (screenshot targets)
 - `src/game/dev/art_preview_wastes.gd`, `art_preview_{wastes,dragon,fx}.tscn` — Ember Wastes, every dragon frame and all effects, pages turn by time (screenshot targets `art3_*`); lays ash, basalt and lava itself (`LAYERS`, `GROUND` = what `DualGrid` needs for them), any warning area from `fx/warning_fill`
+- `src/game/dev/dragon_demo.gd`, `.tscn`, `dragon_demo_bot.gd` — the dragon's attacks as pictures (`--out=`), the whole fight by a bot (`--fight=`), 4 player bench (`--bench`)
+- `src/game/dev/wastes_demo.gd`, `.tscn` — land, enemies, status effects, strike circles as pictures (`--out=`), frame times while sprinting across the border (`--border`)
 - `data/items/` — `ItemDef` .tres, one per item (id = file name)
 - `data/nodes/` — `NodeDef` .tres, one per resource node
 - `data/structures/` — `StructureDef` .tres: 56 pieces with category, material, health and (some) `work`; each has an item and a recipe of the same id
@@ -444,6 +452,7 @@
 - `tests/game/test_{settings_panel,settings_effects,key_bindings}.gd` — settings screen, what the settings do in the views, keys and their names
 - `tests/game/test_art_v2.gd` — every id of SPEC 11 has its icon, sheet, marker or portrait, and sheets fit their lookups
 - `tests/game/test_art_wastes.gd` — Ember Wastes ground, nodes, creatures and dragon; `fx/fx.json` against its pictures; warning fill tiles, status and elite looks in two sizes
+- `tests/game/test_wastes_views.gd` — drawn danger areas against the rule's, joining and resync in a fight, dragon poses, overlays, heat edge
 - `tests/game/test_fx_sheet.gd` — FxSheet and FxStrip: every effect of the table, older strips, loops, anchors
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve; prompt placement off bracket bounds
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule

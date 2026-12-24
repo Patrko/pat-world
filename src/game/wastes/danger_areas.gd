@@ -70,6 +70,12 @@ func update(areas: Array[DangerRules.Area], delta: float) -> void:
 		if shown == null or shown.after >= 0.0:
 			shown = _make(area)
 			_shown[area.key] = shown
+		elif shown.area.direction != area.direction or shown.area.radius != area.radius or shown.area.arc_degrees != area.arc_degrees:
+			# The same attack again without a pause, or it aims anew: never an old outline.
+			var age: float = shown.age
+			shown = _make(area)
+			shown.age = age
+			_shown[area.key] = shown
 		shown.area = area
 		shown.age += delta
 	for key: Vector3i in _shown.keys():
