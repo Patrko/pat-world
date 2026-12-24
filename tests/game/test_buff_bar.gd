@@ -3,6 +3,7 @@ extends TestCase
 ## the soft pulse at the end and the tip.
 
 const TPS: int = ClockState.TICKS_PER_SECOND
+const HINTS: String = "user://test_buff_bar_hints.cfg"
 
 var _fx: NpcFixture
 var _list: EffectList
@@ -10,12 +11,16 @@ var _list: EffectList
 
 func before_each() -> void:
 	AccessOptions.reduce_flashing = false
+	HintStore.path = HINTS
+	DirAccess.remove_absolute(HINTS)
 	_fx = NpcFixture.new()
 	_list = EffectList.new()
 
 
 func after_each() -> void:
 	AccessOptions.reduce_flashing = false
+	DirAccess.remove_absolute(HINTS)
+	HintStore.path = "user://hints.cfg"
 
 
 ## An effect as show_effects() takes it.
@@ -132,6 +137,38 @@ func test_tip_under_the_mouse_and_when_one_begins() -> void:
 	bar.show_effects([])
 	assert_false(bar.visible)
 	bar.free()
+
+
+func test_an_effect_explains_itself_only_the_first_time() -> void:
+	var bar: BuffBar = BuffBar.new()
+	bar.start("a world_1")
+	bar.show_effects([])
+	bar.show_effects([_effect(&"burning", 2, 1.0, false)])
+	assert_true(bar.tip.visible, "the first time")
+	bar.show_effects([])
+	assert_true(bar.visible and bar.tip.visible, "long enough to read, also when it is over")
+	assert_eq(bar.tip_title.text, "Speed", "without a time then")
+	bar._process(BuffBar.ANNOUNCE_SECONDS + 0.1)
+	bar.show_effects([])
+	assert_false(bar.visible or bar.tip.visible)
+	bar.show_effects([_effect(&"burning", 2, 1.0, false)])
+	assert_false(bar.tip.visible, "never again")
+	bar.show_effects([_effect(&"burning", 2, 1.0, false), _effect(&"wet", 9), _effect(&"luck", 9)])
+	assert_true(bar.tip.visible, "but another one does")
+	bar._process(BuffBar.ANNOUNCE_SECONDS + 0.1)
+	bar.show_effects([])
+	assert_true(bar.tip.visible, "one after the other")
+	bar.free()
+	var later: BuffBar = BuffBar.new()
+	later.start("a world_1")
+	later.show_effects([])
+	later.show_effects([_effect(&"burning", 2), _effect(&"wet", 9)])
+	assert_false(later.tip.visible, "still known when the world is opened again")
+	later.start("another_1")
+	later.show_effects([_effect(&"burning", 2)])
+	assert_true(later.tip.visible, "new in a new world")
+	later.free()
+	assert_true(HintStore.load_seen("a world_1").is_empty(), "no hint of the guide")
 
 
 func test_many_effects_take_a_second_row() -> void:
