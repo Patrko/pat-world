@@ -76,6 +76,7 @@ func _run() -> void:
 	await _jobs()
 	await _bubbles()
 	await _night()
+	await _buffs()
 	get_tree().quit()
 
 
@@ -250,6 +251,43 @@ func _night() -> void:
 	_state.clock.tick_in_day = ClockState.ticks_at(12, 0)
 	_player.position = DevPaths.stand_position(_middle)
 	_state.npcs[&"hermit"].inside = false
+
+
+# --- Buff bar -----------------------------------------------------------------------------
+
+func _buffs() -> void:
+	if not _wanted("buffs"):
+		return
+	var hud: Hud = _main.get("hud") as Hud
+	_player.stat_points = 2
+	for id: StringName in [&"speed", &"luck"]:
+		_player.buffs[id] = 4800 if id == &"luck" else 1900
+	await _ticks(2)
+	await _seconds(BuffBar.ANNOUNCE_SECONDS)
+	hud.buff_bar.set_process(false)
+	hud.buff_bar.hover(0)
+	await _shot("buffs")
+	hud.buff_bar.hover(-1)
+	hud.buff_bar.set_process(true)
+	# The status effects and the heat, as the list hands them over when the simulation has them.
+	hud.set_process(false)
+	var list: Array[Dictionary] = hud.effect_list.update(_state, _player)
+	var seconds: int = 3
+	for id: StringName in EffectList.STATUS:
+		list.append({"id": id, "icon": UiAssets.effect_icon(id), "name": EffectList.STATUS[id][0],
+				"text": EffectList.STATUS[id][1], "fraction": seconds / 16.0, "seconds": seconds, "good": false})
+		seconds += 3
+	list.append({"id": EffectList.HOT, "icon": EffectList.HOT_ICON, "name": EffectList.HOT_NAME,
+			"text": EffectList.HOT_TEXT, "fraction": 1.0, "seconds": -1, "good": false})
+	hud.buff_bar.show_effects(list)
+	hud.buff_bar.set_process(false)
+	hud._layout()
+	hud.buff_bar.hover(7)
+	await _shot("buffs_all")
+	hud.buff_bar.set_process(true)
+	hud.set_process(true)
+	_player.buffs.clear()
+	_player.stat_points = 0
 
 
 # --- Helpers ------------------------------------------------------------------------------

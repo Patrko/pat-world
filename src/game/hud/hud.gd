@@ -90,6 +90,9 @@ var coop_news: CoopNews = CoopNews.new()
 ## The jobs taken (JobsModel.tracker()), under the quest tracker, and their messages, which
 ## the quest ping shows when it is free and the player talks to nobody.
 var job_tracker: QuestTracker = null
+## The running buffs and status effects, under the stats.
+var buff_bar: BuffBar = null
+var effect_list: EffectList = EffectList.new()
 var job_news: JobNews = JobNews.new()
 
 var _save_toast_left: float = 0.0
@@ -118,6 +121,8 @@ func _ready() -> void:
 	job_tracker = QuestTracker.new()
 	job_tracker.name = "JobTracker"
 	add_child(job_tracker)
+	buff_bar = BuffBar.new()
+	add_child(buff_bar)
 	job_news.local_id = player_id
 	GameServer.job_taken.connect(job_news.taken)
 	GameServer.job_dropped.connect(job_news.dropped)
@@ -216,6 +221,7 @@ func _update() -> void:
 	fainted_message.set_text(FAINTED_TEXT)
 	fainted_message.visible = player.fainted
 	points_hint.set_points(player.stat_points)
+	buff_bar.show_effects(effect_list.update(state, player))
 	for slot: int in PlayerState.SKILL_SLOT_COUNT:
 		hotbar.skills[slot].set_cooldown(skill_cooldown_fraction(player, slot, GameServer.tick_fraction()))
 	coop_message.show_lines(coop_news.lines(), CoopNews.sleep_line(state), CoopNews.hint(state, player_id))
@@ -302,9 +308,13 @@ func _layout() -> void:
 		var message_size: Vector2i = _fit(fainted_message)
 		fainted_message.position = Vector2(floori((screen.x - message_size.x) / 2.0),
 				floori(screen.y / 3.0) - floori(message_size.y / 2.0))
+	var left_bottom: int = MARGIN + int(stats.size.y) + GAP
+	if buff_bar.visible:
+		buff_bar.position = Vector2(MARGIN, left_bottom)
+		left_bottom += int(buff_bar.size.y) + GAP
 	if points_hint.visible:
 		_fit(points_hint)
-		points_hint.position = Vector2(MARGIN, MARGIN + int(stats.size.y) + GAP)
+		points_hint.position = Vector2(MARGIN, left_bottom)
 	if coop_message.visible:
 		var message_size: Vector2i = _fit(coop_message)
 		var top: int = MARGIN
@@ -350,7 +360,7 @@ func _layout_big_toasts(screen: Vector2i, y: int) -> void:
 ## The places of what shows now, on the screen: bubbles over the world keep clear of them.
 func covered_rects() -> Array[Rect2i]:
 	var out: Array[Rect2i] = []
-	for control: Control in [stats, clock, quest_tracker, job_tracker, quest_ping, save_toast, points_hint, hotbar,
+	for control: Control in [stats, buff_bar, clock, quest_tracker, job_tracker, quest_ping, save_toast, points_hint, hotbar,
 			prompt, coop_message, level_toast, quest_toast, fainted_message]:
 		if control.visible:
 			out.append(Rect2i(control.get_rect()))
