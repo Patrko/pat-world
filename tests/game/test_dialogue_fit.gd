@@ -32,3 +32,12 @@ func test_every_line_fits() -> void:
 						"%s: \"%s\"" % [dialogue_id, DialogueDef.choice_text(choice)])
 		print("    %s: longest %d characters, %d lines; most lines %d: %s" % [dialogue_id, longest.length(),
 				_lines(longest, DialogueBox.TEXT_WIDTH), most, longest])
+
+
+## What the job nodes show in place of their tokens (Jobs.fill_text).
+func test_every_job_text_fits() -> void:
+	for job_id: StringName in ContentDB.job_ids():
+		var def: JobDef = ContentDB.job(job_id)
+		for text: String in [def.text, def.progress_text + " (10/15)", def.done_text]:
+			var count: int = _lines(text, DialogueBox.TEXT_WIDTH)
+			assert_true(count <= MAX_LINES, "%s: %d lines: %s" % [job_id, count, text])

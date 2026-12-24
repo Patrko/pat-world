@@ -281,5 +281,5 @@ func test_every_quest_plays_through_its_givers_dialogue() -> void:
 		assert_eq(NpcFixture.rejection(events), "", "%s turned in" % quest_id)
 		assert_eq(f.player.dialogue_node, def.complete_node, "%s thanks node" % quest_id)
 		assert_eq(Quests.status(f.player, quest_id), Quests.STATUS_DONE, "%s done" % quest_id)
-	assert_eq(f.player.unlocked_recipes.keys().size(), 4, "every locked recipe unlocked")
+	assert_eq(f.player.unlocked_recipes.keys().size(), 3, "every recipe a quest unlocks")
 	assert_true(f.player.level >= 5, "the quests are worth a few levels (level %d)" % f.player.level)

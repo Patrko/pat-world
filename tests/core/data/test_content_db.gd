@@ -16,7 +16,7 @@ const ITEM_IDS: Array[StringName] = [
 	&"pumpkin", &"pumpkin_seeds", &"pumpkin_soup", &"ice_boulder",
 ]
 ## Recipes a quest reward unlocks (task 18); every other recipe is unlocked from the start.
-const LOCKED_RECIPES: Array[StringName] = [&"health_potion", &"iron_armor", &"iron_shield"]
+const LOCKED_RECIPES: Array[StringName] = [&"health_potion", &"iron_armor", &"iron_shield", &"goblin_spear"]
 const NODE_IDS: Array[StringName] = [
 	&"berry_bush", &"clay", &"copper_rock", &"fiber_grass", &"frost_crystal_rock", &"iron_rock", &"oak_tree",
 	&"pine_tree", &"rock", &"snowberry_bush", &"snowy_pine",
@@ -43,7 +43,7 @@ func test_data_folder_loads_without_errors() -> void:
 	assert_eq(db.structures.size(), STRUCTURE_IDS.size(), "structure count")
 	assert_eq(db.items.size(), ITEM_IDS.size(), "item count")
 	assert_eq(db.nodes.size(), NODE_IDS.size(), "node count")
-	assert_eq(db.recipes.size(), 50, "recipe count")
+	assert_eq(db.recipes.size(), 51, "recipe count")
 	assert_eq(db.crops.size(), CROP_IDS.size(), "crop count")
 
 
@@ -51,12 +51,12 @@ func test_recipes() -> void:
 	var stations: Dictionary = {}
 	for id: StringName in ContentDB.recipe_ids():
 		var recipe: RecipeDef = ContentDB.recipe(id)
-		assert_eq(recipe.unlocked, not LOCKED_RECIPES.has(id), "%s unlocked unless a quest unlocks it" % id)
+		assert_eq(recipe.unlocked, not LOCKED_RECIPES.has(id), "%s unlocked unless a quest or a friend unlocks it" % id)
 		assert_not_null(ContentDB.item(recipe.output), "%s output exists" % id)
 		for input: StringName in recipe.inputs:
 			assert_not_null(ContentDB.item(input), "%s input %s exists" % [id, input])
 		stations[recipe.station] = SerialUtil.to_int(stations.get(recipe.station), 0) + 1
-	assert_eq(stations, {&"hand": 4, &"workbench": 36, &"campfire": 7, &"furnace": 3}, "recipes per station")
+	assert_eq(stations, {&"hand": 4, &"workbench": 37, &"campfire": 7, &"furnace": 3}, "recipes per station")
 	var workbench: RecipeDef = ContentDB.recipe(&"workbench")
 	assert_eq([workbench.station, workbench.inputs, workbench.output, workbench.output_count],
 			[&"hand", {&"wood": 8}, &"workbench", 1])

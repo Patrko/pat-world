@@ -45,6 +45,7 @@ static func _install() -> void:
 		recipe.id = &"fish_stew"
 		recipe.inputs = {&"raw_fish": 2}
 		recipe.output = &"fish_stew"
+		recipe.station = &"campfire"
 		db.recipes[recipe.id] = recipe
 	db.load_story(ContentDB.NPCS_DIR, ContentDB.DIALOGUE_DIR, ContentDB.QUESTS_DIR, ContentDB.SHOPS_DIR)
 	db.load_life(ContentDB.BARKS_DIR, ContentDB.JOBS_DIR)
