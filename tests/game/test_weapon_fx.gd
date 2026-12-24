@@ -176,7 +176,8 @@ func test_an_explosion_flashes_only_when_allowed() -> void:
 
 func test_the_picture_fits_the_source_and_size() -> void:
 	_build()
-	for case: Array in [[36.0, &"bomb", &"explosion"], [22.0, &"fire_staff", &"fireball_hit"], [40.0, &"meteor", &"meteor_hit"]]:
+	for case: Array in [[36.0, &"bomb", &"explosion"], [22.0, &"fire_staff", &"fireball_hit"], [40.0, &"meteor", &"meteor_hit"],
+			[40.0, &"shower", &"meteor_hit"], [40.0, &"elite", &"explosion"]]:
 		_fx.resync()
 		_event(&"explosion", {"position": FEET, "radius": case[0], "source": case[1]})
 		assert_eq(_first().sheet.id, case[2])
