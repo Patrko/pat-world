@@ -49,7 +49,7 @@ func _frame(ticks: int = 1) -> void:
 		_coop.pump()
 		_main._process(CoopFixture.STEP)
 		for child: Node in _main.get_children():
-			if child is Hud or child is PanelManager or child is WorldFeedback:
+			if child is Hud or child is PanelManager or child is WorldFeedback or child is StructureFeedback:
 				child._process(CoopFixture.STEP)
 
 
@@ -290,6 +290,75 @@ func test_a_resync_gives_every_view_the_new_state() -> void:
 	pause.resume()
 	assert_eq(_coop.differences(), "")
 	print("   resync in the views: %.1f ms" % float(_main.get("resync_msec")))
+
+
+## Build mode of a client: a drawn line goes to the host, what is on its way shows as faint
+## ghosts and is not sent twice, and all three have the same walls in the end.
+func test_building_a_line_as_a_friend() -> void:
+	_coop.pump_until(func() -> bool: return CoopFixture.state_of(_ann).players.has(3))
+	assert_eq(_coop.differences(), "")
+	for server: Node in [_coop.host, _ann, GameServer]:
+		CoopFixture.state_of(server).players[3].inventory.add(&"stone_wall", 8)
+	var mode: BuildMode = _view("build_mode")
+	var controller: PlayerController = _view("controller")
+	var feet: Vector2i = WorldMap.world_to_tile(controller.predicted)
+	var row: Array[Vector2i] = _free_row(feet, 4)
+	if not assert_eq(row.size(), 4, "room for a line"):
+		return
+	mode.start(&"stone_wall")
+	assert_true(controller.actions_blocked)
+	_point_at(mode, row[0])
+	mode.hold(true)
+	var waiting: int = 0
+	var placed: Array[Vector2i] = []
+	var note: Callable = func(_id: int, tile: Vector2i, _what: StringName) -> void: placed.append(tile)
+	GameServer.structure_placed.connect(note)
+	for i: int in 60:
+		_frame()
+		_point_at(mode, row[mini(i, 3)])
+		waiting = maxi(waiting, mode.pending.size())
+	mode.hold(false)
+	GameServer.structure_placed.disconnect(note)
+	assert_true(waiting > 0, "pieces on their way were waited for")
+	placed.sort()
+	assert_eq(placed, row, "each once")
+	assert_eq(GameServer.state.players[3].inventory.count_of(&"stone_wall"), 4)
+	assert_eq(mode.pending.size(), 0)
+	var world_view: WorldView = _view("world_view")
+	for tile: Vector2i in row:
+		assert_not_null(world_view.structure_sprite(tile), "drawn")
+	var by_ann: Vector2i = Structures.NOWHERE
+	for tile: Vector2i in _free_row(WorldMap.world_to_tile(CoopFixture.me(_ann).position), 1):
+		by_ann = tile
+	for server: Node in [_coop.host, _ann, GameServer]:
+		CoopFixture.state_of(server).players[2].inventory.add(&"stone_wall", 1)
+	_ann.call("submit", BuildCommand.new(&"stone_wall", by_ann))
+	for i: int in 60:
+		_frame()
+	assert_not_null(world_view.structure_sprite(by_ann), "what a friend builds is drawn too")
+	assert_eq(mode.pending.size(), 0)
+	assert_eq(_coop.differences(), "")
+	mode.leave()
+
+
+func _point_at(mode: BuildMode, tile: Vector2i) -> void:
+	mode.stage_pointer(_main.get_viewport().get_canvas_transform() * WorldState.tile_center(tile))
+
+
+## `count` tiles in a row near `feet` where the player can put a wall, west to east.
+func _free_row(feet: Vector2i, count: int) -> Array[Vector2i]:
+	var state: GameState = GameServer.state
+	var def: StructureDef = ContentDB.structure(&"stone_wall")
+	for y: int in [2, -2, 1, -1, 3, -3]:
+		for x: int in range(-3, 4 - count + 1):
+			var row: Array[Vector2i] = []
+			for i: int in count:
+				var tile: Vector2i = feet + Vector2i(x + i, y)
+				if Building.tile_check(state, def, tile).is_empty():
+					row.append(tile)
+			if row.size() == count:
+				return row
+	return []
 
 
 func test_connections_end_with_the_scene() -> void:

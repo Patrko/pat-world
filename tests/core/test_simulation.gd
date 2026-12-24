@@ -19,8 +19,7 @@ func test_new_game_setup() -> void:
 		assert_eq(e.kind, EntityState.KIND_NPC, "only NPCs and animals at the start")
 		npc_ids.append(e.def_id)
 	npc_ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	assert_eq(npc_ids, [&"alchemist", &"farmer", &"fisher", &"hermit", &"ranger", &"smith"] as Array[StringName],
-			"the six dwelling NPCs")
+	assert_eq(npc_ids, [&"alchemist", &"farmer", &"fisher", &"hermit", &"ranger", &"smith"] as Array[StringName], "the six dwelling NPCs")
 	if not assert_true(state.players.has(1), "player 1 exists"):
 		return
 	var p: PlayerState = state.players[1]

@@ -168,6 +168,7 @@ func _ready() -> void:
 	GameServer.position_corrected.connect(_on_position_corrected)
 	GameServer.player_respawned.connect(_on_player_respawned)
 	GameServer.hotbar_changed.connect(_on_hotbar_changed)
+	GameServer.event.connect(_on_event)
 	sync_from_state()
 
 
@@ -177,6 +178,7 @@ func _exit_tree() -> void:
 		GameServer.position_corrected.disconnect(_on_position_corrected)
 		GameServer.player_respawned.disconnect(_on_player_respawned)
 		GameServer.hotbar_changed.disconnect(_on_hotbar_changed)
+		GameServer.event.disconnect(_on_event)
 		GameServer.prediction_corrected.disconnect(_on_prediction_corrected)
 
 
@@ -517,6 +519,15 @@ func _on_prediction_corrected(offset: Vector2, snap: bool) -> void:
 func _on_player_respawned(p_player_id: int, position: Vector2) -> void:
 	if p_player_id == player_id:
 		_snap(position)
+
+
+## A teleporter put the player somewhere else (a co-op client hears it as a corrected
+## prediction).
+func _on_event(e: GameEvent) -> void:
+	if e.type == &"player_teleported" and e.player_id == player_id and not remote:
+		var position: Variant = e.data.get("position")
+		if position is Vector2:
+			_snap(position)
 
 
 func _on_hotbar_changed(p_player_id: int, index: int) -> void:

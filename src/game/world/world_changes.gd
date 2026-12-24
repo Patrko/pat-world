@@ -19,13 +19,16 @@ class Redraw:
 	var structures: Array[Vector2i] = []
 	## Floor layer (WorldState.floors).
 	var floors: Array[Vector2i] = []
+	## Roof layer (WorldState.roofs).
+	var roofs: Array[Vector2i] = []
 	## Ground overrides (WorldState.tile_overrides: tilled soil).
 	var ground: Array[Vector2i] = []
 	## Crops (WorldState.crops).
 	var crops: Array[Vector2i] = []
 
 	func is_empty() -> bool:
-		return structures.is_empty() and floors.is_empty() and ground.is_empty() and crops.is_empty()
+		return structures.is_empty() and floors.is_empty() and ground.is_empty() and crops.is_empty() \
+				and roofs.is_empty()
 
 
 ## Connect group (StructureDef.connect_group) of the object-layer structure on `tile`;
@@ -47,6 +50,17 @@ static func connect_mask(world: WorldState, tile: Vector2i, group: StringName) -
 	for i: int in DIRS.size():
 		if connect_group_at(world, tile + DIRS[i]) == group:
 			mask |= 1 << i
+	return mask
+
+
+## Mask of a floor `id` on `tile` for the floors with edges (StructureLooks.is_joined_floor()):
+## bit set where the neighbour has the same floor. 0 for the others.
+static func floor_mask(world: WorldState, tile: Vector2i, id: StringName) -> int:
+	var mask: int = 0
+	if StructureLooks.is_joined_floor(id):
+		for i: int in DIRS.size():
+			if world.floor_at(tile + DIRS[i]) == id:
+				mask |= 1 << i
 	return mask
 
 
@@ -73,7 +87,8 @@ static func crop_frame(stage: int, stages: int, frames: int) -> int:
 
 ## What to redraw after event `e` (already applied to `world`), touching only the tiles
 ## the event changed:
-## - structure_placed / structure_removed: a floor redraws its floor tile; an object its
+## - structure_placed / structure_removed: a floor redraws its floor tile (and its 4
+##   neighbours when it has edges); a roof its roof tile; an object its
 ##   tile, plus its 4 neighbours when it autotiles (connect group); an unknown id both
 ##   layers on the tile and its neighbours.
 ## - door_toggled: the door's tile.
@@ -93,8 +108,14 @@ static func redraw_for(world: WorldState, e: GameEvent) -> Redraw:
 	match e.type:
 		&"structure_placed", &"structure_removed":
 			var def: StructureDef = ContentDB.structure(SerialUtil.to_string_name(e.data.get("id")))
+			if def != null and def.is_roof():
+				out.roofs.append(tile)
+				return out
 			if def == null or def.is_floor():
 				out.floors.append(tile)
+				if def != null and StructureLooks.is_joined_floor(def.id):
+					for d: Vector2i in DIRS:
+						out.floors.append(tile + d)
 			if def == null or not def.is_floor():
 				out.structures.append(tile)
 				if def == null or not def.connect_group.is_empty():
