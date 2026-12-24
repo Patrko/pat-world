@@ -186,6 +186,8 @@ func _update_views(delta: float = 0.0) -> void:
 	var is_client: bool = GameServer.role == GameServer.ROLE_CLIENT
 	InterpolatedBody.shared_clock = float(state.tick - 1) + GameServer.tick_fraction() if is_client else -1.0
 	player_view.update_view()
+	# The roof over the player opens (SPEC 11.5).
+	world_view.roofs.update(WorldMap.world_to_tile(Interaction.feet_center(player_view.position)), delta)
 	others.update_views(state)
 	camera.position = player_view.position
 	combat_views.update_views(state, delta)
@@ -255,7 +257,8 @@ func _on_pause_changed(_paused: bool) -> void:
 func _update_blocking() -> void:
 	var in_menu: bool = pause_menu != null and pause_menu.is_open()
 	controller.actions_blocked = panels.open_panel() != PanelRules.NONE or in_menu
-	controller.movement_blocked = in_menu
+	# The arrow keys pick a piece in the build menu.
+	controller.movement_blocked = in_menu or panels.open_panel() == PanelRules.BUILD
 
 
 ## Co-op client: the world is gone (the state is null already).

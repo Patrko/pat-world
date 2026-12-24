@@ -81,6 +81,8 @@ var dialogue_box: DialogueBox = null
 var shop_panel: ShopPanel = null
 var quest_panel: QuestLogPanel = null
 var map_panel: MapPanel = null
+## The build menu (SPEC 11.5); it gets the keys while it is open.
+var build_panel: BuildMenuPanel = null
 var tooltip: ItemTooltip = null
 var toast: HudMessage = null
 ## The dragged stack under the mouse.
@@ -120,6 +122,7 @@ func _init() -> void:
 	shop_panel = ShopPanel.new()
 	quest_panel = QuestLogPanel.new()
 	map_panel = MapPanel.new()
+	build_panel = BuildMenuPanel.new()
 	for panel: GamePanel in _panels():
 		panel.visible = false
 		panel.slot_input.connect(_on_slot_input)
@@ -169,7 +172,7 @@ func _exit_tree() -> void:
 
 
 ## The open panel (PanelRules.NONE / INVENTORY / CRAFTING / CHEST / CHARACTER /
-## DIALOGUE / SHOP / QUESTS / MAP).
+## DIALOGUE / SHOP / QUESTS / MAP / BUILD).
 func open_panel() -> StringName:
 	return _open
 
@@ -280,6 +283,8 @@ func current_panel() -> GamePanel:
 			return quest_panel
 		PanelRules.MAP:
 			return map_panel
+		PanelRules.BUILD:
+			return build_panel
 	return null
 
 
@@ -362,6 +367,10 @@ func _input(event: InputEvent) -> void:
 			return
 	if _open == PanelRules.DIALOGUE:
 		_dialogue_input(event)
+		return
+	if _open == PanelRules.BUILD:
+		if build_panel.handle_key(event):
+			get_viewport().set_input_as_handled()
 		return
 	if _open == PanelRules.CHARACTER and character_panel.wants_skill_keys():
 		for i: int in PlayerController.SKILL_ACTIONS.size():
@@ -549,7 +558,7 @@ func _screen_size() -> Vector2i:
 
 func _panels() -> Array[GamePanel]:
 	return [inventory_panel, crafting_panel, chest_panel, character_panel, dialogue_box, shop_panel, quest_panel,
-			map_panel]
+			map_panel, build_panel]
 
 
 func _on_slot_input(slot: PanelSlot, event: InputEvent) -> void:
