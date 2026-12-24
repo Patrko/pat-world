@@ -166,6 +166,7 @@ const MODULE_PATHS: Array[String] = [
 	"res://tools/art/dwellings.gd",
 	"res://tools/art/furniture.gd",
 	"res://tools/art/animals.gd",
+	"res://tools/art/baby_dragon.gd",
 	"res://tools/art/portraits.gd",
 	"res://tools/art/ui_more.gd",
 	"res://tools/art/wastes_nodes.gd",

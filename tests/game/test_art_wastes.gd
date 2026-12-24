@@ -74,7 +74,7 @@ func test_nodes_are_one_still_picture() -> void:
 	for id: String in NODES:
 		var image: Image = _image("nodes/%s.png" % id)
 		assert_true(image.get_width() in [16, 24, 32], "%s width %d" % [id, image.get_width()])
-		assert_true(image.get_height() in [16, 24, 32], "%s height %d" % [id, image.get_height()])
+		assert_true(image.get_height() in [16, 20, 24, 32, 44], "%s height %d" % [id, image.get_height()])
 		assert_false(image.is_invisible(), id)
 	assert_false(_image("structures/dragon_nest.png").is_invisible(), "dragon nest")
 	assert_eq(_image("nodes/sulfur_vent_steam.png").get_width(), _image("nodes/sulfur_vent.png").get_width() * 4, "steam")

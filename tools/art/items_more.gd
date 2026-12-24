@@ -746,7 +746,7 @@ func _egg_icon() -> Canvas:
 		"666666664555",
 		".6666666555.",
 		"...555555...",
-	]), 2, 1, _lg)
+	]), 2, 1, legend({"4": "EMBER_HI", "5": "EMBER_LO", "6": "EMBER_MID", "7": "EMBER"}))
 	egg.outline(c("INK"))
 	return egg
 
