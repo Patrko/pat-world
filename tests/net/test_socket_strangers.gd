@@ -6,6 +6,9 @@ extends TestCase
 const REQUEST: String = "GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" \
 		+ "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
 
+## Most a poll() of the host may take while strangers do what they like: about three pictures.
+const MAX_POLL_MS: float = 50.0
+
 var _coop: CoopFixture
 var _open: Array[StreamPeerTCP] = []
 ## Longest NetHost.poll() (ms) while strangers did something.
@@ -158,19 +161,63 @@ static func _many(bytes: PackedByteArray, count: int) -> PackedByteArray:
 	return out
 
 
+## One poll() can take long because something else on this computer is busy, so what a flood does to
+## the host is measured up to three times: what a stranger really could do would be there every time.
 func test_a_flood_does_not_stop_the_game() -> void:
 	# As much as this computer can send: tiny messages, pings, and big ones, before any greeting.
-	for bytes: PackedByteArray in [_many(_frame(2, PackedByteArray([0, 9])), 20000), _many(_frame(9, PackedByteArray([1])), 20000)] as Array[PackedByteArray]:
-		var tcp: StreamPeerTCP = _connect((REQUEST + "\r\n").to_ascii_buffer())
-		var end: int = Time.get_ticks_msec() + 700
-		while Time.get_ticks_msec() < end and tcp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
-			tcp.poll()
-			tcp.put_partial_data(bytes)
-			_host_works(0.004)
-	print("    longest poll() %.2f ms" % _worst_ms)
-	assert_true(_worst_ms < 50.0, "%.1f ms" % _worst_ms)
+	var big: PackedByteArray = PackedByteArray()
+	big.resize(NetProtocol.MAX_CLIENT_MESSAGE)
+	for flood: Array in [["tiny messages", _many(_frame(2, PackedByteArray([0, 9])), 20000)],
+			["pings", _many(_frame(9, PackedByteArray([1])), 20000)], ["big messages", _many(_frame(2, big), 40)]]:
+		var bytes: PackedByteArray = flood[1]
+		var tries: Array[float] = []
+		while tries.is_empty() or (tries.min() >= MAX_POLL_MS and tries.size() < 3):
+			_worst_ms = 0.0
+			var tcp: StreamPeerTCP = _connect((REQUEST + "\r\n").to_ascii_buffer())
+			var end: int = Time.get_ticks_msec() + 700
+			while Time.get_ticks_msec() < end and tcp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+				tcp.poll()
+				tcp.put_partial_data(bytes)
+				_host_works(0.004)
+			tries.append(_worst_ms)
+		print("    %s: longest poll() %s ms" % [flood[0], tries])
+		assert_true(tries.min() < MAX_POLL_MS, "%s: %s ms" % [flood[0], tries])
 	_host_works(SocketLink.CLOSING_SECONDS + 0.2)
 	assert_eq(_socket_link()._peers.size(), 0)
+
+
+## Why a flood cannot take long, without a clock: one poll() only looks at so much, however much waits.
+func test_one_poll_only_takes_so_much() -> void:
+	var server: TCPServer = TCPServer.new()
+	assert_eq(server.listen(0, "127.0.0.1"), OK)
+	for flood: Array in [["tiny messages", _many(_frame(2, PackedByteArray([0])), 20000), 1],
+			["empty requests", "\r".repeat(100000).to_ascii_buffer(), 0]]:
+		var tcp: StreamPeerTCP = StreamPeerTCP.new()
+		assert_eq(tcp.connect_to_host("127.0.0.1", server.get_local_port()), OK)
+		var end: int = Time.get_ticks_msec() + 5000
+		while not server.is_connection_available() and Time.get_ticks_msec() < end:
+			tcp.poll()
+		var wire: SocketServerWire = SocketServerWire.new(server.take_connection())
+		if flood[2] == 1:
+			wire.state = SocketWire.State.OPEN
+		var bytes: PackedByteArray = flood[1]
+		var messages: int = 0
+		for i: int in 40:
+			tcp.poll()
+			if tcp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+				bytes = bytes.slice(tcp.put_partial_data(bytes)[1])
+			OS.delay_msec(1)
+			var before: int = wire._in.size()
+			wire.poll()
+			var now: int = 0
+			while not wire.next_message().is_empty():
+				now += 1
+			messages += now
+			if not assert_true(now <= SocketWire.MAX_FRAMES and wire._in.size() <= before + wire.read_bytes, "%s: %d messages, %d bytes" % [
+					flood[0], now, wire._in.size() - before]):
+				break
+		assert_true(messages > SocketWire.MAX_FRAMES or flood[2] == 0, "%s: %d messages came" % [flood[0], messages])
+		tcp.disconnect_from_host()
 
 
 func test_godots_own_websocket_understands_the_host() -> void:
