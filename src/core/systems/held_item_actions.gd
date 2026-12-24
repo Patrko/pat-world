@@ -125,7 +125,8 @@ static func interact_for(state: GameState, player_id: int, tile: Vector2i) -> Co
 			elif target["kind"] == Interaction.KIND_DWELLING:
 				cmd = KnockCommand.new(tile)
 			else:
-				cmd = InteractCommand.new(tile)
+				var on: Vector2i = target["tile"]
+				cmd = InteractCommand.new(on)
 	if cmd != null:
 		cmd.player_id = player_id
 	return cmd
