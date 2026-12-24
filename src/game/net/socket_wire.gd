@@ -290,8 +290,10 @@ func _write(op: int, data: PackedByteArray) -> void:
 	_out.append(0x80 | op)
 	if data.size() < 126:
 		_out.append(mask_bit | data.size())
+	elif data.size() > 0xffff:
+		_out.append_array(PackedByteArray([mask_bit | 127, 0, 0, 0, 0, (data.size() >> 24) & 0xff,
+				(data.size() >> 16) & 0xff, (data.size() >> 8) & 0xff, data.size() & 0xff]))
 	else:
-		# Never longer than 64 KB (NetProtocol.MAX_HOST_MESSAGE).
 		_out.append_array(PackedByteArray([mask_bit | 126, (data.size() >> 8) & 0xff, data.size() & 0xff]))
 	if _is_client:
 		# Against confused proxies, not a secret: any changing number does.

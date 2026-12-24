@@ -199,6 +199,37 @@ func test_what_a_friend_does_not_take_does_not_pile_up() -> void:
 	lazy.drop()
 
 
+func test_messages_of_every_size_arrive() -> void:
+	var server: SocketLink = SocketLink.new()
+	assert_eq(server.listen("127.0.0.1", 0, 3), OK)
+	var client: SocketLink = SocketLink.to(func(_number: int) -> SocketClientWire:
+		return SocketClientWire.new("localhost", "127.0.0.1", server.port(), false))
+	var sizes: Array[int] = [1, 124, 125, 126, 65534, 65535, NetProtocol.MAX_HOST_MESSAGE]
+	var got: Array[int] = []
+	var end: int = Time.get_ticks_msec() + 8000
+	while got.size() < sizes.size() and Time.get_ticks_msec() < end:
+		server.poll(0.0)
+		client.poll(0.0)
+		var event: NetLink.Event = server.next_event()
+		if event != null and event.type == NetLink.EventType.CONNECTED:
+			event.peer.accepted = true
+			for size: int in sizes:
+				var bytes: PackedByteArray = PackedByteArray()
+				bytes.resize(size)
+				bytes.fill(size & 0xff)
+				event.peer.send(NetProtocol.CHANNEL_GAME, bytes)
+				server.poll(0.0)
+		event = client.next_event()
+		while event != null:
+			if event.type == NetLink.EventType.MESSAGE:
+				got.append(event.bytes.size() if event.bytes.count(event.bytes.size() & 0xff) == event.bytes.size() else -1)
+			event = client.next_event()
+		OS.delay_msec(1)
+	assert_eq(got, sizes)
+	client.destroy()
+	server.destroy()
+
+
 func test_nobody_there() -> void:
 	# A port nobody listens on, and one that answers like the relay when it does not know the code.
 	var server: TCPServer = TCPServer.new()
