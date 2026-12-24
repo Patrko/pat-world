@@ -113,6 +113,13 @@ var _look: Material = null
 var _flash_end_frame: int = -1
 ## See hide_rows().
 var _hidden_rows: int = 0
+## The loop stands still in its frame (a frozen or stunned body); actions still play.
+var is_frozen: bool = false
+## Loop action instead of idle or the move action (a dragon in the air); &"" = none.
+var _loop_override: StringName = &""
+## See set_pose().
+var _pose: StringName = &""
+var _pose_frame: int = 0
 
 
 ## Builds (once per id, then cached) the sheet for `id` from CHARS_DIR (or its
@@ -198,6 +205,32 @@ func set_moving(moving: bool, speed_scale: float = 1.0) -> void:
 	_set_loop(moving)
 	if _loop_action != old:
 		_refresh()
+
+
+## Loops `action` (one of LOOP_ACTIONS) instead of idling or walking, until set to &"".
+func set_loop_override(action: StringName) -> void:
+	if action == _loop_override or (not action.is_empty() and not has_action(action)):
+		return
+	_loop_override = action
+	_set_loop(_moving)
+	_refresh()
+
+
+## Shows frame `frame` of `action` while no action runs (lying asleep), until set to &"".
+func set_pose(action: StringName, frame: int = 0) -> void:
+	if (action == _pose and frame == _pose_frame) or (not action.is_empty() and not has_action(action)):
+		return
+	_pose = action
+	_pose_frame = frame
+	_refresh()
+
+
+## Holds the running wind-up pose for at least `seconds` more. False when none is held.
+func extend_windup(seconds: float) -> bool:
+	if not is_winding_up():
+		return false
+	_windup_left = maxf(_windup_left, seconds)
+	return true
 
 
 ## Plays one-shot `action` (attack, attack_a, attack_b, hurt, talk) with its frames
@@ -452,7 +485,7 @@ func _advance(delta: float, frame: int) -> void:
 		return
 	if _action != &"":
 		_advance_action(delta)
-	if _action == &"":
+	if _action == &"" and not is_frozen:
 		var count: int = _sheet.counts[_loop_action]
 		_loop_phase = fmod(_loop_phase + delta * _loop_fps(), float(count))
 	_refresh()
@@ -504,6 +537,8 @@ func _set_loop(moving: bool) -> void:
 	if _sheet == null:
 		return
 	var loop: StringName = _sheet.move_action if moving else _sheet.idle_action
+	if not _loop_override.is_empty():
+		loop = _loop_override
 	if loop != _loop_action:
 		_loop_action = loop
 		_loop_phase = 0.0
@@ -524,6 +559,9 @@ func _refresh() -> void:
 	if _action != &"":
 		anim = _sheet.anim_name(_action, _row)
 		frame = _action_frame()
+	elif _pose != &"":
+		anim = _sheet.anim_name(_pose, _row)
+		frame = mini(_pose_frame, _sheet.counts[_pose] - 1)
 	else:
 		anim = _sheet.anim_name(_loop_action, _row)
 		frame = int(_loop_phase) % _sheet.counts[_loop_action]

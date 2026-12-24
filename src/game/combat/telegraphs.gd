@@ -6,7 +6,8 @@ extends Node2D
 ## and its drawn body centre (the EnemyView position plus the core body-centre offset,
 ## so the shape sits on the sprite). enemy_attacked strikes it at once (the hit flash
 ## starts on the frame of the hit); it also strikes by itself when the state leaves the
-## wind-up. Put it on the ground under the characters (CombatViews adds it to the
+## wind-up. One that is missing although the state winds up (joined or synced again in the
+## middle of it) starts from the state. The dragon's areas are DangerAreas'. Put it on the ground under the characters (CombatViews adds it to the
 ## WorldView just before entities_root): it never covers the player. View only.
 
 ## A telegraph started (`tick` = state.tick when the wind-up event was seen).
@@ -19,6 +20,7 @@ signal finished(entity_id: int, attack_id: StringName, tick: int, last_progress:
 var enemies: EnemiesView = null
 
 var _by_entity: Dictionary[int, Telegraph] = {}
+var _looked_tick: int = -1
 
 
 func _init() -> void:
@@ -40,7 +42,7 @@ func _exit_tree() -> void:
 ## `state` (replaces one still showing). Null when the enemy or attack is unknown.
 func start(state: GameState, entity_id: int, attack_id: StringName, ticks: int) -> Telegraph:
 	var entity: EntityState = state.entities.get(entity_id, null) if state != null else null
-	if entity == null:
+	if entity == null or DangerRules.is_dragon(entity):
 		return null
 	var attack: Dictionary = Telegraph.attack_of(Enemies.def_of(entity), attack_id)
 	if attack.is_empty():
@@ -65,7 +67,12 @@ func strike(state: GameState, entity_id: int) -> void:
 
 ## One frame for every telegraph.
 func update(state: GameState, fraction: float, delta: float) -> void:
-	if _by_entity.is_empty() or state == null:
+	if state == null:
+		return
+	if state.tick != _looked_tick:
+		_looked_tick = state.tick
+		_start_missing(state)
+	if _by_entity.is_empty():
 		return
 	for id: int in _by_entity.keys():
 		var t: Telegraph = _by_entity[id]
@@ -96,6 +103,17 @@ func anchor_of(entity: EntityState) -> Vector2:
 	if view == null:
 		return entity.position + offset
 	return view.position + offset.round()
+
+
+func _start_missing(state: GameState) -> void:
+	for id: int in state.entities:
+		var entity: EntityState = state.entities[id]
+		if entity.ai_state != EnemyAI.STATE_WINDUP or entity.kind != EntityState.KIND_ENEMY or _by_entity.has(id) \
+				or entity.hp <= 0 or DangerRules.is_dragon(entity):
+			continue
+		var attack: Dictionary = Telegraph.attack_of(Enemies.def_of(entity), EnemyAI.attack_id_of(entity))
+		if not attack.is_empty():
+			start(state, id, EnemyDef.attack_id(attack), EnemyDef.attack_windup_ticks(attack))
 
 
 func _remove(entity_id: int) -> void:

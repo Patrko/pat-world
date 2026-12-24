@@ -19,10 +19,12 @@ const JOBS: StringName = &"jobs"
 const GIFTS: StringName = &"gifts"
 const FISHING: StringName = &"fishing"
 const FRIENDS: StringName = &"friends"
+const HEAT: StringName = &"heat"
 
 ## In the order they go when more than one fits.
 const TEXTS: Dictionary[StringName, String] = {
 	NIGHT: "Night brings enemies. Stay near light and walls, or sleep in a bed until morning.",
+	HEAT: "The hot ground makes you hungry fast. Wear something cool, or come at night.",
 	TREE: "Stand at a tree and hold {interact} to chop wood.",
 	ANIMAL: "An animal! Hunt it for meat or feed it to make a friend.",
 	NPC: "Somebody lives here. Press {interact} to talk.",
@@ -74,6 +76,8 @@ static func wanted(state: GameState, player: PlayerState, id: StringName) -> boo
 	match id:
 		NIGHT:
 			return phase == ClockState.PHASE_DUSK or phase == ClockState.PHASE_NIGHT
+		HEAT:
+			return Heat.is_hot(state, player.id)
 		TREE:
 			return _node_near(state, player, false)
 		STUMP:

@@ -5,7 +5,8 @@ extends CanvasLayer
 ## 5x7 pixel font (text colour, 1 px INK outline) above a WIDTH x HEIGHT bar in the
 ## enemy HP bar style (EnemyHpBar: bar-track colour, health-red fill from the left, at
 ## least 1 px while alive) with a 1 px INK frame. A hit leaves a pale trail over the
-## lost part that drains after TRAIL_HOLD_SECONDS.
+## lost part that drains after TRAIL_HOLD_SECONDS. Marks on it show where the dragon's phases
+## begin.
 ##
 ## Shown (boss_for()) for a lair boss (EnemyDef.lair_boss) that is alive and either
 ## engaged with the local player (its ai target is that player) or damaged (HP below its
@@ -31,10 +32,13 @@ const TRACK_COLOR: Color = Color("150e26")
 const FILL_COLOR: Color = Color("ff4d4d")
 const TEXT_COLOR: Color = Color("fff6e0")
 const TRAIL_COLOR: Color = Color("f2e2c0")
+const PHASE_COLOR: Color = Color("ffd23f") # GOLD
 
 ## Entity id of the boss shown (0 = none).
 var boss_id: int = 0
 var title: String = ""
+## Shares of the HP at which the boss gets a new phase (the dragon), marked on the bar.
+var phases: Array[float] = []
 var hp: int = 0
 var max_hp: int = 1
 ## HP the pale trail reaches down to.
@@ -104,6 +108,7 @@ func update_from(state: GameState, player_id: int, delta: float) -> void:
 	if boss.id != boss_id:
 		boss_id = boss.id
 		title = def.display_name if not def.display_name.is_empty() else String(def.id)
+		phases = [DragonSystem.PHASE_2_BELOW, DragonSystem.PHASE_3_BELOW] if DangerRules.is_dragon(boss) else ([] as Array[float])
 		hp = boss.hp
 		trail_hp = float(boss.hp)
 		_trail_hold = 0.0
@@ -150,3 +155,9 @@ func _on_draw() -> void:
 	var fill: int = fill_width(float(hp), max_hp)
 	if fill > 0:
 		_canvas.draw_rect(Rect2(origin, Vector2(fill, HEIGHT)), FILL_COLOR)
+	for share: float in phases:
+		var x: float = origin.x + roundf(float(WIDTH) * share)
+		_canvas.draw_rect(Rect2(x, origin.y - 2.0, 1, HEIGHT + 4), EDGE_COLOR)
+		var is_over: bool = float(hp) <= float(max_hp) * share
+		_canvas.draw_rect(Rect2(x - 1.0, origin.y + HEIGHT + 1.0, 3, 3), EDGE_COLOR)
+		_canvas.draw_rect(Rect2(x, origin.y + HEIGHT + 2.0, 1, 1), FILL_COLOR if is_over else PHASE_COLOR)

@@ -67,6 +67,8 @@ var build_mode: BuildMode = null
 var structure_feedback: StructureFeedback = null
 ## Weapons, potions and skills of version 2.0 (SPEC 11.7).
 var weapon_fx: WeaponFx = null
+## The Ember Wastes, the dragon and the status effects (SPEC 11.6, 11.7).
+var wastes_fx: WastesFx = null
 ## Milliseconds the last resync took here.
 var resync_msec: float = 0.0
 
@@ -165,6 +167,9 @@ func _ready() -> void:
 	weapon_fx.setup(feedback, combat_views, animals_view, others)
 	add_child(weapon_fx)
 	weapon_fx.staff_empty.connect(hud.staff_empty)
+	wastes_fx = WastesFx.new()
+	wastes_fx.setup(feedback, combat_views, animals_view, others)
+	add_child(wastes_fx)
 	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
 	pause_menu = PauseMenu.new()
 	pause_menu.panel_manager = panels
@@ -277,6 +282,7 @@ func _update_views(delta: float = 0.0) -> void:
 		target_outline.show_rect(TargetOutline.target_bounds(target, world_view, npcs_view))
 	weapon_fx.aims = not controller.actions_blocked and not in_bed
 	weapon_fx.update(state, delta)
+	wastes_fx.update(state, delta)
 	debug_overlay.refresh(state, controller.player_id)
 
 
@@ -389,6 +395,7 @@ func _on_resynced(_tick: int, _part: StringName) -> void:
 	build_mode.resync()
 	structure_feedback.resync(state.world)
 	weapon_fx.resync()
+	wastes_fx.resync()
 	panels.rebind()
 	hud.rebind()
 	resync_msec = float(Time.get_ticks_usec() - start) / 1000.0
