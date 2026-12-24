@@ -1,0 +1,27 @@
+{
+  "cell": [
+    24,
+    24
+  ],
+  "columns": 4,
+  "coords": "atlas coords in cells: [column, row]",
+  "icons": {
+    "pulse_0": [
+      0,
+      0
+    ],
+    "pulse_1": [
+      1,
+      0
+    ],
+    "pulse_2": [
+      2,
+      0
+    ],
+    "pulse_3": [
+      3,
+      0
+    ]
+  },
+  "image": "ui/blood_moon.png"
+}

@@ -1,0 +1,90 @@
+{
+  "actions": {
+    "attack_a": [
+      6,
+      4
+    ],
+    "attack_b": [
+      10,
+      4
+    ],
+    "breath": [
+      14,
+      4
+    ],
+    "claw": [
+      6,
+      4
+    ],
+    "death": [
+      34,
+      4
+    ],
+    "fireball": [
+      25,
+      2
+    ],
+    "fly": [
+      21,
+      4
+    ],
+    "hurt": [
+      33,
+      1
+    ],
+    "idle": [
+      0,
+      2
+    ],
+    "land": [
+      27,
+      3
+    ],
+    "roar": [
+      30,
+      3
+    ],
+    "shockwave": [
+      27,
+      3
+    ],
+    "summon": [
+      30,
+      3
+    ],
+    "tail": [
+      10,
+      4
+    ],
+    "takeoff": [
+      18,
+      3
+    ],
+    "walk": [
+      2,
+      4
+    ]
+  },
+  "aliases": {
+    "attack_a": "claw",
+    "attack_b": "tail",
+    "roar": "summon",
+    "shockwave": "land"
+  },
+  "anchor": [
+    24,
+    47
+  ],
+  "cell": [
+    48,
+    48
+  ],
+  "columns": 38,
+  "image": "chars/dragon.png",
+  "rows": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ]
+}

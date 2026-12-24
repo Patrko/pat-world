@@ -65,6 +65,138 @@
       "deep_over_shallow_9",
       "deep_over_shallow_f1_9"
     ],
+    "lava_a": [
+      "lava_a_0",
+      "lava_a_1",
+      "lava_a_2",
+      "lava_a_3"
+    ],
+    "lava_b": [
+      "lava_b_0",
+      "lava_b_1",
+      "lava_b_2",
+      "lava_b_3"
+    ],
+    "lava_c": [
+      "lava_c_0",
+      "lava_c_1",
+      "lava_c_2",
+      "lava_c_3"
+    ],
+    "lava_d": [
+      "lava_d_0",
+      "lava_d_1",
+      "lava_d_2",
+      "lava_d_3"
+    ],
+    "lava_e": [
+      "lava_e_0",
+      "lava_e_1",
+      "lava_e_2",
+      "lava_e_3"
+    ],
+    "lava_f": [
+      "lava_f_0",
+      "lava_f_1",
+      "lava_f_2",
+      "lava_f_3"
+    ],
+    "lava_over_basalt_0": [
+      "lava_over_basalt_0",
+      "lava_over_basalt_f1_0",
+      "lava_over_basalt_f2_0",
+      "lava_over_basalt_f3_0"
+    ],
+    "lava_over_basalt_1": [
+      "lava_over_basalt_1",
+      "lava_over_basalt_f1_1",
+      "lava_over_basalt_f2_1",
+      "lava_over_basalt_f3_1"
+    ],
+    "lava_over_basalt_10": [
+      "lava_over_basalt_10",
+      "lava_over_basalt_f1_10",
+      "lava_over_basalt_f2_10",
+      "lava_over_basalt_f3_10"
+    ],
+    "lava_over_basalt_11": [
+      "lava_over_basalt_11",
+      "lava_over_basalt_f1_11",
+      "lava_over_basalt_f2_11",
+      "lava_over_basalt_f3_11"
+    ],
+    "lava_over_basalt_12": [
+      "lava_over_basalt_12",
+      "lava_over_basalt_f1_12",
+      "lava_over_basalt_f2_12",
+      "lava_over_basalt_f3_12"
+    ],
+    "lava_over_basalt_13": [
+      "lava_over_basalt_13",
+      "lava_over_basalt_f1_13",
+      "lava_over_basalt_f2_13",
+      "lava_over_basalt_f3_13"
+    ],
+    "lava_over_basalt_14": [
+      "lava_over_basalt_14",
+      "lava_over_basalt_f1_14",
+      "lava_over_basalt_f2_14",
+      "lava_over_basalt_f3_14"
+    ],
+    "lava_over_basalt_15": [
+      "lava_over_basalt_15",
+      "lava_over_basalt_f1_15",
+      "lava_over_basalt_f2_15",
+      "lava_over_basalt_f3_15"
+    ],
+    "lava_over_basalt_2": [
+      "lava_over_basalt_2",
+      "lava_over_basalt_f1_2",
+      "lava_over_basalt_f2_2",
+      "lava_over_basalt_f3_2"
+    ],
+    "lava_over_basalt_3": [
+      "lava_over_basalt_3",
+      "lava_over_basalt_f1_3",
+      "lava_over_basalt_f2_3",
+      "lava_over_basalt_f3_3"
+    ],
+    "lava_over_basalt_4": [
+      "lava_over_basalt_4",
+      "lava_over_basalt_f1_4",
+      "lava_over_basalt_f2_4",
+      "lava_over_basalt_f3_4"
+    ],
+    "lava_over_basalt_5": [
+      "lava_over_basalt_5",
+      "lava_over_basalt_f1_5",
+      "lava_over_basalt_f2_5",
+      "lava_over_basalt_f3_5"
+    ],
+    "lava_over_basalt_6": [
+      "lava_over_basalt_6",
+      "lava_over_basalt_f1_6",
+      "lava_over_basalt_f2_6",
+      "lava_over_basalt_f3_6"
+    ],
+    "lava_over_basalt_7": [
+      "lava_over_basalt_7",
+      "lava_over_basalt_f1_7",
+      "lava_over_basalt_f2_7",
+      "lava_over_basalt_f3_7"
+    ],
+    "lava_over_basalt_8": [
+      "lava_over_basalt_8",
+      "lava_over_basalt_f1_8",
+      "lava_over_basalt_f2_8",
+      "lava_over_basalt_f3_8"
+    ],
+    "lava_over_basalt_9": [
+      "lava_over_basalt_9",
+      "lava_over_basalt_f1_9",
+      "lava_over_basalt_f2_9",
+      "lava_over_basalt_f3_9"
+    ],
     "water_deep": [
       "water_deep_0",
       "water_deep_1"
@@ -85,6 +217,28 @@
   "coords": "atlas coords in tiles: [column, row]",
   "image": "terrain/terrain.png",
   "patterns": {
+    "ash": {
+      "origin": [
+        0,
+        44
+      ],
+      "row_shift": 8,
+      "size": [
+        16,
+        12
+      ]
+    },
+    "basalt": {
+      "origin": [
+        0,
+        56
+      ],
+      "row_shift": 8,
+      "size": [
+        16,
+        12
+      ]
+    },
     "rocky": {
       "origin": [
         0,
@@ -111,6 +265,154 @@
   "patterns_note": "a material drawn from one large seamless block of tiles instead of its variants, by world position: tile (x, y) shows origin + ((x - row_shift * floor(y / size[1])) mod size[0], y mod size[1]); its variants (plain edges) are used next to borders",
   "tile_size": 16,
   "tiles": {
+    "ash_0": [
+      0,
+      41
+    ],
+    "ash_1": [
+      1,
+      41
+    ],
+    "ash_2": [
+      2,
+      41
+    ],
+    "ash_over_grass_0": [
+      0,
+      35
+    ],
+    "ash_over_grass_1": [
+      1,
+      35
+    ],
+    "ash_over_grass_10": [
+      10,
+      35
+    ],
+    "ash_over_grass_11": [
+      11,
+      35
+    ],
+    "ash_over_grass_12": [
+      12,
+      35
+    ],
+    "ash_over_grass_13": [
+      13,
+      35
+    ],
+    "ash_over_grass_14": [
+      14,
+      35
+    ],
+    "ash_over_grass_15": [
+      15,
+      35
+    ],
+    "ash_over_grass_2": [
+      2,
+      35
+    ],
+    "ash_over_grass_3": [
+      3,
+      35
+    ],
+    "ash_over_grass_4": [
+      4,
+      35
+    ],
+    "ash_over_grass_5": [
+      5,
+      35
+    ],
+    "ash_over_grass_6": [
+      6,
+      35
+    ],
+    "ash_over_grass_7": [
+      7,
+      35
+    ],
+    "ash_over_grass_8": [
+      8,
+      35
+    ],
+    "ash_over_grass_9": [
+      9,
+      35
+    ],
+    "basalt_0": [
+      3,
+      41
+    ],
+    "basalt_1": [
+      4,
+      41
+    ],
+    "basalt_over_ash_0": [
+      0,
+      36
+    ],
+    "basalt_over_ash_1": [
+      1,
+      36
+    ],
+    "basalt_over_ash_10": [
+      10,
+      36
+    ],
+    "basalt_over_ash_11": [
+      11,
+      36
+    ],
+    "basalt_over_ash_12": [
+      12,
+      36
+    ],
+    "basalt_over_ash_13": [
+      13,
+      36
+    ],
+    "basalt_over_ash_14": [
+      14,
+      36
+    ],
+    "basalt_over_ash_15": [
+      15,
+      36
+    ],
+    "basalt_over_ash_2": [
+      2,
+      36
+    ],
+    "basalt_over_ash_3": [
+      3,
+      36
+    ],
+    "basalt_over_ash_4": [
+      4,
+      36
+    ],
+    "basalt_over_ash_5": [
+      5,
+      36
+    ],
+    "basalt_over_ash_6": [
+      6,
+      36
+    ],
+    "basalt_over_ash_7": [
+      7,
+      36
+    ],
+    "basalt_over_ash_8": [
+      8,
+      36
+    ],
+    "basalt_over_ash_9": [
+      9,
+      36
+    ],
     "deep_over_shallow_0": [
       0,
       6
@@ -475,6 +777,358 @@
       9,
       2
     ],
+    "lava_a_0": [
+      0,
+      42
+    ],
+    "lava_a_1": [
+      1,
+      42
+    ],
+    "lava_a_2": [
+      2,
+      42
+    ],
+    "lava_a_3": [
+      3,
+      42
+    ],
+    "lava_b_0": [
+      4,
+      42
+    ],
+    "lava_b_1": [
+      5,
+      42
+    ],
+    "lava_b_2": [
+      6,
+      42
+    ],
+    "lava_b_3": [
+      7,
+      42
+    ],
+    "lava_c_0": [
+      8,
+      42
+    ],
+    "lava_c_1": [
+      9,
+      42
+    ],
+    "lava_c_2": [
+      10,
+      42
+    ],
+    "lava_c_3": [
+      11,
+      42
+    ],
+    "lava_d_0": [
+      12,
+      42
+    ],
+    "lava_d_1": [
+      13,
+      42
+    ],
+    "lava_d_2": [
+      14,
+      42
+    ],
+    "lava_d_3": [
+      15,
+      42
+    ],
+    "lava_e_0": [
+      0,
+      43
+    ],
+    "lava_e_1": [
+      1,
+      43
+    ],
+    "lava_e_2": [
+      2,
+      43
+    ],
+    "lava_e_3": [
+      3,
+      43
+    ],
+    "lava_f_0": [
+      4,
+      43
+    ],
+    "lava_f_1": [
+      5,
+      43
+    ],
+    "lava_f_2": [
+      6,
+      43
+    ],
+    "lava_f_3": [
+      7,
+      43
+    ],
+    "lava_over_basalt_0": [
+      0,
+      37
+    ],
+    "lava_over_basalt_1": [
+      1,
+      37
+    ],
+    "lava_over_basalt_10": [
+      10,
+      37
+    ],
+    "lava_over_basalt_11": [
+      11,
+      37
+    ],
+    "lava_over_basalt_12": [
+      12,
+      37
+    ],
+    "lava_over_basalt_13": [
+      13,
+      37
+    ],
+    "lava_over_basalt_14": [
+      14,
+      37
+    ],
+    "lava_over_basalt_15": [
+      15,
+      37
+    ],
+    "lava_over_basalt_2": [
+      2,
+      37
+    ],
+    "lava_over_basalt_3": [
+      3,
+      37
+    ],
+    "lava_over_basalt_4": [
+      4,
+      37
+    ],
+    "lava_over_basalt_5": [
+      5,
+      37
+    ],
+    "lava_over_basalt_6": [
+      6,
+      37
+    ],
+    "lava_over_basalt_7": [
+      7,
+      37
+    ],
+    "lava_over_basalt_8": [
+      8,
+      37
+    ],
+    "lava_over_basalt_9": [
+      9,
+      37
+    ],
+    "lava_over_basalt_f1_0": [
+      0,
+      38
+    ],
+    "lava_over_basalt_f1_1": [
+      1,
+      38
+    ],
+    "lava_over_basalt_f1_10": [
+      10,
+      38
+    ],
+    "lava_over_basalt_f1_11": [
+      11,
+      38
+    ],
+    "lava_over_basalt_f1_12": [
+      12,
+      38
+    ],
+    "lava_over_basalt_f1_13": [
+      13,
+      38
+    ],
+    "lava_over_basalt_f1_14": [
+      14,
+      38
+    ],
+    "lava_over_basalt_f1_15": [
+      15,
+      38
+    ],
+    "lava_over_basalt_f1_2": [
+      2,
+      38
+    ],
+    "lava_over_basalt_f1_3": [
+      3,
+      38
+    ],
+    "lava_over_basalt_f1_4": [
+      4,
+      38
+    ],
+    "lava_over_basalt_f1_5": [
+      5,
+      38
+    ],
+    "lava_over_basalt_f1_6": [
+      6,
+      38
+    ],
+    "lava_over_basalt_f1_7": [
+      7,
+      38
+    ],
+    "lava_over_basalt_f1_8": [
+      8,
+      38
+    ],
+    "lava_over_basalt_f1_9": [
+      9,
+      38
+    ],
+    "lava_over_basalt_f2_0": [
+      0,
+      39
+    ],
+    "lava_over_basalt_f2_1": [
+      1,
+      39
+    ],
+    "lava_over_basalt_f2_10": [
+      10,
+      39
+    ],
+    "lava_over_basalt_f2_11": [
+      11,
+      39
+    ],
+    "lava_over_basalt_f2_12": [
+      12,
+      39
+    ],
+    "lava_over_basalt_f2_13": [
+      13,
+      39
+    ],
+    "lava_over_basalt_f2_14": [
+      14,
+      39
+    ],
+    "lava_over_basalt_f2_15": [
+      15,
+      39
+    ],
+    "lava_over_basalt_f2_2": [
+      2,
+      39
+    ],
+    "lava_over_basalt_f2_3": [
+      3,
+      39
+    ],
+    "lava_over_basalt_f2_4": [
+      4,
+      39
+    ],
+    "lava_over_basalt_f2_5": [
+      5,
+      39
+    ],
+    "lava_over_basalt_f2_6": [
+      6,
+      39
+    ],
+    "lava_over_basalt_f2_7": [
+      7,
+      39
+    ],
+    "lava_over_basalt_f2_8": [
+      8,
+      39
+    ],
+    "lava_over_basalt_f2_9": [
+      9,
+      39
+    ],
+    "lava_over_basalt_f3_0": [
+      0,
+      40
+    ],
+    "lava_over_basalt_f3_1": [
+      1,
+      40
+    ],
+    "lava_over_basalt_f3_10": [
+      10,
+      40
+    ],
+    "lava_over_basalt_f3_11": [
+      11,
+      40
+    ],
+    "lava_over_basalt_f3_12": [
+      12,
+      40
+    ],
+    "lava_over_basalt_f3_13": [
+      13,
+      40
+    ],
+    "lava_over_basalt_f3_14": [
+      14,
+      40
+    ],
+    "lava_over_basalt_f3_15": [
+      15,
+      40
+    ],
+    "lava_over_basalt_f3_2": [
+      2,
+      40
+    ],
+    "lava_over_basalt_f3_3": [
+      3,
+      40
+    ],
+    "lava_over_basalt_f3_4": [
+      4,
+      40
+    ],
+    "lava_over_basalt_f3_5": [
+      5,
+      40
+    ],
+    "lava_over_basalt_f3_6": [
+      6,
+      40
+    ],
+    "lava_over_basalt_f3_7": [
+      7,
+      40
+    ],
+    "lava_over_basalt_f3_8": [
+      8,
+      40
+    ],
+    "lava_over_basalt_f3_9": [
+      9,
+      40
+    ],
     "rocky_0": [
       11,
       0
@@ -751,6 +1405,18 @@
     "order": "the tile for mask m is at column m of the set's row (m = 0..15); mask 0 is all lower, 15 all upper"
   },
   "transitions": {
+    "ash_over_grass": {
+      "fill": "ash",
+      "lower": "grass",
+      "row": 35,
+      "upper": "ash"
+    },
+    "basalt_over_ash": {
+      "fill": "basalt",
+      "lower": "ash",
+      "row": 36,
+      "upper": "basalt"
+    },
     "deep_over_shallow": {
       "fill": "deep_over_shallow_15",
       "lower": "water_shallow",
@@ -775,6 +1441,12 @@
       "row": 2,
       "upper": "grass"
     },
+    "lava_over_basalt": {
+      "fill": "lava_over_basalt_15",
+      "lower": "basalt",
+      "row": 37,
+      "upper": "lava"
+    },
     "rocky_over_grass": {
       "fill": "rocky",
       "lower": "grass",
@@ -795,6 +1467,15 @@
     }
   },
   "variant_weights": {
+    "ash": [
+      12,
+      1,
+      1
+    ],
+    "basalt": [
+      9,
+      1
+    ],
     "dirt": [
       3,
       1
@@ -810,6 +1491,14 @@
       2,
       1,
       1,
+      1
+    ],
+    "lava": [
+      3,
+      4,
+      3,
+      3,
+      2,
       1
     ],
     "rocky": [
@@ -835,6 +1524,15 @@
     ]
   },
   "variants": {
+    "ash": [
+      "ash_0",
+      "ash_1",
+      "ash_2"
+    ],
+    "basalt": [
+      "basalt_0",
+      "basalt_1"
+    ],
     "dirt": [
       "dirt",
       "dirt_1"
@@ -851,6 +1549,14 @@
       "grass_4",
       "grass_5",
       "grass_6"
+    ],
+    "lava": [
+      "lava_a_0",
+      "lava_b_0",
+      "lava_c_0",
+      "lava_d_0",
+      "lava_e_0",
+      "lava_f_0"
     ],
     "rocky": [
       "rocky_0",
