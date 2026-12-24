@@ -53,6 +53,7 @@ func build() -> void:
 	_lights()
 	_stations()
 	_dragon_egg()
+	_sapling()
 
 
 ## One row of frames for structure `id`; `names` tells what each frame shows.
@@ -449,7 +450,6 @@ func _farm() -> void:
 		"mmdsmmmdsmmmdmdk",
 		".kkkkkkkkkkkkkk.",
 	]), 8.0)], "well")
-	_sapling()
 	var trough: Array = [
 		"..............",
 		"PHHHHHHHHHHHHw",
