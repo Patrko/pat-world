@@ -13,7 +13,8 @@ extends System
 ##   players, also near beds. Every WAVE_TICKS a wave comes from one side: `blood_moon_wave`
 ##   {wave (1 = first), count, direction (toward where it comes from)}. The enemies of a wave
 ##   are raiders (RaidSystem): they come for a player or its home and break what is in the
-##   way. A wave grows with its number, the day and the players (wave_size()).
+##   way. A wave grows with its number, the day and the players (wave_size()), and later waves
+##   bring the kinds that live farther out.
 ## - There are never more than max_living() living enemies; a wave takes the place of those
 ##   that have not seen anybody.
 ## - In the morning every enemy but the lair bosses goes up in smoke (`enemy_despawned` reason
@@ -172,7 +173,8 @@ func _spawn_raider(state: GameState, e: WorldEvents, rng: RandomNumberGenerator,
 	var tile: Vector2i = WorldMap.world_to_tile(center + Vector2.from_angle(angle) * distance)
 	if not state.world.map.in_bounds(tile):
 		return
-	var def: EnemyDef = SpawnSystem.pick_def(state, tile, rng)
+	@warning_ignore("integer_division")
+	var def: EnemyDef = SpawnSystem.pick_def(state, tile, rng, mini(e.wave / 2, 2))
 	var enclosed: Dictionary[Vector2i, bool] = {}
 	if def == null or not SpawnSystem.is_spawn_tile(state, def, tile, enclosed) or not _make_room(state, events):
 		return

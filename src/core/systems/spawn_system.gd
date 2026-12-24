@@ -170,10 +170,11 @@ static func attempt(state: GameState, player: PlayerState, rng: RandomNumberGene
 
 
 ## The kind to spawn on `tile`, picked by weight (see the class comment); null when no
-## kind can spawn there. Draws one number from `rng` when there is a candidate.
-static func pick_def(state: GameState, tile: Vector2i, rng: RandomNumberGenerator) -> EnemyDef:
+## kind can spawn there. `farther` rings are added to the ring (a blood moon's waves). Draws one
+## number from `rng` when there is a candidate.
+static func pick_def(state: GameState, tile: Vector2i, rng: RandomNumberGenerator, farther: int = 0) -> EnemyDef:
 	var terrain: int = state.world.terrain_at(tile)
-	var ring: int = state.world.map.ring_at(tile)
+	var ring: int = mini(state.world.map.ring_at(tile) + farther, EnemyDef.RING_COUNT - 1)
 	var night: bool = state.clock.is_night()
 	var candidates: Array[EnemyDef] = []
 	var weights: Array[float] = []

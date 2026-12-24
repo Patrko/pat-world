@@ -42,7 +42,7 @@ func reloaded() -> GameState:
 	var map: WorldMap = state.world.map
 	map.world_seed = state.world.seed
 	map.gen_version = state.world.gen_version
-	return GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict(), "", false, true)), map)
+	return GameState.from_dict(JSON.parse_string(JSON.stringify(SerialUtil.json_safe(state.to_dict()), "", false, true)), map)
 
 
 ## Submits `cmd` (if any) and runs one step; returns its events.

@@ -12,7 +12,8 @@ extends EnemyAISystem
 ## - It walks straight at the goal (EnemyAI.steer) and hits the first structure right in front
 ##   of it that stops it: walls, doors, gates and fences at once, other things only when it
 ##   does not get on. Structures.damage() with its attack power x SMASH_FACTOR, wound up like
-##   any attack (`enemy_windup`, `enemy_attacked`), one hit per attack cooldown.
+##   any attack (`enemy_windup`, `enemy_attacked`), one hit per attack cooldown. Near its goal
+##   it goes through a hole or an open door instead when it finds one.
 ## - When it gets no nearer over STALL_CHECK_TICKS, trees or water are in the way: it plans a
 ##   short way around them (EnemyAI.plan_path, at most one per PLAN_TICKS and raider). One
 ##   that does not get nearer LOST_CHECKS times, far from every player, gives up:
@@ -33,11 +34,14 @@ const BASE_SHARE: int = 3
 const GOAL_TICKS: int = 20
 const GOAL_RADIUS_PX: float = 80.0 * 16.0
 const HOME_REACHED: float = 24.0
-const SMASH_FACTOR: float = 0.5
+const SMASH_FACTOR: float = 0.35
 const SMASH_REACH_PX: float = 5.0
 const STALL_CHECK_TICKS: int = 40
 const NEARER_PX: float = 10.0
 const PLAN_TICKS: int = 80
+## This near to its goal it looks for an open door or a hole before it breaks a wall.
+const HOLE_RADIUS_PX: float = 12.0 * 16.0
+const HOLE_PLAN_TICKS: int = 200
 const PLAN_AHEAD_PX: float = 96.0
 const PLAN_REACH_PX: float = 20.0
 const LOST_CHECKS: int = 15
@@ -122,6 +126,8 @@ func _wander(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberG
 		return
 	var tile: Vector2i = blocking_tile(state, e, toward, stalls > 0)
 	if tile != Structures.NOWHERE:
+		if distance <= HOLE_RADIUS_PX and _plan_way(state, e, center + to_goal, HOLE_PLAN_TICKS):
+			return
 		_face(e, WorldState.tile_center(tile) - center)
 		if state.tick >= EnemyAI.get_int(e, EnemyAI.KEY_READY_TICK):
 			_start_smash(state, e, def, tile, events)
@@ -163,19 +169,26 @@ func _check_way(state: GameState, e: EntityState, distance: float, events: Array
 	if stalls >= LOST_CHECKS and EnemyAI.nearest_player(state, center, LOST_DISTANCE_PX, false) == null:
 		events.append(Enemies.despawn(state, e, DESPAWN_LOST))
 		return true
-	if e.ai.has(EnemyAI.KEY_PATH) or state.tick < EnemyAI.get_int(e, EnemyAI.KEY_PLAN_TICK, -1000000) + PLAN_TICKS:
-		return false
-	EnemyAI.set_num(e, EnemyAI.KEY_PLAN_TICK, float(state.tick))
 	var toward: Vector2 = (EnemyAI.get_vec(e, KEY_GOAL, center) - center) / distance
 	# Straight ahead first, then a bit to one side, then to the other.
 	var turn: float = [0.0, 0.7, -0.7][stalls % 3]
-	var path: Array = []
-	var ahead: Vector2 = center + toward.rotated(turn) * minf(PLAN_AHEAD_PX, distance)
-	for waypoint: Vector2 in EnemyAI.plan_path(state, e, ahead, PLAN_REACH_PX, Enemies.is_flying(e)):
-		path.append(SerialUtil.vec2_to(waypoint))
-	if not path.is_empty():
-		e.ai[EnemyAI.KEY_PATH] = path
+	_plan_way(state, e, center + toward.rotated(turn) * minf(PLAN_AHEAD_PX, distance), PLAN_TICKS)
 	return false
+
+
+## Plans a way to `target_center`, not sooner than `every_ticks` after its last plan and not
+## while it follows one. True when it has a new one.
+func _plan_way(state: GameState, e: EntityState, target_center: Vector2, every_ticks: int) -> bool:
+	if e.ai.has(EnemyAI.KEY_PATH) or state.tick < EnemyAI.get_int(e, EnemyAI.KEY_PLAN_TICK, -1000000) + every_ticks:
+		return false
+	EnemyAI.set_num(e, EnemyAI.KEY_PLAN_TICK, float(state.tick))
+	var path: Array = []
+	for waypoint: Vector2 in EnemyAI.plan_path(state, e, target_center, PLAN_REACH_PX, Enemies.is_flying(e)):
+		path.append(SerialUtil.vec2_to(waypoint))
+	if path.is_empty():
+		return false
+	e.ai[EnemyAI.KEY_PATH] = path
+	return true
 
 
 ## One step along the planned way; false when there is none.
@@ -242,7 +255,7 @@ static func is_barrier(def: StructureDef) -> bool:
 
 
 func _start_smash(state: GameState, e: EntityState, def: EnemyDef, tile: Vector2i, events: Array[GameEvent]) -> void:
-	e.ai[KEY_SMASH] = SerialUtil.vec2i_to(tile)
+	EnemyAI.set_vec(e, KEY_SMASH, Vector2(tile))
 	_start_windup(state, e, def, _next_attack(e, def), WorldState.tile_center(tile), events)
 
 
@@ -250,7 +263,7 @@ func _strike(state: GameState, e: EntityState, def: EnemyDef, events: Array[Game
 	if not e.ai.has(KEY_SMASH):
 		super._strike(state, e, def, events)
 		return
-	var tile: Vector2i = SerialUtil.vec2i_from(e.ai[KEY_SMASH], Structures.NOWHERE)
+	var tile: Vector2i = Vector2i(EnemyAI.get_vec(e, KEY_SMASH, Vector2(Structures.NOWHERE)))
 	e.ai.erase(KEY_SMASH)
 	var attack: Dictionary = _next_attack(e, def)
 	EnemyAI.set_num(e, EnemyAI.KEY_WINDUP_LEFT, 0.0)
