@@ -74,6 +74,8 @@ func _run() -> void:
 	await _gifts()
 	await _shop()
 	await _jobs()
+	await _bubbles()
+	await _night()
 	get_tree().quit()
 
 
@@ -179,6 +181,75 @@ func _take_job(npc_id: StringName, job_id: StringName, progress: int) -> void:
 	bond.job_id = job_id
 	bond.job_day = _state.clock.day
 	bond.job_progress = progress
+
+
+# --- Bubbles and houses -------------------------------------------------------------------
+
+func _bubbles() -> void:
+	if not _wanted("bubbles"):
+		return
+	var bubbles: PeopleBubbles = (_main.get("people") as PeopleOverlay).bubbles
+	for big: bool in [false, true]:
+		var settings: SettingsModel = SettingsModel.new()
+		settings.big_messages = big
+		GameSettings.update(settings)
+		# Somebody at every edge, two side by side and one with an emote.
+		var places: Dictionary[StringName, Vector2i] = {&"hermit": Vector2i(-3, 0), &"farmer": Vector2i(2, 0),
+				&"smith": Vector2i(-1, 2), &"trader": Vector2i(0, -2), &"ranger": Vector2i(14, 3), &"fisher": Vector2i(-14, 1),
+				&"alchemist": Vector2i(4, 3)}
+		for npc_id: StringName in places:
+			_bring(npc_id, places[npc_id])
+		await _ticks(3)
+		for npc_id: StringName in places:
+			var npc: int = Npcs.entity_of(_state, npc_id).id
+			if npc_id == &"smith" or npc_id == &"alchemist":
+				bubbles.on_emote(0, npc, &"heart" if npc_id == &"smith" else &"wave")
+			else:
+				bubbles.say(npc, _longest_bark(npc_id) if npc_id != &"trader" else "Hello, dear!")
+		await _seconds(0.4)
+		await _shot("bubbles_big" if big else "bubbles")
+		await _end()
+	GameSettings.update(SettingsModel.new())
+	var row: int = 0
+	for emote: StringName in Npcs.EMOTES:
+		_bring(PEOPLE[row], Vector2i(-5 + row * 2, 1))
+		row += 1
+	await _ticks(3)
+	for i: int in Npcs.EMOTES.size():
+		bubbles.on_emote(0, Npcs.entity_of(_state, PEOPLE[i]).id, Npcs.EMOTES[i])
+	await _seconds(0.4)
+	await _shot("bubbles_emotes")
+	await _end()
+
+
+func _longest_bark(npc_id: StringName) -> String:
+	var out: String = ""
+	for line: Dictionary in ContentDB.bark(npc_id).lines:
+		if DialogueDef.text_of(line).length() > out.length():
+			out = DialogueDef.text_of(line)
+	return out
+
+
+## The Hermit's house at one o'clock, and the Hermit half way in.
+func _night() -> void:
+	if not _wanted("night"):
+		return
+	_state.clock.tick_in_day = ClockState.ticks_at(1, 0)
+	var home: Vector2i = Npcs.door_tile(_state.world.map.dwellings[&"hermit"])
+	_player.position = DevPaths.stand_position(home + Vector2i(1, 2))
+	var npc: EntityState = _bring(&"hermit", home - _middle)
+	await _ticks(10)
+	GameServer.npc_went_inside.emit(&"hermit", npc.id, npc.position)
+	_state.entities.erase(npc.id)
+	_state.npcs[&"hermit"].entity_id = 0
+	_state.npcs[&"hermit"].inside = true
+	await _seconds(0.2)
+	await _shot("night_going_in")
+	await _seconds(0.8)
+	await _shot("night_asleep")
+	_state.clock.tick_in_day = ClockState.ticks_at(12, 0)
+	_player.position = DevPaths.stand_position(_middle)
+	_state.npcs[&"hermit"].inside = false
 
 
 # --- Helpers ------------------------------------------------------------------------------

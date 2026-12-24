@@ -347,6 +347,16 @@ func _layout_big_toasts(screen: Vector2i, y: int) -> void:
 		top += fitted.y + GAP
 
 
+## The places of what shows now, on the screen: bubbles over the world keep clear of them.
+func covered_rects() -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	for control: Control in [stats, clock, quest_tracker, job_tracker, quest_ping, save_toast, points_hint, hotbar,
+			prompt, coop_message, level_toast, quest_toast, fainted_message]:
+		if control.visible:
+			out.append(Rect2i(control.get_rect()))
+	return out
+
+
 ## Sizes `control` to its minimum size (whole pixels) and returns that size.
 static func _fit(control: Control) -> Vector2i:
 	var fitted: Vector2i = Vector2i(control.get_combined_minimum_size())
