@@ -52,6 +52,8 @@ var _tick_gap_usec: int = 0
 var _last_tick_usec: int = 0
 var _worst_gap_ms: float = 0.0
 var _max_waiting: int = 0
+## Moves of the friends inside now that came too many at once.
+var _dropped_moves: int = 0
 var _pings: PackedFloat32Array = PackedFloat32Array()
 ## Pauses of the world longer than 150 ms.
 var _pauses: Array[int] = []
@@ -281,6 +283,9 @@ func _measure(ms: float, delta: float) -> void:
 			_snapshots_before = host.snapshots
 			_snapshot_ms.append(ms)
 			_line("L snapshot started: frame took %.1f ms" % ms)
+		_dropped_moves = 0
+		for peer: NetHost.Peer in host._peers.values():
+			_dropped_moves += peer.input.dropped_moves
 		_traffic += host.pop_traffic()
 		_traffic_seconds += delta
 		_frame_ms.append(ms)
@@ -338,6 +343,7 @@ func _finish() -> void:
 			"frame_ms": _spread(_frame_ms), "snapshot_frame_ms": _snapshot_ms, "seconds": _seconds}
 	if GameServer.net_host() != null:
 		result["bad_messages"] = GameServer.net_host().bad_messages
+		result["dropped_moves"] = _dropped_moves
 		result["snapshot_bytes"] = GameServer.net_host().last_snapshot_bytes.x
 	if not _pings.is_empty():
 		result["ping_ms"] = _spread(_pings)

@@ -306,7 +306,7 @@ func _read(player_name: String) -> Dictionary:
 func _print_result(result: Dictionary) -> void:
 	for key: String in ["frame_ms", "snapshot_frame_ms", "sent_bytes_s", "received_bytes_s", "stalls", "worst_tick_gap_ms",
 			"max_waiting_frames", "corrections", "corrections_over_1px", "mean_correction_px", "max_correction_px", "snaps",
-			"forced_corrections", "worst_draw_speed_px_s", "activities", "events", "rejected", "bad_messages"]:
+			"forced_corrections", "worst_draw_speed_px_s", "activities", "events", "rejected", "bad_messages", "dropped_moves", "ping_ms"]:
 		if result.has(key) and (_args.has("verbose") or not ["events", "rejected", "activities"].has(key)):
 			var value: Variant = result[key]
 			print("      %s: %s" % [key, str(snappedf(value, 0.01)) if value is float else str(value)])

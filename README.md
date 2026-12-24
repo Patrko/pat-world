@@ -25,8 +25,8 @@ You don't need the same Wi-Fi, an account or anything else, only the same versio
 
 1. Open your world, press **Esc**, choose **Open to friends** and then **Open world**.
 2. If Windows asks for permission, choose **Allow**.
-3. Wait for your **friend code**. It can take a few minutes. You can play on: the game tells you when
-   it is ready.
+3. Wait for your **friend code**. It takes from a few seconds to a few minutes. You can play on: the
+   game tells you when it is ready.
 4. Press **Copy code** and send it to your friends. Only share it with people you trust.
 
 **Everyone else:** choose **Join Game** in the main menu, type your name, paste the code and press
