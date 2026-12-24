@@ -22,6 +22,7 @@ const _COMMANDS: Dictionary[StringName, StringName] = {
 	&"close_dialogue": HANDLED,
 	&"close_shop": HANDLED,
 	&"give_gift": HANDLED,
+	&"drop_job": HANDLED,
 }
 ## Button captions that go back instead of forward.
 const _BACK_CAPTIONS: Array[String] = ["Back", "Cancel", "Close", "No"]

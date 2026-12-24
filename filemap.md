@@ -320,6 +320,8 @@
 - `src/game/ui/ui_assets.gd` — `UiAssets`: static UI art loader; `item_icon(key)` → cached AtlasTexture from items.png/items.json; `skill_icon(key)` from ui/skill_icons
 - `src/game/ui/art_stand_ins.gd` — `ArtStandIns`: existing art shown for content whose own art does not exist yet (empty since task 26b; add entries when content lands before its art)
 - `src/game/audio/audio_director.gd` — `AudioDirector`: all sound of a running world (events to effects, music, campfires); reads only
+- `src/game/audio/event_sounds.gd` — `EventSounds`: the sounds of version 2.0 (animals, fishing, building, weapons, weather, people), delays, loops that follow things; `event_rules.gd` — tables: which event makes which sound
+- `src/game/audio/ambience_player.gd` — fading ambience beds, dull inside a room; `ambience_rules.gd` — which bed at which place, weather and time
 - `src/game/audio/menu_audio.gd`, `ui_sounds.gd` — main menu sound; button, slider and focus sounds
 - `src/game/audio/music_deck.gd` — autoload `MusicDeck`, crossfading music player; `effect_player.gd` — voice pool, pan, loops; `sound_bank.gd` — ids, files, streams
 - `src/game/audio/{music_rules,music_fader,spatial_rules,voice_limiter,footstep_rules,sound_rules}.gd` — pure rules behind the above
@@ -366,9 +368,9 @@
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (oak 32×37, pine 24×34, bottom-centre on their tile, canopy overhangs; others 16×16) with baked shadows, crop growth strips (4 stages)
 - `assets/placeholder/structures/` — walls/fences as 16-mask strips (N=1 E=2 S=4 W=8), door 4 frames (E-W closed/open, N-S closed/open), placeables, troll lair, NPC dwellings (48×48, footprint in manifest)
 - `assets/placeholder/structures/` 2.0 — walls, roofs, paths, carpets (16-mask strips), doors and gate (4 frames), floors, `wall_cracks` (16 light + 16 heavy), `door_cracks` (4 + 4), furniture, farm, `ballista`/`cannon` (24×24, 8 directions × 2), lights, `teleporter` (4 colours × 5), `dragon_egg`, `alchemist_tower` (48×64), `fisher_hut`; frame meanings: `frame_names` in `manifest.json`; `nodes/sapling.png` (3 stages)
-- `assets/audio/{music,sfx}/`, `manifest.json` — generated audio, never hand-edit
-- `default_bus_layout.tres` — audio buses Master (limiter), Music, SFX, Ambience
-- `tools/gen_audio.gd` — generates and checks (`-- --check`) all audio; `tools/audio/` — synth, WAV, score writer, music, effects, limits
+- `assets/audio/{music,ambience,sfx}/`, `manifest.json` — generated audio, never hand-edit
+- `default_bus_layout.tres` — audio buses Master (limiter), Music, SFX, Ambience, Outdoors (beds, low-pass, into Ambience)
+- `tools/gen_audio.gd` — generates and checks (`-- --check`) all audio; `tools/audio/` — synth, WAV, score writer, limits, music (`music.gd`, `music_lands.gd`), `ambience.gd`, effects (`effects.gd` version 1; `effects_{life,build,fight,world}.gd` version 2.0, helpers in `effect_module.gd`)
 - `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)
 - `assets/placeholder/chars/` — character/enemy sheets + `<id>.json` sidecars (cell, rows, actions, anchor)
 - `assets/placeholder/chars/` 2.0 — animals and their babies (idle 2, walk 4, hurt 1, eat 2; cells 16×16 to 32×32), `wolf_tame`, `baby_dragon` (idle, fly, attack, hurt, sit), `alchemist`, `fisher`; `horse_saddled.json` `rider` = seat offsets per direction and frame, `horse_saddled_over.png` = drawn over the rider
@@ -426,6 +428,7 @@
 - `tests/core/worldgen/` — worldgen determinism, placement rules over 10 seeds, performance, map regenerated on restore
 - `tools/worldgen_preview.gd` — `-s tools/worldgen_preview.gd -- --seed=N [--out=path.png]`: 1 px/tile PNG of a world + stats
 - `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
+- `tests/game/test_event_sounds.gd` — every core event has a sound or a reason for none; delays, loops, swarms
 - `tests/game/test_audio_{files,rules,director}.gd` — audio files within limits, pure rules, events to sounds
 - `tests/game/test_art_stand_ins.gd` — every node, enemy, structure and crop shows something
 - `tests/game/test_stats_panel.gd` — cold badge: only while `Warmth.is_cold`, fades without blinking
