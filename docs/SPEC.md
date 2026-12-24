@@ -475,9 +475,15 @@ must load with everything it had; old worlds get every feature except the new la
 - The host presses "Open to friends" and gets a **friend code**. The friend types or pastes
   it in "Join game". No accounts, no router settings, no VPN, no same Wi-Fi. Addresses still
   work, under "Same Wi-Fi", for a LAN without internet.
+- The code is shown only once a connection through the relay really reaches the game. Since
+  December 2026 the relay often needs minutes to publish a new name (cloudflare/cloudflared
+  issue 1835), so the panel counts the time, the host can play on, and the HUD tells when the
+  code is ready. Joining never looks up the name of the world: it asks one of the relay's
+  servers for it, so a "no such name" that some computer remembers cannot get in the way.
 - `NetLink` hides the transport from `NetHost`/`NetClient`: `EnetLink` (as today) and
   `SocketLink` (WebSocket messages: channel u8 + payload; TCP, so "unreliable" is sent
-  normally and FRAMES duplicates are not sent). A host listens on both at once.
+  normally and FRAMES duplicates are not sent). The WebSocket framing is our own
+  (`SocketWire`): bounded work per frame whatever a stranger sends. A host listens on both at once.
 - The internet side is a tunnel program run by the host's game only while the world is open.
   It connects outwards to a public relay network and forwards to the WebSocket listener,
   which binds to 127.0.0.1 only. The program is pinned by version and SHA-256 and checked

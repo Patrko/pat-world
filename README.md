@@ -20,29 +20,34 @@ If your browser says the file is not commonly downloaded, choose **Keep**.
 
 ## Play with friends
 
-Everyone needs the same version of the game.
+You don't need the same Wi-Fi, an account or anything else, only the same version of the game.
 
 **One person hosts:**
 
-1. Open your world, press **Esc** and choose **Open to friends**, then open the world.
+1. Open your world, press **Esc**, choose **Open to friends** and then **Open world**.
 2. If Windows asks for permission, choose **Allow**.
-3. Send your friends the address the game shows. Only share it with people you trust.
+3. Wait for your **friend code**. It takes from a few seconds to a few minutes. You can play on: the
+   game tells you when it is ready.
+4. Press **Copy code** and send it to your friends. Only share it with people you trust.
 
-**Everyone else:** choose **Join Game** in the main menu, then type your name and that address.
+**Everyone else:** choose **Join Game** in the main menu, type your name, paste the code and press
+**Join**.
 
-**Not in the same house?** You don't need the same Wi-Fi, but an address that starts with `192.168.`
-or `10.` only works inside one house. Use Tailscale (free), which connects the two computers over the
-internet:
+The code is a new one every time you open your world. It works until you close it.
 
-1. Both of you: install [Tailscale](https://tailscale.com/download), open it and sign in, each with
-   your own account. Keep it on while you play.
-2. The host: open the [Machines page](https://console.tailscale.com/admin/machines), open the menu next
-   to your computer, choose **Share**, copy the invite link and send it to your friend.
-3. The friend: open the link and accept.
-4. The host: open the world to friends and send the address marked **Tailscale** (it starts with `100.`).
-   The friend joins with that one.
+**In the same house?** The addresses next to **Same Wi-Fi** work too, even without internet, and at once.
 
-The computer that is shared must be the one that hosts.
+<details>
+<summary>How does the code work?</summary>
+
+While your world is open, the game runs a small program by Cloudflare,
+[cloudflared](https://github.com/cloudflare/cloudflared), that comes with the game. It connects your game to
+Cloudflare's network, and your friends reach it through there. It ends when you close your world.
+Cloudflare's [terms](https://www.cloudflare.com/website-terms/) and
+[privacy policy](https://www.cloudflare.com/privacypolicy/) apply to it. If your antivirus stops it, allow it in there
+and press **Try again**.
+
+</details>
 
 ## Controls
 

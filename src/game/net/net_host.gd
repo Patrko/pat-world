@@ -1,6 +1,7 @@
 class_name NetHost
 extends RefCounted
-## The host's side of a co-op world (SPEC 10.3): listens on a UDP port (ENet), lets friends
+## The host's side of a co-op world (SPEC 10.3, 11.1): listens on a UDP port for the same network
+## (EnetLink) and on 127.0.0.1 for the friends that come with a code (SocketLink), lets them
 ## in, turns what they send into commands for the simulation and sends everybody the frame
 ## of every tick. GameServer owns it and calls, every rendered frame, poll(); for every
 ## step collect(), send_frame(). It reads the state (never changes it): players enter and
@@ -15,7 +16,10 @@ extends RefCounted
 ## Nothing a client sends is trusted: size and number of messages are limited, every message
 ## is parsed strictly (NetProtocol), commands come from an allow-list and get the peer's own
 ## player id, moves are motions the host walks itself (PeerInput). Bad messages are ignored
-## and counted (strikes); too many end the connection.
+## and counted (strikes); too many end the connection. What a stranger can cost before that is limited
+## by the link (SocketLink) and by GREETING_SECONDS.
+##
+## `tunnel`, when set, is the way in from the internet: it lives as long as this object.
 
 enum Stage { GREETING, SNAPSHOT, LOADING, JOINING, PLAYING, LEAVING }
 
@@ -24,9 +28,6 @@ const GREETING_SECONDS: float = 5.0
 const LOADING_SECONDS: float = 60.0
 ## Connections beyond the players' that may wait for an answer (a full world has to say so).
 const EXTRA_CONNECTIONS: int = 4
-## ENet gives a silent connection up after this long (ms).
-const TIMEOUT_MIN_MS: int = 6000
-const TIMEOUT_MAX_MS: int = 10000
 ## Per client: messages and bytes per second, and how many may come at once (after a
 ## network hiccup everything arrives together).
 const MESSAGES_PER_SECOND: float = 80.0
@@ -55,7 +56,7 @@ const CLOSING_SECONDS: float = 1.0
 
 class Peer:
 	extends RefCounted
-	var enet: ENetPacketPeer
+	var connection: NetLink.Peer
 	var stage: Stage = Stage.GREETING
 	var seconds: float = 0.0
 	var player_id: int = 0
@@ -91,9 +92,13 @@ var snapshots: int = 0
 var last_snapshot_bytes: Vector2i = Vector2i.ZERO
 var max_snapshot_ms: float = 0.0
 var bad_messages: int = 0
+## Makes the friend code (GameServer starts it), or null.
+var tunnel: TunnelProcess = null
 
-var _enet: ENetConnection = null
-var _peers: Dictionary[ENetPacketPeer, Peer] = {}
+## The open links: [EnetLink, SocketLink], the second only if there was a free port for it.
+var _links: Array[NetLink] = []
+var _socket: SocketLink = null
+var _peers: Dictionary[NetLink.Peer, Peer] = {}
 ## Players whose connection ended and whose LeaveCommand is due.
 var _gone: Array[int] = []
 ## Keys of the friends the host removed: refused as long as this object lives, never saved.
@@ -107,33 +112,38 @@ var _last_frame: PackedByteArray = PackedByteArray()
 var _closing_seconds: float = -1.0
 
 
-## Starts listening on UDP `port` of `bind_address` ("*" = every network of this computer).
-## Returns OK or the error (the port is in use, usually).
+## Starts listening on UDP `port` of `bind_address` ("*" = every network of this computer), and
+## for the tunnel. Returns OK or the error (the port is in use, usually).
 func open(bind_address: String, port: int, p_max_players: int) -> Error:
-	# Tried with a plain socket first: ENet logs an error for a port that is in use.
-	var probe: PacketPeerUDP = PacketPeerUDP.new()
-	var free: Error = probe.bind(port, bind_address)
-	probe.close()
-	if free != OK:
-		return free
 	max_players = clampi(p_max_players, 2, Presence.MAX_PLAYERS)
+	var most: int = max_players - 1 + EXTRA_CONNECTIONS
+	var enet: EnetLink = EnetLink.new()
+	var error: Error = enet.listen(bind_address, port, most)
+	if error != OK:
+		return error
 	_content_hash = ContentHash.of_game()
 	_game_version = NetProtocol.game_version()
-	_enet = ENetConnection.new()
-	var error: Error = _enet.create_host_bound(bind_address, port, max_players - 1 + EXTRA_CONNECTIONS,
-			NetProtocol.CHANNELS)
-	if error != OK:
-		_enet = null
-	return error
+	_links.append(enet)
+	_socket = SocketLink.new()
+	if _socket.listen("127.0.0.1", 0, most) == OK:
+		_links.append(_socket)
+	else:
+		_socket = null
+	return OK
 
 
 func port() -> int:
-	return 0 if _enet == null else _enet.get_local_port()
+	return 0 if _links.is_empty() else _links[0].port()
+
+
+## The port on 127.0.0.1 where friends with a code come in, 0 when there is none.
+func socket_port() -> int:
+	return 0 if _socket == null else _socket.port()
 
 
 ## Tells every client that the world closed. Keep calling poll() until is_closed().
 func close() -> void:
-	if _enet == null or _closing_seconds >= 0.0:
+	if _links.is_empty() or _closing_seconds >= 0.0:
 		return
 	_closing_seconds = 0.0
 	for peer: Peer in _peers.values():
@@ -141,8 +151,8 @@ func close() -> void:
 			peer.job.finish()
 			peer.job = null
 		peer.stage = Stage.LEAVING
-		peer.enet.peer_disconnect_later(NetProtocol.reason_code(NetProtocol.REASON_CLOSED))
-	_enet.flush()
+		peer.connection.end(NetProtocol.REASON_CLOSED)
+	flush()
 
 
 ## close() that waits for the answers here (the game is quitting).
@@ -158,14 +168,14 @@ func destroy() -> void:
 	for peer: Peer in _peers.values():
 		if peer.job != null:
 			peer.job.finish()
-	_peers.clear()
-	if _enet != null:
-		_enet.destroy()
-		_enet = null
+	_destroy_links()
+	if tunnel != null:
+		tunnel.stop_and_wait()
 
 
+## Nobody is connected any more, nothing listens, and the tunnel is gone.
 func is_closed() -> bool:
-	return _enet == null
+	return _links.is_empty() and (tunnel == null or tunnel.is_stopped())
 
 
 ## The friends, by id: entries of GameServer.player_list().
@@ -174,7 +184,7 @@ func roster() -> Array[Dictionary]:
 	for peer: Peer in _friends():
 		out.append({"id": peer.player_id, "name": peer.name, "local": false,
 				"stage": &"playing" if peer.stage == Stage.PLAYING else &"joining",
-				"ping_ms": int(peer.enet.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))})
+				"ping_ms": peer.connection.ping_ms()})
 	return out
 
 
@@ -190,31 +200,35 @@ func remove(player_id: int) -> bool:
 	return false
 
 
-## Bytes sent and received since the last call, as counted by ENet.
+## Bytes sent and received since the last call.
 func pop_traffic() -> Vector2i:
-	if _enet == null:
-		return Vector2i.ZERO
-	return Vector2i(int(_enet.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA)),
-			int(_enet.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA)))
+	var out: Vector2i = Vector2i.ZERO
+	for link: NetLink in _links:
+		out += link.pop_traffic()
+	return out
 
 
 ## Receives and answers, `delta` seconds after the last call. Between steps only: a
 ## snapshot is taken of `state` here.
 func poll(delta: float, state: GameState) -> void:
-	if _enet == null:
+	if tunnel != null:
+		tunnel.in_use = _peers.values().any(func(peer: Peer) -> bool: return peer.connection is SocketLink.SocketPeer and peer.connection.accepted)
+		tunnel.poll()
+	if _links.is_empty():
 		return
-	while true:
-		var event: Array = _enet.service()
-		var type: ENetConnection.EventType = event[0]
-		if type == ENetConnection.EVENT_NONE or type == ENetConnection.EVENT_ERROR:
-			break
-		_on_event(type, event[1], state)
+	for link: NetLink in _links:
+		link.poll(delta)
+		var event: NetLink.Event = link.next_event()
+		while event != null:
+			_on_event(event, state)
+			event = link.next_event()
 	if _closing_seconds >= 0.0:
 		_closing_seconds += delta
 		if _peers.is_empty() or _closing_seconds > CLOSING_SECONDS:
-			_enet.destroy()
-			_enet = null
-			_peers.clear()
+			_destroy_links()
+			# Only now: the goodbyes went through it.
+			if tunnel != null:
+				tunnel.stop()
 		return
 	_copies.refill(delta)
 	for peer: Peer in _peers.values():
@@ -271,9 +285,9 @@ func send_frame(state: GameState, commands: Array[Command]) -> PackedByteArray:
 	if bytes.size() + _last_frame.size() <= MAX_REPEATED_BYTES:
 		again = NetProtocol.frames(_last_frame, bytes)
 	for peer: Peer in receivers:
-		peer.enet.send(NetProtocol.CHANNEL_GAME, bytes, ENetPacketPeer.FLAG_RELIABLE)
-		if not again.is_empty():
-			peer.enet.send(NetProtocol.CHANNEL_FAST, again, 0)
+		peer.connection.send(NetProtocol.CHANNEL_GAME, bytes)
+		if not again.is_empty() and peer.connection.can_get_lost():
+			peer.connection.send(NetProtocol.CHANNEL_FAST, again, false)
 		_send_chunk(peer)
 	_last_frame = bytes
 	return bytes
@@ -281,33 +295,36 @@ func send_frame(state: GameState, commands: Array[Command]) -> PackedByteArray:
 
 ## Puts everything sent on the wire now (after the steps of a rendered frame).
 func flush() -> void:
-	if _enet != null:
-		_enet.flush()
+	for link: NetLink in _links:
+		link.flush()
+
+
+func _destroy_links() -> void:
+	_peers.clear()
+	for link: NetLink in _links:
+		link.destroy()
+	_links.clear()
+	_socket = null
 
 
 # --- events ----------------------------------------------------------------------------
 
-func _on_event(type: ENetConnection.EventType, enet: ENetPacketPeer, state: GameState) -> void:
-	match type:
-		ENetConnection.EVENT_CONNECT:
+func _on_event(event: NetLink.Event, state: GameState) -> void:
+	var peer: Peer = _peers.get(event.peer, null)
+	match event.type:
+		NetLink.EventType.CONNECTED:
 			if _closing_seconds >= 0.0:
-				enet.peer_disconnect_now(NetProtocol.reason_code(NetProtocol.REASON_CLOSED))
+				event.peer.refuse(NetProtocol.REASON_CLOSED)
 				return
-			enet.set_timeout(32, TIMEOUT_MIN_MS, TIMEOUT_MAX_MS)
-			# Never hold back the unreliable copies because the ping changes.
-			enet.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)
-			var peer: Peer = Peer.new()
-			peer.enet = enet
-			_peers[enet] = peer
-		ENetConnection.EVENT_DISCONNECT:
-			var peer: Peer = _peers.get(enet, null)
+			peer = Peer.new()
+			peer.connection = event.peer
+			_peers[event.peer] = peer
+		NetLink.EventType.ENDED:
 			if peer != null:
 				_forget(peer)
-		ENetConnection.EVENT_RECEIVE:
-			var bytes: PackedByteArray = enet.get_packet()
-			var peer: Peer = _peers.get(enet, null)
+		NetLink.EventType.MESSAGE:
 			if peer != null and peer.stage != Stage.LEAVING:
-				_on_message(peer, bytes, state)
+				_on_message(peer, event.bytes, state)
 
 
 func _on_message(peer: Peer, bytes: PackedByteArray, state: GameState) -> void:
@@ -392,7 +409,8 @@ func _greet(peer: Peer, bytes: PackedByteArray, state: GameState) -> void:
 	peer.input = PeerInput.new(peer.player_id)
 	peer.stage = Stage.SNAPSHOT
 	peer.seconds = 0.0
-	peer.enet.send(NetProtocol.CHANNEL_GAME, NetProtocol.welcome(peer.player_id), ENetPacketPeer.FLAG_RELIABLE)
+	peer.connection.accepted = true
+	peer.connection.send(NetProtocol.CHANNEL_GAME, NetProtocol.welcome(peer.player_id))
 	peer.wants_copy = true
 	roster_changed.emit()
 
@@ -409,7 +427,7 @@ func _update(peer: Peer, delta: float) -> void:
 		_end(peer, NetProtocol.REASON_TIMEOUT)
 	elif peer.stage == Stage.LEAVING and peer.seconds > GREETING_SECONDS:
 		# It never confirmed the end.
-		peer.enet.reset()
+		peer.connection.reset()
 		_forget(peer)
 	if peer.job != null and peer.job.is_done():
 		var start: NetProtocol.SnapshotStart = NetProtocol.SnapshotStart.new()
@@ -425,7 +443,7 @@ func _update(peer: Peer, delta: float) -> void:
 			noted.emit("the world is too big to send")
 			_end(peer, NetProtocol.REASON_CLOSED)
 			return
-		peer.enet.send(NetProtocol.CHANNEL_SNAPSHOT, NetProtocol.snapshot_start(start), ENetPacketPeer.FLAG_RELIABLE)
+		peer.connection.send(NetProtocol.CHANNEL_SNAPSHOT, NetProtocol.snapshot_start(start))
 
 
 # --- helpers ---------------------------------------------------------------------------
@@ -449,12 +467,11 @@ func _start_snapshot(peer: Peer, state: GameState) -> void:
 	max_snapshot_ms = maxf(max_snapshot_ms, float(Time.get_ticks_usec() - started) / 1000.0)
 
 
-## The next piece of the peer's snapshot, one per tick, so it does not crowd the line.
+## The next piece of the peer's snapshot, one per tick at most, so it does not crowd the line.
 func _send_chunk(peer: Peer) -> void:
-	if peer.packed.is_empty():
+	if peer.packed.is_empty() or not peer.connection.can_take(NetProtocol.CHUNK_BYTES):
 		return
-	peer.enet.send(NetProtocol.CHANNEL_SNAPSHOT, NetProtocol.chunk(peer.snapshot_id, peer.sent, peer.packed),
-			ENetPacketPeer.FLAG_RELIABLE)
+	peer.connection.send(NetProtocol.CHANNEL_SNAPSHOT, NetProtocol.chunk(peer.snapshot_id, peer.sent, peer.packed))
 	peer.sent += NetProtocol.CHUNK_BYTES
 	if peer.sent >= peer.packed.size():
 		peer.packed = PackedByteArray()
@@ -477,7 +494,7 @@ func _end(peer: Peer, reason: StringName) -> void:
 	_take_out(peer)
 	peer.stage = Stage.LEAVING
 	peer.seconds = 0.0
-	peer.enet.peer_disconnect_later(NetProtocol.reason_code(reason))
+	peer.connection.end(reason)
 	roster_changed.emit()
 
 
@@ -486,7 +503,7 @@ func _forget(peer: Peer) -> void:
 	if peer.stage != Stage.LEAVING:
 		noted.emit("player %d disconnected" % peer.player_id)
 	_take_out(peer)
-	_peers.erase(peer.enet)
+	_peers.erase(peer.connection)
 	roster_changed.emit()
 
 

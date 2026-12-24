@@ -77,6 +77,7 @@ func _ready() -> void:
 	GameServer.store = SaveStore.new(folder.path_join(role + "_worlds"))
 	GameServer.token_path = folder.path_join(role + "_token.bin")
 	GameServer.host_address = "127.0.0.1"
+	GameServer.make_friend_codes = false
 	GameSettings.path = folder.path_join(role + "_settings.cfg")
 	var settings: SettingsModel = SettingsModel.new()
 	settings.master_volume = 0.0
