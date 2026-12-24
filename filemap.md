@@ -234,6 +234,7 @@
 - `src/game/menu/pause_menu.gd`, `pause_rules.gd` — `PauseMenu` CanvasLayer (layer 7): Resume, Save, Settings, Save and quit to menu, Quit game; `PauseRules` Esc rules; MenuItemButtons in its panel; host and client entries
 - `src/game/ui/panel_gallery.gd/.tscn` — panels in sample states (keys 1-4, 4 = character)
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
+- `src/game/dev/art_preview.gd`, `art_preview_{base,animals,people}.tscn` — the 2.0 art staged with the real lookups, incl. a mounted player (screenshot targets)
 - `data/items/` — `ItemDef` .tres, one per item (id = file name)
 - `data/nodes/` — `NodeDef` .tres, one per resource node
 - `data/structures/` — `StructureDef` .tres (wall, fence, floor, door, chest, workbench, campfire, furnace, bed, torch)
@@ -246,13 +247,17 @@
 - `assets/placeholder/terrain/` — `terrain.png` atlas (256×560) + `terrain.json`; row 0 base tiles (and grass variants), rows 1–5 dual-grid transition sets, rows 6–7 animated `deep_over_shallow` (one row per frame), row 8 more base variants (rare by `variant_weights`), rows 9–20 the 16×12-tile rocky ground pattern (`patterns`, each repeat below shifted 8 tiles), row 21 `snow_over_grass`, row 22 snow base tiles, rows 23–34 the 16×12-tile snow pattern; lower-material areas transparent (mask TL=1 TR=2 BL=4 BR=8)
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (oak 32×37, pine 24×34, bottom-centre on their tile, canopy overhangs; others 16×16) with baked shadows, crop growth strips (4 stages)
 - `assets/placeholder/structures/` — walls/fences as 16-mask strips (N=1 E=2 S=4 W=8), door 4 frames (E-W closed/open, N-S closed/open), placeables, troll lair, NPC dwellings (48×48, footprint in manifest)
+- `assets/placeholder/structures/` 2.0 — walls, roofs, paths, carpets (16-mask strips), doors and gate (4 frames), floors, `wall_cracks` (16 light + 16 heavy), `door_cracks` (4 + 4), furniture, farm, `ballista`/`cannon` (24×24, 8 directions × 2), lights, `teleporter` (4 colours × 5), `dragon_egg`, `alchemist_tower` (48×64), `fisher_hut`; frame meanings: `frame_names` in `manifest.json`; `nodes/sapling.png` (3 stages)
 - `assets/audio/{music,sfx}/`, `manifest.json` — generated audio, never hand-edit
 - `default_bus_layout.tres` — audio buses Master (limiter), Music, SFX
 - `tools/gen_audio.gd` — generates and checks (`-- --check`) all audio; `tools/audio/` — synth, WAV, score writer, music, effects, limits
 - `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)
 - `assets/placeholder/chars/` — character/enemy sheets + `<id>.json` sidecars (cell, rows, actions, anchor)
+- `assets/placeholder/chars/` 2.0 — animals and their babies (idle 2, walk 4, hurt 1, eat 2; cells 16×16 to 32×32), `wolf_tame`, `baby_dragon` (idle, fly, attack, hurt, sit), `alchemist`, `fisher`; `horse_saddled.json` `rider` = seat offsets per direction and frame, `horse_saddled_over.png` = drawn over the rider
+- `assets/placeholder/portraits/` — `<npc>.png` (5 faces of 32×32) + `portraits.json` (face → frame)
 - `assets/placeholder/fx/` — projectiles (8 dirs: E, SE, S, SW, W, NW, N, NE), effect strips, 2×2 particle chips
 - `assets/placeholder/ui/` — panel 9-slice + `button_hover`/`panel_inset`/`button_disabled`/`focus_ring` variants, slots, bars, 8×8 icons, cooldown overlay, `skill_icons.png/.json` (16×16), `skill_slot_selected`, `icon_coin`, `icon_track`, `slider_grabber(_hover)`, `map_markers.png/.json` (11 px), `font_5x7.fnt` pixel FontFile (1 px outline in the red channel; `outline_size` ≥ 1 draws it); `badge*.png` (11×11 stat badges, red starving hunger, cold), `icon_snowflake`, `pill.png` (clock pill), `bar_fill_xp`, `prompt_pointer_{down,up,left}`, `menu_pointer_{right,left}`, `logo.png` (PAT WORLD 204×29)
+- `assets/placeholder/ui/` 2.0 — one-row atlases with json: `build_tabs`, `effects` (buffs and statuses), `weather` (12×12), `hearts` (9×9), `emotes` (16×16 bubbles); `fx/bobber.png`, `fx/bite.png`
 
 ## Tests and tools
 
@@ -309,6 +314,7 @@
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_npcs_view.gd` — task 19b: view sync, bubble rule, label fade, talk loop, trader ghost
 - `tests/game/test_{world_list_model,new_world_model,settings,pause}.gd` — menu models, settings round trip, pause / Esc rules
+- `tests/game/test_art_v2.gd` — every id of SPEC 11 has its icon, sheet, marker or portrait, and sheets fit their lookups
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve; prompt placement off bracket bounds
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
@@ -321,3 +327,6 @@
 - `tools/art/{terrain,nodes,structures,items,characters,creatures,yeti,fx,ui}.gd` — one generator module per asset group
 - `tools/art/characters.gd` — Big head humanoid sheets from hand-placed fill templates (head, torso, legs, arms, weapons) + INK outline; self-checks the approved player down idle frame
 - `tools/art/creatures.gd` — slime, ice slime, wolf, frost wolf, cave bat, forest troll sheets (lit shapes or templates, big 2×2 eyes, INK outline, wind-up = attack frame 0)
+- `tools/art/animals.gd`, `animal_shapes.gd` — animal sheets (poses, layering, rider data) and their letter templates; tamed wolf, baby dragon
+- `tools/art/{build_pieces,furniture,dwellings}.gd` — 2.0 building pieces and cracks, placeables (letter legend `Furniture.KEYS`), alchemist and fisher homes
+- `tools/art/{items_more,ui_more,portraits}.gd` — 2.0 item icons (appended to the atlas by `items.gd`), interface atlases and late skill icons, talk panel faces
