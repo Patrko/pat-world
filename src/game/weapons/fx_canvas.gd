@@ -56,6 +56,7 @@ class Item:
 
 
 static var _cracks: Dictionary[Vector2i, Texture2D] = {}
+static var _rings: Dictionary[Vector2i, Texture2D] = {}
 static var _dashes: Dictionary[Vector3i, PackedVector2Array] = {}
 
 ## All records; those that live or wait, and those to take.
@@ -191,9 +192,10 @@ static func crack_texture(size: int, kind: int) -> Texture2D:
 	rng.seed = 31 + kind
 	var radius: float = float(size - 2)
 	var flat: Vector2 = Vector2(1.0, 0.7)
+	# None straight down: below a body it would look like a leg.
 	var rays: int = 7
 	for i: int in rays:
-		var angle: float = TAU * (float(i) + rng.randf_range(-0.3, 0.3)) / float(rays)
+		var angle: float = TAU * (float(i) + 0.25 + rng.randf_range(-0.2, 0.2)) / float(rays)
 		var end: Vector2 = Vector2.from_angle(angle) * radius * rng.randf_range(0.6, 1.0) * flat
 		var way: Array[Vector2i] = BoltShape.bent(Vector2.from_angle(angle) * radius * 0.25 * flat, end, rng, 3.0)
 		var fork: Vector2i = way[way.size() >> 1]
@@ -317,11 +319,27 @@ static func draw_ring(canvas: CanvasItem, at: Vector2, radius: float, color: Col
 	if radius < 1.0:
 		return
 	if gaps <= 0:
-		canvas.draw_arc(at, radius, 0.0, TAU, maxi(16, int(radius * 1.5)), color, width, false)
+		var picture: Texture2D = ring_texture(int(radius), int(width))
+		canvas.draw_texture(picture, at - (picture.get_size() * 0.5).floor(), color)
 		return
 	canvas.draw_set_transform(at)
 	canvas.draw_multiline(_dashes_of(int(radius), gaps, turn), color, width, false)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## A white circle line of `radius` px, `width` px thick inwards; made once per size.
+static func ring_texture(radius: int, width: int) -> Texture2D:
+	var key: Vector2i = Vector2i(radius, width)
+	if _rings.has(key):
+		return _rings[key]
+	var picture: Image = Image.create_empty(radius * 2 + 1, radius * 2 + 1, false, Image.FORMAT_RGBA8)
+	var middle: Vector2i = Vector2i(radius, radius)
+	for line: int in mini(maxi(width, 1), radius):
+		var steps: int = maxi((radius - line) * 9, 8)
+		for i: int in steps:
+			picture.set_pixelv(middle + Vector2i((Vector2.from_angle(TAU * float(i) / float(steps)) * float(radius - line)).round()), Color.WHITE)
+	_rings[key] = ImageTexture.create_from_image(picture)
+	return _rings[key]
 
 
 ## The dashes of a ring as pairs of points; kept, for the few radii and TURNS positions.

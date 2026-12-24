@@ -304,6 +304,11 @@ func _make_stages() -> void:
 	s.skill = &"meteor_strike"
 	s.enemies = [[&"goblin", Vector2(80, 0)], [&"goblin", Vector2(100, 12)]]
 	s.acts = [[0.05, _skill(right, 88)]]
+	s = _stage("skills", &"star_sword", [0.4, 0.7, 1.0, 1.4])
+	s.skill = &"shadow_step"
+	s.enemies = [[&"goblin", Vector2(90, 0)]]
+	s.acts = [[0.05, _skill(right)], [0.1, _show_skills(&"whirlwind")], [0.5, _show_skills(&"meteor_strike")],
+			[0.8, _show_skills(&"shadow_step")], [1.1, func() -> void: (_main.get("panels") as PanelManager).close()]]
 	s = _stage("shadow", &"star_sword", [0.08, 0.14, 0.2, 0.3, 0.6, 0.9])
 	s.skill = &"shadow_step"
 	s.enemies = [[&"goblin", Vector2(80, 0)]]
@@ -334,6 +339,15 @@ func _busy_friends() -> void:
 	var spin: UseSkillCommand = UseSkillCommand.new(0, Vector2.RIGHT)
 	spin.player_id = 4
 	GameServer.submit(spin)
+
+
+## The skills in the character screen, `picked` chosen; the one in the first slot cools down.
+func _show_skills(picked: StringName) -> Callable:
+	return func() -> void:
+		var panels: PanelManager = _main.get("panels") as PanelManager
+		if panels.open_panel() != PanelRules.CHARACTER:
+			panels.open(PanelRules.CHARACTER)
+		panels.character_panel.pick(picked)
 
 
 func _stand(offset: Vector2i) -> void:
@@ -439,8 +453,8 @@ func _bench_frame() -> void:
 		var sum: float = 0.0
 		for cost: float in _costs:
 			sum += cost
-		print("weapons_demo bench: WeaponFx update + drawing mean %.2f ms, 95%% %.2f ms, worst %.2f ms, %d records now" % [
-				sum / _costs.size(), _costs[int(_costs.size() * 0.95)], _costs[-1], fx.active_count()])
+		print("weapons_demo bench: WeaponFx update + drawing mean %.2f ms, median %.2f ms, 95%% %.2f ms, worst %.2f ms, %d records now" % [
+				sum / _costs.size(), _costs[_costs.size() >> 1], _costs[int(_costs.size() * 0.95)], _costs[-1], fx.active_count()])
 		_bench = false
 		get_tree().quit()
 		return
@@ -452,8 +466,8 @@ func _bench_frame() -> void:
 			player.buffs[buff] = 100
 		if id == 3:
 			player.buffs[&"giant"] = 100
-		if _frames % 14 == id * 2:
-			player.hotbar_index = (floori(_frames / 14.0) + id) % 9
+		if _frames % 24 == id * 4 % 24:
+			player.hotbar_index = (floori(_frames / 24.0) + id) % 9
 			player.action_cooldown_ticks = 0
 			player.inventory.set_slot(player.hotbar_index, ItemStack.new(BAG[player.hotbar_index], 1))
 			var cmd: AttackCommand = AttackCommand.new(Vector2.from_angle(float(_frames * id)), 60)

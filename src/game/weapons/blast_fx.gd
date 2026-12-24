@@ -1,6 +1,7 @@
 class_name BlastFx
 extends RefCounted
-## Every `explosion` event: cannon, bomb, fireball, meteor. The fire ball of the art, a ring on
+## Every `explosion` event: cannon, bomb, fireball, meteor (the skill), shower (a meteor of a
+## shower; its crater is drawn with the world events) and elite (an explosive one). The fire ball of the art, a ring on
 ## the ground exactly as wide as the blast, smoke that drifts away, flying chunks, a mark on
 ## the ground, light at night and a shake that gets weaker with the distance. With "reduce
 ## flashing" the white first picture and the bright disc are left out.
@@ -8,6 +9,8 @@ extends RefCounted
 const FIRE_COLOR: Color = Color("ff8a1f") # ORANGE
 const CORE_COLOR: Color = Color("fff6e0") # CREAM
 const STAR_COLOR: Color = Color("a050ff") # STAR
+## Sources that come from the sky.
+const STARS: Array[StringName] = [&"meteor", &"shower"]
 const SMOKE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.85)
 ## A blast up to this radius uses the small picture.
 const SMALL_RADIUS: float = 28.0
@@ -44,7 +47,7 @@ func show(center: Vector2, radius: float, source: StringName) -> void:
 		fx.shake.start(pixels, SHAKE_SECONDS)
 	if not fx.is_near(center, radius + 40.0):
 		return
-	var is_star: bool = source == &"meteor"
+	var is_star: bool = STARS.has(source)
 	var picture: StringName = &"explosion"
 	if is_star:
 		picture = &"meteor_hit"
@@ -60,7 +63,7 @@ func show(center: Vector2, radius: float, source: StringName) -> void:
 			STAR_COLOR.lerp(FIRE_COLOR, 0.8) if is_star else FIRE_COLOR, 0.5)
 	_smoke(center, radius)
 	_chunks(center, radius, is_star)
-	if radius > SMALL_RADIUS:
+	if radius > SMALL_RADIUS and source != &"shower":
 		var hot: float = 1.1 if is_star else 0.5
 		fx.ground.decal(&"crater", 0, center, hot, 1.0, 0.1)
 		fx.ground.decal(&"crater", 1, center, 4.0 if is_star else 2.0, 0.4, 0.1 + hot)

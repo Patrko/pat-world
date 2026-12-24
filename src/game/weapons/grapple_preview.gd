@@ -12,6 +12,8 @@ const BAD: Color = Color("8c9cc8") # STONE
 const INK: Color = Color("1a1230")
 const DOT_EVERY: int = 6
 const DOTS_PER_SECOND: float = 14.0
+## Seconds a plan holds at least: making one looks at every body around.
+const PLAN_SECONDS: float = 0.1
 ## Drawn this far above the ground, like the rope.
 const LIFT: Vector2 = Vector2(0, -5)
 
@@ -20,6 +22,7 @@ var from: Vector2 = Vector2.ZERO
 var to: Vector2 = Vector2.ZERO
 var _time: float = 0.0
 var _key: Array = []
+var _age: float = 0.0
 
 
 func _init() -> void:
@@ -50,8 +53,10 @@ func update(state: GameState, player: PlayerState, feet: Vector2, drawn: Vector2
 		visible = false
 		return
 	var key: Array = [state.tick, feet, aim]
-	if key != _key:
+	_age += delta
+	if plan == null or (key != _key and _age >= PLAN_SECONDS):
 		_key = key
+		_age = 0.0
 		var reach: float = Combat.weapon_of(player).reach_px
 		plan = Grapple.plan(state, player, feet, aim, reach)
 		var end: Vector2 = Interaction.feet_center(feet) + aim * reach
@@ -70,11 +75,13 @@ func _draw() -> void:
 		return
 	var good: bool = is_good()
 	var color: Color = GOOD if good else BAD
-	var cells: Array[Vector2i] = Telegraph.pixel_line(Vector2i(from.round()), Vector2i(to.round()))
+	var way: Vector2 = to - from
+	var length: int = int(way.length())
 	var shift: int = int(_time * DOTS_PER_SECOND) % DOT_EVERY if good else 0
-	for i: int in range(8 + shift, cells.size(), DOT_EVERY):
-		draw_rect(Rect2(Vector2(cells[i]) - Vector2.ONE, Vector2(4, 4)), Color(INK, 0.55))
-		draw_rect(Rect2(Vector2(cells[i]), Vector2(2, 2)), color)
+	for i: int in range(8 + shift, length, DOT_EVERY):
+		var at: Vector2 = (from + way * (float(i) / float(length))).round()
+		draw_rect(Rect2(at - Vector2.ONE, Vector2(4, 4)), Color(INK, 0.55))
+		draw_rect(Rect2(at, Vector2(2, 2)), color)
 	if not good:
 		_draw_cross(to.round())
 		return

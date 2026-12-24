@@ -185,7 +185,7 @@
 - `src/game/build/build_texts.gd`, `data/build/texts.tres` — `BuildTexts`: a sentence per piece, friendly words for the core's refusals
 - `src/game/build/build_mode_rules.gd` — `BuildModeRules`: tiles of a drawn line, whether a piece fits (predicted position), pieces on their way to the host
 - `src/game/build/build_mode.gd`, `build_hud.gd` — `BuildMode`: ghost under the mouse, lines, next piece, leaving; `BuildHud`: the bar at the bottom and the label at the pointer
-- `src/game/build/structure_feedback.gd` — `StructureFeedback`: chips, collapse, repair, work of the pieces, teleport, explosion, sand, and why E did nothing
+- `src/game/build/structure_feedback.gd` — `StructureFeedback`: chips, collapse, repair, work of the pieces, teleport, sand, and why E did nothing
 - `src/game/build/structure_bars.gd` — `StructureBars`: health bars of damaged pieces (hammer held, or hit just now)
 - `src/game/world/dashed_tile_outline.gd` — `DashedTileOutline`: unshaded 1 px dashed tile outline in any colour
 - `src/game/world/planted_trees.gd` — `PlantedTrees`: growth stage of a planted tree, events that redraw its tile
@@ -281,6 +281,16 @@
 - `src/game/combat/telegraph.gd` / `telegraphs.gd` — `Telegraph`: ground telegraph of one enemy wind-up (arc / circle / aim line, `progress_at` = (ticks − windup_left + tick_fraction)/ticks), unshaded; `Telegraphs`: one per enemy on `enemy_windup`/`enemy_attacked`, ground layer under `entities_root`
 - `src/game/combat/boss_bar.gd` — `BossBar` CanvasLayer: lair boss name + 120×4 HP bar top centre with damage trail; shown while engaged or damaged within 20 tiles
 - `src/game/combat/enemy_marker.gd` / `crumble_fx.gd` — "!" pop on notice, sweat drop on flee / skeleton bone chips at dawn
+- `src/game/weapons/weapon_fx.gd` — `WeaponFx`: the hub of all effects of the new weapons, potions and skills (SPEC 11.7) for every player, from events and the state; `update()` every frame, `resync()`, `update_usec`
+- `src/game/weapons/fx_canvas.gd` — `FxCanvas`: one node with a fixed pool of effect records (strip, decal, ring, disc, streak, bolt, image, cracks); `bolt_shape.gd` = the jagged lightning
+- `src/game/weapons/fx_lights.gd` + `fx_glow.gdshader` — `FxLights`: 8 pooled lights of any colour at night (`flash()`, `hold()`)
+- `src/game/weapons/{ground_marks,meteors_view,blast_fx}.gd` — landing circles of bombs and meteors / falling rocks / every explosion (cannon, bomb, fireball, meteor) with broken nodes and shake
+- `src/game/weapons/thrown_look.gd` — `ThrownLook` on a `ProjectileView`: bomb arc and fuse, trails of fireball, shards, star, bolt, boomerang
+- `src/game/weapons/power_look.gd` + `.gdshader` — `PowerLook` on a `PlayerView`: giant 2x, outline when invisible, strong hands, fire-proof shimmer, sure crit, whirlwind, hook pull, weapon in the hand, combo stars
+- `src/game/weapons/grapple_fx.gd` / `grapple_preview.gd` — the rope of the hook / dotted aim preview from `Grapple.plan`
+- `src/game/weapons/trodden_look.gd` — `TroddenLook`: nodes a giant trod on, flattened
+- `src/game/hud/charge_pips.gd` — `ChargePips`: shots left in the staffs on the hotbar slots; `shake()` for an empty one
+- `src/game/dev/weapons_demo.gd` + `.tscn` — a stage per weapon, potion and skill, day and night, `--out=` pictures, `--bench` cost
 - `src/game/debug/target_outline.gd` — `TargetOutline`: CREAM corner brackets with a UI_EDGE shadow around the target's sprite bounds (`target_bounds`, `bracket_rects`), 1 px pulse, unshaded, z 5
 - `src/game/debug/target_finder.gd` — `TargetFinder`: `Interaction.target()` for the views, looked up once per tick
 - `src/game/debug/debug_overlay.gd` — `DebugOverlay`: F3 debug text (off by default)
@@ -441,7 +451,8 @@
 - `tests/game/test_world_feedback.gd` — task 14: effect selection, curves, stagger, magnet/hop/fly, gain lines, pool reuse
 - `tests/game/test_build_views.gd` — floors with edges, roofs, cracks, frames of working pieces, cost of a base of 600 pieces
 - `tests/game/test_build_menu_panel.gd`, `test_build_mode.gd` — build menu model and keys; build mode: lines, rate, reasons, co-op waiting, leaving (as a real client: `coop_scene_cases.gd`)
-- `tests/game/test_structure_feedback.gd` — health bars, chips, collapse, teleport and explosion effects, lamp looks, prompts, container panel sizes
+- `tests/game/test_structure_feedback.gd` — health bars, chips, collapse, teleport effects, lamp looks, prompts, container panel sizes
+- `tests/game/test_weapon_fx.gd` — weapons, potions and skills on screen: pools, resync, hidden and giant looks, charges, hook preview, explosions; the two-player case is in `coop_scene_cases.gd`
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_{people,people_jobs,people_bubbles,buff_bar,ping_view,hints}.gd` — portraits, hearts, gifts, prices; jobs; bubbles; buff bar; pings and map extras; tutorial hints
 - `tests/core/test_ping.gd` — PingCommand and DropJobCommand
