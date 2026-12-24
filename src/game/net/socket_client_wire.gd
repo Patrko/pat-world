@@ -24,7 +24,10 @@ var _name: String
 var _port: int
 var _with_tls: bool
 var _started: int = Time.get_ticks_msec()
+var _edge: String
 var _resolving: int = -1
+## The other kind of address was asked for as well.
+var _asked_ipv6: bool = false
 var _key: String = ""
 
 
@@ -34,15 +37,14 @@ func _init(host_name: String, edge: String = EDGE, port: int = PORT, with_tls: b
 	_name = host_name
 	_port = port
 	_with_tls = with_tls
+	_edge = edge
 	_is_client = true
 	max_message = 1 + NetProtocol.MAX_HOST_MESSAGE
 	read_bytes = FRIEND_READ_BYTES
 	if edge.is_valid_ip_address():
 		_connect_to(edge)
 		return
-	_resolving = IP.resolve_hostname_queue_item(edge, IP.TYPE_IPV4)
-	if _resolving == IP.RESOLVER_INVALID_ID:
-		_end(Failure.NO_INTERNET)
+	_resolve(IP.TYPE_IPV4)
 
 
 func _notification(what: int) -> void:
@@ -104,10 +106,20 @@ func _poll_resolver() -> void:
 	var ip: String = IP.get_resolve_item_address(_resolving) if status == IP.RESOLVER_STATUS_DONE else ""
 	IP.erase_resolve_item(_resolving)
 	_resolving = -1
-	if ip.is_empty():
+	if not ip.is_empty():
+		_connect_to(ip)
+	elif _asked_ipv6:
 		_end(Failure.NO_INTERNET)
 	else:
-		_connect_to(ip)
+		# Some mobile networks only have the new kind.
+		_asked_ipv6 = true
+		_resolve(IP.TYPE_IPV6)
+
+
+func _resolve(type: IP.Type) -> void:
+	_resolving = IP.resolve_hostname_queue_item(_edge, type)
+	if _resolving == IP.RESOLVER_INVALID_ID:
+		_end(Failure.NO_INTERNET)
 
 
 func _connect_to(ip: String) -> void:
