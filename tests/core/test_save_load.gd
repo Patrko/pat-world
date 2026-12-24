@@ -104,7 +104,7 @@ func test_populated_game_continues_identically_after_load() -> void:
 			windup = true
 	assert_true(kinds.get(EntityState.KIND_GROUND_ITEM, 0) >= 1, "ground items")
 	assert_true(kinds.get(EntityState.KIND_ENEMY, 0) >= 2, "enemies")
-	assert_eq(kinds.get(EntityState.KIND_NPC, 0), 5, "four dwelling NPCs and the trader")
+	assert_eq(kinds.get(EntityState.KIND_NPC, 0), 7, "six dwelling NPCs and the trader")
 	assert_true(windup, "an enemy is winding up")
 	var p: PlayerState = original.players[1]
 	assert_false(p.quests.active.is_empty(), "quests active")
@@ -259,7 +259,7 @@ func test_v3_shaped_save_loads() -> void:
 	assert_eq(result.info.world_name, "Test World")
 
 
-func test_v4_shaped_save_loads() -> void:
+func test_v4_shaped_save_gets_the_animal_fields() -> void:
 	var sim: Simulation = Simulation.new_game(7)
 	for entity: EntityState in Animals.all(sim.state):
 		sim.state.entities.erase(entity.id)
@@ -294,6 +294,38 @@ func test_unknown_animals_and_trees_are_dropped() -> void:
 	assert_eq(Animals.all(state), [kept])
 	assert_eq([state.world.planted.keys(), state.world.node_state.keys()], [[Vector2i(2, 2)], [Vector2i(2, 2)]])
 	assert_eq(player.buffs.keys(), [&"luck"])
+
+
+## A save in the shape of format 4 (version 1.0.0) keeps its world and everything in it.
+func test_v4_shaped_save_loads() -> void:
+	var state: GameState = GameState.new()
+	state.world = WorldState.new(42)
+	state.world.gen_version = WorldGen.VERSION_FROZEN_NORTH
+	state.world.regenerate_map()
+	state.rng = RngService.new(42)
+	var player: PlayerState = PlayerState.new(1)
+	player.position = WorldMap.tile_to_world(state.world.map.spawn_tile)
+	player.spawn_point = player.position
+	player.inventory.add(&"frost_bar", 7)
+	state.players[1] = player
+	state.world.defeated_bosses[&"yeti"] = true
+	Npcs.create_all(state)
+	var sim: Simulation = Simulation.new(state)
+	for i: int in 30:
+		sim.step()
+	var error: Array[String] = []
+	var v4: Dictionary = SaveFormat.parse(SaveFormat.encode(state, _info()), error)
+	v4["version"] = 4
+	assert_true((v4["world"] as Dictionary).erase("burning_ground"), "burning_ground is new")
+	for key: String in ["players", "entities"]:
+		for entry: Dictionary in (v4[key] as Dictionary).values():
+			assert_true(entry.erase("effects"), "effects are new")
+	var result: SaveFormat.LoadResult = SaveFormat.from_dict(v4)
+	if not assert_true(result.ok(), result.error):
+		return
+	assert_eq(_state_text(result.state), _state_text(state), "same state as saved")
+	assert_eq(result.state.world.map.gen_version, WorldGen.VERSION_FROZEN_NORTH, "still the old map")
+	assert_true(result.state.world.map.lair_rect(WorldGen.LAIR_DRAGON_NEST).size == Vector2i.ZERO, "no wastes in it")
 
 
 func test_unknown_gen_version_is_refused() -> void:
@@ -377,9 +409,9 @@ func test_unknown_content_is_dropped_with_warnings() -> void:
 	state.world.crops[Vector2i(7, 3)] = WorldState.make_crop_entry(&"wheat", 1, 0, false)
 	var gone_pile: EntityState = GroundItems.spawn(state, &"stardust", 7, Vector2(50, 50))
 	var pile: EntityState = GroundItems.spawn(state, &"wood", 2, Vector2(60, 50))
-	var dragon: EntityState = EntityState.new(state.next_entity_id, EntityState.KIND_ENEMY, &"dragon")
+	var unicorn: EntityState = EntityState.new(state.next_entity_id, EntityState.KIND_ENEMY, &"unicorn")
 	state.next_entity_id += 1
-	state.entities[dragon.id] = dragon
+	state.entities[unicorn.id] = unicorn
 	var ghost: EntityState = Npcs.spawn(state, &"ghost", Vector2i(20, 20))
 
 	var result: SaveFormat.LoadResult = SaveFormat.decode(SaveFormat.encode(state, _info()))
@@ -404,7 +436,7 @@ func test_unknown_content_is_dropped_with_warnings() -> void:
 	assert_true(loaded.world.crops.has(Vector2i(7, 3)), "known crop kept")
 	assert_false(loaded.entities.has(gone_pile.id), "unknown ground item dropped")
 	assert_true(loaded.entities.has(pile.id), "known ground item kept")
-	assert_false(loaded.entities.has(dragon.id), "unknown enemy dropped")
+	assert_false(loaded.entities.has(unicorn.id), "unknown enemy dropped")
 	assert_false(loaded.entities.has(ghost.id), "unknown NPC body dropped")
 	assert_false(loaded.npcs.has(&"ghost"), "unknown NPC state dropped")
 	assert_true(loaded.npcs.has(&"hermit"), "known NPCs kept")
@@ -413,7 +445,7 @@ func test_unknown_content_is_dropped_with_warnings() -> void:
 		assert_eq(e.type, SaveSanitizer.EVENT)
 		dropped.append("%s:%s" % [e.data["kind"], e.data["id"]])
 	dropped.sort()
-	assert_eq(dropped, ["crop:moon_melon", "enemy:dragon", "item:mithril", "item:stardust", "item:unobtainium",
+	assert_eq(dropped, ["crop:moon_melon", "enemy:unicorn", "item:mithril", "item:stardust", "item:unobtainium",
 			"item:vorpal_blade", "npc:ghost", "npc:ghost", "quest:lost_quest", "quest:old_quest", "recipe:gone_recipe",
 			"skill:fireball", "structure:marble_floor", "structure:statue"] as Array[String], "one warning each")
 	# The cleaned game runs.

@@ -26,7 +26,7 @@ extends TestCase
 ## the hash 4675317fe7de1a1b comes out again.
 ## Re-pinned for update 3 (SPEC 11): the save shape changed (GameState.VERSION 4 -> 5 and new
 ## keys); each part of the update checked that the old hash comes out again in the old shape.
-const FIGHT_HASH: String = "767df7c8ee5824a1"
+const FIGHT_HASH: String = "79467ff4f2694b33"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].

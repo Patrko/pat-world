@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"cactus"
+biomes = Array[StringName]([&"sand"])
+tool_kind = &"axe"
+base_hits = 4
+drops = Array[Dictionary]([{
+"item_id": &"cactus_fruit",
+"max": 3,
+"min": 1
+}])
+regrow_days = 3.0

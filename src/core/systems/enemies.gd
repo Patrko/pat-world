@@ -16,6 +16,12 @@ extends RefCounted
 ## enemy_despawned reasons: crumbled at dawn (night-only kinds) / far from every player.
 const DESPAWN_DAWN: String = "dawn"
 const DESPAWN_FAR: String = "far"
+## EntityState.data keys: "max_hp" (float) when it differs from EnemyDef.hp, and "minor"
+## (bool) for small slimes and the dragon's imps: they drop nothing and give
+## MINOR_XP_FACTOR of the XP.
+const KEY_MAX_HP: String = "max_hp"
+const KEY_MINOR: String = "minor"
+const MINOR_XP_FACTOR: float = 0.25
 
 
 ## Creates an enemy of `def_id` with its feet at `position`, full HP, and returns it;
@@ -50,10 +56,29 @@ static func body_center(entity: EntityState) -> Vector2:
 	return entity.position - Vector2(0.0, box_of(entity).y * 0.5)
 
 
-## True when `entity` flies (its EnemyDef move_style is MOVE_FLY).
+## Full HP of `entity`: its own, else its EnemyDef's (for HP bars and the AI).
+static func max_hp(entity: EntityState) -> int:
+	if entity.data.has(KEY_MAX_HP):
+		return maxi(SerialUtil.to_int(entity.data[KEY_MAX_HP], 1), 1)
+	var def: EnemyDef = def_of(entity)
+	return maxi(def.hp, 1) if def != null else maxi(entity.hp, 1)
+
+
+static func is_minor(entity: EntityState) -> bool:
+	return SerialUtil.to_bool(entity.data.get(KEY_MINOR), false)
+
+
+## Makes `entity` a minor one with `hp` HP (see KEY_MINOR). Changes state.
+static func make_minor(entity: EntityState, hp: int) -> void:
+	entity.hp = maxi(hp, 1)
+	entity.data[KEY_MAX_HP] = float(entity.hp)
+	entity.data[KEY_MINOR] = true
+
+
+## True when `entity` flies or floats (its EnemyDef move_style is MOVE_FLY or MOVE_GHOST).
 static func is_flying(entity: EntityState) -> bool:
 	var def: EnemyDef = def_of(entity)
-	return def != null and def.move_style == EnemyDef.MOVE_FLY
+	return def != null and (def.move_style == EnemyDef.MOVE_FLY or def.move_style == EnemyDef.MOVE_GHOST)
 
 
 ## Definition of `entity`, or null when unknown.

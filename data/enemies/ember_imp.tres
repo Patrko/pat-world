@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"ember_imp"
+display_name = "Ember Imp"
+sprite = &"ember_imp"
+hp = 58
+strength = 15
+defense = 3
+agility = 9
+speed = 60.0
+sight_radius_px = 136.0
+body_radius_px = 5.0
+attacks = Array[Dictionary]([{
+"cooldown_ticks": 44,
+"effect": &"burning",
+"effect_ticks": 40,
+"id": &"throw",
+"kind": &"projectile",
+"projectile_item": &"imp_fire",
+"projectile_speed_px": 130.0,
+"range_px": 104.0,
+"windup_ticks": 16
+}])
+xp = 26
+loot = Array[Dictionary]([{
+"chance": 0.6,
+"item_id": &"sulfur",
+"max": 2,
+"min": 1
+}, {
+"chance": 0.3,
+"item_id": &"fire_petal",
+"max": 1,
+"min": 1
+}, {
+"chance": 0.4,
+"item_id": &"coin",
+"max": 4,
+"min": 1
+}])
+biomes = Array[StringName]([&"ash", &"basalt"])
+pack_max = 2
+keep_min_px = 44.0
+keep_max_px = 96.0
+spawn_weights = Array[float]([0.0, 3.0, 5.0, 5.0])
+immune = Array[StringName]([&"burning"])
+blink_tiles = 4
+blink_cooldown_ticks = 80

@@ -17,6 +17,9 @@ const GROUND: Dictionary[StringName, StringName] = {
 	&"tilled_dry": SoundBank.STEP_SAND,
 	&"tilled_wet": SoundBank.STEP_SAND,
 	SNOW: SoundBank.STEP_SNOW,
+	&"ash": SoundBank.STEP_SAND,
+	&"basalt": SoundBank.STEP_STONE,
+	&"lava": SoundBank.STEP_STONE,
 }
 
 

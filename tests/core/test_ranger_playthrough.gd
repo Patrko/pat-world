@@ -19,7 +19,7 @@ func test_ranger_chain_in_a_real_world() -> void:
 	var world_seed: int = int(OS.get_environment("PLAYTHROUGH_SEED")) if OS.has_environment("PLAYTHROUGH_SEED") else WORLD_SEED
 	b = PlaythroughBot.new(Simulation.new_game(world_seed))
 	b.tick_limit = DAY_LIMIT * ClockState.TICKS_PER_DAY
-	assert_eq(b.state.world.gen_version, WorldGen.VERSION_FROZEN_NORTH)
+	assert_eq(b.state.world.gen_version, WorldGen.CURRENT_VERSION)
 	_prepare()
 	b.note("seed %d: Ranger at %s, ice cave at %s" % [world_seed, _door(), _cave().position])
 	var attempts: int = _play()

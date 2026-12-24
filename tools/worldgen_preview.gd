@@ -5,8 +5,8 @@ extends SceneTree
 ##   tools/godot.sh --headless --path . -s tools/worldgen_preview.gd -- --seed=42 [--version=1] [--out=path.png]
 ##
 ## 1 px per tile, coloured by terrain; resource nodes are darker dots, dwellings (hermit
-## magenta, smith yellow, farmer cyan, ranger orange) and the boss lairs (troll red, ice cave
-## blue) bright squares covering
+## magenta, smith yellow, farmer cyan, ranger orange, alchemist violet, fisher blue) and the boss lairs (troll
+## red, ice cave blue, dragon nest orange) bright squares covering
 ## footprint + margin, spawn a white cross. Default output:
 ## user://worldgen_seed<N>.png. A relative --out path is relative to the project folder.
 ## Exit code 1 on bad arguments, a failed save, or a map that misses a constraint.
@@ -20,6 +20,9 @@ const TERRAIN_COLORS: Dictionary = {
 	Terrain.DIRT: Color8(150, 118, 78),
 	Terrain.ROCKY: Color8(140, 136, 128),
 	Terrain.SNOW: Color8(228, 240, 255),
+	Terrain.ASH: Color8(119, 112, 124),
+	Terrain.BASALT: Color8(74, 70, 82),
+	Terrain.LAVA: Color8(240, 80, 30),
 }
 const NODE_COLORS: Dictionary = {
 	NodeTypes.OAK_TREE: Color8(28, 72, 30),
@@ -33,16 +36,24 @@ const NODE_COLORS: Dictionary = {
 	NodeTypes.SNOWY_PINE: Color8(60, 110, 100),
 	NodeTypes.SNOWBERRY_BUSH: Color8(200, 60, 90),
 	NodeTypes.FROST_CRYSTAL_ROCK: Color8(60, 140, 230),
+	NodeTypes.CHARRED_TREE: Color8(30, 26, 32),
+	NodeTypes.OBSIDIAN_ROCK: Color8(70, 30, 110),
+	NodeTypes.SULFUR_VENT: Color8(220, 210, 60),
+	NodeTypes.FIRE_FLOWER: Color8(255, 140, 90),
+	NodeTypes.CACTUS: Color8(40, 130, 60),
 }
 const DWELLING_COLORS: Dictionary = {
 	WorldGen.NPC_HERMIT: Color8(255, 0, 255),
 	WorldGen.NPC_SMITH: Color8(255, 220, 0),
 	WorldGen.NPC_FARMER: Color8(0, 255, 255),
 	WorldGen.NPC_RANGER: Color8(255, 140, 0),
+	WorldGen.NPC_ALCHEMIST: Color8(140, 60, 255),
+	WorldGen.NPC_FISHER: Color8(0, 120, 255),
 }
 const LAIR_COLORS: Dictionary = {
 	WorldGen.LAIR_TROLL: Color8(255, 30, 30),
 	WorldGen.LAIR_ICE_CAVE: Color8(30, 60, 255),
+	WorldGen.LAIR_DRAGON_NEST: Color8(255, 80, 0),
 }
 const SPAWN_COLOR: Color = Color8(255, 255, 255)
 

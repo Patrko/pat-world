@@ -71,7 +71,8 @@ static func tile_code(terrain: int) -> int:
 			return 0b0001110
 		Terrain.FOREST:
 			return 0b0010110
-		Terrain.ROCKY:
+		# Ash, basalt and lava: rocky ground under the flat colours of WastesGround.
+		Terrain.ROCKY, Terrain.ASH, Terrain.BASALT, Terrain.LAVA:
 			return 0b0100110
 		Terrain.SNOW:
 			return 0b1000110
