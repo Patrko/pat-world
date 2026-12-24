@@ -217,6 +217,103 @@ func _noise(out: Bus, start: int, length: float, hz: float, end_hz: float, q: fl
 	out.data = data
 
 
+## Adds one gliding voice: `pitch` and `level` are lists of points (seconds, Hz) and (seconds,
+## 0..1), ascending in time; between two points the pitch slides evenly in octaves and the
+## level in a straight line. `breath` 0..1 = how much of it is noise instead of `wave`. The
+## line ends with the last level point (make it 0).
+func line(out: Bus, start: int, pitch: Array, level: Array, wave: StringName, amp: float, breath: float = 0.0) -> void:
+	var data: PackedFloat32Array = out.data
+	var size: int = data.size()
+	var top: float = 1.0
+	for point: Vector2 in pitch:
+		top = maxf(top, point.y)
+	var table: PackedFloat32Array = _table(wave, top)
+	var last: Vector2 = level[-1]
+	var count: int = samples(last.x)
+	if not out.loop:
+		count = mini(count, size - start)
+	var phase: float = 0.0
+	var now: float = 0.0
+	var i: int = 0
+	while i < count:
+		var t: float = float(i + BLOCK) / float(RATE)
+		var step: float = _point_at(pitch, t, true) * float(TABLE_SIZE) / float(RATE)
+		var level_step: float = (amp * _point_at(level, t, false) - now) / float(BLOCK)
+		for j: int in mini(BLOCK, count - i):
+			var index: int = int(phase)
+			var a: float = table[index]
+			var v: float = a + (table[index + 1] - a) * (phase - float(index))
+			if breath > 0.0:
+				v += (_rng.randf_range(-1.0, 1.0) - v) * breath
+			now += level_step
+			data[(start + i + j) % size] += now * v
+			phase += step
+			if phase >= float(TABLE_SIZE):
+				phase -= float(TABLE_SIZE)
+		i += BLOCK
+	out.data = data
+
+
+static func _point_at(points: Array, t: float, octaves: bool) -> float:
+	var before: Vector2 = points[0]
+	for point: Vector2 in points:
+		if point.x >= t:
+			if point.x <= before.x:
+				return point.y
+			var way: float = (t - before.x) / (point.x - before.x)
+			if octaves:
+				return before.y * pow(point.y / before.y, way)
+			return lerpf(before.y, point.y, way)
+		before = point
+	return before.y
+
+
+## Adds steady noise over a whole looping bus, without any seam: the filter runs one lap to
+## settle and is written on the next. Band-pass at `hz`, or low-pass with `low`. `swell` and
+## `sweep` = waves of the level and of the filter's pitch, each [whole cycles per loop,
+## depth, phase in turns].
+func hiss(out: Bus, hz: float, q: float, amp: float, low: bool = false, swell: Array[Array] = [],
+		sweep: Array[Array] = []) -> void:
+	var data: PackedFloat32Array = out.data
+	var size: int = data.size()
+	var white: PackedFloat32Array = PackedFloat32Array()
+	white.resize(size)
+	for i: int in size:
+		white[i] = _rng.randf_range(-1.0, 1.0)
+	var k: float = 1.0 / q
+	var s1: float = 0.0
+	var s2: float = 0.0
+	for lap: int in 2:
+		var i: int = 0
+		while i < size:
+			var way: float = float(i) / float(size)
+			var g: float = tan(PI * hz * _waves(sweep, way) / float(RATE))
+			var a1: float = 1.0 / (1.0 + g * (g + k))
+			var a2: float = g * a1
+			var a3: float = g * a2
+			var level: float = amp * _waves(swell, way)
+			var end: int = mini(i + BLOCK, size)
+			var level_step: float = (amp * _waves(swell, float(end) / float(size)) - level) / float(end - i)
+			for j: int in range(i, end):
+				var v3: float = white[j] - s2
+				var v1: float = a1 * s1 + a2 * v3
+				var v2: float = s2 + a2 * s1 + a3 * v3
+				s1 = 2.0 * v1 - s1
+				s2 = 2.0 * v2 - s2
+				if lap == 1:
+					data[j] += level * (v2 if low else v1 * k)
+				level += level_step
+			i = end
+	out.data = data
+
+
+static func _waves(list: Array[Array], way: float) -> float:
+	var out: float = 1.0
+	for w: Array in list:
+		out += float(w[1]) * sin(TAU * (float(w[0]) * way + float(w[2])))
+	return maxf(out, 0.0)
+
+
 ## The wavetable of `wave` for notes up to `hz`: as many harmonics as fit under
 ## MAX_HARMONIC_HZ, each faded a little towards it (soft edges instead of ringing).
 func _table(wave: StringName, hz: float) -> PackedFloat32Array:
@@ -349,6 +446,42 @@ static func reverb(b: Bus, seconds: float, wet: float) -> void:
 	for i: int in size:
 		dry[i] += sum[i] * wet
 	b.data = dry
+
+
+## A copy of `b` through a resonant band-pass that slides from `hz` to `end_hz`.
+static func band(b: Bus, hz: float, end_hz: float, q: float) -> Bus:
+	var size: int = b.data.size()
+	var out: Bus = Bus.new(size, b.loop)
+	var data: PackedFloat32Array = out.data
+	var from: PackedFloat32Array = b.data
+	var slide: float = log(end_hz / hz)
+	var k: float = 1.0 / q
+	var s1: float = 0.0
+	var s2: float = 0.0
+	var i: int = 0
+	while i < size:
+		var g: float = tan(PI * hz * exp(slide * float(i) / float(size)) / float(RATE))
+		var a1: float = 1.0 / (1.0 + g * (g + k))
+		var a2: float = g * a1
+		var a3: float = g * a2
+		for j: int in range(i, mini(i + BLOCK, size)):
+			var v3: float = from[j] - s2
+			var v1: float = a1 * s1 + a2 * v3
+			var v2: float = s2 + a2 * s1 + a3 * v3
+			s1 = 2.0 * v1 - s1
+			s2 = 2.0 * v2 - s2
+			data[j] = v1 * k
+		i += BLOCK
+	out.data = data
+	return out
+
+
+## Shakes the level `hz` times a second by `depth` (0..1).
+static func tremble(b: Bus, hz: float, depth: float) -> void:
+	var data: PackedFloat32Array = b.data
+	for i: int in data.size():
+		data[i] *= 1.0 - depth * (0.5 - 0.5 * cos(TAU * hz * float(i) / float(RATE)))
+	b.data = data
 
 
 ## One-pole low-pass at `hz` (`poles` times).

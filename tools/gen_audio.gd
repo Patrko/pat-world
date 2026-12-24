@@ -1,6 +1,6 @@
 extends SceneTree
 ## Audio generator: composes every music loop and sound effect of the game with a small
-## software synthesizer and writes them under res://assets/audio/ (music/, sfx/) as 16-bit
+## software synthesizer and writes them under res://assets/audio/ (music/, ambience/, sfx/) as 16-bit
 ## mono 22 050 Hz WAV, together with manifest.json.
 ##
 ## Usage (from the project root):
@@ -9,12 +9,12 @@ extends SceneTree
 ## Then import: tools/godot.sh --headless --path . --import
 ##
 ## Deterministic: fixed noise seeds, no clock; two runs give byte-identical files. Each
-## sound is rendered on a worker thread (about 40 s in all). Prints a checklist with the
+## sound is rendered on a worker thread (about a minute in all). Prints a checklist with the
 ## measurements of every file (tools/audio/audio_check.gd holds the limits) and exits 0, or
 ## exits 1 if a module does not compile, a tune has a wrong note or bar, a file cannot
 ## be saved, any engine error was logged, or a file misses a limit.
 ##
-## The melodies are written for this game (tools/audio/music.gd, effects.gd). Import
+## The melodies are written for this game (tools/audio/music.gd, music_lands.gd). Import
 ## settings: _import_settings() keeps the params that matter in each <file>.wav.import
 ## (loop mode, compression), which are committed; Godot fills in the rest.
 
@@ -27,7 +27,11 @@ const AudioFile := preload("res://tools/audio/audio_file.gd")
 const AudioModule := preload("res://tools/audio/audio_module.gd")
 const AudioCheck := preload("res://tools/audio/audio_check.gd")
 ## Loaded at run time, so one that does not compile fails the run at once.
-const MODULE_PATHS: Array[String] = ["res://tools/audio/music.gd", "res://tools/audio/effects.gd"]
+const MODULE_PATHS: Array[String] = [
+	"res://tools/audio/music.gd", "res://tools/audio/effects.gd", "res://tools/audio/music_lands.gd",
+	"res://tools/audio/effects_life.gd", "res://tools/audio/effects_build.gd", "res://tools/audio/effects_fight.gd",
+	"res://tools/audio/effects_world.gd", "res://tools/audio/ambience.gd",
+]
 
 ## ResourceImporterWAV values.
 const LOOP_DISABLED: int = 1
@@ -130,7 +134,7 @@ func _save(f: AudioFile) -> bool:
 	return _import_settings(full + ".import", f)
 
 
-## Makes the .import file ask for what the game needs: music loops and is stored QOA
+## Makes the .import file ask for what the game needs: music and beds loop and are stored QOA
 ## compressed in memory (about a fifth of the PCM size), effects stay plain PCM. An
 ## existing file is only touched when a value differs, so Godot's own entries stay.
 func _import_settings(path: String, f: AudioFile) -> bool:
@@ -143,7 +147,7 @@ func _import_settings(path: String, f: AudioFile) -> bool:
 		"edit/loop_mode": LOOP_FORWARD if f.loop else LOOP_DISABLED,
 		"edit/loop_begin": 0,
 		"edit/loop_end": -1,
-		"compress/mode": COMPRESS_QOA if f.is_music() else COMPRESS_PCM,
+		"compress/mode": COMPRESS_QOA if f.is_long() else COMPRESS_PCM,
 	}
 	var cfg: ConfigFile = ConfigFile.new()
 	var changed: bool = false
@@ -165,7 +169,7 @@ func _import_settings(path: String, f: AudioFile) -> bool:
 
 static func _files_on_disk() -> Array[String]:
 	var out: Array[String] = []
-	for folder: String in ["music", "sfx"]:
+	for folder: String in ["music", "ambience", "sfx"]:
 		for file: String in DirAccess.get_files_at(OUT_DIR.path_join(folder)):
 			if file.get_extension() == "wav":
 				out.append(folder.path_join(file))

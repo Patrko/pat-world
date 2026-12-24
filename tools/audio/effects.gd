@@ -1,22 +1,10 @@
-extends "res://tools/audio/audio_module.gd"
+extends "res://tools/audio/effect_module.gd"
 ## The sound effects (docs/SPEC.md 10.1): short, soft, a little rounded. Every effect is
-## finished by _done(): low-passed, freed of DC, faded at both ends and brought to its
-## own loudness (loudest 50 ms, RMS) relative to the music (MUSIC_RMS = 0.1).
+## finished by _done() (effect_module.gd).
 ## Footsteps come in two versions each; the game alternates them.
 
-## Loudness classes.
-const STEP: float = 0.035
-const UI: float = 0.05
-const SOFT: float = 0.075
-const WORLD: float = 0.1
-const STRONG: float = 0.13
-const JINGLE: float = 0.115
-## Peaks above this are rounded off.
-const PEAK_KNEE: float = 0.6
-
-
-
 func _init() -> void:
+	trims = false
 	for version: int in [1, 2]:
 		jobs.append(_step_grass.bind(version))
 		jobs.append(_step_sand.bind(version))
@@ -29,31 +17,6 @@ func _init() -> void:
 		_swing, _bow, _hit, _crit, _player_hurt, _block, _dodge, _skill, _enemy_death, _faint,
 		_level_up, _quest_started, _quest_complete, _coin, _dialogue_blip, _sleep, _boss_roar, _campfire,
 	])
-
-
-func _done(name: String, synth: Synth, b: Synth.Bus, target: float, purpose: String, darkness_hz: float = 5000.0,
-		tail_s: float = 0.02) -> AudioFile:
-	Synth.lowpass(b, darkness_hz)
-	Synth.highpass(b, 60.0)
-	Synth.fade(b, 0.0015, tail_s)
-	Synth.scale(b, target / maxf(loudness(b.data), 0.000001))
-	Synth.soften(b, PEAK_KNEE)
-	report(name, synth)
-	return AudioFile.new("sfx/%s.wav" % name, b.data, b.loop, purpose)
-
-
-static func _env(attack: float, decay: float, release: float = 0.03) -> Synth.Env:
-	return Synth.Env.new(attack, decay, 0.0, release)
-
-
-static func _voice(wave: StringName, attack: float, decay: float, release: float = 0.03) -> Synth.Voice:
-	return Synth.Voice.new(wave, _env(attack, decay, release))
-
-
-## Plays [start s, length s, note] entries with one voice.
-func _notes(s: Synth, b: Synth.Bus, list: Array[Array], voice: Synth.Voice, amp: float) -> void:
-	for n: Array in list:
-		s.tone(b, Synth.samples(float(n[0])), float(n[1]), s.freq(str(n[2])), voice, amp)
 
 
 # --- Footsteps ---

@@ -20,3 +20,8 @@ func _init(p_path: String, p_samples: PackedFloat32Array, p_loop: bool, p_purpos
 
 func is_music() -> bool:
 	return path.begins_with("music/")
+
+
+## Music and the ambience beds: worth compressing in memory.
+func is_long() -> bool:
+	return is_music() or path.begins_with("ambience/")
