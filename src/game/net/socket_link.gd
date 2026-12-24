@@ -5,7 +5,7 @@ extends NetLink
 ##
 ## A message is one binary WebSocket message: the channel (u8) and the bytes. TCP loses
 ## nothing and keeps the order, so reliable and unreliable are the same, and frames are not
-## sent twice (loses_packets()). Channel CONTROL is the link's own:
+## sent twice. Channel CONTROL is the link's own:
 ## - PING / PONG with a number (u32), every PING_SECONDS and after every big message: measures
 ##   the way, keeps relays from dropping a quiet connection, and shows how much of what was
 ##   sent has arrived. What waits sits somewhere in the relay, invisible from here; so big
@@ -24,9 +24,8 @@ extends NetLink
 ## STRANGER_SECONDS, so nobody can block the door by just standing in it. New connections are
 ## taken at a limited rate; the others wait in the network.
 ##
-## Client: before the relay's name of the world is looked up the relay itself is asked whether it
-## knows the world (EdgeCheck). A name asked for too early is "not there" for the whole network for a
-## minute, however often one asks again.
+## Client: SocketClientWire connects; when it did not get through, the link tries again for a few
+## seconds and then says why.
 
 const CONTROL: int = 255
 const PING: int = 1
@@ -53,15 +52,11 @@ const FRIEND_READ_BYTES: int = 16384
 const CONTROLS_PER_SECOND: float = 40.0
 const CONTROLS_AT_ONCE: float = 200.0
 
-## Client: seconds for one try, until a code nobody answers to is given up, and until one
-## the relay knows but this network does not find is.
-const TRY_SECONDS: float = 10.0
-const NOT_FOUND_SECONDS: float = 8.0
+## Client: seconds until it gives up when nobody answers to the code, and when there is no
+## way out to the internet; the rest between two tries.
+const NOT_FOUND_SECONDS: float = 7.0
 const OFFLINE_SECONDS: float = 4.0
-const CONNECT_SECONDS: float = 80.0
 const RETRY_SECONDS: float = 2.0
-
-enum Phase { ASKING, TRYING, RESTING, OVER }
 
 
 class SocketPeer:
@@ -182,29 +177,29 @@ var _last_ms: int = Time.get_ticks_msec()
 ## Sent and received by connections that are gone.
 var _traffic: Vector2i = Vector2i.ZERO
 
-## Client.
-var _url: String = ""
-var _ask: Callable = Callable()
-var _check: EdgeCheck = null
-var _phase: Phase = Phase.OVER
+## Client: makes the wire for try number n; null when there is nothing to try any more.
+var _make: Callable = Callable()
+var _tries: int = 0
 var _started: int = 0
-var _phase_since: int = 0
+var _rest_until: int = 0
 
 
-## A client's link that is on its way to the WebSocket address `url`. `ask` makes an EdgeCheck that
-## knows whether the world is there; without it one try has to be enough (tests).
-static func to(url: String, ask: Callable = Callable()) -> SocketLink:
+## A client's link that is on its way through the wires that `make` gives: (try: int) ->
+## SocketClientWire.
+static func to(make: Callable) -> SocketLink:
 	var link: SocketLink = SocketLink.new()
-	link._url = url
-	link._ask = ask
+	link._make = make
 	link._started = Time.get_ticks_msec()
-	link._enter(Phase.TRYING if ask.is_null() else Phase.ASKING)
+	link._try()
 	return link
 
 
-## The way to the world behind the friend code `code` (FriendCode.parse).
+## The way to the world behind the friend code `code` (FriendCode.parse). Every second try asks the
+## name servers for the world itself, in case the usual way in is blocked or gone.
 static func to_code(code: String) -> SocketLink:
-	return to(FriendCode.url(code), EdgeCheck.new.bind(FriendCode.host_name(code)))
+	var world: String = FriendCode.host_name(code)
+	return to(func(number: int) -> SocketClientWire:
+		return SocketClientWire.new(world, SocketClientWire.EDGE if number % 2 == 0 else world))
 
 
 func listen(bind_address: String, port_number: int, max_peers: int) -> Error:
@@ -226,10 +221,10 @@ func poll(_delta: float) -> void:
 	if _server != null:
 		_arrivals.refill(float(now - _last_ms) / 1000.0)
 		_accept(now)
-	elif _phase != Phase.OVER:
+	elif not _make.is_null():
 		_poll_client(now)
 	_last_ms = now
-	for i: int in range(_peers.size() - 1, -1, -1):
+	for i: int in range(_peers.size() - 1 if _make.is_null() else -1, -1, -1):
 		_poll_peer(_peers[i], now)
 		if _peers[i].wire.state == SocketWire.State.CLOSED:
 			_traffic += _peers[i].sent_total
@@ -242,14 +237,12 @@ func next_event() -> NetLink.Event:
 
 func flush() -> void:
 	for peer: SocketPeer in _peers:
-		var wire: SocketServerWire = peer.wire as SocketServerWire
-		if wire != null:
-			wire.flush()
+		if peer.wire.state == SocketWire.State.OPEN:
+			peer.wire.flush()
 
 
 func destroy() -> void:
-	_phase = Phase.OVER
-	_check = null
+	_make = Callable()
 	for peer: SocketPeer in _peers:
 		peer.reset()
 	_peers.clear()
@@ -342,45 +335,28 @@ func _accept(now: int) -> void:
 
 # --- client ----------------------------------------------------------------------------
 
-func _enter(phase: Phase) -> void:
-	_phase = phase
-	_phase_since = Time.get_ticks_msec()
-	_check = null
-	if phase == Phase.ASKING:
-		_check = _ask.call()
-	elif phase == Phase.TRYING:
-		_peers.assign([SocketPeer.new(SocketClientWire.new(_url))])
+func _try() -> void:
+	_rest_until = 0
+	_peers.assign([SocketPeer.new(_make.call(_tries))])
+	_tries += 1
 
 
 func _poll_client(now: int) -> void:
-	var seconds: float = float(now - _started) / 1000.0
-	var phase_seconds: float = float(now - _phase_since) / 1000.0
-	match _phase:
-		Phase.ASKING:
-			match _check.poll():
-				EdgeCheck.Result.REACHABLE:
-					_enter(Phase.TRYING)
-				EdgeCheck.Result.NO_INTERNET:
-					_rest_or_end(seconds > OFFLINE_SECONDS, NetProtocol.REASON_OFFLINE)
-				EdgeCheck.Result.NOT_FOUND:
-					_rest_or_end(seconds > NOT_FOUND_SECONDS, NetProtocol.REASON_NO_CODE)
-		Phase.TRYING:
-			var wire: SocketWire = _peers[0].wire
-			if wire.state == SocketWire.State.OPEN:
-				_phase = Phase.OVER
-			elif wire.state == SocketWire.State.CLOSED or phase_seconds > TRY_SECONDS:
-				wire.drop()
-				_peers.clear()
-				_rest_or_end(_ask.is_null() or seconds > CONNECT_SECONDS, NetProtocol.REASON_UNREACHABLE)
-		Phase.RESTING:
-			if phase_seconds > RETRY_SECONDS:
-				_enter(Phase.ASKING)
-
-
-func _rest_or_end(give_up: bool, reason: StringName) -> void:
-	if not give_up:
-		_enter(Phase.RESTING)
+	if _peers.is_empty():
+		if now >= _rest_until:
+			_try()
 		return
-	_phase = Phase.OVER
-	_check = null
-	_events.append(NetLink.Event.new(NetLink.EventType.ENDED, null, PackedByteArray(), reason))
+	var wire: SocketClientWire = _peers[0].wire as SocketClientWire
+	if wire.state == SocketWire.State.CONNECTING:
+		wire.poll()
+	if wire.state == SocketWire.State.OPEN:
+		_make = Callable()
+	if wire.state != SocketWire.State.CLOSED:
+		return
+	_peers.clear()
+	_rest_until = now + int(RETRY_SECONDS * 1000.0)
+	var offline: bool = wire.failure == SocketClientWire.Failure.NO_INTERNET
+	if float(now - _started) / 1000.0 > (OFFLINE_SECONDS if offline else NOT_FOUND_SECONDS):
+		_make = Callable()
+		_events.append(NetLink.Event.new(NetLink.EventType.ENDED, null, PackedByteArray(),
+				NetProtocol.REASON_OFFLINE if offline else NetProtocol.REASON_NO_CODE))

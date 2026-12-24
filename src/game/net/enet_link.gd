@@ -23,6 +23,9 @@ class EnetPeer:
 	func send(channel: int, bytes: PackedByteArray, reliable: bool = true) -> void:
 		enet.send(channel, bytes, ENetPacketPeer.FLAG_RELIABLE if reliable else 0)
 
+	func can_get_lost() -> bool:
+		return true
+
 	func end(reason: StringName) -> void:
 		enet.peer_disconnect_later(NetProtocol.reason_code(reason))
 
@@ -80,10 +83,6 @@ func listen(bind_address: String, port_number: int, max_peers: int) -> Error:
 
 func port() -> int:
 	return 0 if _enet == null else _enet.get_local_port()
-
-
-func loses_packets() -> bool:
-	return true
 
 
 func poll(delta: float) -> void:

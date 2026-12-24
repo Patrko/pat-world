@@ -28,6 +28,11 @@ class Peer:
 	func can_take(_bytes: int) -> bool:
 		return true
 
+	## True when messages travel in packets that can get lost and hold up the later ones, so
+	## sending a frame twice helps (NetProtocol.CHANNEL_FAST).
+	func can_get_lost() -> bool:
+		return false
+
 	## Ends the connection with NetProtocol.REASON_* once everything sent so far is out.
 	func end(_reason: StringName) -> void:
 		pass
@@ -69,12 +74,6 @@ func listen(_bind_address: String, _port: int, _max_peers: int) -> Error:
 ## Host: the port it listens on, 0 when it does not.
 func port() -> int:
 	return 0
-
-
-## True when unreliable messages can get lost and reliable ones are held up by a lost one, so
-## sending a frame twice helps (NetProtocol.CHANNEL_FAST).
-func loses_packets() -> bool:
-	return false
 
 
 ## Receives, and lets `delta` seconds pass.

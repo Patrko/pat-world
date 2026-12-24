@@ -289,7 +289,7 @@ func test_a_second_difference_does_not_ask_while_a_copy_waits() -> void:
 func test_the_connection_ends_while_a_copy_waits() -> void:
 	var ways: Dictionary[StringName, Callable] = {
 		&"closed": func() -> void: _coop.host.call("host_close"),
-		&"lost": func() -> void: (_side._peers.values()[0] as NetHost.Peer).enet.peer_disconnect_now(0),
+		&"lost": func() -> void: (_side._peers.values()[0] as NetHost.Peer).connection.refuse(NetProtocol.REASON_LOST),
 		&"kicked": func() -> void: _coop.host.call("host_remove", 2),
 	}
 	for reason: StringName in ways:

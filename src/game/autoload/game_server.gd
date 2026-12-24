@@ -39,6 +39,9 @@ extends Node
 ##   player's walking shows at once: predicted_position(), input_fraction(),
 ##   prediction_corrected. A client's world has no save slot: it is never saved.
 ## - `local_player_id` is the player at this computer; it is 1 except on a client.
+## - Friend code (SPEC 11.1): an open world also gets a code that friends anywhere can join with
+##   (TunnelProcess), as soon as the way through the internet works, which can take minutes:
+##   friend_code_status() and `friend_code_changed`. join() takes a code or an address.
 ## Leaving: leave() / host_close(), close_game() (going to the menu) or closing the window;
 ## a host saves its world and tells the clients, a client says goodbye. All of the co-op
 ## signals are at the end of the signal list.
@@ -213,6 +216,8 @@ signal desync_recovered(tick: int, part: StringName)
 ## Co-op, client: predicted_position() moved by `offset` because the host had the player
 ## elsewhere; `snap`: too far to smooth. Dashes and pushes come as offsets too.
 signal prediction_corrected(offset: Vector2, snap: bool)
+## Co-op, host: friend_code_status() is another one (not for its `seconds`).
+signal friend_code_changed
 ## A save finished (manual or autosave): `ok`, else `reason` says why it failed.
 signal world_saved(ok: bool, reason: String)
 
@@ -223,6 +228,12 @@ const ROLE_HOST: StringName = &"host"
 const ROLE_CLIENT: StringName = &"client"
 ## Seed of the unsaved dev game started by the auto-start (see the class comment).
 const DEFAULT_SEED: int = 1
+## friend_code_status(): the world is not open (or this game makes no codes), the code is being
+## made, it works, there is none.
+const CODE_OFF: StringName = &"off"
+const CODE_MAKING: StringName = &"making"
+const CODE_READY: StringName = &"ready"
+const CODE_FAILED: StringName = &"failed"
 
 ## Current game state, for reading only. Null before a game exists.
 var state: GameState:
@@ -266,6 +277,10 @@ var local_player_id: int:
 var token_path: String = NetIdentity.DEFAULT_PATH
 ## Address the host listens on: "*" = every network of this computer. Tests use 127.0.0.1.
 var host_address: String = "*"
+## An opened world gets a friend code. Off without a screen, so no test ever goes to the internet.
+var make_friend_codes: bool = DisplayServer.get_name() != "headless"
+## The way to the world behind a friend code: (code) -> NetLink. Tests lead it to this computer.
+var code_link: Callable = SocketLink.to_code
 ## Why the last load_world() failed ("" after a successful one).
 var last_load_error: String = ""
 ## `save_content_dropped` events of the last load (content ids the save names but
@@ -506,6 +521,10 @@ func host_open(port: int = NetProtocol.DEFAULT_PORT, player_name: String = "",
 	host.player_keys = _info.player_keys
 	host.noted.connect(func(text: String) -> void: print_verbose("Co-op: " + text))
 	host.roster_changed.connect(players_changed.emit)
+	if make_friend_codes and host.socket_port() > 0:
+		host.tunnel = TunnelProcess.new()
+		host.tunnel.changed.connect(friend_code_changed.emit)
+		host.tunnel.start(host.socket_port())
 	_host = host
 	var rename: SetNameCommand = SetNameCommand.new(clean)
 	rename.player_id = GameState.OWNER_ID
@@ -540,9 +559,27 @@ func host_port() -> int:
 	return 0 if _host == null else _host.port()
 
 
-## Leaves the running game (saved first when it has a slot) and joins the world at
-## `address` ("name", "1.2.3.4", or with ":port", which then counts instead of `port`) as
-## `player_name`. The result comes with the signals: joining, then joined or join_failed
+## The friend code of the open world: {state: CODE_*, code: "" unless ready, problem: why it failed
+## (TunnelProcess.OFFLINE...), seconds: how long it has been in the making}. The code is a secret:
+## only show it to the host.
+func friend_code_status() -> Dictionary:
+	var tunnel: TunnelProcess = null if _host == null else _host.tunnel
+	if tunnel == null or tunnel.state == TunnelProcess.State.STOPPED:
+		return {"state": CODE_OFF, "code": "", "problem": &"", "seconds": 0.0}
+	var states: Dictionary[TunnelProcess.State, StringName] = {TunnelProcess.State.MAKING: CODE_MAKING,
+			TunnelProcess.State.READY: CODE_READY, TunnelProcess.State.FAILED: CODE_FAILED}
+	return {"state": states[tunnel.state], "code": tunnel.code, "problem": tunnel.problem, "seconds": tunnel.seconds()}
+
+
+## Tries at once to make a friend code again after CODE_FAILED.
+func retry_friend_code() -> void:
+	if _host != null and _host.tunnel != null:
+		_host.tunnel.retry()
+
+
+## Leaves the running game (saved first when it has a slot) and joins the world behind a friend
+## code (FriendCode.parse), or at `address` ("name", "1.2.3.4", or with ":port", which then
+## counts instead of `port`), as `player_name`. The result comes with the signals: joining, then joined or join_failed
 ## (also for a bad name or address, before this returns).
 func join(address: String, port: int, player_name: String) -> void:
 	if needs_save_on_quit():
@@ -559,7 +596,6 @@ func join(address: String, port: int, player_name: String) -> void:
 	if hello.token.is_empty():
 		push_warning("GameServer: the player token cannot be saved; coming back to the same character will not work.")
 		hello.token = Crypto.new().generate_random_bytes(NetIdentity.TOKEN_BYTES)
-	var target: Array = NetClient.split_address(address, port)
 	_client = ClientWorld.new()
 	_client.progressed.connect(joining.emit)
 	_client.entered.connect(_on_client_entered)
@@ -569,6 +605,11 @@ func join(address: String, port: int, player_name: String) -> void:
 	_client.resynced.connect(_on_client_resynced)
 	_client.ended.connect(_on_client_ended)
 	_set_role(ROLE_CLIENT)
+	var code: String = FriendCode.parse(address)
+	if not code.is_empty():
+		_client.start_link(code_link.call(code), hello)
+		return
+	var target: Array = NetClient.split_address(address, port)
 	_client.start(target[0], target[1], hello)
 
 
