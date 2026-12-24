@@ -248,7 +248,7 @@ and `filemap.md` is updated for added or moved files.
 Tasks run in their own git worktrees and are merged by the orchestrator. Wave 1 tasks add
 fields and files side by side; nobody reformats or reorders shared files.
 
-- [ ] **29. Friend codes** · savvy-heavy · SPEC 11.1: NetLink, SocketLink, tunnel, screens.
+- [x] **29. Friend codes** · savvy-heavy · SPEC 11.1: NetLink, SocketLink, tunnel, screens.
 - [x] **30. Auto-update** · savvy-careful · SPEC 11.2.
 - [x] **31. Animals, pets, riding, fishing** · game-core · SPEC 11.3 rules, 11.4 saplings and stumps.
 - [x] **32. Building** · game-core · SPEC 11.5 rules: BuildCommand, health, traps, stations, roofs.
@@ -259,7 +259,7 @@ fields and files side by side; nobody reformats or reorders shared files.
 - [ ] **37. Things that happen** · game-core · after 32, 33 · SPEC 11.7: weather, blood moon, meteors,
   elites, weapons, potions, skills, difficulty.
 - [ ] **38. Art, part 2** · game-design · after 36 · Ember Wastes, enemies, dragon, effects.
-- [ ] **39a. Animal views** · game-animation · after 31, 36 · animals, pets, riding, fishing, stumps, saplings.
+- [x] **39a. Animal views** · game-animation · after 31, 36 · animals, pets, riding, fishing, stumps, saplings.
 - [ ] **39b. Building views and menu** · game-design · after 32, 36 · build menu, build mode, roofs, damage, working pieces.
 - [ ] **40. New screens** · game-design · after 31, 34, 36 · talk window, hearts, gifts, jobs, remark bubbles, emotes, buffs, hints, ping.
 - [ ] **41. Views: wastes and events** · game-animation · after 37, 38.

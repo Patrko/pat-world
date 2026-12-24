@@ -90,7 +90,10 @@ func _hunt(bot: PlaythroughBot, prey: EntityState) -> bool:
 			var goal: Vector2i = WorldMap.world_to_tile(Enemies.body_center(prey))
 			if not bot.is_free(goal):
 				goal = bot._free_near(goal)
-			var near: Callable = func() -> bool: return bot.feet().distance_to(Enemies.body_center(prey)) < 36.0
-			if not bot.travel(goal, near, 200):
+			# Near enough only without a tree between them. Time always goes on, also when it is there at once.
+			var near: Callable = func() -> bool: return bot.feet().distance_to(Enemies.body_center(prey)) < 36.0 \
+					and EnemyAI.has_line_of_sight(bot.state, bot.feet(), Enemies.body_center(prey))
+			var before: int = bot.ticks_run
+			if not bot.travel(goal, near, 200) or bot.ticks_run == before:
 				bot.step()
 	return false

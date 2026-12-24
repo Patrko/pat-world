@@ -1,10 +1,11 @@
 class_name JoinPanel
 extends PanelContainer
-## Join Game screen (task 27b): the fields "Your name" and "Address" (both filled with what
-## was used last), a muted hint, a status line, and Join and Back. Enter in a field presses
+## Join Game screen (task 27b, SPEC 11.1): the fields "Your name" and "Code", which takes a
+## friend code (FriendCode.parse) or an address (both filled with what was used last, but never
+## with a code: it is new every time), a muted hint, a status line, and Join and Back. Enter in a field presses
 ## Join. While joining (set_joining(true)) the fields and Join are off, the status line
 ## shows the progress and Back reads "Cancel". A failure (set_error()) shows in the warning
-## colour and leaves the fields as typed. Reports join_requested(name, address),
+## colour and leaves the fields as typed. Reports join_requested(name, code or address),
 ## back_requested and cancel_requested; the main menu talks to GameServer.
 ##
 ## The status line always keeps its two lines, so nothing moves when a text appears.
@@ -15,8 +16,8 @@ signal cancel_requested
 
 const TITLE: String = "Join Game"
 const NAME_LABEL: String = "Your name"
-const ADDRESS_LABEL: String = "Address"
-const HINT: String = "Ask your friend for the address in their game."
+const ADDRESS_LABEL: String = "Code"
+const HINT: String = "Ask your friend for the code in their game. On the same Wi-Fi the address works too."
 const JOIN_TEXT: String = "Join"
 const BACK_TEXT: String = "Back"
 const CANCEL_TEXT: String = "Cancel"
@@ -53,14 +54,14 @@ func _init() -> void:
 	column.add_child(grid)
 	name_field = _field("Name", Presence.NAME_MAX_LENGTH)
 	PlayerNames.set_up_field(name_field)
-	address_field = _field("Address", SettingsModel.ADDRESS_MAX_LENGTH)
+	address_field = _field("Address", FriendCode.MAX_TEXT)
 	for pair: Array in [[NAME_LABEL, name_field], [ADDRESS_LABEL, address_field]]:
 		var caption: Label = MenuUi.label(str(pair[0]))
 		caption.custom_minimum_size = Vector2(LABEL_WIDTH, 0)
 		caption.size_flags_vertical = SIZE_SHRINK_CENTER
 		grid.add_child(caption)
 		grid.add_child(pair[1] as LineEdit)
-	hint_label = MenuUi.label(HINT, &"LabelMuted")
+	hint_label = MenuUi.label(TextWrap.wrap(HINT, TextWrap.theme_font(), TextWrap.theme_font_size(), TEXT_WIDTH), &"LabelMuted")
 	hint_label.name = "Hint"
 	column.add_child(hint_label)
 	status_label = MenuUi.label("")
@@ -154,7 +155,9 @@ func _on_join() -> void:
 	if _joining:
 		return
 	var player_name: String = SettingsModel.valid_name(name_field.text)
-	var address: String = SettingsModel.valid_address(address_field.text)
+	var address: String = FriendCode.parse(address_field.text)
+	if address.is_empty():
+		address = SettingsModel.valid_address(address_field.text)
 	if player_name.is_empty():
 		_refuse(NetProtocol.REASON_NAME, name_field)
 	elif address.is_empty():

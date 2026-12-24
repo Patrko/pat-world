@@ -6,10 +6,11 @@ extends Node
 ## state of an unsaved world, and the co-op menus read a stand-in server (FakeServer) with
 ## made-up addresses. Worlds, settings and player token are temporary, never the real ones:
 ## the main menu lists one made-up world.
-## - join_idle / join_loading / join_failed: the Join Game screen; join_lost: the main menu
+## - join_idle / join_loading / join_failed / join_no_code: the Join Game screen; join_lost: the main menu
 ##   after the host closed the world;
 ## - friends_closed / friends_open: the pause menu's co-op screen before opening the world and
-##   with three players and one on the way; host_pause / client_pause: the pause menu of the
+##   with three players and one on the way (a made-up friend code); friends_making /
+##   friends_failed / friends_missing: without a code yet, or at all; host_pause / client_pause: the pause menu of the
 ##   host while friends are inside, and of a friend;
 ## - party: four players at noon doing different things; crowd: three standing close, long
 ##   names; bed: 23:00, two of three in bed, one of them the own player; map: the map with
@@ -21,6 +22,7 @@ const MAIN_SCENE: String = "res://main.tscn"
 const WORLD_SEED: int = 42
 const NO_SYSTEMS: Array[StringName] = [&"EnemyAISystem", &"SpawnSystem"]
 const ADDRESSES: Array[String] = ["100.101.102.103", "192.168.1.20"]
+const CODE: String = "northwest-classic-tested-forums"
 const FOLDER: String = "user://_coop_preview"
 const SAMPLE_WORLD: String = "Ashwood"
 const SAMPLE_DAY: int = 12
@@ -39,6 +41,13 @@ class FakeServer:
 	var current_world_slug: String = "ashwood"
 	var current_world_name: String = "Ashwood"
 	var players: Array[Dictionary] = []
+	var code_status: Dictionary = {"state": &"off", "code": "", "problem": &"", "seconds": 0.0}
+
+	func friend_code_status() -> Dictionary:
+		return code_status
+
+	func retry_friend_code() -> void:
+		pass
 
 	func player_list() -> Array[Dictionary]:
 		return players
@@ -47,7 +56,8 @@ class FakeServer:
 		return NetProtocol.DEFAULT_PORT
 
 
-@export_enum("join_idle", "join_loading", "join_failed", "join_lost", "friends_closed", "friends_open", "host_pause",
+@export_enum("join_idle", "join_loading", "join_failed", "join_no_code", "join_lost", "friends_closed", "friends_open", "friends_making",
+		"friends_failed", "friends_missing", "host_pause",
 		"client_pause", "party", "crowd", "bed", "map", "names") var shot: String = "party"
 
 var _main: Node = null
@@ -117,7 +127,7 @@ func _join_shot() -> void:
 		return
 	menu.show_screen(MainMenu.SCREEN_JOIN)
 	var panel: JoinPanel = menu.join_panel
-	panel.open("Ann", "100.101.102.103")
+	panel.open("Ann", "192.168.1.20" if shot == "join_failed" else CODE)
 	panel.focus_target().grab_focus()
 	match shot:
 		"join_loading":
@@ -125,6 +135,8 @@ func _join_shot() -> void:
 			panel.set_progress(&"downloading", 0.57)
 		"join_failed":
 			panel.set_error(CoopTexts.join_failed_text(NetProtocol.REASON_UNREACHABLE, panel.address_field.text))
+		"join_no_code":
+			panel.set_error(CoopTexts.join_failed_text(NetProtocol.REASON_NO_CODE, panel.address_field.text))
 
 
 func _menu_shot(state: GameState) -> void:
@@ -136,8 +148,14 @@ func _menu_shot(state: GameState) -> void:
 	pause.friends_panel.clipboard = func(_text: String) -> void: pass
 	if shot == "friends_closed":
 		GameSettings.settings.coop_name = "Pat"
-	elif shot == "friends_open":
+	elif shot.begins_with("friends"):
 		_fake.role = &"host"
+		_fake.code_status = {
+			"friends_open": {"state": &"ready", "code": CODE, "problem": &"", "seconds": 0.0},
+			"friends_making": {"state": &"making", "code": "", "problem": &"", "seconds": 83.0},
+			"friends_failed": {"state": &"failed", "code": "", "problem": TunnelProgram.BLOCKED, "seconds": 0.0},
+			"friends_missing": {"state": &"failed", "code": "", "problem": TunnelProgram.MISSING, "seconds": 0.0},
+		}[shot]
 		_fake.players = [
 			{"id": 1, "name": "Pat", "local": true, "stage": &"playing", "ping_ms": 0},
 			{"id": 2, "name": "Ann", "local": false, "stage": &"playing", "ping_ms": 24},
@@ -163,7 +181,7 @@ func _stage(state: GameState) -> void:
 	me.name = "Pat"
 	_place(me, spawn, Vector2i.DOWN)
 	match shot:
-		"party", "friends_closed", "friends_open", "host_pause", "client_pause":
+		"party", "friends_closed", "friends_open", "friends_making", "friends_failed", "friends_missing", "host_pause", "client_pause":
 			_friend(state, 2, "Ann", spawn + Vector2i(-4, 1), Vector2i.RIGHT, &"iron_sword")
 			_friend(state, 3, "Ben", spawn + Vector2i(4, -1), Vector2i.LEFT, &"stone_axe")
 			if shot == "party":
