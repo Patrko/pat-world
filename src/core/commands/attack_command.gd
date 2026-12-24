@@ -38,7 +38,7 @@ func validate(state: GameState) -> String:
 	if player.action_cooldown_ticks > 0:
 		return "action on cooldown"
 	var weapon: Combat.Weapon = Combat.weapon_of(player)
-	if weapon.is_ranged() and not player.inventory.has(weapon.ammo_item):
+	if weapon.is_ranged() and weapon.ammo_id.is_empty():
 		return "no ammo"
 	if player.stamina < weapon.stamina_cost:
 		return "not enough stamina"

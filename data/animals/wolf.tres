@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AnimalDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/animal_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"wolf"
+display_name = "Wolf"
+sprite = &"wolf"
+hp = 45
+defense = 2
+body_radius_px = 6.0
+speed = 40.0
+flee_speed = 72.0
+follow_speed = 116.0
+food = &"bone"
+companion = true
+tamed_from_enemy = &"wolf"
+fight_power = 14
+fight_range_px = 14.0
+fight_cooldown_ticks = 18

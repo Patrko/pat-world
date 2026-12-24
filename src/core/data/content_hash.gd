@@ -19,7 +19,7 @@ static func of_db(db: ContentDB) -> PackedByteArray:
 	var context: HashingContext = HashingContext.new()
 	context.start(HashingContext.HASH_SHA256)
 	var kinds: Array[Dictionary] = [db.items, db.nodes, db.recipes, db.crops, db.structures, db.enemies, db.skills,
-			db.npcs, db.dialogues, db.quests, db.shops]
+			db.npcs, db.dialogues, db.quests, db.shops, db.animals, db.buffs, db.loot_tables]
 	for i: int in kinds.size():
 		var ids: Array[String] = []
 		for id: Variant in kinds[i]:

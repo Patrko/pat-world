@@ -95,6 +95,8 @@ class Weapon extends RefCounted:
 	var stamina_cost: float = 0.0
 	## &"" = melee.
 	var ammo_item: StringName = &""
+	## The ammunition it fires now (best_ammo()): ammo_item or one like it.
+	var ammo_id: StringName = &""
 
 	func is_ranged() -> bool:
 		return not ammo_item.is_empty()
@@ -144,12 +146,28 @@ static func equipped_weapon(player: PlayerState) -> ItemDef:
 static func weapon_of(player: PlayerState) -> Weapon:
 	var def: ItemDef = Gathering.held_item(player)
 	if is_ranged_item(def) or is_melee_item(def):
-		return _weapon_from(def)
+		return _weapon_from(def, player)
 	if not holds_weapon_or_tool(def):
 		var equipped: ItemDef = equipped_weapon(player)
-		if is_melee_item(equipped) or (is_ranged_item(equipped) and player.inventory.has(equipped.ammo_item)):
-			return _weapon_from(equipped)
+		if is_melee_item(equipped) or (is_ranged_item(equipped)
+				and not best_ammo(player, equipped.ammo_item).is_empty()):
+			return _weapon_from(equipped, player)
 	return fists()
+
+
+## What `player` shoots with a weapon for `ammo_item`: the carried ammunition that is that
+## item or like it (ItemDef.ammo_like) with the most damage, then the first; &"" when it has
+## none.
+static func best_ammo(player: PlayerState, ammo_item: StringName) -> StringName:
+	var best: ItemDef = null
+	for i: int in player.inventory.slot_count():
+		var stack: ItemStack = player.inventory.get_slot(i)
+		var def: ItemDef = null if stack == null else ContentDB.item(stack.item_id)
+		if def == null or (def.id != ammo_item and def.ammo_like != ammo_item):
+			continue
+		if best == null or def.damage > best.damage:
+			best = def
+	return &"" if best == null else best.id
 
 
 ## The melee weapon skills swing: the held melee weapon; else, when the held item is
@@ -166,7 +184,9 @@ static func melee_weapon(player: PlayerState) -> Weapon:
 	return fists()
 
 
-static func _weapon_from(def: ItemDef) -> Weapon:
+## `player`: who fires it (a ranged weapon takes the damage and range of its ammunition into
+## account).
+static func _weapon_from(def: ItemDef, player: PlayerState = null) -> Weapon:
 	var w: Weapon = Weapon.new()
 	w.item_id = def.id
 	w.damage = def.damage
@@ -175,6 +195,12 @@ static func _weapon_from(def: ItemDef) -> Weapon:
 	w.cooldown_ticks = maxi(def.swing_cooldown_ticks, 1)
 	w.stamina_cost = def.stamina_cost
 	w.ammo_item = def.ammo_item
+	if player != null and w.is_ranged():
+		w.ammo_id = best_ammo(player, w.ammo_item)
+		if not w.ammo_id.is_empty() and w.ammo_id != w.ammo_item:
+			var ammo: ItemDef = ContentDB.item(w.ammo_id)
+			w.damage += ammo.damage - ContentDB.item(w.ammo_item).damage
+			w.reach_px += ammo.reach_px
 	return w
 
 
@@ -182,9 +208,9 @@ static func stat(player: PlayerState, key: StringName) -> int:
 	return player.stats.get(key, PlayerState.DEFAULT_STAT)
 
 
-## Strength + weapon damage.
+## Strength + weapon damage, times the player's buffs (Buffs.damage_factor).
 static func attack_power(player: PlayerState, weapon: Weapon) -> int:
-	return stat(player, &"str") + weapon.damage
+	return roundi(float(stat(player, &"str") + weapon.damage) * Buffs.damage_factor(player))
 
 
 ## Defense stat + the defense of the items in the equipment armor and shield slots.
@@ -207,7 +233,7 @@ static func crit_chance(agility: int) -> float:
 
 
 static func player_crit_chance(player: PlayerState) -> float:
-	return crit_chance(stat(player, &"agi"))
+	return clampf(crit_chance(stat(player, &"agi")) + Buffs.crit_bonus(player), 0.0, 1.0)
 
 
 ## Rolls one hit: {"damage": int >= 1, "crit": bool}. Always draws the variance from
@@ -269,7 +295,7 @@ static func _segment_distance(a: Vector2, b: Vector2, p: Vector2) -> float:
 	return p.distance_to(a + ab * t)
 
 
-## One melee strike of `player`: hits the enemies in the sector (`direction`, `reach`,
+## One melee strike of `player`: hits the enemies and wild animals (Animals.strike) in the sector (`direction`, `reach`,
 ## `arc_degrees`) from its feet centre with attack power `power` (see the class
 ## comment). Returns the events. Changes state.
 static func melee_strike(state: GameState, player: PlayerState, direction: Vector2, reach: float,
@@ -287,6 +313,7 @@ static func melee_strike(state: GameState, player: PlayerState, direction: Vecto
 		if push.length_squared() < 0.000001:
 			push = direction
 		events.append_array(hit_enemy(state, player.id, enemy, power, chance, push))
+	events.append_array(Animals.strike(state, player, direction, reach, arc_degrees, power, chance))
 	return events
 
 
@@ -328,7 +355,7 @@ static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> 
 	var xp: int = def.xp if def != null else 0
 	var dropped: Array[int] = []
 	if def != null:
-		for drop: Array in Gathering.roll_drop_list(def.loot, state.rng.stream(LOOT_STREAM)):
+		for drop: Array in Buffs.roll_drops(state.players.get(killer_id, null), def.loot, state.rng.stream(LOOT_STREAM)):
 			var item_id: StringName = drop[0]
 			var count: int = drop[1]
 			dropped.append(GroundItems.spawn(state, item_id, count, enemy.position).id)
@@ -357,9 +384,11 @@ static func active_shield(player: PlayerState) -> ItemDef:
 	return null
 
 
-## True while the player's block counts: shield raised, a shield at hand, not fainted.
+## True while the player's block counts: shield raised, a shield at hand, not fainted, not
+## riding.
 static func is_blocking(player: PlayerState) -> bool:
-	return player.blocking and not player.fainted and player.hp > 0 and active_shield(player) != null
+	return player.blocking and not player.fainted and player.hp > 0 and player.mount == 0 \
+			and active_shield(player) != null
 
 
 ## True when a hit from `source_pos` comes from within BLOCK_HALF_ANGLE_DEGREES of the
@@ -378,7 +407,8 @@ static func is_frontal(player: PlayerState, source_pos: Vector2) -> bool:
 ## the block reduction when blocked (see the class comment). The player becomes
 ## invulnerable for PLAYER_HIT_INVULNERABLE_TICKS and is knocked back away from
 ## `source_pos`. Events: `player_hit` {damage, hp_left, source, blocked}; at 0 HP the
-## player faints (SurvivalSystem.faint: `player_fainted`). Changes state.
+## player faints (SurvivalSystem.faint: `player_fainted`). A hit ends fishing, a hard one
+## throws a rider off (Riding.THROW_DAMAGE). Changes state.
 static func damage_player(state: GameState, player_id: int, raw: int, source_pos: Vector2,
 		rng: RandomNumberGenerator = null) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
@@ -402,6 +432,9 @@ static func damage_player(state: GameState, player_id: int, raw: int, source_pos
 		"damage": damage, "hp_left": player.hp, "source": source_pos, "blocked": blocked,
 	}, player_id))
 	events.append_array(Sleep.get_up(state, player))
+	events.append_array(Fishing.stop(player, "hit"))
+	if damage > Riding.THROW_DAMAGE:
+		events.append_array(Riding.dismount(state, player, "thrown"))
 	if player.hp <= 0:
 		events.append(SurvivalSystem.faint(player))
 		return events
@@ -418,10 +451,11 @@ static func damage_player(state: GameState, player_id: int, raw: int, source_pos
 ## `projectile_spawned`, `inventory_changed`. Changes state.
 static func fire(state: GameState, player: PlayerState, weapon: Weapon, direction: Vector2) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
-	if not player.inventory.remove(weapon.ammo_item, 1):
+	var ammo: StringName = weapon.ammo_id if not weapon.ammo_id.is_empty() else weapon.ammo_item
+	if not player.inventory.remove(ammo, 1):
 		return events
 	var projectile: EntityState = ProjectileSystem.spawn(state, ProjectileSystem.TEAM_PLAYER, player.id,
-			weapon.ammo_item, Interaction.feet_center(player.position), direction, PROJECTILE_SPEED_PX,
+			ammo, Interaction.feet_center(player.position), direction, PROJECTILE_SPEED_PX,
 			weapon.reach_px, attack_power(player, weapon), player_crit_chance(player))
 	events.append(ProjectileSystem.spawned_event(projectile))
 	events.append(GameEvent.new(&"inventory_changed", {}, player.id))

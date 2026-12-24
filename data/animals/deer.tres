@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AnimalDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/animal_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"deer"
+display_name = "Deer"
+sprite = &"deer"
+hp = 24
+body_radius_px = 6.0
+speed = 36.0
+flee_speed = 92.0
+shy = true
+biomes = Array[StringName]([&"forest"])
+spawn_weight = 5.0
+group_min = 1
+group_max = 3
+loot = Array[Dictionary]([{
+"item_id": &"raw_venison",
+"max": 2,
+"min": 2
+}, {
+"item_id": &"leather",
+"max": 1,
+"min": 1
+}])

@@ -80,7 +80,7 @@ static func _content(state: GameState, part: StringName, slice: int) -> Array:
 			var bosses: Array = world.defeated_bosses.keys()
 			bosses.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 			out = [state.tick, state.next_entity_id, state.clock.to_dict(), state.rng.to_dict(), npcs, world.seed,
-					world.gen_version, world.width, world.height, world.farm_day, world.enemy_spawning, bosses]
+					world.gen_version, world.width, world.height, world.farm_day, world.enemy_spawning, bosses, world.animal_day]
 		&"players":
 			for player_id: int in state.players:
 				out.append(state.players[player_id].to_dict())
@@ -98,7 +98,8 @@ static func _content(state: GameState, part: StringName, slice: int) -> Array:
 		&"nodes":
 			for tile: Vector2i in _slice(world.node_state.keys(), slice, PARTS[part]):
 				var node: Dictionary = world.node_state[tile]
-				out.append([tile, node.get("hits_taken"), node.get("depleted"), node.get("regrow_tick")])
+				out.append([tile, node.get("hits_taken"), node.get("depleted"), node.get("regrow_tick"),
+						node.get(WorldState.KEY_STUMP_HITS)])
 		&"crops":
 			for tile: Vector2i in _slice(world.crops.keys(), slice, PARTS[part]):
 				var crop: Dictionary = world.crops[tile]
@@ -114,9 +115,19 @@ static func _content(state: GameState, part: StringName, slice: int) -> Array:
 				2:
 					var removed: Array = world.removed_nodes.keys()
 					removed.sort()
-					out = removed
+					out = [removed, _planted(world), world.eggs]
 				3:
 					out = [world.tilled_idle_days]
+	return out
+
+
+## The planted trees in their order, StringNames as text.
+static func _planted(world: WorldState) -> Array:
+	var out: Array = []
+	for tile: Vector2i in world.planted:
+		var entry: Dictionary = world.planted[tile]
+		out.append([tile, String(SerialUtil.to_string_name(entry.get("node_id"))), entry.get("planted_tick"),
+				entry.get("grown")])
 	return out
 
 

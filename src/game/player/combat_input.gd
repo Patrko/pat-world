@@ -56,7 +56,7 @@ static func repeats_on_hold(cmd: Command) -> bool:
 ## True for commands that use the shared action cooldown (only one per tick).
 static func uses_action_cooldown(cmd: Command) -> bool:
 	return cmd is AttackCommand or cmd is GatherCommand or cmd is HarvestCommand or cmd is TillCommand \
-			or cmd is PlantCommand or cmd is WaterCommand
+			or cmd is PlantCommand or cmd is WaterCommand or cmd is PlantSaplingCommand or cmd is DigCommand
 
 
 ## True when `player` can act at all (not fainted, HP left).
@@ -83,14 +83,15 @@ static func can_attack(player: PlayerState, stamina: float, cooldown: int = -1) 
 	if not can_act(player) or cooldown_left(player, cooldown) > 0:
 		return false
 	var weapon: Combat.Weapon = Combat.weapon_of(player)
-	if weapon.is_ranged() and not player.inventory.has(weapon.ammo_item):
+	if weapon.is_ranged() and weapon.ammo_id.is_empty():
 		return false
 	return stamina >= weapon.stamina_cost
 
 
 ## True when a DodgeCommand would validate.
 static func can_dodge(player: PlayerState, stamina: float) -> bool:
-	return can_act(player) and player.forced_ticks_left <= 0 and player.dodge_cooldown_ticks <= 0 \
+	return can_act(player) and player.mount == 0 and player.forced_ticks_left <= 0 \
+			and player.dodge_cooldown_ticks <= 0 \
 			and stamina >= Combat.DODGE_STAMINA_COST
 
 
@@ -114,12 +115,13 @@ static func usable_skill(player: PlayerState, slot: int, stamina: float, dashing
 
 
 ## True when a GatherCommand on `tile` would validate for a player whose feet will be at
-## `feet` when it applies: a live node, cooldown over (cooldown_left), stamina, in reach.
+## `feet` when it applies: a live node, or a stump or sapling to dig out, cooldown over
+## (cooldown_left), stamina, in reach.
 static func can_gather(state: GameState, player: PlayerState, feet: Vector2, tile: Vector2i,
 		stamina: float, cooldown: int = -1) -> bool:
 	if not can_act(player) or cooldown_left(player, cooldown) > 0 or stamina < Gathering.STAMINA_COST:
 		return false
-	if state.world.live_node_at(tile).is_empty():
+	if state.world.live_node_at(tile).is_empty() and not Stumps.can_dig_out(state.world, tile):
 		return false
 	return Gathering.in_reach(feet, tile)
 

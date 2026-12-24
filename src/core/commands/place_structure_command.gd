@@ -43,6 +43,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 		world.floors[tile] = def.id
 	else:
 		world.structures[tile] = WorldState.make_structure_entry(def.id)
+		Pets.on_placed(state, player_id, tile, def.id)
 	return [
 		GameEvent.new(&"structure_placed", {"tile": tile, "id": def.id}, player_id),
 		GameEvent.new(&"inventory_changed", {}, player_id),

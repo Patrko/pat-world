@@ -92,6 +92,12 @@ static func leave(state: GameState, player_id: int) -> Array[GameEvent]:
 	if player.fainted or player.hp <= 0:
 		events.append(SurvivalSystem.respawn(state, player))
 	Motion.stop(player)
+	events.append_array(Riding.dismount(state, player, "left"))
+	events.append_array(Fishing.stop(player, "stopped"))
+	var pet: EntityState = Pets.following(state, player_id)
+	if pet != null:
+		# It waits here until its owner is back.
+		Animals.set_home(pet, pet.position)
 	player.blocking = false
 	player.is_sprinting = false
 	var others_sleep: bool = Sleep.sleeping_count(state) > 0

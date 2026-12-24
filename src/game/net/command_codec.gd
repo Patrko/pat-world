@@ -39,6 +39,7 @@ const CLIENT_TYPES: Array[StringName] = [
 	&"plant", &"water", &"harvest", &"place_structure", &"remove_structure", &"interact", &"container_move",
 	&"attack", &"dodge", &"set_block", &"use_skill", &"assign_skill", &"spend_stat_point", &"equip", &"unequip",
 	&"talk", &"dialogue_choice", &"close_dialogue", &"track_quest", &"trade",
+	&"animal", &"dismount", &"fish", &"dig", &"plant_sapling",
 ]
 
 ## The commands only the host puts into its frames.
@@ -79,6 +80,11 @@ const SCHEMAS: Dictionary[StringName, Array] = {
 	&"player_join": [["name", Kind.NAME]],
 	&"player_leave": [],
 	&"set_name": [["name", Kind.NAME]],
+	&"animal": [["entity", Kind.INT], ["action", Kind.ID]],
+	&"dismount": [],
+	&"fish": [["tile", Kind.TILE]],
+	&"dig": [["tile", Kind.TILE]],
+	&"plant_sapling": [["tile", Kind.TILE]],
 }
 
 

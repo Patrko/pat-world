@@ -18,6 +18,17 @@ const KIND_CROP: StringName = &"crop"
 const KIND_DWELLING: StringName = &"dwelling"
 const KIND_NPC: StringName = &"npc"
 const KIND_NONE: StringName = &"none"
+## An animal (or a weak enemy that can be tamed) in reach, see target_at().
+const KIND_ANIMAL: StringName = &"animal"
+## A tree stump, or a planted sapling, that can be dug out with an axe.
+const KIND_STUMP: StringName = &"stump"
+const KIND_SAPLING: StringName = &"sapling"
+
+const VERB_DISMOUNT: String = "Get off"
+const VERB_DIG_OUT_STUMP: String = "Dig out stump"
+const VERB_DIG_OUT_SAPLING: String = "Dig out sapling"
+const VERB_NEEDS_AXE: String = "Needs an axe"
+const ACTION_DISMOUNT: StringName = &"dismount"
 
 
 ## Feet centre of a body at `pos` with the player's collision box.
@@ -29,13 +40,93 @@ static func feet_center(pos: Vector2) -> Vector2:
 ## `id` is the node id, the structure's "id" value, the crop id, or the dwelling's NPC
 ## id, or the NPC id; &"" for KIND_NONE. KIND_CROP results also have "stage": int
 ## (growth stage); KIND_NPC results also have "entity_id": int.
+## KIND_ANIMAL results have "entity_id": int, "action": StringName (Animals.ACTION_*, or
+## ACTION_DISMOUNT for the ridden horse) and "verb": String; KIND_STUMP and KIND_SAPLING
+## results have "verb".
 ## An unknown player gives {tile: Vector2i.ZERO, kind: KIND_NONE, id: &""}.
 static func target(state: GameState, player_id: int) -> Dictionary:
 	if not state.players.has(player_id):
 		return _result(Vector2i.ZERO, KIND_NONE, &"")
 	var player: PlayerState = state.players[player_id]
 	var tile: Vector2i = WorldMap.world_to_tile(feet_center(player.position)) + player.facing
-	return contents(state, tile)
+	return target_at(state, player_id, tile)
+
+
+## What the interact key means for player `player_id` with target tile `tile` (a co-op
+## client asks for the tile in front of its predicted position); HeldItemActions.
+## interact_for() makes the command from it. First that applies:
+## 1. riding: the horse (get off);
+## 2. an NPC on the tile, a structure with an interaction, a mature crop;
+## 3. an animal in front of the player (Animals.in_front) to feed, collect from, saddle or
+##    ride;
+## 4. a live resource node on the tile;
+## 5. a stump, or with an axe in hand a sapling, on the tile;
+## 6. an animal in front to pet or to tell to stay or follow;
+## 7. an NPC close by (the result is what the tile holds, contents());
+## 8. a wild animal in front that can be tamed, to look what it likes;
+## 9. whatever else the tile holds.
+static func target_at(state: GameState, player_id: int, tile: Vector2i) -> Dictionary:
+	var player: PlayerState = state.players.get(player_id, null)
+	var there: Dictionary = contents(state, tile)
+	if player == null:
+		return there
+	if player.mount != 0:
+		var horse: EntityState = Riding.mount_of(state, player)
+		if horse != null:
+			return _animal_result(tile, horse, ACTION_DISMOUNT, VERB_DISMOUNT)
+	if comes_first(state, there):
+		return there
+	var animal: EntityState = Animals.in_front(state, player, Animals.USEFUL)
+	if animal == null:
+		if there["kind"] == KIND_NODE:
+			return there
+		if there["kind"] == KIND_NONE:
+			var digging: Dictionary = _digging_result(state, player, tile)
+			if not digging.is_empty():
+				return digging
+		animal = Animals.in_front(state, player, Animals.SOCIAL)
+		if animal == null and Npcs.nearest_in_reach(state, player) == null:
+			animal = Animals.in_front(state, player, Animals.LOOKING)
+	if animal == null:
+		return there
+	var action: StringName = Animals.action_for(state, player, animal)
+	return _animal_result(tile, animal, action, Animals.verb_of(animal, action))
+
+
+## True when what is on a tile (a contents() result) goes before the animals: an NPC, a
+## structure with an interaction or a mature crop.
+static func comes_first(state: GameState, there: Dictionary) -> bool:
+	match there["kind"]:
+		KIND_NPC:
+			return true
+		KIND_STRUCTURE:
+			var def: StructureDef = ContentDB.structure(SerialUtil.to_string_name(there["id"]))
+			return def != null and def.interact != StructureDef.INTERACT_NONE
+		KIND_CROP:
+			var tile: Vector2i = there["tile"]
+			return Farming.is_mature(state, tile)
+	return false
+
+
+## The result for a stump or sapling on `tile`; {} when there is nothing to dig out.
+static func _digging_result(state: GameState, player: PlayerState, tile: Vector2i) -> Dictionary:
+	var with_axe: bool = Stumps.holds_axe(player)
+	var result: Dictionary = {}
+	if state.world.is_sapling(tile) and with_axe:
+		result = _result(tile, KIND_SAPLING, state.world.node_id_at(tile))
+		result["verb"] = VERB_DIG_OUT_SAPLING
+	elif Stumps.stump_at(state.world, tile) != null:
+		result = _result(tile, KIND_STUMP, state.world.node_id_at(tile))
+		result["verb"] = VERB_DIG_OUT_STUMP if with_axe else VERB_NEEDS_AXE
+	return result
+
+
+static func _animal_result(tile: Vector2i, animal: EntityState, action: StringName, verb: String) -> Dictionary:
+	var result: Dictionary = _result(tile, KIND_ANIMAL, animal.def_id)
+	result["entity_id"] = animal.id
+	result["action"] = action
+	result["verb"] = verb
+	return result
 
 
 ## {tile, kind, id} describing what `tile` holds (see target()).

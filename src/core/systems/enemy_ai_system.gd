@@ -373,6 +373,7 @@ func _strike(state: GameState, e: EntityState, def: EnemyDef, events: Array[Game
 			if Combat.sector_hits_circle(center, aim, reach, arc, player_center, Combat.PLAYER_BODY_RADIUS_PX) \
 					and EnemyAI.has_line_of_sight(state, center, player_center):
 				events.append_array(Combat.damage_player(state, player_id, power, center))
+		events.append_array(Pets.strike(state, center, aim, reach, arc, power))
 	EnemyAI.set_num(e, EnemyAI.KEY_READY_TICK, float(state.tick + EnemyDef.attack_cooldown_ticks(attack)))
 	EnemyAI.set_num(e, EnemyAI.KEY_NEXT_ATTACK, float((index + 1) % def.attacks.size()))
 	EnemyAI.set_num(e, EnemyAI.KEY_UNTIL, float(state.tick + EnemyAI.ATTACK_RECOVERY_TICKS))

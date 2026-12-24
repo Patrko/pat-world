@@ -33,7 +33,8 @@ const MAX_WAITING_ACTIONS: int = 120
 const MAX_COOLDOWN_WAIT: int = 4
 ## Longest motion a client may send, in pixels (a tick of sprinting is about 5).
 const MAX_MOTION_PX: float = 16.0
-const NEEDS_COOLDOWN: Array[StringName] = [&"attack", &"gather", &"harvest", &"till", &"plant", &"water"]
+const NEEDS_COOLDOWN: Array[StringName] = [&"attack", &"gather", &"harvest", &"till", &"plant", &"water",
+		&"dig", &"plant_sapling"]
 
 
 ## One entry of the queue: a move, or a command when `command` is set.
@@ -160,7 +161,7 @@ func take(state: GameState) -> Array[Command]:
 static func walk(state: GameState, player: PlayerState, from: Vector2, motion: Vector2, sprinting: bool) -> Vector2:
 	if motion == Vector2.ZERO:
 		return from
-	var speed: float = MoveCommand.speed(sprinting and player.stamina > 0.0, Combat.is_blocking(player))
+	var speed: float = MoveCommand.speed_of(player, sprinting and player.stamina > 0.0, Combat.is_blocking(player))
 	var step: Vector2 = motion.limit_length(speed / float(ClockState.TICKS_PER_SECOND) + 0.01)
 	return Collision.move_and_slide(state, from, step, Collision.PLAYER_BOX)
 

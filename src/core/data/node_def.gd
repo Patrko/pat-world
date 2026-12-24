@@ -37,6 +37,10 @@ const DROP_KEYS: Array[String] = ["item_id", "min", "max", "chance"]
 @export var depleted_to: StringName = DEPLETED_NONE
 ## Whether the depleted node still blocks movement (a picked bush does).
 @export var depleted_blocks: bool = false
+## Axe hits that dig out the stump (with depleted_to stump; Stumps); 0 = cannot be.
+@export var stump_hits: int = 0
+## Rolled once when the stump is dug out (shape of `drops`).
+@export var stump_drops: Array[Dictionary] = []
 ## In-game days from depletion to regrowth.
 @export var regrow_days: float = 1.0
 
@@ -71,6 +75,13 @@ func validate() -> PackedStringArray:
 		out.append("depleted_to none cannot block")
 	if regrow_days < 0.0 or not is_finite(regrow_days):
 		out.append("regrow_days must be >= 0")
+	if stump_hits < 0:
+		out.append("stump_hits %d < 0" % stump_hits)
+	if stump_hits > 0 and depleted_to != DEPLETED_STUMP:
+		out.append("stump_hits needs depleted_to stump")
+	for i: int in stump_drops.size():
+		for problem: String in validate_drop(stump_drops[i]):
+			out.append("stump drop %d: %s" % [i, problem])
 	for i: int in drops.size():
 		for problem: String in validate_drop(drops[i]):
 			out.append("drop %d: %s" % [i, problem])

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"cooked_fish"
+display_name = "Cooked Fish"
+icon = &"cooked_fish"
+max_stack = 20
+category = &"food"
+tags = Array[StringName]([&"food"])
+food_value = 28.0
+heal_value = 5
+use_ticks = 10

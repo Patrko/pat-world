@@ -6,6 +6,7 @@ const KIND_ENEMY: StringName = &"enemy"
 const KIND_NPC: StringName = &"npc"
 const KIND_GROUND_ITEM: StringName = &"ground_item"
 const KIND_PROJECTILE: StringName = &"projectile"
+const KIND_ANIMAL: StringName = &"animal"
 
 var id: int = 0
 ## One of the KIND_* constants.

@@ -12,6 +12,10 @@ extends RefCounted
 ##   4  co-op: "away_players" (friends who are not in the world, like "players"),
 ##      "player_keys" in the envelope (SaveInfo), and per player "name", "sleeping" and
 ##      "bed_tile".
+##   5  version 2.0. Animals: per player "buffs", "mount", "fishing", "fishing_tile",
+##      "fishing_wait_ticks" and "fishing_bite_ticks"; world: "planted", "eggs",
+##      "animal_day" and "stump_hits" in node_state entries. Everything new has a default,
+##      so an older save only needs the new number.
 ##
 ## To change the format: bump GameState.VERSION, write `_vN_to_vN+1()` below and call it
 ## from migrate(), and add a test that a v(N)-shaped dict still loads
@@ -43,6 +47,8 @@ static func migrate(d: Dictionary) -> Dictionary:
 		out = _v2_to_v3(out)
 	if version < 4:
 		out = _v3_to_v4(out)
+	if version < 5:
+		out = _v4_to_v5(out)
 	out["version"] = GameState.VERSION
 	return out
 
@@ -88,4 +94,10 @@ static func _v3_to_v4(d: Dictionary) -> Dictionary:
 	d["away_players"] = {}
 	d["player_keys"] = {}
 	d["version"] = 4
+	return d
+
+
+## v4 -> v5: only new fields, which load with their defaults when they are missing.
+static func _v4_to_v5(d: Dictionary) -> Dictionary:
+	d["version"] = 5
 	return d

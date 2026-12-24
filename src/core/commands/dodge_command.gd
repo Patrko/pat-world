@@ -34,6 +34,8 @@ func validate(state: GameState) -> String:
 		return "player fainted"
 	if not direction.is_finite():
 		return "direction is not finite"
+	if player.mount != 0:
+		return "you are riding"
 	if player.forced_ticks_left > 0:
 		return "already dashing"
 	if player.dodge_cooldown_ticks > 0:

@@ -31,6 +31,8 @@ func validate(state: GameState) -> String:
 	var player: PlayerState = state.players[player_id]
 	if player.fainted or player.hp <= 0:
 		return "player fainted"
+	if player.mount != 0:
+		return "you are riding"
 	if Combat.active_shield(player) == null:
 		return "no shield"
 	return ""

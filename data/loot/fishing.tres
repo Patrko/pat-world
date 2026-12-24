@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="LootTableDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/loot_table_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fishing"
+rolls_min = 1
+rolls_max = 1
+entries = Array[Dictionary]([{
+"item_id": &"raw_fish",
+"max": 1,
+"min": 1,
+"rare": false,
+"weight": 50.0
+}, {
+"item_id": &"raw_salmon",
+"max": 1,
+"min": 1,
+"rare": false,
+"weight": 22.0
+}, {
+"item_id": &"pufferfish",
+"max": 1,
+"min": 1,
+"rare": false,
+"weight": 8.0
+}, {
+"item_id": &"fiber",
+"max": 3,
+"min": 1,
+"rare": false,
+"weight": 5.0
+}, {
+"item_id": &"wood",
+"max": 2,
+"min": 1,
+"rare": false,
+"weight": 4.0
+}, {
+"item_id": &"clay",
+"max": 2,
+"min": 1,
+"rare": false,
+"weight": 3.0
+}, {
+"item_id": &"coin",
+"max": 8,
+"min": 3,
+"rare": true,
+"weight": 3.0
+}, {
+"item_id": &"treasure_map",
+"max": 1,
+"min": 1,
+"rare": true,
+"weight": 4.0
+}, {
+"item_id": &"golden_fish",
+"max": 1,
+"min": 1,
+"rare": true,
+"weight": 1.0
+}])

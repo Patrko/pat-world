@@ -7,7 +7,7 @@ extends Command
 ## Rejected when: the player is unknown, fainted or at 0 HP; the slot is out of range
 ## or empty; the item restores neither hunger nor HP ("not usable").
 ## Emits `item_used` {slot, item_id, hunger, hp} (the new values) and
-## `inventory_changed`.
+## `inventory_changed`, then what its buff (Buffs.give) or poison (FoodPoison) does.
 
 const TYPE: StringName = &"use_item"
 
@@ -45,11 +45,16 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var def: ItemDef = ContentDB.item(used.item_id)
 	player.hunger = minf(player.hunger + def.food_value, SurvivalSystem.HUNGER_MAX)
 	player.hp = mini(player.hp + def.heal_value, player.max_hp)
-	return [
+	var events: Array[GameEvent] = [
 		GameEvent.new(&"item_used",
 				{"slot": slot, "item_id": used.item_id, "hunger": player.hunger, "hp": player.hp}, player_id),
 		GameEvent.new(&"inventory_changed", {}, player_id),
 	]
+	if not def.buff.is_empty():
+		events.append_array(Buffs.give(player, def.buff, def.buff_ticks))
+	if def.poison_ticks > 0:
+		events.append_array(FoodPoison.apply(state, player, def.poison_ticks))
+	return events
 
 
 func _args_to_dict() -> Dictionary:

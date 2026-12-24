@@ -75,6 +75,9 @@ static func _clean_player(player: PlayerState, events: Array[GameEvent]) -> void
 		if ContentDB.recipe(recipe_id) == null:
 			_warn(events, "recipe", recipe_id, "player %d unlocked recipes" % pid, 1, pid)
 			player.unlocked_recipes.erase(recipe_id)
+	for buff_id: StringName in player.buffs.keys():
+		if ContentDB.buff(buff_id) == null:
+			player.buffs.erase(buff_id)
 	for npc_id: StringName in player.found_npcs.keys():
 		if ContentDB.npc(npc_id) == null:
 			player.found_npcs.erase(npc_id)
@@ -100,6 +103,12 @@ static func _clean_world(world: WorldState, events: Array[GameEvent]) -> void:
 			# The tilled soil stays; it reverts on its own when left idle.
 			_warn(events, "crop", crop_id, "crop at %s" % SerialUtil.vec2i_key(tile))
 			world.crops.erase(tile)
+	for tile: Vector2i in world.planted.keys():
+		var node_id: StringName = world.node_id_at(tile)
+		if ContentDB.node(node_id) == null:
+			_warn(events, "node", node_id, "planted at %s" % SerialUtil.vec2i_key(tile))
+			world.planted.erase(tile)
+			world.node_state.erase(tile)
 
 
 ## Entities whose definition is unknown are removed; an NPC's bookkeeping goes with it.
@@ -118,6 +127,9 @@ static func _clean_entities(state: GameState, events: Array[GameEvent]) -> void:
 			EntityState.KIND_ENEMY:
 				known = ContentDB.enemy(e.def_id) != null
 				kind = "enemy"
+			EntityState.KIND_ANIMAL:
+				known = ContentDB.animal(e.def_id) != null
+				kind = "animal"
 			EntityState.KIND_NPC:
 				known = ContentDB.npc(e.def_id) != null
 				kind = "npc"

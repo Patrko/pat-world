@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"dragon_egg"
+display_name = "Dragon Egg"
+icon = &"dragon_egg"
+max_stack = 1
+category = &"placeable"
+tags = Array[StringName]([&"placeable", &"pet"])
+placeable = &"dragon_egg"
