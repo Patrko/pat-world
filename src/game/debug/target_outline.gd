@@ -112,7 +112,8 @@ static func bracket_rects(size: Vector2i, grow: int = 0) -> Array[Rect2i]:
 
 ## World-px bounds the brackets frame for an Interaction.target() result: a resource
 ## node, structure or crop: its sprite's visible art merged with the tile; an NPC: its
-## idle art at its drawn feet; anything else (or no sprite): the tile.
+## idle art at its drawn feet; an animal: its body as drawn (AnimalsView.bounds_of()); a
+## stump or sapling: like a node; anything else (or no sprite): the tile.
 static func target_bounds(target: Dictionary, world_view: WorldView, npcs_view: NpcsView = null) -> Rect2i:
 	var tile: Vector2i = target.get("tile", Vector2i.ZERO)
 	var tile_rect: Rect2i = Rect2i(tile * _TILE, Vector2i(_TILE, _TILE))
@@ -127,9 +128,12 @@ static func target_bounds(target: Dictionary, world_view: WorldView, npcs_view: 
 		return Rect2i(Vector2i(npc.position.round()) + art.position, art.size)
 	if world_view == null:
 		return tile_rect
+	if kind == Interaction.KIND_ANIMAL and world_view.animals_view != null:
+		var body: Rect2i = world_view.animals_view.bounds_of(int(target.get("entity_id", 0)))
+		return body if body.has_area() else tile_rect
 	var sprite: Sprite2D = null
 	match kind:
-		Interaction.KIND_NODE:
+		Interaction.KIND_NODE, Interaction.KIND_STUMP, Interaction.KIND_SAPLING:
 			sprite = world_view.node_sprite(tile)
 		Interaction.KIND_STRUCTURE:
 			sprite = world_view.structure_sprite(tile)

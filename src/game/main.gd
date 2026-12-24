@@ -30,6 +30,9 @@ extends Node2D
 ## target outline and the prompt follow the predicted player, and the bodies between ticks
 ## follow the playback of the host's ticks (InterpolatedBody.shared_clock).
 ##
+## Animals, fishing, dragon eggs, stumps and treasures (SPEC 11.3, 11.4): AnimalsView,
+## FishingView, EggsView and OutdoorFeedback, built by _add_outdoor_views().
+##
 ## Settings (SPEC 11.9): _apply_settings() gives the views the camera zoom, screen shake,
 ## damage numbers, text speed and sprint mode, on start and on GameSettings.changed.
 
@@ -49,6 +52,10 @@ var combat_views: CombatViews = null
 var build_preview: BuildPreview = null
 var feedback: WorldFeedback = null
 var npcs_view: NpcsView = null
+var animals_view: AnimalsView = null
+var fishing_view: FishingView = null
+var eggs_view: EggsView = null
+var outdoor_feedback: OutdoorFeedback = null
 var pause_menu: PauseMenu = null
 var audio: AudioDirector = null
 var hud: Hud = null
@@ -139,6 +146,7 @@ func _ready() -> void:
 	feedback.setup(world_view, player_view, ground_items, combat_views.numbers, panels, camera)
 	feedback.others = others
 	add_child(feedback)
+	_add_outdoor_views()
 	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
 	pause_menu = PauseMenu.new()
 	pause_menu.panel_manager = panels
@@ -159,6 +167,34 @@ func _ready() -> void:
 	GameServer.connection_lost.connect(_on_connection_lost)
 	GameServer.desync_recovered.connect(_on_resynced)
 	_update_views()
+
+
+## Task 36: animals, fishing lines, dragon eggs, stumps and treasures.
+func _add_outdoor_views() -> void:
+	animals_view = AnimalsView.new()
+	animals_view.numbers = combat_views.numbers
+	animals_view.fx_parent = world_view.entities_root
+	animals_view.feedback = feedback
+	animals_view.enemies = combat_views.enemies
+	animals_view.player_view = player_view
+	animals_view.others = others
+	animals_view.camera = camera
+	world_view.entities_root.add_child(animals_view)
+	# Who gets off a horse stands in front of it.
+	world_view.entities_root.move_child(animals_view, 0)
+	world_view.animals_view = animals_view
+	fishing_view = FishingView.new()
+	fishing_view.player_view = player_view
+	fishing_view.others = others
+	fishing_view.numbers = combat_views.numbers
+	fishing_view.feedback = feedback
+	world_view.add_child(fishing_view)
+	eggs_view = EggsView.new()
+	eggs_view.world_view = world_view
+	add_child(eggs_view)
+	outdoor_feedback = OutdoorFeedback.new()
+	outdoor_feedback.feedback = feedback
+	add_child(outdoor_feedback)
 
 
 func _exit_tree() -> void:
@@ -190,6 +226,9 @@ func _update_views(delta: float = 0.0) -> void:
 	camera.position = player_view.position
 	combat_views.update_views(state, delta)
 	ground_items.sync(state)
+	animals_view.sync(state)
+	fishing_view.update(state, delta)
+	eggs_view.update(state, delta)
 	npcs_view.update_views(state, delta, player_view.position)
 	ground_items.animate(delta, Interaction.feet_center(player_view.position))
 	# Who waits in bed neither builds nor uses anything: no ghost, no brackets.
@@ -199,7 +238,9 @@ func _update_views(delta: float = 0.0) -> void:
 	var preview: StringName = build_preview.update_for(state, controller.player_id, controller.target_tile())
 	var target: Dictionary = Interaction.target_at(state, controller.player_id, controller.target_tile()) if is_client \
 			else Interaction.target(state, controller.player_id)
-	if not HudModel.shows_outline(target) or preview == BuildPreview.MODE_REMOVE or in_bed:
+	# No brackets around the own horse all the time while riding it.
+	var riding: bool = target.get("action", &"") == Interaction.ACTION_DISMOUNT
+	if not HudModel.shows_outline(target) or preview == BuildPreview.MODE_REMOVE or in_bed or riding:
 		target_outline.hide()
 	else:
 		# Task 23c: corner brackets around the target's sprite (a whole tree, an NPC).
@@ -282,6 +323,7 @@ func _on_resynced(_tick: int, _part: StringName) -> void:
 	feedback.rebuild_campfires()
 	combat_views.enemies.resync(state)
 	combat_views.projectiles.resync()
+	animals_view.resync(state)
 	npcs_view.resync(state)
 	ground_items.resync(state)
 	others.resync()

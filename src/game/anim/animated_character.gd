@@ -71,6 +71,8 @@ class Sheet:
 	var art_height: int = -1
 	## Visible art of that frame relative to the feet; measured with art_height.
 	var art_rect: Rect2i = Rect2i()
+	## The same per row, filled by row_art_rect().
+	var row_rects: Dictionary[int, Rect2i] = {}
 
 	func has_action(action: StringName) -> bool:
 		return counts.has(action)
@@ -107,6 +109,8 @@ var _windup_left: float = 0.0
 var _flash_material: ShaderMaterial = null
 ## Engine.get_process_frames() at which the flash ends; -1 = no flash.
 var _flash_end_frame: int = -1
+## See hide_rows().
+var _hidden_rows: int = 0
 
 
 ## Builds (once per id, then cached) the sheet for `id` from CHARS_DIR (or its
@@ -127,6 +131,8 @@ func setup(id: StringName) -> bool:
 	var sheet: Sheet = load_sheet(id)
 	if sheet == null:
 		return false
+	if _hidden_rows > 0:
+		sheet = _without_rows(sheet, _hidden_rows)
 	var old_action: StringName = _action
 	_action = &""
 	_windup_left = 0.0
@@ -143,6 +149,21 @@ func setup(id: StringName) -> bool:
 	if old_action != &"":
 		action_finished.emit(old_action)
 	return true
+
+
+## Leaves out the lowest `rows` pixel rows of every frame (the legs of a rider behind the
+## saddle); 0 = the whole sprite. A running action goes on.
+func hide_rows(rows: int) -> void:
+	if rows == _hidden_rows:
+		return
+	_hidden_rows = rows
+	if _sheet == null:
+		return
+	_sheet = load_sheet(sheet_id)
+	if rows > 0:
+		_sheet = _without_rows(_sheet, rows)
+	_get_sprite().sprite_frames = _sheet.frames
+	_refresh()
 
 
 ## Faces `dir` (state facing: a cardinal Vector2i; other vectors use the larger axis,
@@ -314,6 +335,14 @@ func current_texture() -> Texture2D:
 	return sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
 
 
+## Column and row in the sheet of the frame shown now ((0, 0) before setup()).
+func current_cell() -> Vector2i:
+	var tex: AtlasTexture = current_texture() as AtlasTexture
+	if tex == null:
+		return Vector2i.ZERO
+	return Vector2i(tex.region.position) / _sheet.cell
+
+
 ## Offset of the frame's top-left corner from the origin (the feet), whole pixels.
 func frame_offset() -> Vector2:
 	return _get_sprite().offset
@@ -337,6 +366,28 @@ func art_rect() -> Rect2i:
 	return _sheet.art_rect
 
 
+## art_rect() of the direction faced now: a horse from the side is longer than from the front.
+func row_art_rect() -> Rect2i:
+	return _row_rect(_row) if _sheet != null else Rect2i()
+
+
+## Pixels from the feet up to the highest art of the idle frames of all directions, so what
+## floats above the head does not jump when the character turns.
+func full_height() -> int:
+	if _sheet == null:
+		return 0
+	var height: int = 0
+	for row: int in _sheet.rows.size():
+		height = maxi(height, -_row_rect(row).position.y)
+	return height
+
+
+func _row_rect(row: int) -> Rect2i:
+	if not _sheet.row_rects.has(row):
+		_sheet.row_rects[row] = _measure_art_rect(_sheet, row)
+	return _sheet.row_rects[row]
+
+
 static func _measure(sheet: Sheet) -> void:
 	if sheet.art_height >= 0:
 		return
@@ -344,12 +395,12 @@ static func _measure(sheet: Sheet) -> void:
 	sheet.art_height = -sheet.art_rect.position.y
 
 
-## Visible art of the sheet's first idle frame (row 0) relative to the feet; the whole
+## Visible art of the sheet's first idle frame on `row` relative to the feet; the whole
 ## cell when the image cannot be read (e.g. headless).
-static func _measure_art_rect(sheet: Sheet) -> Rect2i:
+static func _measure_art_rect(sheet: Sheet, row: int = 0) -> Rect2i:
 	var cell_origin: Vector2i = -(sheet.anchor + Vector2i(0, 1))
 	var full: Rect2i = Rect2i(cell_origin, sheet.cell)
-	var anim: StringName = sheet.anim_name(sheet.idle_action, 0)
+	var anim: StringName = sheet.anim_name(sheet.idle_action, row)
 	var tex: AtlasTexture = sheet.frames.get_frame_texture(anim, 0) as AtlasTexture
 	if tex == null or tex.atlas == null:
 		return full
@@ -365,6 +416,11 @@ static func _measure_art_rect(sheet: Sheet) -> Rect2i:
 	if used.size.y <= 0:
 		return full
 	return Rect2i(cell_origin + used.position, used.size)
+
+
+## One frame of animation time, for an owner that turned _process off (set_process(false)).
+func advance(delta: float) -> void:
+	_advance(delta, Engine.get_process_frames())
 
 
 func _process(delta: float) -> void:
@@ -503,6 +559,35 @@ func _get_sprite() -> AnimatedSprite2D:
 		_sprite.centered = false
 		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	return _sprite
+
+
+## `sheet` without the lowest `rows` pixel rows of its frames (built once, shared).
+static func _without_rows(sheet: Sheet, rows: int) -> Sheet:
+	var key: StringName = StringName("%s-%d" % [sheet.id, rows])
+	if _cache.has(key):
+		return _cache[key]
+	var cut: Sheet = Sheet.new()
+	cut.id = sheet.id
+	cut.anchor = sheet.anchor
+	cut.cell = sheet.cell
+	cut.rows = sheet.rows
+	cut.directional = sheet.directional
+	cut.counts = sheet.counts
+	cut.names = sheet.names
+	cut.idle_action = sheet.idle_action
+	cut.move_action = sheet.move_action
+	cut.frames = SpriteFrames.new()
+	cut.frames.remove_animation(&"default")
+	for anim: String in sheet.frames.get_animation_names():
+		cut.frames.add_animation(anim)
+		for i: int in sheet.frames.get_frame_count(anim):
+			var whole: AtlasTexture = sheet.frames.get_frame_texture(anim, i) as AtlasTexture
+			var part: AtlasTexture = AtlasTexture.new()
+			part.atlas = whole.atlas
+			part.region = whole.region.grow_side(SIDE_BOTTOM, -float(rows))
+			cut.frames.add_frame(anim, part)
+	_cache[key] = cut
+	return cut
 
 
 static func _build_sheet(id: StringName) -> Sheet:
