@@ -398,16 +398,19 @@ func _raw_connection(greet: bool) -> Array:
 	return [enet, peer]
 
 
-## Sends messages made by `make` (gets the number) until the host ends the connection;
-## how many it took and the reason.
+## Sends messages made by `make` (gets the number), `most` at most, until the host ends the
+## connection; how many were sent and the reason. ENet needs real time to deliver them, so after the
+## last one it waits for the answer.
 func _misbehave(connection: Array, make: Callable, most: int, per_tick: int) -> Array:
 	var enet: ENetConnection = connection[0]
 	var peer: ENetPacketPeer = connection[1]
 	var sent: int = 0
-	while sent < most:
-		for i: int in per_tick:
+	var last_sent: int = 0
+	while sent < most or Time.get_ticks_msec() - last_sent < 15000:
+		for i: int in mini(per_tick, most - sent):
 			peer.send(0, make.call(sent), ENetPacketPeer.FLAG_RELIABLE)
 			sent += 1
+			last_sent = Time.get_ticks_msec()
 		_coop.pump()
 		while true:
 			var event: Array = enet.service()
@@ -474,6 +477,5 @@ func test_big_messages_end_the_connection() -> void:
 	var result: Array = _misbehave(_raw_connection(true), func(_i: int) -> PackedByteArray:
 		var bytes: PackedByteArray = PackedByteArray()
 		bytes.resize(100000)
-		return bytes, 100, 1)
-	assert_eq(result[1], &"kicked", "after %d messages" % result[0])
-	assert_true(result[0] < 40)
+		return bytes, 39, 1)
+	assert_eq(result[1], &"kicked", "39 messages are more than enough")

@@ -54,7 +54,9 @@ var problem: StringName = &""
 var program: TunnelProgram = TunnelProgram.new()
 ## Asks whether the world `host_name` answers; tests stay on this computer.
 var checker: Callable = func(host_name: String) -> SocketClientWire: return SocketClientWire.new(host_name)
-## Start arguments before the usual ones (tests run something else).
+## Friends are here through this code: it stays, also when it does not seem to work for new ones.
+var in_use: bool = false
+## (port: int) -> PackedStringArray: what the program is started with (tests run something else).
 var arguments: Callable = _arguments
 ## For measurements: ms from the start until there was a name, a tunnel, a code that works.
 var timing: Array[int] = [0, 0, 0]
@@ -210,7 +212,7 @@ func _poll_check(now: int, name: String) -> void:
 	elif state == State.READY:
 		_next_check = now + int(DOUBT_SECONDS * 1000.0)
 		# Without internet the program connects again by itself, with the same name.
-		_doubts += 0 if offline else 1
+		_doubts += 0 if offline or in_use else 1
 		if _doubts >= MAX_DOUBTS:
 			_doubts = 0
 			_restart()

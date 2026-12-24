@@ -171,6 +171,13 @@ func test_the_code_is_only_shown_when_it_works() -> void:
 	assert_true(OS.is_process_running(second) and first != second)
 	# It is the way in that is gone for good.
 	_tunnel.way_in = 0
+	_tunnel.in_use = true
+	for i: int in TunnelProcess.MAX_DOUBTS + 1:
+		_tunnel._next_check = 0
+		_tunnel.poll()
+		_tunnel.poll()
+	assert_eq([_tunnel.state, _tunnel.starts], [TunnelProcess.State.READY, 2], "nobody is thrown out")
+	_tunnel.in_use = false
 	for i: int in TunnelProcess.MAX_DOUBTS:
 		assert_eq([_tunnel.state, _tunnel.starts], [TunnelProcess.State.READY, 2])
 		_tunnel._next_check = 0

@@ -12,7 +12,7 @@ extends RefCounted
 ##
 ## At the next start: watch() also leaves a note with the process numbers and the time. When a
 ## note is still there without its game, clean_up() ends the process, but only one with that
-## number, that program file and that starting time: Windows gives numbers out again.
+## number, that program name and that starting time: Windows gives numbers out again.
 
 const NOTES: String = "running"
 ## How far the clock of the note and Windows' starting time may be apart (ms).
@@ -100,7 +100,12 @@ static func _is_note(note: Dictionary) -> bool:
 static func is_about(note: Dictionary, process: Array) -> bool:
 	return process.size() == 2 and process[0] >= int(note["from"]) - TIME_SLACK_MS \
 			and process[0] <= int(note["to"]) + TIME_SLACK_MS \
-			and str(process[1]).replace("\\", "/").to_lower() == str(note["program"]).replace("\\", "/").to_lower()
+			and _file_name(str(process[1])) == _file_name(str(note["program"]))
+
+
+## Only the name: letters outside ASCII in the folder do not survive PowerShell's output.
+static func _file_name(path: String) -> String:
+	return path.replace("\\", "/").get_file().to_lower()
 
 
 ## Process number -> [start in unix ms, program file] of those in `ids` that run.

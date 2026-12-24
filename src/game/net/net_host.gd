@@ -212,6 +212,7 @@ func pop_traffic() -> Vector2i:
 ## snapshot is taken of `state` here.
 func poll(delta: float, state: GameState) -> void:
 	if tunnel != null:
+		tunnel.in_use = _peers.values().any(func(peer: Peer) -> bool: return peer.connection is SocketLink.SocketPeer and peer.connection.accepted)
 		tunnel.poll()
 	if _links.is_empty():
 		return
