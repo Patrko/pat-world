@@ -150,6 +150,7 @@
 - `src/game/world/viewer_base.gd` — dev: test base written into a fresh state for the viewer's `base` shot
 - `src/game/world/build_preview.gd` — `BuildPreview`: drives PlacementGhost on the click tile (place) or a red dashed outline (hammer remove); `mode_for`, `ghost_valid`
 - `src/game/world/dashed_tile_outline.gd` — `DashedTileOutline`: unshaded 1 px dashed tile outline in any colour
+- `src/game/world/planted_trees.gd` — `PlantedTrees`: growth stage of a planted tree, events that redraw its tile
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...` (spawn, coast, deep_coast, dirt, forest_rocky, base, …); `--base` builds the test base
 - `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `art_rect()`/`set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`/`stop_action`/`release_windup`; signal `action_finished`
 - `src/game/anim/drop_shadow.gd` — `DropShadow`: view-drawn ground shadow (INK 35 % pixel ellipse, one cached texture per size), `create`/`create_behind`, `enemy_size(radius, flying)`, `follow_alpha`; first child of player/NPC/enemy views, behind ground item icons
@@ -198,6 +199,12 @@
 - `src/game/npcs/npcs_view.gd` / `npc_view.gd` — `NpcsView` diffs NPC entities into `NpcView`s in entities_root: interpolated, walk/idle (desynced breathing), faces the player and loops `talk` while dialogue text reveals, bubble, name label, trader arrive fade-in / leave ghost
 - `src/game/npcs/npc_rules.gd` — `NpcRules`: bubble ("!" offer / "?" turn-in), label distance with hysteresis and fade, idle phase, talk rule, trader fades
 - `src/game/npcs/npc_bubble.gd` / `npc_name_label.gd` — code-drawn "!"/"?" bubble and outlined name label
+- `src/game/animals/animals_view.gd` / `animal_view.gd` — `AnimalsView`: one `AnimalView` per animal entity (interpolated, asleep off-screen), events → hits, hearts, puffs, attacks; `bounds_of()`, `view_of()`
+- `src/game/animals/animal_looks.gd` — `AnimalLooks`: pure: sheet, pose and mark of an animal, dragon egg frames and shaking
+- `src/game/animals/animal_bubble.gd` / `heart_burst.gd` — `AnimalBubble`: item bubble, taming hearts, feelings above an animal; `HeartBurst`: rising hearts
+- `src/game/animals/mount_rig.gd` — `MountRig`: horse and rider inside a PlayerView (`ride`), seats from `horse_saddled.json`, jump on and off
+- `src/game/animals/eggs_view.gd` — `EggsView`: frames and shaking of the dragon eggs in the world
+- `src/game/fishing/fishing_view.gd` — `FishingView`: rod, line, bobber, bite and caught fish of every player
 - `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven tint, white day, rose dusk, blue-violet night `#5464b8`, lilac dawn (`color_at(tick)`); lights add on top (`LightLayer`)
 - `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add, `LIGHT_BANDS` falloff) per `WorldState.light_sources()` entry plus an orange `Glow` (dithered `GLOW_BANDS` image from `make_glow_image`, reach `glow_tiles`, Mix + unshaded so overlaps cap at orange, grows outward with darkness, dithered rim) placed under the entities (`place_glows_under`; unplaced glows attach under a parent WorldView on entering the tree), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
 - `src/game/lighting/glow.gdshader` — orange ground pool of a light (unshaded mix; `growth` 0..1 spreads it from the flame with a dithered front)
@@ -206,6 +213,7 @@
 - `src/game/feedback/sprite_effects.gd` — `SpriteEffects`: pooled wobble/pop/squash on WorldView sprites by (target, tile), restored when done
 - `src/game/feedback/fx_sprites.gd` — `FxSprites`: pooled ghosts (fell/crumble/shrink/harvest), one-shot fx strips, item icons flying into the player
 - `src/game/feedback/world_feedback.gd` — `WorldFeedback`: world feedback wired to GameServer events, PanelManager.panel_changed and GroundItemsView.picked_up (gathering, depletion, regrowth, pickups and "+N item", structures, door, chest lid, farming, crop ripple, campfire embers); created by main.gd; `CHIP_COLORS` in the SPEC 9.1 palette; `canopy_y()` for tree leaf bursts
+- `src/game/feedback/outdoor_feedback.gd` / `treasure_pop.gd` — `OutdoorFeedback`: stumps, saplings, hatching, treasure; `TreasurePop`: the chest and its things
 - `src/game/items/ground_items_view.gd` — `GroundItemsView`: y-sorted icons for ground_item entities, diffed once per tick, 1 px bob; `animate(delta, feet)` per frame: spawn hop, cosmetic magnet; `note_pickup()` and `picked_up` signal (fly-in)
 - `src/game/combat/combat_views.gd` — `CombatViews`: owns enemy/projectile views and damage numbers; swing/skill arcs, hurt shake, +XP, telegraphs, boss bar + boss shake (created by main.gd)
 - `src/game/combat/enemies_view.gd` / `enemy_view.gd` — `EnemiesView` diffs state.entities into `EnemyView`s: interpolated sprite, walk/idle, hurt flash, death fade + poof, HP bar, `play_windup` (16b)
@@ -217,6 +225,7 @@
 - `src/game/combat/boss_bar.gd` — `BossBar` CanvasLayer: lair boss name + 120×4 HP bar top centre with damage trail; shown while engaged or damaged within 20 tiles
 - `src/game/combat/enemy_marker.gd` / `crumble_fx.gd` — "!" pop on notice, sweat drop on flee / skeleton bone chips at dawn
 - `src/game/debug/target_outline.gd` — `TargetOutline`: CREAM corner brackets with a UI_EDGE shadow around the target's sprite bounds (`target_bounds`, `bracket_rects`), 1 px pulse, unshaded, z 5
+- `src/game/debug/target_finder.gd` — `TargetFinder`: `Interaction.target()` for the views, looked up once per tick
 - `src/game/debug/debug_overlay.gd` — `DebugOverlay`: F3 debug text (off by default)
 - `src/game/dev/player_motion_check.tscn` + `.gd` — windowed check of the player's drawn motion (even steps, camera, facing/walk timing, gather swing) at any `--max-fps`; `-- --shots` saves `task8b_gather`
 - `src/game/dev/player_walk_demo.tscn` + `.gd` — capture target: player walks a square in the game scene
@@ -233,6 +242,7 @@
 - `src/game/dev/story_preview.gd` + `story_{dialogue,shop,questlog,map,tracker}.tscn` — task 19a screenshot scenes
 - `src/game/dev/story_input_check.gd/.tscn` — headless check: talk, choose, accept, shop, buy, J, M via pushed input
 - `src/game/dev/npc_demo.gd` + `npc_demo.tscn` — task 19b NPC scene; `-- --shots` saves `task19b_*`
+- `src/game/dev/animals_demo.gd` + `animals_demo{,_riding,_fishing,_growth,_play,_bench}.tscn` — herd, riders, fishers, eggs and saplings staged (`animals_*` screenshots), real commands (play), frame times with 48 animals (bench)
 - `src/game/dev/menu_input_check.gd/.tscn` — headless check: menu → settings screen by keys and mouse → new world → camera zooms (aim, map edge) → Esc/pause/save → quit to menu → delete broken save → load (tick/position match, no leaked connections)
 - `src/game/dev/settings_shots.tscn` — pictures of every settings tab in both menus, zooms, brightness, markers, big messages (`-- --out=<folder>`)
 - `src/game/dev/menu_preview.gd` + `menu_{main,new_world,load,settings,pause}.tscn` — task 21 screenshot scenes (temporary SaveStore with samples)
@@ -360,6 +370,7 @@
 - `tests/game/test_world_feedback.gd` — task 14: effect selection, curves, stagger, magnet/hop/fly, gain lines, pool reuse
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_npcs_view.gd` — task 19b: view sync, bubble rule, label fade, talk loop, trader ghost
+- `tests/game/test_animals_view.gd` / `test_mount_rig.gd` / `test_fishing_view.gd` / `test_planted_trees.gd` — animals, riders, fishing, saplings and stumps on the map
 - `tests/game/test_{world_list_model,new_world_model,settings,pause}.gd` — menu models, settings round trip, pause / Esc rules
 - `tests/game/test_{settings_panel,settings_effects,key_bindings}.gd` — settings screen, what the settings do in the views, keys and their names
 - `tests/game/test_art_v2.gd` — every id of SPEC 11 has its icon, sheet, marker or portrait, and sheets fit their lookups
