@@ -6,10 +6,11 @@ extends RefCounted
 ## XP curve: PlayerState.xp is the XP gathered towards the next level; it restarts at 0
 ## on each level-up. Going from level L to L + 1 needs
 ##   xp_to_next(L) = XP_CURVE_FACTOR * (L * L + L + 2)
-## = 40, 80, 140, 220, 320, 440, 580, 740, 920, 1120, ... 3820 (19 -> 20). Totals from
+## = 40, 80, 140, 220, 320, 440, 580, 740, 920, 1120, ... 3820 (19 -> 20) ... 8720 (29 -> 30).
+## Totals from
 ## level 1: level 5 = 480 XP (the first Hermit quests and about 30 kills: slime 5, cave
 ## bat 8, wolf 12, skeleton 18, plus some gathering and crafting; day 2-3 in the task 22
-## playthrough), level 10 = 3480, MAX_LEVEL 20 = 26980 (long-term). At MAX_LEVEL no
+## playthrough), level 10 = 3480, level 20 = 26980, MAX_LEVEL 30 = 90480 (long-term). At MAX_LEVEL no
 ## more XP is gathered (xp stays 0; add_xp gives nothing).
 ##
 ## Every level-up grants STAT_POINTS_PER_LEVEL stat points (PlayerState.stat_points),
@@ -28,7 +29,7 @@ extends RefCounted
 ## SOURCE_GATHER), crafting (CRAFT_XP_PER_CRAFT per craft, at most
 ## CRAFT_XP_MAX_PER_COMMAND per CraftCommand, SOURCE_CRAFT).
 
-const MAX_LEVEL: int = 20
+const MAX_LEVEL: int = 30
 const XP_CURVE_FACTOR: int = 10
 const STAT_POINTS_PER_LEVEL: int = 3
 

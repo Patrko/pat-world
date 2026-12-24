@@ -305,12 +305,14 @@ static func has_line_of_sight(state: GameState, from: Vector2, to: Vector2) -> b
 
 ## The nearest valid player (ties: lowest id) whose feet centre is within `radius` px
 ## of `from`, with line of sight when `need_sight`; null when none.
-static func nearest_player(state: GameState, from: Vector2, radius: float, need_sight: bool) -> PlayerState:
+## `looking`: the kind of enemy that looks; it does not see a player hidden from it (Stealth).
+static func nearest_player(state: GameState, from: Vector2, radius: float, need_sight: bool,
+		looking: EnemyDef = null) -> PlayerState:
 	var best: PlayerState = null
 	var best_dist: float = INF
 	for player_id: int in state.players:
 		var player: PlayerState = state.players[player_id]
-		if not is_valid_target(player):
+		if not is_valid_target(player) or (looking != null and Stealth.is_hidden_from(player, looking)):
 			continue
 		var dist: float = from.distance_to(player_center(player))
 		if dist > radius or dist > best_dist or (dist == best_dist and player_id > best.id):

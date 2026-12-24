@@ -312,8 +312,10 @@ func test_no_friendly_fire() -> void:
 		_c.player.skill_slots[0] = skill_id
 		_c.player.stamina = 100.0
 		_c.player.skill_cooldowns.clear()
-		assert_eq(CombatFixture.rejection(_run(UseSkillCommand.new(0, Vector2.RIGHT), 1)), "", str(skill_id))
-		_c.steps(15)
+		# A shadow step looks for an enemy: a friend is none.
+		assert_eq(CombatFixture.rejection(_run(UseSkillCommand.new(0, Vector2.RIGHT, 14), 1)),
+				"no enemy there" if skill_id == &"shadow_step" else "", str(skill_id))
+		_c.steps(45)
 	assert_eq([ann.hp, ann.position.distance_to(_c.player.position) < 200.0], [ann.max_hp, true], "skills")
 
 

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"crossbow"
+display_name = "Crossbow"
+icon = &"crossbow"
+category = &"weapon"
+tags = Array[StringName]([&"weapon", &"ranged"])
+damage = 34
+reach_px = 176.0
+swing_cooldown_ticks = 30
+stamina_cost = 4.0
+ammo_item = &"arrow"
+attack_style = &"bolt"
+projectile_speed_px = 260.0
+pierce = 1
+equip_slot = &"weapon"

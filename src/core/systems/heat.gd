@@ -15,7 +15,7 @@ const HOT_HUNGER_MULTIPLIER: float = 2.0
 ## True when player `player_id` is hot now (false when there is no such player).
 static func is_hot(state: GameState, player_id: int) -> bool:
 	var player: PlayerState = state.players.get(player_id, null)
-	if player == null or player.fainted or state.clock.phase() != ClockState.PHASE_DAY:
+	if player == null or player.fainted or Buffs.is_fire_proof(player) or state.clock.phase() != ClockState.PHASE_DAY:
 		return false
 	var feet: Vector2 = Interaction.feet_center(player.position)
 	return Terrain.is_wastes(state.world.terrain_at(WorldMap.world_to_tile(feet))) \

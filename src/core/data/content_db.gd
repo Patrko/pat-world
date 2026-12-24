@@ -643,6 +643,8 @@ func _check_named(path: String, refs: Dictionary) -> void:
 static func _check_ammo(db: ContentDB, items_dir: String) -> void:
 	for item_id: StringName in _sorted_ids(db.items.keys()):
 		var item: ItemDef = db.items[item_id]
+		if not item.charge_item.is_empty() and not db.items.has(item.charge_item):
+			db.errors.append("item %s: charge_item: unknown item \"%s\"" % [item_id, item.charge_item])
 		if item.ammo_item.is_empty():
 			continue
 		var path: String = items_dir.path_join(String(item_id) + ".tres")

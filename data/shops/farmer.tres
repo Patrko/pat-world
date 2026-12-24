@@ -49,4 +49,8 @@ entries = Array[Dictionary]([{
 "item": &"watering_can",
 "buy": 25,
 "sell": 6
+}, {
+"item": &"truffle",
+"buy": 0,
+"sell": 20
 }])

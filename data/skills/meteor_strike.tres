@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/skill_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"meteor_strike"
+display_name = "Meteor Strike"
+icon = &"skill_meteor_strike"
+shape = &"meteor"
+stamina_cost = 35.0
+cooldown_ticks = 400
+power = 4.0
+reach_px = 40.0
+range_px = 96.0
+delay_ticks = 16
+effect = &"burning"
+effect_ticks = 80
+unlock_level = 15
