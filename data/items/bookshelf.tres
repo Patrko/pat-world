@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"bookshelf"
+display_name = "Bookshelf"
+icon = &"bookshelf"
+max_stack = 99
+category = &"placeable"
+tags = Array[StringName]([&"placeable"])
+placeable = &"bookshelf"

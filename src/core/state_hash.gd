@@ -80,7 +80,8 @@ static func _content(state: GameState, part: StringName, slice: int) -> Array:
 			var bosses: Array = world.defeated_bosses.keys()
 			bosses.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 			out = [state.tick, state.next_entity_id, state.clock.to_dict(), state.rng.to_dict(), npcs, world.seed,
-					world.gen_version, world.width, world.height, world.farm_day, world.enemy_spawning, bosses]
+					world.gen_version, world.width, world.height, world.farm_day, world.enemy_spawning, bosses,
+					world.structure_day]
 		&"players":
 			for player_id: int in state.players:
 				out.append(state.players[player_id].to_dict())
@@ -95,6 +96,9 @@ static func _content(state: GameState, part: StringName, slice: int) -> Array:
 				var contents: Inventory = world.container_at(tile)
 				out.append([tile, String(world.structure_id_at(tile)), entry.get(WorldState.KEY_OPEN),
 						null if contents == null else contents.to_dict()])
+				for key: String in WorldState.INT_KEYS:
+					if entry.has(key):
+						out.append([key, entry[key]])
 		&"nodes":
 			for tile: Vector2i in _slice(world.node_state.keys(), slice, PARTS[part]):
 				var node: Dictionary = world.node_state[tile]
@@ -110,7 +114,7 @@ static func _content(state: GameState, part: StringName, slice: int) -> Array:
 				0:
 					out = [world.tile_overrides]
 				1:
-					out = [world.floors.keys(), world.floors.values()]
+					out = [world.floors.keys(), world.floors.values(), world.roofs.keys(), world.roofs.values()]
 				2:
 					var removed: Array = world.removed_nodes.keys()
 					removed.sort()

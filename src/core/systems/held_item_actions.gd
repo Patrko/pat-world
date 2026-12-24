@@ -12,7 +12,9 @@ extends RefCounted
 ## 3. a resource node that is not depleted on the tile -> GatherCommand;
 ## 4. by held item: hoe -> TillCommand, seed of a known crop -> PlantCommand, watering
 ##    can -> WaterCommand, placeable item (ItemDef.placeable) -> PlaceStructureCommand,
-##    hammer on a tile with a structure or floor -> RemoveStructureCommand;
+##    hammer on a damaged structure while its repair material is there ->
+##    RepairStructureCommand, on any other tile with something built ->
+##    RemoveStructureCommand; hoe on sand -> DigSandCommand;
 ## 5. otherwise AttackCommand(aim): a held weapon or tool with weapon stats swings, a
 ##    bow fires, anything else (or nothing) swings the equipped weapon or the fists
 ##    (Combat.weapon_of).
@@ -40,7 +42,7 @@ static func command_for(state: GameState, player_id: int, tile: Vector2i, aim: V
 	elif not state.world.live_node_at(tile).is_empty():
 		cmd = GatherCommand.new(tile)
 	elif def != null:
-		cmd = _for_held_item(state, stack, def, tile)
+		cmd = _for_held_item(state, player, stack, def, tile)
 	if cmd == null:
 		cmd = AttackCommand.new(aim)
 	if cmd != null:
@@ -74,15 +76,19 @@ static func interact_for(state: GameState, player_id: int, tile: Vector2i) -> Co
 
 ## Step 4: the command for a tool-like held item on a tile with no mature crop and no
 ## live node, or null (step 5: attack).
-static func _for_held_item(state: GameState, stack: ItemStack, def: ItemDef, tile: Vector2i) -> Command:
+static func _for_held_item(state: GameState, player: PlayerState, stack: ItemStack, def: ItemDef,
+		tile: Vector2i) -> Command:
 	if def.tool_kind == &"hoe":
-		return TillCommand.new(tile)
+		return DigSandCommand.new(tile) if DigSandCommand.can_dig(state, tile) else TillCommand.new(tile)
 	if Farming.is_can(stack):
 		return WaterCommand.new(tile)
 	if ContentDB.crop_for_seed(stack.item_id) != null:
 		return PlantCommand.new(tile)
 	if not def.placeable.is_empty():
 		return PlaceStructureCommand.new(tile)
-	if def.tool_kind == Building.REMOVE_TOOL_KIND and state.world.has_structure_or_floor(tile):
+	if def.tool_kind == Building.REMOVE_TOOL_KIND and state.world.has_anything_built(tile):
+		if Structures.is_damaged(state.world, tile) \
+				and player.inventory.has(state.world.structure_def_at(tile).repair_item):
+			return RepairStructureCommand.new(tile)
 		return RemoveStructureCommand.new(tile)
 	return null

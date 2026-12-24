@@ -25,6 +25,7 @@ const KEY_USES: String = "uses"
 ## starts.
 const TILLED_REVERT_DAYS: int = 3
 const RNG_STREAM: StringName = &"farm"
+const SCARECROW_EXTRA_EVERY: int = 4
 
 const _NEIGHBOURS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
@@ -80,14 +81,36 @@ static func make_can(uses: int) -> ItemStack:
 	return ItemStack.new(CAN_FULL, 1, {KEY_USES: float(mini(uses, CAN_USES))})
 
 
-## True when `tile` is water or next to water (4 directions).
+## True when `tile` is water, next to water (4 directions), or holds a well
+## (StructureDef.gives_water).
 static func is_at_water(state: GameState, tile: Vector2i) -> bool:
-	if Terrain.is_water(state.world.terrain_at(tile)):
+	if Terrain.is_water(state.world.terrain_at(tile)) or is_well(state, tile):
 		return true
 	for offset: Vector2i in _NEIGHBOURS:
 		if Terrain.is_water(state.world.terrain_at(tile + offset)):
 			return true
 	return false
+
+
+static func is_well(state: GameState, tile: Vector2i) -> bool:
+	if not state.world.structures.has(tile):
+		return false
+	var def: StructureDef = state.world.structure_def_at(tile)
+	return def != null and def.gives_water
+
+
+## True when a scarecrow is close enough to `tile` to keep animals and crows away from it.
+static func is_scared_off(state: GameState, tile: Vector2i) -> bool:
+	return Structures.working_near(state.world, StructureDef.WORK_SCARECROW, WorldState.tile_center(tile)) \
+			!= Structures.NOWHERE
+
+
+## Days a watered crop on `tile` grows in the day starting now: 1, and near a scarecrow 2
+## every SCARECROW_EXTRA_EVERY days (25 % faster).
+static func growth_days(state: GameState, tile: Vector2i) -> int:
+	if state.clock.day % SCARECROW_EXTRA_EVERY == 0 and is_scared_off(state, tile):
+		return 2
+	return 1
 
 
 ## Definition of the crop on `tile`, or null when there is none (or it is unknown).

@@ -33,6 +33,7 @@
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex); `json_safe`/`from_json_safe` for exact floats in JSON text
 - `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`; `away_players` (friends not in the world), `OWNER_ID`
 - `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), `enemy_spawning`, `gen_version` (worldgen rules of this world), `defeated_bosses` (`is_boss_defeated(id)`), typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
+- `src/core/state/structure_index.gd` — `StructureIndex`: tiles of the working structures per `StructureDef.work`, row by row (a cache; `WorldState.working_structures()`)
 - `src/core/state/npc_state.gd` — `NpcState`: per-NPC entity id, home tile, trader schedule day
 - `src/core/state/quest_state.gd` — `QuestState`: active progress, completed, tracked, flags (per player)
 - `src/core/state/player_state.gd` — `PlayerState`: position, quests, found_npcs, unlocked_recipes, dialogue state, level, xp (towards next level), stat_points, stats, inventory, hotbar, equipment, invulnerability, dodge cooldown, forced motion, blocking, skill slots + cooldowns
@@ -49,9 +50,12 @@
 - `src/core/commands/move_item_command.gd` — `MoveItemCommand(from, to)`: move/merge/swap
 - `src/core/commands/split_stack_command.gd` — `SplitStackCommand(slot, count)`: split into the first empty slot
 - `src/core/commands/drop_item_command.gd` — `DropItemCommand(slot, count)`: ground item in front, 1 s pickup delay for the dropper
-- `src/core/commands/{place_structure,remove_structure}_command.gd` — place held placeable (removes a fully depleted node for good) / pick up with hammer (object, else floor; chest contents drop)
-- `src/core/commands/interact_command.gd` — `InteractCommand(tile)`: door toggle, chest open, bed sleep
-- `src/core/commands/container_move_command.gd` — `ContainerMoveCommand`: move/merge/swap between player inventory and a chest in range
+- `src/core/commands/{place_structure,remove_structure}_command.gd` — place held placeable (removes a fully depleted node for good) / pick up with hammer (roof, else object, else floor; contents drop)
+- `src/core/commands/build_command.gd` — `BuildCommand(structure_id, tile)`: build mode, pays from the inventory; one per tile, `MAX_PER_TICK` for a friend
+- `src/core/commands/repair_structure_command.gd` — `RepairStructureCommand(tile)`: hammer + 1 main material = half the health
+- `src/core/commands/dig_sand_command.gd` — `DigSandCommand(tile)`: hoe on sand → 1–2 sand (stream `dig`)
+- `src/core/commands/interact_command.gd` — `InteractCommand(tile)`: door toggle, chest open, bed sleep, collect (beehive), teleporter (jump, or change colour with the hammer)
+- `src/core/commands/container_move_command.gd` — `ContainerMoveCommand`: move/merge/swap between player inventory and a container in range (any slot count, `StructureDef.accepts`)
 - `src/core/commands/{attack,dodge,set_block,use_skill,assign_skill}_command.gd` — combat: attack along aim (melee/bow/fists), dodge dash, raise/lower shield, use skill slot, assign skill to slot
 - `src/core/commands/{spend_stat_point,equip,unequip}_command.gd` — spend a stat point; equip from an inventory slot (swap back); unequip to the first empty slot (`equipment_changed`)
 - `src/core/commands/{talk,dialogue_choice,close_dialogue,track_quest,trade}_command.gd` — story commands (talk to an NPC, pick a dialogue choice, close, track a quest, buy/sell)
@@ -84,7 +88,15 @@
 - `src/core/data/shop_def.gd` — `ShopDef`: coin prices, buy/sell entries
 - `src/core/data/recipe_def.gd` — `RecipeDef`: inputs {item_id: count}, output + count, station (hand/workbench/campfire/furnace), unlocked
 - `src/core/data/crop_def.gd` — `CropDef`: seed item, stages, days_per_stage, harvest drops, reharvest_to_stage, seed_return_chance
-- `src/core/systems/building.gd` — `Building`: placement rules (`place_check`, also for the ghost preview), hammer check, container range (48 px), `give_or_drop`
+- `src/core/systems/building.gd` — `Building`: placement rules (`place_check`, `tile_check`; also for the ghost preview), build mode (`build_check`, `cost_check`, `pay`, reach), hammer check, container range (48 px), `give_or_drop`
+- `src/core/systems/build_menu.gd` — `BuildMenu`: pieces per category with cost, missing, owned, station, affordability and why not (for the build menu)
+- `src/core/systems/structures.gd` — `Structures`: place, take away (layers), damage/destroy/repair, falling roofs and hangings, `working_near`
+- `src/core/systems/shelter.gd` — `Shelter.is_sheltered(state, tile)`: a roof overhead or inside a room of walls
+- `src/core/systems/structure_system.gd` — `StructureSystem`: at dawn sprinklers water and beehives fill (`WorldState.structure_day`)
+- `src/core/systems/defence_system.gd` — `DefenceSystem`: spike traps, ballista/cannon, alarm bell
+- `src/core/systems/blast.gd` — `Blast.explode()`: explosion that hurts enemies
+- `src/core/systems/troughs.gd` — `Troughs.take_food()` / `has_food()`: animals eating from a feeding trough
+- `src/core/systems/teleporters.gd` — `Teleporters`: colours (links), partner, arrival spot, jump
 - `src/core/systems/sleep.gd` — `Sleep`: bed rules (dusk/night, no enemy within 10 tiles), spawn point next to the bed, clock skip to 06:00 with events once
 - `src/core/systems/enclosure.gd` — `Enclosure.is_enclosed(state, tile)`: 4-neighbour flood fill over walkable tiles, gives up at 512 → false
 - `src/core/systems/combat.gd` — `Combat`: weapons/fists, sector-vs-circle hit test, `roll_damage` (stream `combat`), crits, `hit_enemy`, `kill_enemy` (loot stream `loot`, XP via `Progression.add_xp`), equipped weapon when the held item is not a weapon/tool, `damage_player`, block/shield rules, `fire`, `skill_strike`; tuning constants
@@ -236,7 +248,7 @@
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
 - `data/items/` — `ItemDef` .tres, one per item (id = file name)
 - `data/nodes/` — `NodeDef` .tres, one per resource node
-- `data/structures/` — `StructureDef` .tres (wall, fence, floor, door, chest, workbench, campfire, furnace, bed, torch)
+- `data/structures/` — `StructureDef` .tres: 56 pieces with category, material, health and (some) `work`; each has an item and a recipe of the same id
 - `data/enemies/` — `EnemyDef` .tres (slime, wolf, skeleton, goblin, cave_bat, forest_troll)
 - `data/skills/` — `SkillDef` .tres (power_strike, lunge, spin_slash, second_wind)
 - `data/npcs/`, `data/dialogue/`, `data/quests/`, `data/shops/`, `data/items/coin.tres` — story content (Hermit chain of 6, Ranger chain of 5, Smith/Farmer side quests, shops)
@@ -283,6 +295,7 @@
 - `tests/core/save_fixture.gd` / `test_save_load.gd` — populated seed-42 game; save → load → 2000-tick determinism, migration, refusal, defaults, dropped content, exact floats
 - `tests/core/playthrough_bot.gd` / `test_playthrough.gd` — `PlaythroughBot`: scripted commands-only player (A* paths, gather/craft/build/fight/talk, reflexes, timeline); SPEC 7 playthrough on seed 42 + troll balance probes (`PLAYTHROUGH_PROBES=1`, `PLAYTHROUGH_TRACE=1`)
 - `tests/core/test_base_building.gd`, `test_sleep.gd` — task 12 rules
+- `tests/core/test_build_mode.gd`, `test_working_structures.gd`, `data/test_building_content.gd` — SPEC 11.5: build mode, roofs, health, rooms, saving / defences, farm pieces, teleporters / content
 - `tests/core/test_{crafting,farming,held_item_actions}.gd` — tasks 11 and 13 rules
 - `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash as before the data migration
 - `tests/fixtures/content/` — broken ContentDB fixtures (items, nodes, recipes, crops, structures, enemies, skills, ammo, story)

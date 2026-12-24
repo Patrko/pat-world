@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"brazier"
+item_id = &"brazier"
+blocks = true
+light_radius_tiles = 5
+category = &"light"
+sort_order = 50
+material = &"stone"
+max_hp = 160
+repair_item = &"stone"
+warms = true

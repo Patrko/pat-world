@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"brick_wall"
+item_id = &"brick_wall"
+blocks = true
+connect_group = &"wall"
+category = &"walls"
+sort_order = 60
+material = &"brick"
+max_hp = 260
+repair_item = &"brick"

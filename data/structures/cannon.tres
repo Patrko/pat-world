@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"cannon"
+item_id = &"cannon"
+blocks = true
+container_slots = 4
+interact = &"chest"
+category = &"defence"
+sort_order = 40
+material = &"iron"
+max_hp = 500
+repair_item = &"iron_bar"
+container_accepts = Array[StringName]([&"bomb"])
+work = &"turret"
+work_radius_tiles = 10.0
+work_power = 36
+work_ticks = 80
+work_item = &"bomb"
+blast_radius_tiles = 2.0

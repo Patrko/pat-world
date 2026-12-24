@@ -9,7 +9,8 @@ extends System
 ## processing.
 ##
 ## Processing one day, tiles row by row:
-## 1. every watered crop below its final stage gains a day of progress, and moves to
+## 1. every watered crop below its final stage gains a day of progress (sometimes two near a
+##    scarecrow: Farming.growth_days), and moves to
 ##    the next stage when the progress reaches its days_per_stage (`crop_grew`
 ##    {tile, crop_id, stage}, global); unwatered crops do not grow;
 ## 2. every crop becomes unwatered and every Terrain.TILLED_WET tile TILLED_DRY;
@@ -47,11 +48,14 @@ static func process_day(state: GameState) -> Array[GameEvent]:
 		var progress: int = SerialUtil.to_int(entry.get("progress_days"), 0)
 		var def: CropDef = ContentDB.crop(crop_id)
 		if def != null and SerialUtil.to_bool(entry.get("watered"), false) and stage < def.final_stage():
-			progress += 1
-			if progress >= def.days_per_stage:
-				stage += 1
-				progress = 0
-				events.append(GameEvent.new(&"crop_grew", {"tile": tile, "crop_id": crop_id, "stage": stage}))
+			for i: int in Farming.growth_days(state, tile):
+				if stage >= def.final_stage():
+					break
+				progress += 1
+				if progress >= def.days_per_stage:
+					stage += 1
+					progress = 0
+					events.append(GameEvent.new(&"crop_grew", {"tile": tile, "crop_id": crop_id, "stage": stage}))
 		world.crops[tile] = WorldState.make_crop_entry(crop_id, stage, progress, false)
 	for tile: Vector2i in _sorted(world.tile_overrides.keys()):
 		if world.tile_overrides[tile] == Terrain.TILLED_WET:

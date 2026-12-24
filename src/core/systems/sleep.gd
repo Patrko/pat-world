@@ -32,7 +32,8 @@ const WAKE_HOUR: int = 6
 ## Commands that need the body: a sleeping player gets up when one is applied. (Moving does
 ## it in MoveCommand, only when the position changes.)
 const GETS_UP: Array[StringName] = [&"gather", &"till", &"plant", &"water", &"harvest", &"place_structure",
-		&"remove_structure", &"interact", &"attack", &"dodge", &"use_skill", &"talk"]
+		&"remove_structure", &"interact", &"attack", &"dodge", &"use_skill", &"talk",
+		&"build", &"repair_structure", &"dig_sand"]
 
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT,

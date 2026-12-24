@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"painting"
+item_id = &"painting"
+category = &"furniture"
+sort_order = 120
+material = &"wood"
+max_hp = 60
+repair_item = &"wood"
+needs_wall = true

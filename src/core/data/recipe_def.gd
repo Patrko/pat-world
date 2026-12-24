@@ -7,9 +7,12 @@ const STATION_HAND: StringName = &"hand"
 const STATION_WORKBENCH: StringName = &"workbench"
 const STATION_CAMPFIRE: StringName = &"campfire"
 const STATION_FURNACE: StringName = &"furnace"
+## Potions.
+const STATION_CAULDRON: StringName = &"cauldron"
 ## Known stations, in the order the crafting panel lists them. Every station except
 ## hand is provided by structures whose StructureDef.station names it.
-const STATIONS: Array[StringName] = [STATION_HAND, STATION_WORKBENCH, STATION_CAMPFIRE, STATION_FURNACE]
+const STATIONS: Array[StringName] = [STATION_HAND, STATION_WORKBENCH, STATION_CAMPFIRE, STATION_FURNACE,
+		STATION_CAULDRON]
 
 ## Unique id; also the file name (data/recipes/<id>.tres).
 @export var id: StringName = &""

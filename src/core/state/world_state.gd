@@ -23,15 +23,34 @@ var tile_overrides: Dictionary[Vector2i, int] = {}
 const KEY_ID: String = "id"
 const KEY_OPEN: String = "open"
 const KEY_INVENTORY: String = "inventory"
+# Whole numbers an entry has only when it needs them (INT_KEYS).
+## Health left; only while the structure is damaged (Structures.damage()).
+const KEY_HP: String = "hp"
+## Player who built it, for structures that fight (StructureDef.has_owner()): gets the XP.
+const KEY_OWNER: String = "owner"
+## Colour of a teleporter (Teleporters), Teleporters.NO_LINK = none.
+const KEY_LINK: String = "link"
+## GameState.tick from which a working structure may act again.
+const KEY_READY: String = "ready_tick"
+## Days a beehive has worked on its next honey, and the honey in it.
+const KEY_DAYS: String = "days"
+const KEY_STOCK: String = "stock"
+const INT_KEYS: Array[String] = [KEY_HP, KEY_OWNER, KEY_LINK, KEY_READY, KEY_DAYS, KEY_STOCK]
 
 ## Tile coordinate -> object-layer structure (StructureDef with layer object), see
 ## make_structure_entry(): {"id": StringName} plus "open": bool for doors and
 ## "inventory": Inventory (StructureDef.container_slots slots) for containers.
-## Whether it blocks comes from its StructureDef (structure_blocks()).
+## Whether it blocks comes from its StructureDef (structure_blocks()). Add and remove
+## entries with put_structure() / erase_structure(), which keep working_structures() right.
 var structures: Dictionary[Vector2i, Dictionary] = {}
 ## Tile coordinate -> floor-layer structure id (StructureDef with layer floor). Floors
 ## lie under objects: a tile can hold a floor and an object.
 var floors: Dictionary[Vector2i, StringName] = {}
+## Tile coordinate -> roof-layer structure id (StructureDef with layer roof), above
+## objects. Roofs never block; see Shelter.
+var roofs: Dictionary[Vector2i, StringName] = {}
+## Last ClockState.day StructureSystem processed (sprinklers, beehives); -1 = not yet.
+var structure_day: int = -1
 ## Tiles whose generated resource node is gone for good (a structure was placed on its
 ## fully depleted remains): node_id_at() reports no node there.
 var removed_nodes: Dictionary[Vector2i, bool] = {}
@@ -61,6 +80,9 @@ var node_state: Dictionary[Vector2i, Dictionary] = {}
 ## until regenerate_map() runs. GameState.create() and GameState.from_dict() call it,
 ## so every game state has its map; WorldState.from_dict() alone does not.
 var map: WorldMap = null
+
+## Which structures do something on their own; a cache of `structures`, never saved.
+var _working: StructureIndex = StructureIndex.new()
 
 
 func _init(p_seed: int = 0) -> void:
@@ -95,6 +117,8 @@ func frozen_copy() -> WorldState:
 			var container: Inventory = contents
 			out.structures[tile][KEY_INVENTORY] = container.copy()
 	out.floors = floors.duplicate()
+	out.roofs = roofs.duplicate()
+	out.structure_day = structure_day
 	out.removed_nodes = removed_nodes.duplicate()
 	out.crops = crops.duplicate(true)
 	out.tilled_idle_days = tilled_idle_days.duplicate()
@@ -207,6 +231,44 @@ func has_structure_or_floor(tile: Vector2i) -> bool:
 	return structures.has(tile) or floors.has(tile)
 
 
+## Id of the roof over `tile`; &"" when none.
+func roof_at(tile: Vector2i) -> StringName:
+	return roofs.get(tile, &"")
+
+
+## True when `tile` holds a roof, an object-layer structure or a floor.
+func has_anything_built(tile: Vector2i) -> bool:
+	return roofs.has(tile) or has_structure_or_floor(tile)
+
+
+## Puts structure `entry` (make_structure_entry()) on `tile`. Changes the world; only for
+## commands and systems.
+func put_structure(tile: Vector2i, entry: Dictionary) -> void:
+	_working.removed(tile, structures)
+	structures[tile] = entry
+	_working.added(tile, structures)
+
+
+## Removes the object-layer structure on `tile`, if any. Changes the world; only for
+## commands and systems.
+func erase_structure(tile: Vector2i) -> void:
+	_working.removed(tile, structures)
+	structures.erase(tile)
+
+
+## Tiles of the structures that do job `work` (a StructureDef.WORKS id), row by row. Costs
+## nothing on a map full of walls. Read-only: duplicate it before removing structures.
+func working_structures(work: StringName) -> Array[Vector2i]:
+	return _working.tiles(work, structures)
+
+
+## The whole number `key` (one of INT_KEYS) of the structure on `tile`, or `fallback`.
+func structure_int(tile: Vector2i, key: String, fallback: int = 0) -> int:
+	if not structures.has(tile):
+		return fallback
+	return SerialUtil.to_int(structures[tile].get(key), fallback)
+
+
 ## True when the door on `tile` is open (false for anything else).
 func is_door_open(tile: Vector2i) -> bool:
 	if not structures.has(tile):
@@ -286,6 +348,8 @@ func to_dict() -> Dictionary:
 		"tile_overrides": tiles_out,
 		"structures": _structures_to_dict(structures),
 		"floors": _floors_to_dict(floors),
+		"roofs": _floors_to_dict(roofs),
+		"structure_day": structure_day,
 		"removed_nodes": _tile_set_to_array(removed_nodes),
 		"crops": _crops_to_dict(crops),
 		"tilled_idle_days": _int_map_to_dict(tilled_idle_days),
@@ -305,6 +369,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 	_int_map_from_dict(SerialUtil.to_dict(d.get("tile_overrides")), w.tile_overrides)
 	_structures_from_dict(SerialUtil.to_dict(d.get("structures")), w.structures)
 	_floors_from_dict(SerialUtil.to_dict(d.get("floors")), w.floors)
+	_floors_from_dict(SerialUtil.to_dict(d.get("roofs")), w.roofs)
+	w.structure_day = SerialUtil.to_int(d.get("structure_day"), -1)
 	_tile_set_from_array(SerialUtil.to_array(d.get("removed_nodes")), w.removed_nodes)
 	_crops_from_dict(SerialUtil.to_dict(d.get("crops")), w.crops)
 	_int_map_from_dict(SerialUtil.to_dict(d.get("tilled_idle_days")), w.tilled_idle_days)
@@ -402,14 +468,17 @@ static func _structures_to_dict(entries: Dictionary[Vector2i, Dictionary]) -> Di
 		if inventory is Inventory:
 			var container: Inventory = inventory
 			saved[KEY_INVENTORY] = container.to_dict()
+		for int_key: String in INT_KEYS:
+			if e.has(int_key):
+				saved[int_key] = SerialUtil.to_int(e[int_key], 0)
 		out[SerialUtil.vec2i_key(tile)] = saved
 	return out
 
 
 ## Fills `out` from a saved structures map, skipping malformed keys and entries without
 ## an id. Entries are rebuilt with make_structure_entry() (so only the fields the
-## structure's definition has are kept), then get their saved door state and container
-## contents.
+## structure's definition has are kept), then get their saved door state, container
+## contents and whole numbers (INT_KEYS).
 static func _structures_from_dict(saved: Dictionary, out: Dictionary[Vector2i, Dictionary]) -> void:
 	for key: Variant in saved:
 		var tile: Vector2i = SerialUtil.vec2i_from_key(key)
@@ -426,6 +495,12 @@ static func _structures_from_dict(saved: Dictionary, out: Dictionary[Vector2i, D
 		if entry.has(KEY_INVENTORY):
 			var slots: int = ContentDB.structure(id).container_slots
 			entry[KEY_INVENTORY] = Inventory.from_dict(SerialUtil.to_dict(e.get(KEY_INVENTORY)), slots)
+		for int_key: String in INT_KEYS:
+			if e.has(int_key):
+				entry[int_key] = SerialUtil.to_int(e[int_key], 0)
+		var def: StructureDef = ContentDB.structure(id)
+		if entry.has(KEY_HP) and (entry[KEY_HP] < 1 or def == null or entry[KEY_HP] >= def.max_hp):
+			entry.erase(KEY_HP)
 		out[tile] = entry
 
 

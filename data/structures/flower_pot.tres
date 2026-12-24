@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"flower_pot"
+item_id = &"flower_pot"
+category = &"furniture"
+sort_order = 110
+material = &"stone"
+max_hp = 160
+repair_item = &"stone"

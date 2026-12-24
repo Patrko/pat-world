@@ -37,7 +37,9 @@ func test_groups_follow_the_station_order() -> void:
 	var stations: Array[StringName] = []
 	for group: Dictionary in groups:
 		stations.append(SerialUtil.to_string_name(group["station"]))
-	assert_eq(stations, RecipeDef.STATIONS, "hand, workbench, campfire, furnace")
+	var expected: Array[StringName] = RecipeDef.STATIONS.filter(func(station: StringName) -> bool:
+		return ContentDB.recipe_ids().any(func(id: StringName) -> bool: return ContentDB.recipe(id).station == station))
+	assert_eq(stations, expected, "hand, workbench, campfire, furnace, cauldron")
 	assert_eq(_group(groups, &"hand")["title"], "Hand")
 	assert_eq(_group(groups, &"workbench")["title"], "Workbench")
 	var total: int = 0
@@ -52,7 +54,7 @@ func test_groups_follow_the_station_order() -> void:
 
 func test_craftable_recipes_first_then_by_name() -> void:
 	var hand: Dictionary = _group(CraftingModel.groups(_state, 1), &"hand")
-	assert_eq(_names(hand), ["Torch", "Workbench", "Bandage", "Campfire"],
+	assert_eq(_names(hand).slice(0, 4), ["Torch", "Workbench", "Bandage", "Campfire"],
 			"wood 8 + fiber 1 make a torch or a workbench")
 	var recipes: Array = hand["recipes"]
 	assert_eq(recipes[0]["recipe_id"], &"torch")
@@ -74,8 +76,9 @@ func test_station_range_changes_groups_and_craftability() -> void:
 	_state.world.structures[NEAR_TILE] = WorldState.make_structure_entry(&"workbench")
 	var after: Array[Dictionary] = CraftingModel.groups(_state, 1)
 	assert_true(_group(after, &"workbench")["in_range"])
-	assert_eq(_names(_group(after, &"workbench")).slice(0, 6), ["Door", "Fence", "Floor", "Wall", "Wooden Sword", "Arrow"],
-			"wood 8 + fiber 1 craftables by name, then the rest by name")
+	var names: Array[String] = _names(_group(after, &"workbench"))
+	assert_eq(names.slice(0, 4), ["Barrel", "Chair", "Door", "Feeding Trough"], "wood 8 + fiber 1 craftables by name")
+	assert_eq(names[names.find("Wooden Sword") + 1], "Alarm Bell", "then the rest by name")
 	assert_ne(before, after, "the panel sees the change")
 	assert_eq(after, CraftingModel.groups(_state, 1), "same state, same model")
 

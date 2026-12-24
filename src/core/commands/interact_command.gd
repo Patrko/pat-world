@@ -7,12 +7,19 @@ extends Command
 ##   Building.CONTAINER_RANGE_PX; there is no lock);
 ## - bed: goes to bed (rules in Sleep): spawn point; once every living player is in bed,
 ##   clock to the next morning and stamina, with the clock events and `slept` {day}; until
-##   then `sleeping_changed`.
+##   then `sleeping_changed`;
+## - collect (a beehive): takes all that waits in it (KEY_STOCK): `structure_collected`
+##   {tile, item_id, count}, then `items_gained` (source "structure") and
+##   `inventory_changed`; what does not fit lands on the tile;
+## - teleporter: jumps to its partner (Teleporters: `player_teleported`); with a hammer in
+##   hand it gets the next free colour instead: `teleporter_linked` {tile, link} (global).
 ##
 ## Rejected when: the player is unknown, fainted or at 0 HP; the tile is out of reach;
 ## there is no structure on it or it has no interaction; closing a door while a body
 ## overlaps its tile ("something is in the way"); sleeping outside dusk/night, with an
-## enemy within Sleep.ENEMY_RADIUS_TILES tiles, or when already in bed.
+## enemy within Sleep.ENEMY_RADIUS_TILES tiles, or when already in bed; collecting when
+## nothing is ready; a teleporter without a partner, still recharging, or with no room on the
+## other side.
 
 const TYPE: StringName = &"interact"
 
@@ -43,6 +50,12 @@ func validate(state: GameState) -> String:
 				return "something is in the way"
 		StructureDef.INTERACT_BED:
 			return Sleep.check(state, player_id)
+		StructureDef.INTERACT_COLLECT:
+			if state.world.structure_int(tile, WorldState.KEY_STOCK) < 1:
+				return "nothing ready yet"
+		StructureDef.INTERACT_TELEPORTER:
+			if not Building.holds_hammer(player):
+				return Teleporters.check(state, player, tile)
 	return ""
 
 
@@ -57,7 +70,30 @@ func apply(state: GameState) -> Array[GameEvent]:
 			return [GameEvent.new(&"chest_opened", {"tile": tile}, player_id)]
 		StructureDef.INTERACT_BED:
 			return Sleep.apply(state, player_id, tile)
+		StructureDef.INTERACT_COLLECT:
+			return _collect(state, def)
+		StructureDef.INTERACT_TELEPORTER:
+			var player: PlayerState = state.players[player_id]
+			if not Building.holds_hammer(player):
+				return [Teleporters.use(state, player, tile)]
+			var link: int = Teleporters.next_link(state.world, tile)
+			state.world.structures[tile][WorldState.KEY_LINK] = link
+			return [GameEvent.new(&"teleporter_linked", {"tile": tile, "link": link})]
 	return []
+
+
+func _collect(state: GameState, def: StructureDef) -> Array[GameEvent]:
+	var count: int = state.world.structure_int(tile, WorldState.KEY_STOCK)
+	state.world.structures[tile].erase(WorldState.KEY_STOCK)
+	var events: Array[GameEvent] = [GameEvent.new(&"structure_collected",
+			{"tile": tile, "item_id": def.work_item, "count": count}, player_id)]
+	var gained: int = Building.give_or_drop(state, state.players[player_id], def.work_item, count,
+			WorldMap.tile_to_world(tile))
+	if gained > 0:
+		events.append(GameEvent.new(&"items_gained",
+				{"items": {String(def.work_item): gained}, "source": "structure"}, player_id))
+		events.append(GameEvent.new(&"inventory_changed", {}, player_id))
+	return events
 
 
 func _args_to_dict() -> Dictionary:

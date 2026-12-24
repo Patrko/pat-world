@@ -17,7 +17,9 @@ static func examples() -> Array[Command]:
 			AttackCommand.new(Vector2(0.6, -0.8)), DodgeCommand.new(Vector2(1, 0)), SetBlockCommand.new(true),
 			UseSkillCommand.new(1, Vector2(-1, 0)), AssignSkillCommand.new(0, &"lunge"), SpendStatPointCommand.new(&"str"),
 			EquipCommand.new(2), UnequipCommand.new(&"weapon"), TalkCommand.new(123456), DialogueChoiceCommand.new(77, &"start", 2),
-			CloseDialogueCommand.new(), TrackQuestCommand.new(&""), TradeCommand.new(77, 3, 12, false)]
+			CloseDialogueCommand.new(), TrackQuestCommand.new(&""), TradeCommand.new(77, 3, 12, false),
+			BuildCommand.new(&"stone_wall", Vector2i(12, 40)), RepairStructureCommand.new(Vector2i(9, 9)),
+			DigSandCommand.new(Vector2i(9, 9))]
 	for cmd: Command in out:
 		cmd.player_id = 2
 	return out

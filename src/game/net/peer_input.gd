@@ -19,7 +19,8 @@ extends RefCounted
 ## Moves are used up without effect while the player is fainted or pushed around
 ## (forced motion), like the host's own.
 ##
-## Other commands keep their place between the moves, at most MAX_ACTIONS_PER_TICK a tick.
+## Other commands keep their place between the moves, at most MAX_ACTIONS_PER_TICK a tick
+## (and of these at most BuildCommand.MAX_PER_TICK that build).
 ## A command that needs the action cooldown and comes a little early (the ticks of client and
 ## host drift by a tick or two) waits up to MAX_COOLDOWN_WAIT ticks for it instead of being
 ## rejected.
@@ -33,7 +34,8 @@ const MAX_WAITING_ACTIONS: int = 120
 const MAX_COOLDOWN_WAIT: int = 4
 ## Longest motion a client may send, in pixels (a tick of sprinting is about 5).
 const MAX_MOTION_PX: float = 16.0
-const NEEDS_COOLDOWN: Array[StringName] = [&"attack", &"gather", &"harvest", &"till", &"plant", &"water"]
+const NEEDS_COOLDOWN: Array[StringName] = [&"attack", &"gather", &"harvest", &"till", &"plant", &"water",
+		&"repair_structure", &"dig_sand"]
 
 
 ## One entry of the queue: a move, or a command when `command` is set.
@@ -119,6 +121,7 @@ func take(state: GameState) -> Array[Command]:
 	var sprinting: bool = false
 	var moves: int = 0
 	var commands: Array[Command] = []
+	var builds: int = 0
 	while not _queue.is_empty():
 		var entry: Entry = _queue[0]
 		if entry.command == null:
@@ -133,6 +136,10 @@ func take(state: GameState) -> Array[Command]:
 		else:
 			if commands.size() == MAX_ACTIONS_PER_TICK:
 				break
+			if entry.command is BuildCommand:
+				if builds == BuildCommand.MAX_PER_TICK:
+					break
+				builds += 1
 			_waiting_actions -= 1
 			commands.append(entry.command)
 		acked_seq = entry.seq

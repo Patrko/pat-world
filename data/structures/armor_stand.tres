@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"armor_stand"
+item_id = &"armor_stand"
+blocks = true
+container_slots = 3
+interact = &"chest"
+category = &"furniture"
+sort_order = 150
+material = &"wood"
+max_hp = 60
+repair_item = &"wood"
+container_accepts = Array[StringName]([&"armor", &"weapon"])
