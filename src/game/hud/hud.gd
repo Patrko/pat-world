@@ -72,6 +72,8 @@ var player_id: int = GameServer.local_player_id
 
 var level_toast: LevelToast = null
 var points_hint: PointsHint = null
+## Shots left in the staffs, over the hotbar.
+var charge_pips: ChargePips = null
 var quest_toast: QuestToast = null
 var quest_ping: QuestPing = null
 var save_toast: HudMessage = null
@@ -120,6 +122,8 @@ func _ready() -> void:
 	prompt.hide()
 	points_hint = PointsHint.new()
 	add_child(points_hint)
+	charge_pips = ChargePips.new(hotbar)
+	hotbar.add_child(charge_pips)
 	level_toast = LevelToast.new()
 	add_child(level_toast)
 	quest_toast = QuestToast.new()
@@ -404,6 +408,14 @@ func _bind_hotbar() -> void:
 		return
 	hotbar.set_slots(HudModel.hotbar_slots(player.inventory))
 	hotbar.set_selected(player.hotbar_index)
+	charge_pips.update_from(player)
+
+
+## The staff in the hand has no charge left: its slot shakes.
+func staff_empty() -> void:
+	var player: PlayerState = _player(GameServer.state)
+	if player != null:
+		charge_pips.shake(player.hotbar_index)
 
 
 ## Shows the icons of the skills in the player's Q/R slots (HudModel.skill_icon_key()).

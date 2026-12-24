@@ -152,6 +152,9 @@ func _on_attack_swung(player_id: int, aim: Vector2, item: StringName, ranged: bo
 		return
 	var weapon: Combat.Weapon = Combat.fists()
 	var def: ItemDef = ContentDB.item(item) if not item.is_empty() else null
+	# A hammer blow draws its own ring (WeaponFx).
+	if def != null and def.attack_style == ItemDef.STYLE_SLAM:
+		return
 	if def != null and Combat.is_melee_item(def):
 		weapon.arc_degrees = def.arc_degrees
 		weapon.reach_px = def.reach_px

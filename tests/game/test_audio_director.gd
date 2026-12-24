@@ -101,6 +101,24 @@ func test_gathering_and_farming() -> void:
 	assert_eq(_effects(), [], "far away")
 
 
+func test_new_weapons_use_the_sounds_there_are() -> void:
+	var cases: Array[Array] = [[ItemDef.STYLE_FIREBALL, SoundBank.SKILL], [ItemDef.STYLE_BOMB, SoundBank.SWING],
+			[ItemDef.STYLE_BOLT, SoundBank.BOW]]
+	for case: Array in cases:
+		_audio._on_event(GameEvent.new(&"attack_swung", {"style": case[0]}, ME))
+		_audio._on_attack_swung(ME, Vector2.RIGHT, &"", true)
+		_expect(case[1], str(case[0]))
+	assert_eq(_audio._style, &"", "the style is gone after its swing")
+	_audio._on_command_rejected(ME, &"attack", WeaponFx.NO_CHARGE)
+	_expect(SoundBank.UI_ERROR, "an empty staff")
+	_audio._on_event(GameEvent.new(&"explosion", {"position": HERE, "radius": 40.0, "source": &"bomb"}, ME))
+	_expect(SoundBank.NODE_DEPLETED)
+	_audio._on_event(GameEvent.new(&"shadow_stepped", {"from": HERE, "position": HERE, "entity_id": 3}, ME))
+	_expect(SoundBank.DODGE)
+	_audio._on_event(GameEvent.new(&"projectile_removed", {"position": HERE, "entity_id": 3, "reason": "caught"}, ME))
+	_expect(SoundBank.PLUCK)
+
+
 func test_only_pickups_sound_like_pickups() -> void:
 	_audio._on_event(GameEvent.new(&"items_gained", {"items": {"wood": 1}, "source": "harvest"}, ME))
 	assert_eq(_effects(), [])
