@@ -9,9 +9,13 @@ extends Node
 ## --bot=play|walk|none --world=camp|walk|big --hour=N --checks=TICKS
 ## Client: --code (joins with a friend code: --port is the host's SocketLink), --leave-at=S --back-at=S (leaves and joins again), --corrupt-at=S (changes its own
 ## state behind the game's back), --delay=S (waits before joining), --token=NAME.
+## --internet (run_internet.gd): the host makes a real friend code, tells it the friend through
+## a file, and --seconds only count from the moment the friend is in (0 = end when the code works).
 ## A host ends after --seconds; a client when the host ends or its --seconds are over.
 
 const FRAME_USEC: int = 16667
+## The code for the other process; the friend deletes it.
+const CODE_FILE: String = "code"
 
 var args: Dictionary[String, String] = {}
 var _server: Node
@@ -48,6 +52,9 @@ var _tick_gap_usec: int = 0
 var _last_tick_usec: int = 0
 var _worst_gap_ms: float = 0.0
 var _max_waiting: int = 0
+var _pings: PackedFloat32Array = PackedFloat32Array()
+## Pauses of the world longer than 150 ms.
+var _pauses: Array[int] = []
 
 
 func _ready() -> void:
@@ -61,10 +68,12 @@ func _ready() -> void:
 	GameServer.store = SaveStore.new(args["folder"].path_join("worlds"))
 	GameServer.token_path = args["folder"].path_join("token_%s.bin" % args.get("token", args.get("name", "x")))
 	GameServer.host_address = "127.0.0.1"
-	GameServer.make_friend_codes = false
-	GameServer.code_link = func(_code: String) -> NetLink:
-		return SocketLink.to(func(_number: int) -> SocketClientWire:
-			return SocketClientWire.new("localhost", "127.0.0.1", int(args["port"]), false))
+	GameServer.make_friend_codes = args.has("internet")
+	GameServer.friend_code_changed.connect(_on_code)
+	if not args.has("internet"):
+		GameServer.code_link = func(_code: String) -> NetLink:
+			return SocketLink.to(func(_number: int) -> SocketClientWire:
+				return SocketClientWire.new("localhost", "127.0.0.1", int(args["port"]), false))
 	_check_every = int(args.get("checks", "100"))
 	GameServer.event.connect(_on_event)
 	GameServer.command_rejected.connect(_on_rejected)
@@ -78,7 +87,7 @@ func _ready() -> void:
 	_last_usec = Time.get_ticks_usec()
 	if args["role"] == "host":
 		_open()
-	elif not args.has("delay"):
+	elif not args.has("delay") and not args.has("internet"):
 		_join()
 
 
@@ -110,7 +119,9 @@ func _schedule() -> void:
 		return
 	if args["role"] == "client":
 		var delay: float = float(args.get("delay", "0"))
-		if _started_join == 0.0 and _seconds > delay:
+		if args.has("internet"):
+			_join_by_file()
+		elif _started_join == 0.0 and _seconds > delay:
 			_join()
 		if args.has("leave-at") and not _left and _seconds > float(args["leave-at"]):
 			_left = true
@@ -124,6 +135,11 @@ func _schedule() -> void:
 			_corrupted = true
 			GameServer.state.players[1].inventory.set_slot(20, ItemStack.new(&"coin", 7))
 			_line("L corrupted at tick %d" % GameServer.state.tick)
+	if args.has("internet") and _joins == 0:
+		if _seconds > 1900.0:
+			_line("L no code")
+			_finish()
+		return
 	if _seconds > float(args.get("seconds", "60")):
 		_line("L time is over")
 		_finish()
@@ -148,6 +164,38 @@ func _open() -> void:
 func _join() -> void:
 	_started_join = _seconds
 	GameServer.join(CoopFixture.CODE if args.has("code") else "127.0.0.1", int(args["port"]), args.get("name", "Bot"))
+
+
+## Host: the state of the friend code. Never writes it to the output.
+func _on_code() -> void:
+	var status: Dictionary = GameServer.friend_code_status()
+	_line("L code %s %s after %.1f s" % [status["state"], status["problem"], _seconds])
+	if status["state"] != GameServer.CODE_READY or _joins > 0:
+		return
+	var timing: Array[int] = GameServer.net_host().tunnel.timing
+	_line("T %.1f %.1f %.1f" % [timing[0] / 1000.0, timing[1] / 1000.0, timing[2] / 1000.0])
+	if float(args["seconds"]) <= 0.0:
+		_finish.call_deferred()
+		return
+	var file: FileAccess = FileAccess.open(args["folder"].path_join(CODE_FILE), FileAccess.WRITE)
+	file.store_string(status["code"])
+	file.close()
+	GameServer.player_joined.connect(func(_id: int, _who: String) -> void:
+		_joins += 1
+		_seconds = 0.0)
+
+
+func _join_by_file() -> void:
+	var path: String = args["folder"].path_join(CODE_FILE)
+	if _started_join > 0.0 or not FileAccess.file_exists(path):
+		return
+	var code: String = FileAccess.get_file_as_string(path)
+	if code.is_empty():
+		return
+	DirAccess.remove_absolute(path)
+	_seconds = maxf(_seconds, 0.001)
+	_started_join = _seconds
+	GameServer.join(code, 0, args.get("name", "Bot"))
 
 
 func _on_joined(player_id: int) -> void:
@@ -211,6 +259,8 @@ func _check(state: GameState) -> void:
 	var now: int = Time.get_ticks_usec()
 	if _last_tick_usec > 0:
 		_worst_gap_ms = maxf(_worst_gap_ms, float(now - _last_tick_usec) / 1000.0)
+		if now - _last_tick_usec > 150000:
+			_pauses.append((now - _last_tick_usec) / 1000)
 	_last_tick_usec = now
 	if state.tick % _check_every == 0 and state.tick != _last_check:
 		_last_check = state.tick
@@ -242,6 +292,7 @@ func _measure(ms: float, delta: float) -> void:
 		if client.is_in:
 			_frame_ms.append(ms)
 			_max_waiting = maxi(_max_waiting, client.net.frames.size())
+			_pings.append(float(client.net.ping_ms()))
 
 
 func _on_event(e: GameEvent) -> void:
@@ -288,6 +339,9 @@ func _finish() -> void:
 	if GameServer.net_host() != null:
 		result["bad_messages"] = GameServer.net_host().bad_messages
 		result["snapshot_bytes"] = GameServer.net_host().last_snapshot_bytes.x
+	if not _pings.is_empty():
+		result["ping_ms"] = _spread(_pings)
+	result["pauses_ms"] = _pauses
 	if GameServer.state != null:
 		result["tick"] = GameServer.state.tick
 	_line("R " + JSON.stringify(result))
