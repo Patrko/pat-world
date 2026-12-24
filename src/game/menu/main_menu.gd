@@ -323,7 +323,8 @@ func _load_world(slug: String, world_name: String) -> void:
 func _on_join(player_name: String, address: String) -> void:
 	if _entering or join_panel.is_joining():
 		return
-	GameSettings.remember_coop(player_name, address)
+	# A code is a secret and only good for one evening.
+	GameSettings.remember_coop(player_name, "" if not FriendCode.parse(address).is_empty() else address)
 	join_panel.set_joining(true)
 	join_panel.set_progress(&"connecting", 0.0)
 	# May answer at once (join_failed) before it returns.

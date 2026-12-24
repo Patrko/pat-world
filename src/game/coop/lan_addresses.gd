@@ -1,15 +1,16 @@
 class_name LanAddresses
 extends RefCounted
-## The addresses of this computer a friend can type to join (task 27b), picked from
+## The addresses of this computer that a friend on the same Wi-Fi can type instead of a friend
+## code (task 27b), picked from
 ## IP.get_local_addresses(). Pure and static: only sorts and labels a given list; nothing
 ## is ever looked up or sent.
 ##
 ## Kept: IPv4 of a Tailscale network (100.64.0.0/10, "Tailscale") and of a private network
 ## (10/8, 172.16/12, 192.168/16, "Same Wi-Fi": it never works from another house). Everything else (loopback, link-local,
-## IPv6, public addresses) is left out. Tailscale first, then in the given order, without
-## doubles, at most MAX_SHOWN.
+## IPv6, public addresses) is left out. In the given order, Tailscale last, without doubles, at
+## most MAX_SHOWN.
 
-const MAX_SHOWN: int = 3
+const MAX_SHOWN: int = 2
 const TAILSCALE: String = "Tailscale"
 const SAME_NETWORK: String = "Same Wi-Fi"
 
@@ -29,8 +30,8 @@ static func pick(addresses: PackedStringArray, port: int) -> Array[Dictionary]:
 			tailscale.append(row)
 		else:
 			same.append(row)
-	tailscale.append_array(same)
-	return tailscale.slice(0, MAX_SHOWN)
+	same.append_array(tailscale)
+	return same.slice(0, MAX_SHOWN)
 
 
 ## The label of an address, or "" when it is not shown.

@@ -119,7 +119,7 @@ func test_open_the_world_and_close_it() -> void:
 	assert_false(panel.open_button.visible or panel.closed_box.visible)
 	assert_eq(panel.address_rows.get_child_count(), 2, "Tailscale and same network")
 	var port: int = _coop.host.call("host_port")
-	assert_eq(panel.addresses[0], {"label": "Tailscale", "address": LanAddresses.with_port("100.101.102.103", port)})
+	assert_eq(panel.addresses[1], {"label": "Tailscale", "address": LanAddresses.with_port("100.101.102.103", port)})
 	_coop.pump(2)
 	assert_eq(CoopFixture.state_of(_coop.host).players[1].name, "Pat", "cleaned")
 	panel.close_button.pressed.emit()
@@ -128,17 +128,67 @@ func test_open_the_world_and_close_it() -> void:
 	assert_eq(panel.title.text, "Open to friends")
 
 
-func test_only_a_home_address_says_who_it_reaches() -> void:
+func _all_text(node: Node) -> String:
+	var out: String = "" if not (node is Label and (node as Label).visible) else (node as Label).text + "\n"
+	for child: Node in node.get_children():
+		out += _all_text(child)
+	return out
+
+
+func test_the_friend_code() -> void:
+	var tunnel: FakeTunnel = FakeTunnel.new(ProjectSettings.globalize_path(_coop.folder))
+	_coop.host.call("host_close")
+	_coop.pump_until(func() -> bool: return _coop.host.get("_closing_host") == null)
+	_coop.host.set("make_friend_codes", true)
+	_coop.host.set("new_tunnel", func() -> TunnelProcess: return tunnel)
+	assert_eq(_coop.host.call("host_open", 0, "Pat"), &"")
 	var panel: FriendsPanel = _open_menu(_coop.host)
 	_menu.handle_action(PauseMenu.ACTION_FRIENDS)
-	assert_false(panel.same_network_hint.visible, "a Tailscale address reaches other houses")
-	_found = PackedStringArray(["127.0.0.1", "192.168.1.20"])
-	panel.open()
-	assert_eq(panel.address_rows.get_child_count(), 1)
-	assert_true(panel.same_network_hint.visible)
-	_found = PackedStringArray(["127.0.0.1"])
-	panel.open()
-	assert_false(panel.same_network_hint.visible, "no address, nothing to explain")
+	var box: FriendCodeBox = panel.code_box
+	assert_true(box.visible and not box.code_label.visible and not box.button.visible)
+	assert_true(box.note_label.text.begins_with("Making your code... 0:0"), box.note_label.text)
+	assert_eq(panel.focus_target(), panel.back_button)
+	tunnel.way_in = (_coop.host.call("net_host") as NetHost).socket_port()
+	assert_true(_coop.pump_until(func() -> bool: return tunnel.state == TunnelProcess.State.READY))
+	panel.refresh()
+	assert_eq(box.code_label.text.replace("\n", ""), "one-two-three-four")
+	assert_eq([box.button.text, box.send_hint.visible, box.note_label.visible], ["Copy code", true, false])
+	assert_eq(panel.focus_target(), box.button)
+	assert_eq(_copied, [] as Array[String], "only on the click")
+	box.button.pressed.emit()
+	assert_eq([_copied, box.button.text], [["one-two-three-four"], "Copied"])
+	# Nowhere else.
+	_menu.show_screen(PauseMenu.SCREEN_PAUSE)
+	assert_eq(_all_text(_menu).count("one-two"), 1)
+	# It broke: no code, and Try again.
+	tunnel.dies = true
+	tunnel.lines = ["ERR quick tunnel provisioning failed with status 429"]
+	OS.kill(tunnel.pid())
+	assert_true(_coop.pump_until(func() -> bool: return tunnel.state == TunnelProcess.State.FAILED))
+	panel.refresh()
+	assert_eq([box.code_label.visible, box.button.visible, box.button.text], [false, true, "Try again"])
+	assert_false(_all_text(_menu).contains("one-two"))
+	var starts: int = tunnel.starts
+	box.button.pressed.emit()
+	assert_true(_coop.pump_until(func() -> bool: return tunnel.starts > starts, 1.5))
+	panel.close_button.pressed.emit()
+	assert_false(box.visible)
+	_coop.pump_until(func() -> bool: return _coop.host.get("_closing_host") == null)
+	assert_true(tunnel.is_stopped())
+
+
+func test_codes_of_every_length_fit() -> void:
+	var box: FriendCodeBox = FriendCodeBox.new(FriendsPanel.TEXT_WIDTH)
+	for code: String in ["a-b-c-d", "northwest-classic-tested-forums", "representations-congratulations-pharmaceuticals-understanding",
+			"x".repeat(63)]:
+		box.show_status({"state": GameServer.CODE_READY, "code": code, "problem": &"", "seconds": 0.0})
+		assert_eq(box.code_label.text.replace("\n", ""), code)
+		assert_true(box.code_label.text.count("\n") < 4, box.code_label.text)
+	box.show_status({"state": GameServer.CODE_FAILED, "code": "", "problem": TunnelProgram.MISSING, "seconds": 0.0})
+	assert_false(box.button.visible, "trying again would not help")
+	box.show_status({})
+	assert_false(box.visible)
+	box.free()
 
 
 func test_no_network() -> void:
@@ -155,11 +205,11 @@ func test_copy_only_on_the_click() -> void:
 	_menu.handle_action(PauseMenu.ACTION_FRIENDS)
 	panel.refresh()
 	assert_eq(_copied, [] as Array[String], "nothing is copied by itself")
-	var button: Button = panel.copy_button(1)
+	var button: Button = panel.copy_button(0)
 	button.pressed.emit()
 	assert_eq(_copied, [LanAddresses.with_port("192.168.1.20", _coop.host.call("host_port"))] as Array[String])
 	assert_eq(button.text, "Copied")
-	assert_eq(panel.copy_button(0).text, "Copy")
+	assert_eq(panel.copy_button(1).text, "Copy")
 
 
 func test_host_list_and_questions_before_friends_are_cut_off() -> void:
@@ -246,14 +296,18 @@ func test_join_panel() -> void:
 	panel.join_button.pressed.emit()
 	assert_eq(panel.status_label.text.replace("\n", " "), "Pick a name with 1 to 16 letters.")
 	panel.name_field.text = " Ann "
-	panel.address_field.text = "not an address"
+	panel.address_field.text = "not right!"
 	panel.join_button.pressed.emit()
-	assert_eq(panel.status_label.text.replace("\n", " "), "That address does not look right.")
+	assert_eq(panel.status_label.text.replace("\n", " "), "That does not look like a code or an address.")
 	assert_eq(panel.status_label.theme_type_variation, &"LabelWarning")
 	assert_eq(asked, [] as Array[Array])
 	panel.address_field.text = " 192.168.1.20 "
 	panel.address_field.text_submitted.emit(panel.address_field.text)
 	assert_eq(asked, [["Ann", "192.168.1.20"]] as Array[Array], "Enter joins")
+	panel.address_field.text = "come! https://One-two-three-four.trycloudflare.com/ " + "x".repeat(100)
+	panel.join_button.pressed.emit()
+	assert_eq(asked.pop_back(), ["Ann", "one-two-three-four"], "the code out of whatever was pasted")
+	panel.address_field.text = " 192.168.1.20 "
 	panel.set_joining(true)
 	panel.set_progress(&"downloading", 0.5)
 	assert_eq(panel.status_label.text, "Loading the world... 40%")
