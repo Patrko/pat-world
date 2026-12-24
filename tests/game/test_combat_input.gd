@@ -234,3 +234,52 @@ func test_lunge_predicts_its_dash() -> void:
 	for i: int in Motion.DASH_TICKS + 1:
 		_tick(input)
 	assert_true(_player.position.x > FEET.x + 30.0, "dashed right")
+
+
+func _click_at(offset: Vector2) -> PlayerController.TickInput:
+	var input: PlayerController.TickInput = _input(Vector2i.ZERO)
+	input.attack_down = true
+	input.attack_pressed = true
+	input.has_aim = true
+	input.aim_point = Interaction.feet_center(_player.position) + offset
+	return input
+
+
+func test_hook_pull_is_predicted_over_water() -> void:
+	_player.inventory.set_slot(0, ItemStack.new(&"grapple_hook", 1))
+	for x: int in range(12, 15):
+		for y: int in 30:
+			MapFixture.set_water(_state, Vector2i(x, y))
+	MapFixture.set_node(_state, Vector2i(16, 10), &"oak_tree")
+	# Walking on while it is thrown: the pull starts from the walked position.
+	var input: PlayerController.TickInput = _click_at(Vector2(90, 0))
+	input.move_dir = Vector2i.UP
+	assert_true(_has(_tick(input), AttackCommand.TYPE))
+	assert_true(_player.forced_ticks_left > 0, "pulled")
+	input.attack_pressed = false
+	for i: int in 12:
+		_tick(input)
+	assert_true(_player.position.x > 15 * 16, "on the other side")
+
+
+func test_click_without_a_chance_is_sent_once_for_the_reason() -> void:
+	_player.inventory.set_slot(0, ItemStack.new(&"fire_staff", 1))
+	var input: PlayerController.TickInput = _click_at(Vector2(50, 0))
+	assert_true(_has(_controller.step_input(_state, _player, input), AttackCommand.TYPE), "the server says why")
+	input.attack_pressed = false
+	assert_false(_has(_controller.step_input(_state, _player, input), AttackCommand.TYPE), "not again while held")
+
+
+func test_aim_carries_the_distance() -> void:
+	_player.inventory.set_slot(0, ItemStack.new(&"bomb", 2))
+	for cmd: Command in _tick(_click_at(Vector2(60, 0))):
+		if cmd is AttackCommand:
+			assert_eq((cmd as AttackCommand).distance, 60)
+	_player.level = 18
+	_player.skill_slots[0] = &"meteor_strike"
+	var input: PlayerController.TickInput = _click_at(Vector2(0, 40))
+	input.attack_down = false
+	input.attack_pressed = false
+	input.skill_pressed[0] = true
+	_tick(input)
+	assert_almost_eq(_player.skill_targets[&"meteor_strike"].y, Interaction.feet_center(_player.position).y + 40.0, 0.01)
