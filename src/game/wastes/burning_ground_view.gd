@@ -60,6 +60,7 @@ func centers() -> Array[Vector2]:
 
 
 func _draw() -> void:
+	var start: int = Time.get_ticks_usec()
 	var sheet: FxSheet = FxSheet.of(ID)
 	for tile: Vector3i in _tiles:
 		var kind: int = TerrainTiles.variant_index(Vector2i(tile.x, tile.y), 8)
@@ -67,3 +68,4 @@ func _draw() -> void:
 		var alpha: float = 1.0 if tile.z > LOW_TICKS else ceilf(float(tile.z) / float(LOW_TICKS) * 3.0) / 3.0
 		draw_texture_rect_region(sheet.texture, Rect2(Vector2(tile.x, tile.y) * WorldMap.TILE_SIZE, Vector2(sheet.cell)),
 				sheet.region(frame), Color(1.0, 1.0, 1.0, alpha))
+	FxCanvas.draw_usec += Time.get_ticks_usec() - start

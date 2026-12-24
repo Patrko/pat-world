@@ -4,7 +4,8 @@ extends Node
 ##
 ## - Played normally: the player stands at the border of the wastes with good gear.
 ## - `-- --out=<folder>`: pictures of the land, every enemy with its attacks and death, the
-##   status effects on small and big bodies and the dragon things, by day and night; named
+##   status effects on small and big bodies, the circles of strikes and the dragon things, by
+##   day and night; named
 ##   <stage>_<day|night>_<n>.png, then quits. Run it windowed with --fixed-fps 60;
 ##   --stages=land,fire_slime and --time=night pick some.
 ## - `-- --border`: sprints across the border and back without vsync, prints the frame times.
@@ -201,6 +202,8 @@ func _play_stages() -> void:
 				await _play_enemy(id, time)
 		if _wants("effects"):
 			await _play_effects(time)
+		if _wants("strikes"):
+			await _play_strikes(time)
 		if _wants("things"):
 			await _play_things(time)
 	print("wastes_demo: %d pictures in %s" % [_shots, _out])
@@ -271,6 +274,24 @@ func _play_effects(time: String) -> void:
 		GameServer.state.players[1].effects[EFFECTS[i]] = Vector2i(100, 0)
 		await _seconds(1.1)
 		await _shot("effects_%s_player_%d" % [time, i + 1])
+
+
+## The circles of lightning, a meteor and a blast, on lava, ash and basalt.
+func _play_strikes(time: String) -> void:
+	_clear()
+	var state: GameState = GameServer.state
+	var middle: Vector2 = _best_view(state)
+	_move_player(middle)
+	await _seconds(0.5)
+	var events: Array[GameEvent] = [
+		Strikes.mark(state, Strikes.METEOR, middle + Vector2(-60, -50), Meteors.RADIUS_PX, Meteors.WARN_TICKS, 1),
+		Strikes.mark(state, Strikes.LIGHTNING, middle + Vector2(70, 10), Strikes.LIGHTNING_RADIUS_PX, Strikes.LIGHTNING_TICKS, 1),
+		Strikes.mark(state, Strikes.BLAST, middle + Vector2(-20, 70), Elites.BLAST_RADIUS_PX, Elites.BLAST_TICKS, 1),
+	]
+	GameServer.call(&"_dispatch", events)
+	for i: int in 3:
+		await _seconds(0.45)
+		await _shot("strikes_%s_%d" % [time, i + 1])
 
 
 ## Dragon armour on the player, the trophy, an egg beside a campfire and a small dragon.

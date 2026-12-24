@@ -21,6 +21,8 @@ const CANCEL_SECONDS: float = 0.12
 const PULSE_HZ_START: float = 2.0
 const PULSE_HZ_END: float = 6.0
 const PULSE_STEPS: float = 3.0
+## The pattern starts to grow at this size: a smaller one is no proper shape in whole pixels.
+const MIN_REACH: float = 8.0
 ## An area that is gone with no more than this left was a strike.
 const STRIKE_WITHIN: float = 0.12
 
@@ -128,6 +130,7 @@ func _make(area: DangerRules.Area) -> Shown:
 
 
 func _draw() -> void:
+	var start: int = Time.get_ticks_usec()
 	if _fills.is_empty():
 		_make_fills()
 	# First what lies lowest of all of them, so areas that overlap keep their rims.
@@ -136,6 +139,7 @@ func _draw() -> void:
 	for key: Vector3i in _shown:
 		_draw_rim(_shown[key])
 	draw_set_transform(Vector2.ZERO)
+	FxCanvas.draw_usec += Time.get_ticks_usec() - start
 
 
 func _draw_ground(shown: Shown) -> void:
@@ -149,7 +153,7 @@ func _draw_ground(shown: Shown) -> void:
 	draw_colored_polygon(shown.points, Color(INK, DARK_ALPHA))
 	draw_colored_polygon(shown.points, Color(DEEP_RED, BASE_ALPHA))
 	var reach: float = roundf(shown.area.radius * shown.area.progress)
-	if reach < 3.0:
+	if reach < MIN_REACH:
 		return
 	var grown: PackedVector2Array = DangerRules.outline(reach, shown.area.direction, shown.area.arc_degrees)
 	var uvs: PackedVector2Array = PackedVector2Array()

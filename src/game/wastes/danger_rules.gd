@@ -101,7 +101,8 @@ static func ticks_to(hits_at: int, tick: int, fraction: float) -> float:
 	return maxf(float(hits_at + 1 - tick) - fraction, 0.0)
 
 
-## The outline of an area of `radius` around (0, 0), whole pixels; an arc has its tip first.
+## The outline of an area of `radius` around (0, 0), whole pixels, no point twice in a row; an
+## arc has its tip first.
 static func outline(radius: float, direction: Vector2, arc_degrees: float) -> PackedVector2Array:
 	var out: PackedVector2Array = PackedVector2Array()
 	var is_whole: bool = arc_degrees >= 360.0
@@ -111,7 +112,9 @@ static func outline(radius: float, direction: Vector2, arc_degrees: float) -> Pa
 		out.append(Vector2.ZERO)
 	var from: float = 0.0 if is_whole else direction.angle() - turn * 0.5
 	for i: int in parts + (0 if is_whole else 1):
-		out.append((Vector2.from_angle(from + turn * float(i) / float(parts)) * radius).round())
+		var point: Vector2 = (Vector2.from_angle(from + turn * float(i) / float(parts)) * radius).round()
+		if out.is_empty() or (out[out.size() - 1] != point and out[0] != point):
+			out.append(point)
 	return out
 
 

@@ -228,6 +228,18 @@ func test_the_circles_of_strikes_are_drawn_from_the_state() -> void:
 		assert_true(landed, "%s landed" % kind)
 
 
+## What cannot be cut into triangles is not drawn at all.
+func test_every_size_and_direction_is_a_proper_shape() -> void:
+	var bad: int = 0
+	for arc: float in [50.0, 110.0, 130.0, 360.0]:
+		for turn: int in 48:
+			var way: Vector2 = Vector2.from_angle(TAU * float(turn) / 48.0 + 0.013)
+			for reach: int in range(int(DangerAreas.MIN_REACH), 121, 1 if turn < 12 else 4):
+				if Geometry2D.triangulate_polygon(DangerRules.outline(float(reach), way, arc)).is_empty():
+					bad += 1
+	assert_eq(bad, 0)
+
+
 func test_the_area_fills_up_and_lights_up_at_the_strike() -> void:
 	_wake_dragon()
 	_build()
