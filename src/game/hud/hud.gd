@@ -37,7 +37,8 @@ extends CanvasLayer
 ##
 ## Bigger messages (AccessOptions): there is no room for them beside the clock, so the save
 ## toast and the quest ping stack up from the hotbar at the right edge instead, and the
-## level-up and quest toasts keep clear of the co-op message.
+## level-up toast waits until the quest toast is gone. Both keep below the co-op message and
+## the notices of world events (event_rects).
 ##
 ## Every frame, after the main scene moved the camera (process_priority
 ## PROCESS_PRIORITY): stats, starving warning, clock, prompt and fainted message from
@@ -198,8 +199,11 @@ func _on_friend_code_changed() -> void:
 
 
 func _process(delta: float) -> void:
-	level_toast.advance(delta)
 	quest_toast.advance(delta)
+	var waits: bool = AccessOptions.big_messages and quest_toast.visible
+	level_toast.modulate.a = 0.0 if waits else 1.0
+	if not waits:
+		level_toast.advance(delta)
 	quest_ping.advance(delta)
 	coop_news.advance(delta)
 	job_news.advance(delta)
@@ -331,6 +335,8 @@ func _layout() -> void:
 		if save_toast.visible:
 			var toast_size: Vector2i = _fit(save_toast)
 			save_toast.position = Vector2(int(clock.position.x) - clock_side - GAP - toast_size.x, MARGIN)
+			if coop_message.visible and coop_message.get_rect().intersects(save_toast.get_rect()):
+				save_toast.position.y = coop_message.get_rect().end.y + GAP
 		if quest_ping.visible:
 			var ping_size: Vector2i = _fit(quest_ping)
 			quest_ping.position = Vector2(screen.x - MARGIN - ping_size.x, right_bottom + GAP)
@@ -353,40 +359,45 @@ func _layout() -> void:
 		if boss_bar != null and boss_bar.is_shown():
 			top = int(boss_bar.bar_origin().y) + BossBar.HEIGHT + BossBar.GAP + GAP
 		coop_message.position = Vector2(floori((screen.x - message_size.x) / 2.0), top)
+		# A big message would reach into the moon beside the clock.
+		if clock_side > 0 and top == MARGIN:
+			coop_message.position.x = clampf(clock.position.x - float(clock_side + GAP + message_size.x), float(MARGIN),
+					coop_message.position.x)
 	_layout_toasts(screen)
 
 
 ## The quest and level-up toasts, centred horizontally: the lower one centred on the
 ## upper third line (where one toast alone sits, clear of the player at the screen
-## centre), the quest toast GAP px above the level-up toast when both show.
+## centre), the quest toast GAP px above the level-up toast when both show; further down when
+## something is there already (_push_toasts()).
 func _layout_toasts(screen: Vector2i) -> void:
 	var y: int = floori(screen.y / 3.0)
-	if AccessOptions.big_messages:
-		_layout_big_toasts(screen, y)
-		return
 	var below: Control = null
 	for toast: Control in [level_toast, quest_toast]:
 		if not toast.visible:
 			continue
 		var fitted: Vector2i = _fit(toast)
-		var top: int = y - floori(fitted.y / 2.0) if below == null else int(below.position.y) - GAP - fitted.y
+		var stands_alone: bool = below == null or AccessOptions.big_messages
+		var top: int = y - floori(fitted.y / 2.0) if stands_alone else int(below.position.y) - GAP - fitted.y
 		toast.position = Vector2(floori((screen.x - fitted.x) / 2.0), maxi(top, MARGIN))
 		below = toast
+	_push_toasts()
 
 
-## The big toasts: from the upper third line, or right below the co-op message, downwards.
-func _layout_big_toasts(screen: Vector2i, y: int) -> void:
-	var top: int = MARGIN
+## Moves both toasts down, together, until they are below the co-op message and
+## the notice they would cover.
+func _push_toasts() -> void:
+	var taken: Array[Rect2i] = event_rects.duplicate()
 	if coop_message.visible:
-		top = int(coop_message.position.y + coop_message.size.y) + GAP
-	for toast: Control in [quest_toast, level_toast]:
-		if not toast.visible:
-			continue
-		var fitted: Vector2i = _fit(toast)
-		if not (quest_toast.visible and level_toast.visible):
-			top = maxi(top, y - floori(fitted.y / 2.0))
-		toast.position = Vector2(floori((screen.x - fitted.x) / 2.0), top)
-		top += fitted.y + GAP
+		taken.append(Rect2i(coop_message.get_rect()))
+	taken.sort_custom(func(a: Rect2i, b: Rect2i) -> bool: return a.position.y < b.position.y)
+	for rect: Rect2i in taken:
+		var push: int = 0
+		for toast: Control in [level_toast, quest_toast]:
+			if toast.visible and Rect2i(toast.get_rect()).grow(GAP - 1).intersects(rect):
+				push = maxi(push, rect.end.y + GAP - int(toast.position.y))
+		for toast: Control in [level_toast, quest_toast]:
+			toast.position.y += float(push)
 
 
 ## The places of what shows now, on the screen: bubbles over the world keep clear of them.
