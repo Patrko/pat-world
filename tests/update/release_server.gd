@@ -21,6 +21,8 @@ const AWAY: StringName = &"away"
 const CIRCLE: StringName = &"circle"
 ## Status for /latest: refused, as when asked too often.
 const LIMITED: StringName = &"limited"
+## Takes the request for /latest and never answers.
+const SILENT: StringName = &"silent"
 const SEND_CHUNK: int = 64 * 1024
 
 var port: int = 0
@@ -106,6 +108,11 @@ func _answer_peer(peer: StreamPeerTCP) -> void:
 	var answer: String = _answer
 	_mutex.unlock()
 	if path == "/latest":
+		if mode == SILENT:
+			while not _stop and peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+				OS.delay_msec(5)
+				peer.poll()
+			return
 		if mode == LIMITED:
 			_send_head(peer, "403 Forbidden", ["Content-Length: 2"])
 			peer.put_data("{}".to_utf8_buffer())
