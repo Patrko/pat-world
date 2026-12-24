@@ -107,6 +107,8 @@ var _action_duration: float = 0.0
 var _action_first_frame: int = 0
 var _windup_left: float = 0.0
 var _flash_material: ShaderMaterial = null
+## The material while nothing flashes (set_look()).
+var _look: Material = null
 ## Engine.get_process_frames() at which the flash ends; -1 = no flash.
 var _flash_end_frame: int = -1
 ## See hide_rows().
@@ -309,6 +311,16 @@ func flash(color: Color = Color.WHITE, frames: int = FLASH_FRAMES) -> void:
 	# The material is only set while flashing so idle sprites keep batching together.
 	_get_sprite().material = _flash_material
 	_flash_end_frame = Engine.get_process_frames() + frames
+
+
+## The material the sprite has while it does not flash (null = none): the look of a strong
+## effect (PowerLook).
+func set_look(look: Material) -> void:
+	if look == _look:
+		return
+	_look = look
+	if not is_flashing():
+		_get_sprite().material = look
 
 
 ## True while a flash is drawn.
@@ -550,7 +562,7 @@ func _row_for(facing: Vector2i) -> int:
 func _end_flash() -> void:
 	_flash_end_frame = -1
 	if _sprite != null:
-		_sprite.material = null
+		_sprite.material = _look
 
 
 func _get_sprite() -> AnimatedSprite2D:

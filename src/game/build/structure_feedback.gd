@@ -9,8 +9,7 @@ extends Node
 ##   alarm_rang: rings of sound; sprinkler_watered: drops; structure_collected: the honey
 ##   flies to the player;
 ## - player_teleported: rings in the pad's colour at both ends;
-## - explosion: a ring as wide as the blast, sparks, smoke and a shake of the screen; the
-##   flash only when the player allows flashing (AccessOptions);
+## - explosions, the cannon's too: BlastFx (WeaponFx);
 ## - sand_dug: a puff of sand;
 ## - health bars (StructureBars).
 ## Everything only for what is on the screen. It also says why E or the hammer did nothing
@@ -21,13 +20,6 @@ const POPS: int = 12
 const POP_SIZES: Array[int] = [22, 20, 18, 17]
 const POP_STEP: float = 0.035
 const SAND_KINDS: Array[StringName] = [FeedbackRules.CHIP_SEED]
-const EXPLOSION_SECONDS: float = 0.35
-const EXPLOSION_COLOR: Color = Color("ff8a1f")
-const EXPLOSION_CORE: Color = Color("fff6e0")
-const EXPLOSION_SHAKE_PX: int = 3
-const EXPLOSION_SHAKE_SECONDS: float = 0.25
-## Farther than this from the player an explosion shakes nothing.
-const EXPLOSION_SHAKE_REACH: float = 260.0
 const RING_COLOR: Color = Color("ffd23f")
 
 ## Command type -> {core reason: what the player reads}.
@@ -118,12 +110,6 @@ func _on_event(e: GameEvent) -> void:
 	match e.type:
 		&"player_teleported":
 			_teleported(e)
-			return
-		&"explosion":
-			var at: Variant = e.data.get("position")
-			if at is Vector2:
-				var center: Vector2 = at
-				explosion_fx(center, SerialUtil.to_float(e.data.get("radius"), 32.0))
 			return
 	var value: Variant = e.data.get("tile")
 	if not value is Vector2i:
@@ -291,25 +277,6 @@ func _colored_sparkles(at: Vector2, color: Color, count: int) -> void:
 		var out: Vector2 = Vector2.from_angle(TAU * float(i) / float(count))
 		feedback.chips.spawn(at + out * Vector2(8, 5), Vector2(out.x * 6.0, -22.0 - float(i % 3) * 9.0), 0.5, 0.0,
 				ChipParticles.NO_FLOOR, color if i % 3 != 0 else Color("fff6e0"), Vector2.ONE)
-
-
-## A blast `radius` px wide around `center`.
-func explosion_fx(center: Vector2, radius: float) -> void:
-	if feedback.view_rect().grow(radius).has_point(center):
-		var ring: ArcFlash = ArcFlash.ring(feedback.fx_layer, center, radius * 0.35, radius, EXPLOSION_COLOR, 2.0,
-				EXPLOSION_SECONDS)
-		if AccessOptions.allows_flashing():
-			ring.fill_alpha = 0.45
-			ArcFlash.ring(feedback.fx_layer, center, radius * 0.5, radius * 0.6, EXPLOSION_CORE, 3.0, 0.1).fill_alpha = 0.7
-		ArcFlash.ring(feedback.fx_layer, center, 3.0, radius * 0.7, EXPLOSION_CORE, 1.0, EXPLOSION_SECONDS * 0.7)
-		for i: int in 7:
-			var out: Vector2 = Vector2.ZERO if i == 6 else Vector2.from_angle(TAU * float(i) / 6.0) * radius * 0.55
-			feedback.fx.strip(WorldFeedback.DUST_FX, center + out)
-		var kinds: Array[StringName] = [FeedbackRules.CHIP_EMBER, FeedbackRules.CHIP_DIRT]
-		feedback.burst(kinds, center, 1, 18, center.y + 8.0, 1.4, true)
-	var distance: float = feedback.feet_of(feedback.player_id).distance_to(center)
-	if shake != null and distance < EXPLOSION_SHAKE_REACH:
-		shake.start(maxi(roundi(EXPLOSION_SHAKE_PX * (1.0 - distance / EXPLOSION_SHAKE_REACH)), 1), EXPLOSION_SHAKE_SECONDS)
 
 
 # --- Words -------------------------------------------------------------------------

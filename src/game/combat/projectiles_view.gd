@@ -7,6 +7,8 @@ extends Node2D
 ## WorldView.entities_root (y-sorted). View only.
 
 var _views: Dictionary[int, ProjectileView] = {}
+## Trails, blinks and ends of the special weapons (set by WeaponFx; null = none).
+var weapon_fx: WeaponFx = null
 ## Ids fired since the last sync.
 var _fresh: Dictionary[int, bool] = {}
 var _synced_tick: int = -1
@@ -43,6 +45,8 @@ func sync(state: GameState) -> void:
 		if view == null:
 			view = ProjectileView.new()
 			add_child(view)
+			if ThrownWeapons.is_thrown(entity):
+				view.look = ThrownLook.new(view, entity, weapon_fx)
 			view.setup(entity, state.tick, _fresh.has(id))
 			_views[id] = view
 		else:
@@ -70,18 +74,30 @@ func view_of(entity_id: int) -> ProjectileView:
 	return _views.get(entity_id, null)
 
 
+## All views of projectiles that still fly or lie.
+func all() -> Array[ProjectileView]:
+	var out: Array[ProjectileView] = []
+	out.assign(_views.values())
+	return out
+
+
 ## Projectile `entity_id` was fired (this tick).
 func on_projectile_spawned(entity_id: int) -> void:
 	_fresh[entity_id] = true
 
 
 ## Projectile `entity_id` ended at `at` in tick `tick`.
-func on_projectile_removed(entity_id: int, at: Vector2, tick: int) -> void:
+func on_projectile_removed(entity_id: int, at: Vector2, tick: int, reason: String = "") -> void:
 	_fresh.erase(entity_id)
 	var view: ProjectileView = _views.get(entity_id, null)
 	if view == null:
 		return
 	_views.erase(entity_id)
+	if view.look != null:
+		view.look.show_end(reason, at)
+		if view.look.ends_at_once(reason):
+			view.queue_free()
+			return
 	view.finish(at, tick)
 
 
@@ -89,6 +105,6 @@ func _on_projectile_spawned(entity_id: int, _def_id: StringName, _team: StringNa
 	on_projectile_spawned(entity_id)
 
 
-func _on_projectile_removed(entity_id: int, at: Vector2, _reason: String) -> void:
+func _on_projectile_removed(entity_id: int, at: Vector2, reason: String) -> void:
 	var state: GameState = GameServer.state
-	on_projectile_removed(entity_id, at, state.tick if state != null else 0)
+	on_projectile_removed(entity_id, at, state.tick if state != null else 0, reason)

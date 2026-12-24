@@ -14,6 +14,8 @@ const MARKERS_JSON: String = "res://assets/placeholder/ui/map_markers.json"
 const MARKERS_PNG: String = "res://assets/placeholder/ui/map_markers.png"
 const SHAPES_JSON: String = "res://assets/placeholder/ui/shape_markers.json"
 const SHAPES_PNG: String = "res://assets/placeholder/ui/shape_markers.png"
+const EFFECTS_JSON: String = "res://assets/placeholder/ui/effects.json"
+const EFFECTS_PNG: String = "res://assets/placeholder/ui/effects.png"
 ## Map marker cell size (map_markers.json tile_size).
 const MARKERS_CELL: int = 11
 
@@ -21,6 +23,7 @@ static var _items: IconAtlas = null
 static var _skills: IconAtlas = null
 static var _markers: IconAtlas = null
 static var _shapes: IconAtlas = null
+static var _effects: IconAtlas = null
 
 
 ## One icon atlas: a PNG of square cells and its JSON sidecar {tile_size, icons: {key:
@@ -87,6 +90,14 @@ static func map_marker(key: StringName) -> AtlasTexture:
 	if _markers == null:
 		_markers = IconAtlas.new(MARKERS_PNG, MARKERS_JSON)
 	return _markers.icon(key, "map marker", ArtStandIns.MARKERS)
+
+
+## 12x12 icon of a buff (BuffDef.icon, "buff_speed") or a status effect ("burning"), a key of
+## effects.json without "buff_", or null if the key is unknown.
+static func effect_icon(key: StringName) -> AtlasTexture:
+	if _effects == null:
+		_effects = IconAtlas.new(EFFECTS_PNG, EFFECTS_JSON)
+	return _effects.icon(StringName(String(key).trim_prefix("buff_")), "effect")
 
 
 ## A mark with its own shape (a key from shape_markers.json: friend_blue/red/green/purple,

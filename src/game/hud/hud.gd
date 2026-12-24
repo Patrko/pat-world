@@ -72,6 +72,10 @@ var player_id: int = GameServer.local_player_id
 
 var level_toast: LevelToast = null
 var points_hint: PointsHint = null
+## Potions and other strong effects with the time left.
+var buff_row: BuffRow = null
+## Shots left in the staffs, over the hotbar.
+var charge_pips: ChargePips = null
 var quest_toast: QuestToast = null
 var quest_ping: QuestPing = null
 var save_toast: HudMessage = null
@@ -113,6 +117,10 @@ func _ready() -> void:
 	prompt.hide()
 	points_hint = PointsHint.new()
 	add_child(points_hint)
+	buff_row = BuffRow.new()
+	add_child(buff_row)
+	charge_pips = ChargePips.new(hotbar)
+	hotbar.add_child(charge_pips)
 	level_toast = LevelToast.new()
 	add_child(level_toast)
 	quest_toast = QuestToast.new()
@@ -211,6 +219,7 @@ func _update() -> void:
 	fainted_message.set_text(FAINTED_TEXT)
 	fainted_message.visible = player.fainted
 	points_hint.set_points(player.stat_points)
+	buff_row.set_buffs(Buffs.active(player))
 	for slot: int in PlayerState.SKILL_SLOT_COUNT:
 		hotbar.skills[slot].set_cooldown(skill_cooldown_fraction(player, slot, GameServer.tick_fraction()))
 	coop_message.show_lines(coop_news.lines(), CoopNews.sleep_line(state), CoopNews.hint(state, player_id))
@@ -298,6 +307,9 @@ func _layout() -> void:
 	if points_hint.visible:
 		_fit(points_hint)
 		points_hint.position = Vector2(MARGIN, MARGIN + int(stats.size.y) + GAP)
+	if buff_row.visible:
+		var above: Control = points_hint if points_hint.visible else stats
+		buff_row.position = Vector2(MARGIN, above.position.y + int(above.size.y) + GAP)
 	if coop_message.visible:
 		var message_size: Vector2i = _fit(coop_message)
 		var top: int = MARGIN
@@ -357,6 +369,14 @@ func _bind_hotbar() -> void:
 		return
 	hotbar.set_slots(HudModel.hotbar_slots(player.inventory))
 	hotbar.set_selected(player.hotbar_index)
+	charge_pips.update_from(player)
+
+
+## The staff in the hand has no charge left: its slot shakes.
+func staff_empty() -> void:
+	var player: PlayerState = _player(GameServer.state)
+	if player != null:
+		charge_pips.shake(player.hotbar_index)
 
 
 ## Shows the icons of the skills in the player's Q/R slots (HudModel.skill_icon_key()).
