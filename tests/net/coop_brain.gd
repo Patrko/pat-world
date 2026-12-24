@@ -9,7 +9,7 @@ extends RefCounted
 
 const PLANS: Array[StringName] = [&"hunt", &"tame", &"wolf", &"tend", &"tend", &"ride", &"ride", &"fish", &"fish", &"treasure", &"stump",
 		&"gather", &"sapling", &"build", &"build", &"hammer", &"use", &"use", &"stock", &"fight", &"fight", &"bomb", &"hook",
-		&"potion", &"skill", &"skill", &"talk", &"talk", &"farm", &"craft", &"monkey", &"egg"]
+		&"potion", &"skill", &"skill", &"talk", &"talk", &"farm", &"craft", &"monkey", &"egg", &"chores"]
 const PLAN_TICKS: int = 260
 const WEAPONS: Array[StringName] = [&"iron_sword", &"dragon_sword", &"star_sword", &"war_hammer", &"fire_staff", &"ice_staff",
 		&"lightning_staff", &"boomerang", &"crossbow", &"bow", &"bomb", &"obsidian_sword", &"spear"]
@@ -677,6 +677,32 @@ func _plan_farm(state: GameState, player: PlayerState, input: PlayerController.T
 		_ask(TillCommand.new(_spot))
 	if rng.randf() < 0.5:
 		_spot = Vector2i(-1, -1)
+
+
+## What there is seldom to do: a fire to light, honey to take, a dry plant to water, an animal to look at.
+func _plan_chores(state: GameState, player: PlayerState, input: PlayerController.TickInput) -> void:
+	var world: WorldState = state.world
+	if _spot.x < 0:
+		_spot = _near_tile(state, 24, func(tile: Vector2i) -> bool:
+			var def: StructureDef = world.structure_def_at(tile)
+			if def != null:
+				return Campfires.is_out(world, tile) or world.structure_int(tile, WorldState.KEY_STOCK) > 0
+			return world.crops.has(tile) and not bool(world.crops[tile]["watered"]) and not Farming.is_mature(state, tile))
+		var animal: EntityState = _entity_near(state.entities.values(), 4.0, func(e: EntityState) -> bool: return e.kind == EntityState.KIND_ANIMAL)
+		if animal != null:
+			_ask(AnimalCommand.new(animal.id, Animals.ACTION_LOOK))
+		if _spot.x < 0:
+			_wander(input)
+			return
+	if not _go_to_tile(state, _spot, input) or player.action_cooldown_ticks > 0 or _wait > 0:
+		return
+	if not world.crops.has(_spot):
+		_ask(InteractCommand.new(_spot))
+	elif _hold(state, player, &"watering_can_full", input):
+		_ask(WaterCommand.new(_spot))
+	else:
+		return
+	_spot = Vector2i(-1, -1)
 
 
 func _plan_craft(state: GameState, player: PlayerState, input: PlayerController.TickInput) -> void:

@@ -124,7 +124,8 @@ func _process(_delta: float) -> void:
 	_check_usec = 0
 	_bot_usec_before = 0 if _bot == null else _bot.spent_usec
 	var started: int = Time.get_ticks_usec()
-	_server.call("_process", delta * float(args.get("speed", "1")))
+	# A goodbye takes its real time: the packets it waits for do not come faster.
+	_server.call("_process", delta * (1.0 if _left or _ending else float(args.get("speed", "1"))))
 	var spent: int = Time.get_ticks_usec() - started - _check_usec
 	if _bot != null:
 		spent -= _bot.spent_usec - _bot_usec_before
@@ -158,7 +159,7 @@ func _schedule() -> void:
 			GameServer.state.players[1].inventory.set_slot(20, ItemStack.new(&"coin", 7))
 			_line("L corrupted at tick %d" % GameServer.state.tick)
 	if args.has("internet") and _joins == 0:
-		if _seconds > 1900.0:
+		if _seconds > float(args.get("code-wait", "1900")):
 			_line("L no code")
 			_finish()
 		return
@@ -176,10 +177,12 @@ func _come_and_go(every: float) -> void:
 			return
 		var player: PlayerState = GameServer.state.players[GameServer.local_player_id]
 		var doing: String = CoopRules.doing(GameServer.state, player)
-		if doing == "nothing" and _seconds < _next_leave + 15.0:
+		var around: String = CoopRules.around(GameServer.state, player)
+		var special: bool = doing not in ["nothing", "a dash"] or around.contains(" in the air") \
+				or around.contains(" falling") or around.contains("dragon")
+		if not special and _seconds < _next_leave + 20.0:
 			return
-		_line("L leaving at tick %d during %s (%s) with %s" % [GameServer.state.tick, doing,
-				CoopRules.around(GameServer.state, player), _me_line()])
+		_line("L leaving at tick %d during %s (%s) with %s" % [GameServer.state.tick, doing, around, _me_line()])
 		_left = true
 		_next_leave = _seconds + randf_range(1.0, 8.0)
 		_drop_bot()

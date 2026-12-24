@@ -10,8 +10,10 @@ extends RefCounted
 ##   moon     the village on the evening of a blood moon
 ##   wastes   by the dragon's nest
 ##   snow     in the north, before a night with meteors
+##   dawn     the village just before a new day, on which everything that takes days is done:
+##            crops, an egg, honey, quests, friendships, levels, soil nobody used
 
-const PLACES: Array[StringName] = [&"village", &"beach", &"moon", &"wastes", &"snow"]
+const PLACES: Array[StringName] = [&"village", &"beach", &"moon", &"wastes", &"snow", &"dawn"]
 const PLAYERS: int = 4
 ## Tamed animals of the camp: [id, count].
 const FARM: Array[Array] = [[&"chicken", 2], [&"cow", 2], [&"sheep", 2], [&"pig", 2], [&"horse", 5]]
@@ -47,6 +49,11 @@ static func prepare(state: GameState, place: StringName) -> Vector2i:
 			events.moon_day = state.clock.day
 		&"wastes":
 			events.difficulty = Difficulty.HARD
+			# Hurt already, so that a test sees the end of the fight.
+			LairBoss.check_spawn(state)
+			var dragon: EntityState = LairBoss.living_boss(state, &"dragon")
+			if dragon != null:
+				dragon.hp = ceili(float(dragon.hp) / 6.0)
 		&"snow":
 			state.clock.day = maxi(state.clock.day, Meteors.FIRST_DAY)
 			state.clock.tick_in_day = ClockState.ticks_at(ClockState.NIGHT_HOUR) - 400
@@ -55,7 +62,54 @@ static func prepare(state: GameState, place: StringName) -> Vector2i:
 		&"beach":
 			events.weather = &"storm"
 			events.weather_until = state.clock.total_ticks() + ClockState.TICKS_PER_DAY / 2
+		&"dawn":
+			_almost_done(state, center)
 	return center
+
+
+## One minute before dawn of day 4, and what takes days takes only that long any more.
+static func _almost_done(state: GameState, center: Vector2i) -> void:
+	var world: WorldState = state.world
+	state.clock.day = 3
+	state.clock.tick_in_day = ClockState.TICKS_PER_DAY - 1200
+	world.farm_day = 3
+	for tile: Vector2i in world.crops.keys():
+		var def: CropDef = ContentDB.crop(world.crops[tile]["crop_id"])
+		world.crops[tile] = WorldState.make_crop_entry(def.id, def.final_stage() - 1, def.days_per_stage - 1, tile.x % 4 != 0)
+	for i: int in 5:
+		var tile: Vector2i = center + Vector2i(i, -6)
+		if Farming.is_tillable_terrain(world.terrain_at(tile)) and not world.structures.has(tile):
+			world.tile_overrides[tile] = Terrain.TILLED_DRY
+			world.tilled_idle_days[tile] = Farming.TILLED_REVERT_DAYS - 1
+	# One egg that is warm for almost a day already, and one that gets warm now.
+	for i: int in 2:
+		var tile: Vector2i = _free(state, center + Vector2i(4 + i * 3, -4))
+		world.put_structure(tile, WorldState.make_structure_entry(&"dragon_egg"))
+		world.eggs[tile] = Pets.make_egg(1 + i, state.clock.total_ticks() - Pets.HATCH_TICKS + 1500 if i == 0 else -1)
+		world.put_structure(_free(state, tile + Vector2i(1, 0)), WorldState.make_structure_entry(&"campfire"))
+	for tile: Vector2i in world.structures.keys():
+		var def: StructureDef = world.structure_def_at(tile)
+		if def != null and def.interact == StructureDef.INTERACT_COLLECT:
+			world.structures[tile][WorldState.KEY_STOCK] = 2
+	var rained_on: Dictionary = WorldState.make_structure_entry(&"campfire")
+	rained_on[WorldState.KEY_OUT] = 1
+	world.put_structure(_free(state, center + Vector2i(6, -3)), rained_on)
+	for enemy: EntityState in Enemies.living(state):
+		enemy.data[Elites.KEY_ELITE] = Elites.VAMPIRE
+		enemy.hp = ceili(float(enemy.hp) / 2.0)
+	for player: PlayerState in state.players.values() + state.away_players.values():
+		var skills: Array[StringName] = ContentDB.skill_ids()
+		player.level = maxi(ContentDB.skill(skills[player.id % skills.size()]).unlock_level - 1, 1)
+		player.xp = Progression.xp_to_next(player.level) - 5
+		for npc_id: StringName in ContentDB.npc_ids():
+			player.bonds[npc_id] = NpcBond.new()
+			player.bonds[npc_id].friendship = Friendship.POINTS_PER_HEART * (1 + player.id) - 2
+		for quest_id: StringName in ContentDB.quest_ids():
+			if state.players.has(player.id) and Quests.start_check(state, player.id, quest_id).is_empty():
+				Quests.start(state, player.id, quest_id)
+				var objectives: Array[Dictionary] = ContentDB.quest(quest_id).objectives
+				for i: int in objectives.size():
+					Quests.set_progress(player, quest_id, i, QuestDef.objective_count(objectives[i]))
 
 
 static func _center(state: GameState, place: StringName) -> Vector2i:

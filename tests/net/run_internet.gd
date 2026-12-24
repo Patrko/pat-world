@@ -6,7 +6,8 @@ extends SceneTree
 ##   APPDATA=<an empty folder> tools/godot.sh --headless --path . -s tests/net/run_internet.gd -- --seconds=180
 ##
 ## --seconds= how long they play (0: only measure how long the code takes), --runs= how often,
-## --world=big|camp or a place of CoopLand, --bot=play|all. Set APPDATA, or the real user:// is used for the program and temporary files.
+## --world=big|camp or a place of CoopLand, --bot=play|all, --code-wait= seconds to wait for a code
+## at most (1900). Set APPDATA, or the real user:// is used for the program and temporary files.
 ## Prints times, delays and traffic, never the code or an address, and checks that no tunnel
 ## program is left. Do not run it often: the relay only allows so many new names.
 
@@ -29,9 +30,10 @@ func _run(run: int) -> bool:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var seconds: String = _args.get("seconds", "180")
 	var bot: String = "--bot=" + _args.get("bot", "play")
-	var pids: Array[int] = [_start(folder, "Host", ["--role=host", "--port=0", "--world=" + _args.get("world", "big"), "--seconds=" + seconds, bot])]
+	var wait: String = "--code-wait=" + _args.get("code-wait", "1900")
+	var pids: Array[int] = [_start(folder, "Host", ["--role=host", "--port=0", "--world=" + _args.get("world", "big"), "--seconds=" + seconds, bot, wait])]
 	if float(seconds) > 0.0:
-		pids.append(_start(folder, "Ann", ["--role=client", "--seconds=%d" % (int(seconds) + 60), bot]))
+		pids.append(_start(folder, "Ann", ["--role=client", "--seconds=%d" % (int(seconds) + 60), bot, wait]))
 	while pids.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
 		OS.delay_msec(500)
 	var host: Dictionary = _read(folder, "Host")
