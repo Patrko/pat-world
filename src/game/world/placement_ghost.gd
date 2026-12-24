@@ -72,9 +72,25 @@ func update_for(state: GameState, player_id: int, p_tile: Vector2i) -> bool:
 		reason = "not placeable"
 		return false
 	reason = Building.place_check(state, player_id, p_tile)
-	var mask: int = WorldChanges.connect_mask(state.world, p_tile, def.connect_group)
-	show_structure(def.id, p_tile, reason.is_empty(), mask)
+	show_piece(state.world, def.id, p_tile, reason.is_empty())
 	return valid
+
+
+## Shows structure `id` on `p_tile` as it would stand in `world`: joined to its neighbours
+## (walls, fences, floors with edges, roofs) and on the wall behind it (wall torch).
+func show_piece(world: WorldState, id: StringName, p_tile: Vector2i, p_valid: bool) -> void:
+	var def: StructureDef = ContentDB.structure(id)
+	if def == null:
+		visible = false
+		return
+	var mask: int = WorldChanges.connect_mask(world, p_tile, def.connect_group)
+	if def.is_floor():
+		mask = WorldChanges.floor_mask(world, p_tile, id)
+	elif def.is_roof():
+		mask = RoofsView.mask_of(world.roofs, p_tile, id)
+	show_structure(id, p_tile, p_valid, mask)
+	if StructureLooks.has_look(id):
+		_sprite.frame = StructureFrames.new_frame(world, p_tile, def, mask)
 
 
 ## Shows structure `id` on `p_tile` tinted as `p_valid`, with autotile `mask` (walls,
@@ -86,10 +102,14 @@ func show_structure(id: StringName, p_tile: Vector2i, p_valid: bool, mask: int =
 	valid = p_valid
 	if StructureLooks.has_look(id):
 		StructureLooks.apply(_sprite, id, p_tile, StructureLooks.frame_for(id, mask, false, 0, p_tile))
+		var def: StructureDef = ContentDB.structure(id)
+		if def != null and def.is_roof():
+			_sprite.position += RoofsView.DRAW_OFFSET
 	elif StructureLooks.FLOOR_ART.has(id):
 		_sprite.texture = StructureLooks.texture_at(str(StructureLooks.FLOOR_ART[id]))
-		_sprite.hframes = 1
 		_sprite.frame = 0
+		_sprite.hframes = StructureLooks.floor_columns(id)
+		_sprite.frame = mask if StructureLooks.is_joined_floor(id) else 0
 		_sprite.position = Vector2(p_tile * WorldMap.TILE_SIZE)
 		_sprite.offset = Vector2.ZERO
 	else:

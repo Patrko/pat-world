@@ -60,6 +60,10 @@ var pause_menu: PauseMenu = null
 var audio: AudioDirector = null
 var hud: Hud = null
 var light_layer: LightLayer = null
+## Building with the pieces of the build menu (SPEC 11.5).
+var build_mode: BuildMode = null
+## Damage, repair and work of the built pieces.
+var structure_feedback: StructureFeedback = null
 ## Milliseconds the last resync took here.
 var resync_msec: float = 0.0
 
@@ -146,12 +150,23 @@ func _ready() -> void:
 	feedback.setup(world_view, player_view, ground_items, combat_views.numbers, panels, camera)
 	feedback.others = others
 	add_child(feedback)
+	structure_feedback = StructureFeedback.new()
+	structure_feedback.setup(feedback, combat_views.shake)
+	add_child(structure_feedback)
 	_add_outdoor_views()
 	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
 	pause_menu = PauseMenu.new()
 	pause_menu.panel_manager = panels
 	add_child(pause_menu)
 	pause_menu.pause_changed.connect(_on_pause_changed)
+	# After the pause menu: while building it takes the keys first.
+	build_mode = BuildMode.new()
+	build_mode.setup(world_view, controller)
+	build_mode.is_covered = _is_covered
+	add_child(build_mode)
+	build_mode.changed.connect(_on_build_mode_changed)
+	build_mode.menu_wanted.connect(_on_build_menu_wanted)
+	panels.build_panel.piece_chosen.connect(_on_piece_chosen)
 	# Task 25: music and sound effects.
 	audio = AudioDirector.new()
 	audio.setup(player_view, panels, pause_menu, combat_views.boss_bar)
@@ -222,6 +237,8 @@ func _update_views(delta: float = 0.0) -> void:
 	var is_client: bool = GameServer.role == GameServer.ROLE_CLIENT
 	InterpolatedBody.shared_clock = float(state.tick - 1) + GameServer.tick_fraction() if is_client else -1.0
 	player_view.update_view()
+	# The roof over the player opens (SPEC 11.5).
+	world_view.roofs.update(WorldMap.world_to_tile(Interaction.feet_center(player_view.position)), delta)
 	others.update_views(state)
 	camera.position = player_view.position
 	combat_views.update_views(state, delta)
@@ -236,10 +253,12 @@ func _update_views(delta: float = 0.0) -> void:
 	var in_bed: bool = me != null and me.sleeping
 	build_preview.enabled = not controller.actions_blocked and not in_bed
 	var preview: StringName = build_preview.update_for(state, controller.player_id, controller.target_tile())
+	build_mode.update_view(state, delta)
 	var target: Dictionary = TargetFinder.find(state, controller.player_id, controller if is_client else null)
 	# No brackets around the own horse all the time while riding it.
 	var riding: bool = target.get("action", &"") == Interaction.ACTION_DISMOUNT
-	if not HudModel.shows_outline(target) or preview == BuildPreview.MODE_REMOVE or in_bed or riding:
+	if not HudModel.shows_outline(target) or preview in BuildPreview.OUTLINES or in_bed or riding \
+			or build_mode.is_active():
 		target_outline.hide()
 	else:
 		# Task 23c: corner brackets around the target's sprite (a whole tree, an NPC).
@@ -294,8 +313,32 @@ func _on_pause_changed(_paused: bool) -> void:
 ## the game is paused, and in the pause menu (behind which a co-op world runs on) walking.
 func _update_blocking() -> void:
 	var in_menu: bool = pause_menu != null and pause_menu.is_open()
-	controller.actions_blocked = panels.open_panel() != PanelRules.NONE or in_menu
-	controller.movement_blocked = in_menu
+	controller.actions_blocked = panels.open_panel() != PanelRules.NONE or in_menu \
+			or (build_mode != null and build_mode.blocks_actions())
+	hud.panel_open = panels.open_panel() != PanelRules.NONE
+	# The arrow keys pick a piece in the build menu.
+	controller.movement_blocked = in_menu or panels.open_panel() == PanelRules.BUILD
+
+
+## A panel or the pause menu is over the game: build mode waits.
+func _is_covered() -> bool:
+	return panels.open_panel() != PanelRules.NONE or pause_menu.is_open()
+
+
+func _on_piece_chosen(id: StringName) -> void:
+	panels.close()
+	build_mode.start(id)
+
+
+func _on_build_menu_wanted() -> void:
+	panels.open(PanelRules.BUILD)
+
+
+func _on_build_mode_changed() -> void:
+	hud.building = build_mode.is_active()
+	if build_mode.is_active():
+		panels.build_panel.model.select(build_mode.piece)
+	_update_blocking()
 
 
 ## Co-op client: the world is gone (the state is null already).
@@ -326,6 +369,8 @@ func _on_resynced(_tick: int, _part: StringName) -> void:
 	npcs_view.resync(state)
 	ground_items.resync(state)
 	others.resync()
+	build_mode.resync()
+	structure_feedback.resync(state.world)
 	panels.rebind()
 	hud.rebind()
 	resync_msec = float(Time.get_ticks_usec() - start) / 1000.0
