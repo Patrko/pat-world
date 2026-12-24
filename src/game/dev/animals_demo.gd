@@ -397,6 +397,16 @@ func _run_bench() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	await get_tree().create_timer(1.0).timeout
 	var with_animals: float = await _fps()
+	print("animals_demo bench: %.2f ms for one sync of the views, %.2f ms for one tick of the animals' rules"
+			% [_sync_ms(), _rules_ms()])
+	print("animals_demo bench: %.2f ms to find the target of the E key" % _target_ms())
+	# Where the time goes: the views' frames, the drawing, the rest (the rules).
+	var views: AnimalsView = _main.get("animals_view") as AnimalsView
+	views.process_mode = Node.PROCESS_MODE_DISABLED
+	var still: float = await _fps()
+	views.visible = false
+	var hidden: float = await _fps()
+	print("animals_demo bench: %.2f ms with still views, %.2f ms with hidden ones" % [1000.0 / still, 1000.0 / hidden])
 	for animal: EntityState in Animals.all(GameServer.state):
 		GameServer.state.entities.erase(animal.id)
 	await get_tree().create_timer(0.5).timeout
@@ -404,6 +414,34 @@ func _run_bench() -> void:
 	print("animals_demo bench: %.0f FPS (%.2f ms) with 48 animals on the screen, %.0f FPS (%.2f ms) without"
 			% [with_animals, 1000.0 / with_animals, without, 1000.0 / without])
 	get_tree().quit(0)
+
+
+func _sync_ms() -> float:
+	var views: AnimalsView = _main.get("animals_view") as AnimalsView
+	var state: GameState = GameServer.state
+	var tick: int = state.tick
+	var start: int = Time.get_ticks_usec()
+	for i: int in 200:
+		state.tick += 1
+		views.sync(state)
+	state.tick = tick
+	return float(Time.get_ticks_usec() - start) / 200000.0
+
+
+func _rules_ms() -> float:
+	var sim: Simulation = GameServer.get("_sim") as Simulation
+	var start: int = Time.get_ticks_usec()
+	for i: int in 100:
+		sim.step()
+	var all: int = Time.get_ticks_usec() - start
+	return float(all) / 100000.0
+
+
+func _target_ms() -> float:
+	var start: int = Time.get_ticks_usec()
+	for i: int in 200:
+		Interaction.target(GameServer.state, 1)
+	return float(Time.get_ticks_usec() - start) / 200000.0
 
 
 func _fps() -> float:

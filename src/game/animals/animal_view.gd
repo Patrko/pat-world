@@ -27,6 +27,9 @@ const DEATH_FADE_SECONDS: float = 0.25
 const HOP_SECONDS: float = 0.28
 const HOP_PX: float = 5.0
 const IDLE_FPS: float = 1.5
+## Pictures change at most this often: smooth for 8 frames a second, and a big herd costs
+## little. (A flash counts frames, so then every frame is taken.)
+const ANIM_STEP_SECONDS: float = 1.0 / 24.0
 
 var entity_id: int = 0
 var def_id: StringName = &""
@@ -57,6 +60,14 @@ var _attack_left: float = 0.0
 var _hist_ticks: PackedInt32Array = PackedInt32Array()
 var _hist_facing: Array[Vector2i] = []
 var _hist_forced: Array[bool] = []
+## Pushed ticks in a row without any change; HISTORY_SIZE of them = nothing to interpolate.
+var _still_ticks: int = 0
+var _pose_due: bool = true
+## Tick whose walking and facing show now.
+var _shown_tick: int = -1
+## Of the state shown (0 = look at all of it again).
+var _looks_key: int = 0
+var _anim_time: float = 0.0
 
 
 func _init() -> void:
@@ -67,6 +78,8 @@ func _init() -> void:
 	visual.name = "Visual"
 	visual.idle_fps = IDLE_FPS
 	visual.action_finished.connect(_on_action_finished)
+	# update_visual() gives it its time.
+	visual.set_process(false)
 	add_child(visual)
 	hp_bar = EnemyHpBar.new()
 	add_child(hp_bar)
@@ -99,8 +112,11 @@ func setup(animal: EntityState, tick: int) -> bool:
 
 ## The state of `animal` at tick `tick` (once per tick).
 func push_state(animal: EntityState, tick: int) -> void:
-	push_position(animal.position, tick)
 	var last: int = _hist_ticks.size() - 1
+	var changed: bool = last < 0 or animal.position != authoritative_position() \
+			or animal.facing != _hist_facing[last] or animal.forced_ticks_left > 0
+	_still_ticks = 0 if changed else _still_ticks + 1
+	push_position(animal.position, tick)
 	if last >= 0 and _hist_ticks[last] == tick:
 		_hist_facing[last] = animal.facing
 		_hist_forced[last] = animal.forced_ticks_left > 0
@@ -114,7 +130,15 @@ func push_state(animal: EntityState, tick: int) -> void:
 			_hist_forced.remove_at(0)
 	if not _awake:
 		return
-	_ai_state = animal.ai_state
+	if animal.ai_state != _ai_state:
+		_ai_state = animal.ai_state
+		_looks_key = 0
+	# Everything else that shows is in its data and hp, which seldom change.
+	var key: int = animal.data.hash() ^ (animal.hp + 1)
+	if key == _looks_key:
+		return
+	_looks_key = key
+	_pose_due = true
 	_staying = Animals.is_staying(animal)
 	_use_sheet(animal)
 	hp_bar.set_values(animal.hp, _max_hp, false, _height)
@@ -232,16 +256,59 @@ func head_point() -> Vector2:
 
 
 func _process(delta: float) -> void:
-	super(delta)
+	if _still_ticks > HISTORY_SIZE:
+		# Standing: only the clock goes on.
+		_render_tick = shared_clock if shared_clock >= 0.0 else _render_tick + delta / TICK_SECONDS
+	else:
+		_move(delta)
 	update_visual(delta)
+
+
+## InterpolatedBody._process() for a herd: moves the node (and all it carries) only when
+## that is a whole pixel.
+func _move(delta: float) -> void:
+	if shared_clock >= 0.0:
+		_render_tick = shared_clock
+	elif Engine.get_process_frames() != _sync_frame:
+		_render_tick += delta / TICK_SECONDS
+	var at: Vector2 = pixel_round(smooth_position())
+	if at != position:
+		position = at
 
 
 ## One frame of the visual (after the position moved).
 func update_visual(delta: float) -> void:
 	if _dying:
+		visual.advance(delta)
 		_advance_death(delta)
 		return
-	var i: int = _drawn_index()
+	if _still_ticks <= HISTORY_SIZE:
+		var i: int = _drawn_index()
+		if not _ticks.is_empty() and (_ticks[i] != _shown_tick or _pose_due):
+			_shown_tick = _ticks[i]
+			_pose_due = false
+			_update_motion(i)
+	elif _pose_due:
+		_pose_due = false
+		visual.set_moving(false)
+		if _attack_left <= 0.0:
+			visual.set_facing(_hist_facing[_hist_facing.size() - 1])
+		_update_pose(false)
+	_anim_time += delta
+	if _anim_time >= ANIM_STEP_SECONDS or visual.is_flashing():
+		visual.advance(_anim_time)
+		_anim_time = 0.0
+	if _attack_left > 0.0 or _hop_left > 0.0:
+		_update_offset(delta)
+	if bubble.visible or bubble.is_passing():
+		var top: int = -_height + int(visual.position.y)
+		if hp_bar.visible:
+			top -= EnemyHpBar.GAP_PX + EnemyHpBar.HEIGHT
+		bubble.place(top, delta)
+
+
+## Walking, facing and pose of the tick drawn now.
+func _update_motion(i: int) -> void:
 	var forced: bool = false
 	var moving: bool = false
 	var index: int = _hist_ticks.find(_ticks[i]) if not _ticks.is_empty() else -1
@@ -253,11 +320,6 @@ func update_visual(delta: float) -> void:
 		moving = CharacterMotion.is_moving(_points[i - 1], _points[i])
 	visual.set_moving(moving, EnemyView.walk_scale(_points[i - 1].distance_to(_points[i]), _step_px) if moving else 1.0)
 	_update_pose(moving)
-	_update_offset(delta)
-	var top: int = -_height + int(visual.position.y)
-	if hp_bar.visible:
-		top -= EnemyHpBar.GAP_PX + EnemyHpBar.HEIGHT
-	bubble.place(top, delta)
 
 
 func _update_pose(moving: bool) -> void:
@@ -282,6 +344,8 @@ func _play_pose() -> void:
 func _on_action_finished(action: StringName) -> void:
 	if action == _pose and not _dying:
 		_play_pose()
+	else:
+		_pose_due = true
 
 
 ## Hop and lunge, in whole pixels.
@@ -289,6 +353,7 @@ func _update_offset(delta: float) -> void:
 	var offset: Vector2 = Vector2.ZERO
 	if _attack_left > 0.0:
 		_attack_left = maxf(_attack_left - delta, 0.0)
+		_pose_due = true
 		offset = _lunge * LUNGE_PX * sin(PI * _attack_left / ATTACK_SECONDS)
 	if _hop_left > 0.0:
 		_hop_left = maxf(_hop_left - delta, 0.0)
@@ -330,4 +395,3 @@ func _use_sheet(animal: EntityState) -> bool:
 func _show() -> void:
 	visible = _awake and rider == 0
 	set_process(visible)
-	visual.set_process(visible)

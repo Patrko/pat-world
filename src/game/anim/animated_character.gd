@@ -176,8 +176,10 @@ func set_facing(dir: Vector2i) -> void:
 	else:
 		_facing = Vector2i.DOWN if dir.y > 0 else Vector2i.UP
 	if _sheet != null:
-		_row = _row_for(_facing)
-		_refresh()
+		var row: int = _row_for(_facing)
+		if row != _row:
+			_row = row
+			_refresh()
 
 
 ## Current facing (cardinal).
@@ -190,8 +192,10 @@ func get_facing() -> Vector2i:
 ## the cycle running.
 func set_moving(moving: bool, speed_scale: float = 1.0) -> void:
 	_speed_scale = maxf(speed_scale, 0.0)
+	var old: StringName = _loop_action
 	_set_loop(moving)
-	_refresh()
+	if _loop_action != old:
+		_refresh()
 
 
 ## Plays one-shot `action` (attack, attack_a, attack_b, hurt, talk) with its frames
