@@ -1,9 +1,21 @@
 {
-  "columns": 16,
+  "columns": 24,
   "coords": "atlas coords in cells: [column, row]",
   "icons": {
+    "alchemist": [
+      16,
+      0
+    ],
+    "dragon_lair": [
+      23,
+      0
+    ],
     "farmer": [
       7,
+      0
+    ],
+    "fisher": [
+      17,
       0
     ],
     "friend_blue": [
@@ -30,12 +42,24 @@
       4,
       0
     ],
+    "horse": [
+      21,
+      0
+    ],
     "ice_cave": [
       10,
       0
     ],
     "lair": [
       9,
+      0
+    ],
+    "pet": [
+      19,
+      0
+    ],
+    "ping": [
+      20,
       0
     ],
     "player_down": [
@@ -62,8 +86,16 @@
       6,
       0
     ],
+    "teleporter": [
+      22,
+      0
+    ],
     "trader": [
       8,
+      0
+    ],
+    "treasure": [
+      18,
       0
     ]
   },

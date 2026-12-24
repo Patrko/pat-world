@@ -2,17 +2,49 @@
   "columns": 8,
   "coords": "atlas coords in cells: [column, row]; pixel rect = column*16, row*16, 16, 16",
   "icons": {
+    "alarm_bell": [
+      4,
+      23
+    ],
+    "armor_stand": [
+      2,
+      23
+    ],
     "arrow": [
       4,
       2
+    ],
+    "bait": [
+      4,
+      13
+    ],
+    "ballista": [
+      5,
+      23
     ],
     "bandage": [
       2,
       2
     ],
+    "banner_blue": [
+      0,
+      23
+    ],
+    "banner_red": [
+      7,
+      22
+    ],
+    "barrel": [
+      1,
+      21
+    ],
     "bed": [
       2,
       7
+    ],
+    "beehive": [
+      7,
+      21
     ],
     "berries": [
       3,
@@ -22,21 +54,89 @@
       1,
       2
     ],
+    "big_chest": [
+      1,
+      23
+    ],
+    "bomb": [
+      2,
+      17
+    ],
     "bone": [
       6,
       5
+    ],
+    "bookshelf": [
+      5,
+      22
+    ],
+    "boomerang": [
+      0,
+      17
     ],
     "bow": [
       5,
       2
     ],
+    "brazier": [
+      2,
+      22
+    ],
     "bread": [
       6,
       1
     ],
+    "brick": [
+      2,
+      14
+    ],
+    "brick_floor": [
+      7,
+      19
+    ],
+    "brick_wall": [
+      6,
+      18
+    ],
+    "brick_window": [
+      2,
+      19
+    ],
+    "bucket": [
+      6,
+      12
+    ],
+    "bucket_milk": [
+      0,
+      13
+    ],
+    "bucket_water": [
+      7,
+      12
+    ],
+    "cactus_fruit": [
+      3,
+      15
+    ],
+    "cake": [
+      1,
+      12
+    ],
     "campfire": [
       0,
       7
+    ],
+    "cannon": [
+      6,
+      23
+    ],
+    "carpet_blue": [
+      3,
+      20
+    ],
+    "carpet_red": [
+      2,
+      20
     ],
     "carrot": [
       5,
@@ -45,6 +145,18 @@
     "carrot_seeds": [
       0,
       2
+    ],
+    "cauldron": [
+      3,
+      22
+    ],
+    "chair": [
+      7,
+      20
+    ],
+    "checker_floor": [
+      0,
+      20
     ],
     "chest": [
       6,
@@ -62,9 +174,17 @@
       3,
       7
     ],
+    "cooked_fish": [
+      1,
+      11
+    ],
     "cooked_meat": [
       3,
       1
+    ],
+    "cooling_charm": [
+      7,
+      17
     ],
     "copper_axe": [
       5,
@@ -86,9 +206,81 @@
       0,
       3
     ],
+    "crossbow": [
+      7,
+      16
+    ],
+    "dragon_armor": [
+      6,
+      17
+    ],
+    "dragon_egg": [
+      7,
+      15
+    ],
+    "dragon_heart": [
+      6,
+      15
+    ],
+    "dragon_scale": [
+      5,
+      15
+    ],
+    "dragon_sword": [
+      5,
+      16
+    ],
+    "egg": [
+      6,
+      11
+    ],
+    "feather": [
+      3,
+      12
+    ],
+    "feather_arrow": [
+      6,
+      13
+    ],
+    "feeding_trough": [
+      0,
+      22
+    ],
+    "fence_gate": [
+      5,
+      19
+    ],
     "fiber": [
       2,
       0
+    ],
+    "fire_petal": [
+      2,
+      15
+    ],
+    "fire_potion": [
+      2,
+      18
+    ],
+    "fire_staff": [
+      3,
+      17
+    ],
+    "fish_stew": [
+      5,
+      11
+    ],
+    "fishing_rod": [
+      3,
+      13
+    ],
+    "flower_pot": [
+      0,
+      21
+    ],
+    "fried_egg": [
+      7,
+      11
     ],
     "frost_axe": [
       0,
@@ -126,9 +318,29 @@
       1,
       7
     ],
+    "giant_potion": [
+      4,
+      18
+    ],
+    "glass": [
+      3,
+      14
+    ],
     "goblin_spear": [
       7,
       5
+    ],
+    "golden_fish": [
+      3,
+      11
+    ],
+    "grapple_hook": [
+      1,
+      17
+    ],
+    "gravel_path": [
+      1,
+      20
     ],
     "hammer": [
       6,
@@ -138,9 +350,17 @@
       3,
       2
     ],
+    "hedge": [
+      0,
+      19
+    ],
     "hoe": [
       3,
       4
+    ],
+    "honey": [
+      2,
+      12
     ],
     "hot_stew": [
       3,
@@ -154,6 +374,14 @@
       4,
       7
     ],
+    "ice_staff": [
+      4,
+      17
+    ],
+    "invisibility_potion": [
+      3,
+      18
+    ],
     "iron_armor": [
       2,
       5
@@ -165,6 +393,10 @@
     "iron_bar": [
       1,
       1
+    ],
+    "iron_door": [
+      4,
+      19
     ],
     "iron_ore": [
       7,
@@ -182,6 +414,10 @@
       1,
       3
     ],
+    "iron_wall": [
+      7,
+      18
+    ],
     "lantern": [
       4,
       9
@@ -193,6 +429,66 @@
     "leather_armor": [
       1,
       5
+    ],
+    "lightning_staff": [
+      5,
+      17
+    ],
+    "mana_crystal": [
+      4,
+      15
+    ],
+    "milk": [
+      1,
+      13
+    ],
+    "moon_chest": [
+      4,
+      22
+    ],
+    "mutton_chop": [
+      5,
+      10
+    ],
+    "nails": [
+      5,
+      14
+    ],
+    "obsidian": [
+      0,
+      15
+    ],
+    "obsidian_axe": [
+      1,
+      16
+    ],
+    "obsidian_pickaxe": [
+      2,
+      16
+    ],
+    "obsidian_sword": [
+      0,
+      16
+    ],
+    "old_boot": [
+      5,
+      13
+    ],
+    "omelette": [
+      0,
+      12
+    ],
+    "painting": [
+      6,
+      22
+    ],
+    "pork_chop": [
+      1,
+      10
+    ],
+    "pufferfish": [
+      4,
+      11
     ],
     "pumpkin": [
       4,
@@ -206,9 +502,61 @@
       5,
       8
     ],
+    "raw_beef": [
+      2,
+      10
+    ],
+    "raw_chicken": [
+      6,
+      9
+    ],
+    "raw_fish": [
+      0,
+      11
+    ],
     "raw_meat": [
       2,
       1
+    ],
+    "raw_mutton": [
+      4,
+      10
+    ],
+    "raw_pork": [
+      0,
+      10
+    ],
+    "raw_salmon": [
+      2,
+      11
+    ],
+    "raw_venison": [
+      6,
+      10
+    ],
+    "roast_chicken": [
+      7,
+      9
+    ],
+    "saddle": [
+      2,
+      13
+    ],
+    "sand": [
+      4,
+      14
+    ],
+    "sapling": [
+      0,
+      14
+    ],
+    "scarecrow": [
+      5,
+      21
+    ],
+    "shovel": [
+      1,
+      14
     ],
     "slime_gel": [
       4,
@@ -226,6 +574,42 @@
       2,
       3
     ],
+    "speed_potion": [
+      0,
+      18
+    ],
+    "spike_trap": [
+      1,
+      22
+    ],
+    "sprinkler": [
+      6,
+      21
+    ],
+    "star_bar": [
+      7,
+      14
+    ],
+    "star_lamp": [
+      1,
+      24
+    ],
+    "star_pickaxe": [
+      4,
+      16
+    ],
+    "star_shard": [
+      6,
+      14
+    ],
+    "star_sword": [
+      3,
+      16
+    ],
+    "steak": [
+      3,
+      10
+    ],
     "stone": [
       1,
       0
@@ -233,6 +617,14 @@
     "stone_axe": [
       4,
       3
+    ],
+    "stone_door": [
+      3,
+      19
+    ],
+    "stone_floor": [
+      6,
+      19
     ],
     "stone_pickaxe": [
       0,
@@ -242,13 +634,77 @@
       7,
       2
     ],
+    "stone_wall": [
+      5,
+      18
+    ],
+    "street_lamp": [
+      0,
+      24
+    ],
+    "strength_potion": [
+      1,
+      18
+    ],
+    "sulfur": [
+      1,
+      15
+    ],
+    "table": [
+      6,
+      20
+    ],
+    "teleporter": [
+      2,
+      24
+    ],
+    "thatch_roof": [
+      4,
+      20
+    ],
+    "tile_roof": [
+      5,
+      20
+    ],
     "torch": [
       3,
       5
     ],
+    "treasure_map": [
+      7,
+      13
+    ],
     "troll_tusk": [
       0,
       6
+    ],
+    "trophy_dragon": [
+      4,
+      21
+    ],
+    "trophy_troll": [
+      2,
+      21
+    ],
+    "trophy_yeti": [
+      3,
+      21
+    ],
+    "truffle": [
+      5,
+      12
+    ],
+    "venison_steak": [
+      7,
+      10
+    ],
+    "wall_torch": [
+      7,
+      23
+    ],
+    "war_hammer": [
+      6,
+      16
     ],
     "watering_can_empty": [
       4,
@@ -258,6 +714,10 @@
       5,
       4
     ],
+    "well": [
+      3,
+      23
+    ],
     "wheat": [
       4,
       1
@@ -265,6 +725,10 @@
     "wheat_seeds": [
       7,
       1
+    ],
+    "window_wall": [
+      1,
+      19
     ],
     "wolf_pelt": [
       5,
@@ -305,6 +769,10 @@
     "wooden_sword": [
       6,
       2
+    ],
+    "wool": [
+      4,
+      12
     ],
     "workbench": [
       7,

@@ -78,6 +78,8 @@ const DWELLING_ART: Dictionary = {
 	&"smith": ART + "structures/smith_camp.png",
 	&"farmer": ART + "structures/farmer_homestead.png",
 	&"ranger": ART + "structures/ranger_cabin.png",
+	&"alchemist": ART + "structures/alchemist_tower.png",
+	&"fisher": ART + "structures/fisher_hut.png",
 }
 ## Lair id -> sprite (drawn over the whole footprint).
 const LAIR_ART: Dictionary = {

@@ -1,0 +1,44 @@
+{
+  "columns": 9,
+  "coords": "atlas coords in cells: [column, row]",
+  "icons": {
+    "defence": [
+      6,
+      0
+    ],
+    "doors": [
+      2,
+      0
+    ],
+    "farm": [
+      5,
+      0
+    ],
+    "floors": [
+      1,
+      0
+    ],
+    "furniture": [
+      4,
+      0
+    ],
+    "light": [
+      7,
+      0
+    ],
+    "other": [
+      8,
+      0
+    ],
+    "roofs": [
+      3,
+      0
+    ],
+    "walls": [
+      0,
+      0
+    ]
+  },
+  "image": "ui/build_tabs.png",
+  "tile_size": 12
+}

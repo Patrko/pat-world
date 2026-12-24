@@ -1,0 +1,44 @@
+{
+  "columns": 9,
+  "coords": "atlas coords in cells: [column, row]",
+  "icons": {
+    "angry": [
+      4,
+      0
+    ],
+    "exclaim": [
+      1,
+      0
+    ],
+    "food": [
+      8,
+      0
+    ],
+    "happy": [
+      3,
+      0
+    ],
+    "heart": [
+      6,
+      0
+    ],
+    "music": [
+      5,
+      0
+    ],
+    "question": [
+      7,
+      0
+    ],
+    "sleep": [
+      2,
+      0
+    ],
+    "wave": [
+      0,
+      0
+    ]
+  },
+  "image": "ui/emotes.png",
+  "tile_size": 16
+}

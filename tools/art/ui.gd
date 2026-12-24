@@ -13,6 +13,7 @@ extends "res://tools/art/art_module.gd"
 
 const Font5x7 := preload("res://tools/art/font_5x7.gd")
 
+const UiMore := preload("res://tools/art/ui_more.gd")
 const FONT_COLS: int = 16
 ## Glyph cell on the font page: widest glyph (5) and CELL_H (9) plus the 1 px outline
 ## ring on every side, rounded up.
@@ -330,7 +331,27 @@ const FRIEND_COLORS: Dictionary[String, Array] = {
 ## shapes, light from the top-left); keys = SkillDef.icon, in unlock order.
 const SKILL_ICON_KEYS: Array[String] = [
 	"skill_power_strike", "skill_lunge", "skill_spin_slash", "skill_second_wind",
+	"skill_whirlwind", "skill_meteor_strike", "skill_shadow_step",
 ]
+
+## Map markers of version 2.0, after the friends' dots: rows (up to 11x11) and their colours.
+const MORE_MARKERS: Dictionary[String, Array] = {
+	# A fish on the badge, as F is the Farmer's.
+	"fisher": [[".kkkkkkkkk.", ".kbbbbbbbk.", ".kbbbbbbbk.", ".kbwwwbwbk.", ".kwkwwwwbk.", ".kwwwwwwbk.", ".kwwwwwwbk.", ".kbwwwbwbk.", ".kbbbbbbbk.", ".kbbbbbbbk.", ".kkkkkkkkk."],
+		{"b": "BLUE", "w": "WHITE"}],
+	"treasure": [[".kk.....kk.", "krrk...krrk", "krRrk.krRrk", ".krRrkrRrk.", "..krRrRrk..", "...krRrk...", "..krRrRrk..", ".krRrkrRrk.", "krRrk.krRrk", "krrk...krrk", ".kk.....kk."],
+		{"r": "RED", "R": "RED_HI"}],
+	"pet": [["...kk.kk...", "..kppkppk..", ".kkppkppkk.", "kppkkkkkppk", "kppkpppkppk", ".kkpppppkk.", "..kpppppk..", ".kpppppppk.", ".kpppppppk.", ".kppkkkppk.", "..kk...kk.."],
+		{"p": "PINK"}],
+	"ping": [["...kkkkk...", "..kyyyyyk..", ".kyyYYYyak.", ".kyYkkkyak.", ".kyYkkkyak.", ".kyyYyyyak.", "..kyyyyak..", "...kyyak...", "....kak....", "....kak....", ".....k....."],
+		{"y": "GOLD", "Y": "CREAM", "a": "AMBER"}],
+	"horse": [["...kkk.....", "..kwhhkk...", ".kwwhhhhk..", ".kwhkhhhhk.", "kwhhhhwhhk.", "kwhhhkwwhhk", "kphhkk.whhk", ".kkk.kwhhhk", "....kwhhhhk", "....kwhhhhk", "....kkkkkkk"],
+		{"w": "CREAM", "h": "WOOD", "p": "TAN"}],
+	"teleporter": [["....kkk....", "...kwsk....", "..kwssdk...", ".kwssssdk..", "kwsswssddk.", "kssswwsddk.", "ksssssddkk.", ".ksssddk...", "..ksddk....", "...kdk.....", "....k......"],
+		{"w": "STAR_HI", "s": "STAR", "d": "STAR_LO"}],
+	"dragon_lair": [["c.........c", "cc.kkkkk.cc", ".ckeeeeekc.", ".keeeeeeek.", ".keyyeyyek.", ".keykekyek.", ".keeeeeeek.", ".kEekekeEk.", "..kEEEEEk..", "..kckckck..", "...k.k.k..."],
+		{"c": "CREAM", "e": "EMBER", "E": "EMBER_LO", "y": "EMBER_PALE"}],
+}
 
 ## Power Strike: a sword driven down to the right, a gold impact burst at its tip.
 const POWER_STRIKE_SWORD: PackedStringArray = [
@@ -687,13 +708,20 @@ func _map_markers() -> void:
 		dot.stamp(FRIEND_MARKER, 1, 1, legend({"k": "INK", "w": "WHITE",
 				"t": FRIEND_COLORS[friend][0], "T": FRIEND_COLORS[friend][1]}))
 		icons.append([friend, dot])
+	icons.append(["alchemist", _badge(["A", "PINK", "WHITE"])])
+	for key: String in MORE_MARKERS:
+		var more: Canvas = canvas(MARKER_CELL, MARKER_CELL)
+		var colors: Dictionary[String, String] = {"k": "INK"}
+		colors.merge(MORE_MARKERS[key][1])
+		more.stamp(PackedStringArray(MORE_MARKERS[key][0]), 0, 0, legend(colors))
+		icons.append([key, more])
 	var frames: Array[Canvas] = []
 	var coords: Dictionary = {}
 	for i: int in icons.size():
 		frames.append(icons[i][1])
 		coords[icons[i][0]] = [i, 0]
 	add_png("ui/map_markers.png", strip(frames), {
-		"purpose": "world map markers (%d, %dx%d): player arrow per facing, home, NPC letter badges, lair, ice cave, co-op player dots; see map_markers.json"
+		"purpose": "world map markers (%d, %dx%d): player arrow per facing, home, NPC letter badges, lair, ice cave, co-op player dots, treasure X, pet, ping, horse, teleporter, dragon lair; see map_markers.json"
 				% [frames.size(), MARKER_CELL, MARKER_CELL],
 		"cell": [MARKER_CELL, MARKER_CELL], "columns": frames.size(),
 	})
@@ -781,6 +809,9 @@ func _logo() -> void:
 
 func _skill_icons() -> void:
 	var icons: Array[Canvas] = [_power_strike(), _lunge(), _spin_slash(), _second_wind()]
+	var more: UiMore = UiMore.new(pal)
+	for late: String in SKILL_ICON_KEYS.slice(icons.size()):
+		icons.append(more.skill_icon(late))
 	var coords: Dictionary = {}
 	for i: int in SKILL_ICON_KEYS.size():
 		coords[SKILL_ICON_KEYS[i]] = [i, 0]
