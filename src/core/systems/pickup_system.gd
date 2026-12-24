@@ -19,6 +19,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 	if items.is_empty():
 		return events
 	var living: Array[PlayerState] = []
+	var centers: Array[Vector2] = []
 	var player_ids: Array[int] = []
 	player_ids.assign(state.players.keys())
 	player_ids.sort()
@@ -26,6 +27,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 		var player: PlayerState = state.players[player_id]
 		if not player.fainted and player.hp > 0:
 			living.append(player)
+			centers.append(Interaction.feet_center(player.position))
 	var gained: Dictionary[int, Dictionary] = {}
 	for e: EntityState in items:
 		if not e.data.has(GroundItems.KEY_DESPAWN_TICK):
@@ -34,9 +36,10 @@ func tick(state: GameState) -> Array[GameEvent]:
 		if count <= 0 or state.tick >= SerialUtil.to_int(e.data[GroundItems.KEY_DESPAWN_TICK], 0):
 			state.entities.erase(e.id)
 			continue
-		for player: PlayerState in living:
-			if Interaction.feet_center(player.position).distance_to(e.position) > GroundItems.PICKUP_RADIUS_PX:
+		for i: int in living.size():
+			if centers[i].distance_to(e.position) > GroundItems.PICKUP_RADIUS_PX:
 				continue
+			var player: PlayerState = living[i]
 			if not GroundItems.can_pick_up(e, player.id, state.tick):
 				continue
 			var leftover: int = player.inventory.add_stack(ItemStack.new(e.def_id, count, GroundItems.item_data_of(e)))

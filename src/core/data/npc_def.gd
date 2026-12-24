@@ -36,7 +36,10 @@ const ACTIVITIES: Array[StringName] = [DO_WORK, DO_DOOR, DO_INSIDE]
 ## Dwelling NPCs: its day, each {"hour": int, "do": one of ACTIVITIES, "spots": indexes
 ## into work_spots (work only)}, by hour; an entry lasts until the next one, the last one
 ## until the first one of the next day.
-@export var schedule: Array[Dictionary] = []
+@export var schedule: Array[Dictionary] = []:
+	set(value):
+		schedule = value
+		_by_hour.clear()
 ## Dwelling NPCs: how far from its home tile it goes (each axis).
 @export var life_radius_tiles: int = 8
 ## Speed in pixels per tick while running from an enemy.
@@ -47,6 +50,9 @@ const ACTIVITIES: Array[StringName] = [DO_WORK, DO_DOOR, DO_INSIDE]
 ## What it gives a friend, by hearts: {"hearts": int, "items": {item id: count},
 ## "recipes": [recipe id, ...]} (Friendship.give_present).
 @export var presents: Array[Dictionary] = []
+
+## The entry of `schedule` for each hour of the day (entry_at()), made when first asked for.
+var _by_hour: Array[Dictionary] = []
 
 
 func is_visitor() -> bool:
@@ -65,6 +71,20 @@ static func spot_facing(spot: Dictionary) -> Vector2i:
 
 static func spot_act(spot: Dictionary) -> StringName:
 	return SerialUtil.to_string_name(spot.get("act"))
+
+
+## The entry of `schedule` that holds at `hour` (0..23); {} without a schedule.
+func entry_at(hour: int) -> Dictionary:
+	if schedule.is_empty():
+		return {}
+	if _by_hour.is_empty():
+		var current: Dictionary = schedule[schedule.size() - 1]
+		for h: int in ClockState.HOURS_PER_DAY:
+			for entry: Dictionary in schedule:
+				if entry_hour(entry) == h:
+					current = entry
+			_by_hour.append(current)
+	return _by_hour[hour]
 
 
 static func entry_hour(entry: Dictionary) -> int:

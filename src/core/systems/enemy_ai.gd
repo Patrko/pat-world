@@ -397,6 +397,7 @@ static func plan_path(state: GameState, entity: EntityState, target_center: Vect
 	if not start_found:
 		return out
 	var parents: Dictionary[Vector2i, Vector2i] = {start: start}
+	var taken: Dictionary[Vector2i, bool] = {}
 	var queue: Array[Vector2i] = [start]
 	var head: int = 0
 	var goal: Vector2i = start
@@ -409,13 +410,19 @@ static func plan_path(state: GameState, entity: EntityState, target_center: Vect
 			goal = anchor
 			goal_found = true
 			break
+		if parents.size() >= PATH_MAX_NODES:
+			continue
 		for dir: Vector2i in _PATH_DIRS:
 			var next: Vector2i = anchor + dir
-			if parents.size() >= PATH_MAX_NODES or parents.has(next) \
-					or not _anchor_free(state, next, cells, flying, blocked):
+			if parents.has(next) or taken.has(next):
+				continue
+			if not _anchor_free(state, next, cells, flying, blocked):
+				taken[next] = true
 				continue
 			parents[next] = anchor
 			queue.append(next)
+			if parents.size() >= PATH_MAX_NODES:
+				break
 	if not goal_found:
 		return out
 	var anchor: Vector2i = goal
@@ -439,10 +446,9 @@ static func _anchor_free(state: GameState, anchor: Vector2i, cells: Vector2i, fl
 	for y: int in cells.y:
 		for x: int in cells.x:
 			var tile: Vector2i = anchor + Vector2i(x, y)
-			var hit: Variant = blocked.get(tile)
-			if hit == null:
-				hit = Collision.is_tile_blocked_for(state, tile, flying)
-				blocked[tile] = hit
-			if hit:
+			if not blocked.has(tile):
+				blocked[tile] = Collision.is_tile_blocked_flying(state, tile) if flying \
+						else Collision.is_tile_blocked(state, tile)
+			if blocked[tile]:
 				return false
 	return true

@@ -86,7 +86,7 @@ func _handles(def: EnemyDef) -> bool:
 ## True for the enemies of _handles() this system runs during a blood moon (only asked then):
 ## raiders belong to RaidSystem.
 func _runs(_state: GameState, entity: EntityState) -> bool:
-	return not RaidSystem.is_raider(entity)
+	return not entity.ai.has(RaidSystem.KEY_RAID)
 
 
 func tick(state: GameState) -> Array[GameEvent]:

@@ -97,10 +97,10 @@ func _hit_node(state: GameState, player: PlayerState, at: Vector2i, node_id: Str
 	events.append(GameEvent.new(&"node_hit",
 			{"tile": at, "node_id": node_id, "hits_taken": hits_taken, "hits_needed": hits_needed}, player_id))
 	if hits_taken < hits_needed:
-		state.world.node_state[at] = WorldState.make_node_entry(hits_taken, false, 0)
+		state.world.set_node_entry(at, WorldState.make_node_entry(hits_taken, false, 0))
 		return events
 	var regrow_tick: int = state.clock.total_ticks() + roundi(node.regrow_days * ClockState.TICKS_PER_DAY)
-	state.world.node_state[at] = WorldState.make_node_entry(hits_taken, true, regrow_tick)
+	state.world.set_node_entry(at, WorldState.make_node_entry(hits_taken, true, regrow_tick))
 	if node.single_use:
 		state.world.remove_node(at)
 	var gained: Dictionary = {}

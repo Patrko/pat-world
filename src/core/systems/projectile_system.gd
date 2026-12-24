@@ -126,10 +126,17 @@ static func range_left_of(entity: EntityState) -> float:
 
 ## True when a projectile cannot fly over `tile` (see the class comment).
 static func blocks_projectile(state: GameState, tile: Vector2i) -> bool:
-	var map: WorldMap = state.world.map
-	if map == null or not map.in_bounds(tile) or map.is_solid_footprint(tile):
-		return true
-	return state.world.node_blocks(tile) or state.world.structure_blocks(tile)
+	return Collision.is_tile_blocked_flying(state, tile)
+
+
+## Those of `bodies` that something flying `travel` px from `start` can touch, in the same order:
+## the others need no look at every step of the way. A bit generous, so rounding decides nothing.
+static func in_reach(bodies: Array[EntityState], start: Vector2, travel: float) -> Array[EntityState]:
+	var out: Array[EntityState] = []
+	for body: EntityState in bodies:
+		if body.position.distance_to(start) <= travel + body.radius * 1.5 + PROJECTILE_RADIUS_PX + 8.0:
+			out.append(body)
+	return out
 
 
 func tick(state: GameState) -> Array[GameEvent]:
@@ -157,6 +164,11 @@ func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
 	var start: Vector2 = entity.position
 	var team: StringName = team_of(entity)
 	var flies_over: bool = SerialUtil.to_bool(entity.data.get(KEY_FLIES_OVER), false)
+	var enemies: Array[EntityState] = []
+	var animals: Array[EntityState] = []
+	if team == TEAM_PLAYER:
+		enemies = in_reach(Enemies.living(state), start, travel)
+		animals = in_reach(Animals.all(state), start, travel)
 	for i: int in range(0, steps + 1):
 		var p: Vector2 = start + dir * (travel * float(i) / float(steps))
 		if not flies_over and blocks_projectile(state, WorldMap.world_to_tile(p)):
@@ -166,7 +178,7 @@ func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
 		if entity.data.has(KEY_BLAST_RADIUS):
 			continue
 		if team == TEAM_PLAYER:
-			var enemy: EntityState = _enemy_at(state, p)
+			var enemy: EntityState = _enemy_at(enemies, p)
 			if enemy != null:
 				entity.position = p
 				var attacker: int = owner_of(entity)
@@ -176,7 +188,7 @@ func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
 				events.append_array(_effect_of_hit(state, entity, enemy, hit, by))
 				events.append(_remove(state, entity, "hit"))
 				return events
-			var animal: EntityState = Animals.huntable_at(state, p, PROJECTILE_RADIUS_PX + Combat.GEOMETRY_EPSILON)
+			var animal: EntityState = Animals.huntable_at(animals, p, PROJECTILE_RADIUS_PX + Combat.GEOMETRY_EPSILON)
 			if animal != null:
 				entity.position = p
 				var hunter: int = owner_of(entity) if state.players.has(owner_of(entity)) else 0
@@ -213,12 +225,12 @@ func _end(state: GameState, entity: EntityState, reason: String) -> Array[GameEv
 	return events
 
 
-## The living, not invulnerable enemy whose body circle touches `p` (nearest, then
-## lowest id), or null.
-func _enemy_at(state: GameState, p: Vector2) -> EntityState:
+## The one of `enemies` (living) that is not invulnerable and whose body circle touches `p`
+## (nearest, then lowest id), or null.
+func _enemy_at(enemies: Array[EntityState], p: Vector2) -> EntityState:
 	var best: EntityState = null
 	var best_dist: float = INF
-	for enemy: EntityState in Enemies.living(state):
+	for enemy: EntityState in enemies:
 		if enemy.invulnerable_ticks > 0:
 			continue
 		var dist: float = p.distance_to(Enemies.body_center(enemy))
@@ -233,16 +245,13 @@ func _enemy_at(state: GameState, p: Vector2) -> EntityState:
 func _player_at(state: GameState, p: Vector2) -> PlayerState:
 	var best: PlayerState = null
 	var best_dist: float = INF
-	var ids: Array[int] = []
-	ids.assign(state.players.keys())
-	ids.sort()
-	for player_id: int in ids:
+	for player_id: int in state.players:
 		var player: PlayerState = state.players[player_id]
 		if player.fainted or player.hp <= 0 or player.invulnerable_ticks > 0:
 			continue
 		var dist: float = p.distance_to(Interaction.feet_center(player.position))
 		if dist <= Combat.PLAYER_BODY_RADIUS_PX + PROJECTILE_RADIUS_PX + Combat.GEOMETRY_EPSILON \
-				and dist < best_dist:
+				and (dist < best_dist or (dist == best_dist and player_id < best.id)):
 			best = player
 			best_dist = dist
 	return best

@@ -215,9 +215,7 @@ static func is_spawn_tile(state: GameState, def: EnemyDef, tile: Vector2i,
 			return false
 	if in_safe_zone(state, tile):
 		return false
-	if not enclosed.has(tile):
-		enclosed[tile] = Enclosure.is_enclosed(state, tile)
-	return not enclosed[tile]
+	return not Enclosure.is_enclosed(state, tile, enclosed)
 
 
 ## True when `tile` lies in a safe zone (see the class comment). Pure.

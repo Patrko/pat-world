@@ -72,7 +72,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 
 
 func _runs(_state: GameState, entity: EntityState) -> bool:
-	return is_raider(entity)
+	return entity.ai.has(KEY_RAID)
 
 
 # --- Instead of idling, wandering and going home ----------------------------------------

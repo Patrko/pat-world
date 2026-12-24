@@ -249,10 +249,12 @@ static func strike(state: GameState, player: PlayerState, direction: Vector2, re
 
 ## The huntable animal whose body touches `p` within `margin` px (nearest, then lowest id),
 ## or null: projectiles.
-static func huntable_at(state: GameState, p: Vector2, margin: float) -> EntityState:
+static func huntable_at(animals: Array[EntityState], p: Vector2, margin: float) -> EntityState:
 	var best: EntityState = null
 	var best_distance: float = INF
-	for animal: EntityState in huntable(state):
+	for animal: EntityState in animals:
+		if not is_huntable(animal) or animal.invulnerable_ticks > 0:
+			continue
 		var distance: float = p.distance_to(Enemies.body_center(animal))
 		if distance <= animal.radius + margin and distance < best_distance:
 			best = animal

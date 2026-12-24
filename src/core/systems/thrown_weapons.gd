@@ -215,7 +215,7 @@ static func _advance_shot(state: GameState, entity: EntityState) -> Array[GameEv
 	var travel: float = minf(speed, left)
 	var steps: int = maxi(1, ceili(travel / ProjectileSystem.SUBSTEP_PX))
 	var start: Vector2 = entity.position
-	var bodies: Array[EntityState] = hittable(state)
+	var bodies: Array[EntityState] = ProjectileSystem.in_reach(hittable(state), start, travel)
 	var explodes: bool = _blast_radius(entity) > 0.0
 	var hit_ids: Array = SerialUtil.to_array(entity.data.get(KEY_HIT_IDS))
 	for i: int in steps + 1:
@@ -280,7 +280,7 @@ static func _advance_boomerang(state: GameState, entity: EntityState) -> Array[G
 	var dir: Vector2 = entity.velocity / speed
 	var steps: int = maxi(1, ceili(travel / ProjectileSystem.SUBSTEP_PX))
 	var start: Vector2 = entity.position
-	var bodies: Array[EntityState] = hittable(state)
+	var bodies: Array[EntityState] = ProjectileSystem.in_reach(hittable(state), start, travel)
 	var hit_ids: Array = SerialUtil.to_array(entity.data.get(KEY_HIT_IDS))
 	var turns: bool = false
 	for i: int in steps + 1:

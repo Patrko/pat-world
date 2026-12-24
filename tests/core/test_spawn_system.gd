@@ -104,7 +104,8 @@ func test_never_inside_a_closed_room() -> void:
 	assert_false(SpawnSystem.is_spawn_tile(_state, slime, Vector2i(48, 32), {}), "inside the room")
 	var cache: Dictionary[Vector2i, bool] = {}
 	SpawnSystem.is_spawn_tile(_state, slime, Vector2i(48, 32), cache)
-	assert_eq(cache, {Vector2i(48, 32): true} as Dictionary[Vector2i, bool], "enclosure cached per attempt")
+	assert_eq(cache.size(), 8 * 15, "one fill answers for the whole room")
+	assert_true(cache.values().all(func(closed: bool) -> bool: return closed))
 	var spawned: Array[EntityState] = _attempts(300)
 	assert_true(spawned.size() > 30)
 	for e: EntityState in spawned:
