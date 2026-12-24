@@ -184,7 +184,7 @@ func test_rejects_broken_story_content() -> void:
 		# QuestDef
 		"bad_quest.tres: giver: unknown npc \"nobody\"",
 		"bad_quest.tres: prerequisite: unknown quest \"no_such_quest\"",
-		"bad_quest.tres: objective 0: unknown target \"dragon\"",
+		"bad_quest.tres: objective 0: unknown target \"unicorn\"",
 		"bad_quest.tres: objective 1: unknown type \"dance\"",
 		"bad_quest.tres: objective 2: unknown reach place \"moon\"",
 		"bad_quest.tres: objective 3: count < 1",

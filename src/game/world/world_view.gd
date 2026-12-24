@@ -30,6 +30,10 @@ extends Node2D
 ## Roofs lie over the house and fade over the local player (RoofsView `roofs`). What placed
 ## structures do by themselves, and their cracks, come from StructureLive `live`.
 ##
+## Trees planted by players (WorldState.planted) are drawn like generated ones; until they
+## are grown, as one of the growth stages of nodes/sapling.png (PlantedTrees), looked at
+## again every SAPLING_CHECK_SECONDS.
+##
 ## Every entity sorts by its position: the ground point where it meets the floor.
 ## Blocking nodes, dwellings and lairs sort at the bottom edge of their tile or
 ## footprint (where a character's feet would be when standing just in front); nodes
@@ -59,15 +63,27 @@ const NODE_ART: Dictionary = {
 	&"snowy_pine": ART + "nodes/snowy_pine.png",
 	&"snowberry_bush": ART + "nodes/snowberry_bush.png",
 	&"frost_crystal_rock": ART + "nodes/frost_crystal_rock.png",
+	&"charred_tree": ART + "nodes/charred_tree.png",
+	&"obsidian_rock": ART + "nodes/obsidian_rock.png",
+	&"sulfur_vent": ART + "nodes/sulfur_vent.png",
+	&"fire_flower": ART + "nodes/fire_flower.png",
+	&"cactus": ART + "nodes/cactus.png",
 }
 ## Depleted node visual -> sprite.
 const DEPLETED_ART: Dictionary = {
 	NODE_STUMP: ART + "nodes/stump.png",
 	NODE_PICKED: ART + "nodes/berry_bush_picked.png",
 }
+## Tree -> its own stump, used once the art exists; DEPLETED_ART's stump until then.
+const STUMP_ART: Dictionary = {
+	&"oak_tree": ART + "nodes/stump_oak.png",
+	&"pine_tree": ART + "nodes/stump_pine.png",
+	&"snowy_pine": ART + "nodes/stump_snowy_pine.png",
+}
 ## Node id -> its own sprite once picked, instead of DEPLETED_ART's.
 const PICKED_ART: Dictionary = {
 	&"snowberry_bush": ART + "nodes/snowberry_bush_picked.png",
+	&"fire_flower": ART + "nodes/fire_flower_picked.png",
 }
 ## Depleted node visual -> whether a character can stand on it, which decides the sort
 ## point (matches depleted_blocks of the nodes in data/nodes/).
@@ -88,6 +104,7 @@ const DWELLING_ART: Dictionary = {
 const LAIR_ART: Dictionary = {
 	&"lair": ART + "structures/troll_lair.png",
 	&"ice_cave": ART + "structures/ice_cave.png",
+	&"dragon_nest": ART + "structures/dragon_nest.png",
 }
 ## Crop id -> growth strip (16x16 frames, stage 0 first, ripe last).
 const CROP_ART: Dictionary = {
@@ -96,6 +113,8 @@ const CROP_ART: Dictionary = {
 	&"berry_bush": ART + "crops/berry_bush.png",
 	&"pumpkin": ART + "crops/pumpkin.png",
 }
+
+const SAPLING_CHECK_SECONDS: float = 1.0
 
 const TILE: int = WorldMap.TILE_SIZE
 const HALF_TILE: int = WorldMap.TILE_SIZE >> 1
@@ -106,6 +125,9 @@ var entities_root: Node2D = null
 var map: WorldMap = null
 ## The world state last built with build_world() (read only), or null after build(map).
 var world: WorldState = null
+## The animals, for the bounds of an animal target (TargetOutline.target_bounds()); set by the
+## game scene, null elsewhere.
+var animals_view: AnimalsView = null
 ## Wall time of the last build() in milliseconds (includes the first tile map update).
 var build_msec: float = 0.0
 ## Number of build() calls so far (the terrain layers are rebuilt only there).
@@ -121,6 +143,8 @@ var _floors: TileMapLayer = null
 ## DualGrid.LAYER_* order.
 var _edges: Array[TileMapLayer] = []
 var _tiles: TerrainTiles = null
+## Flat ground colours of the Ember Wastes.
+var _wastes: WastesGround = null
 var _node_sprites: Dictionary[Vector2i, Sprite2D] = {}
 ## Dwelling and lair sprites.
 var _footprint_sprites: Array[Sprite2D] = []
@@ -132,6 +156,7 @@ var _crop_sprites: Dictionary[Vector2i, Sprite2D] = {}
 var _textures: Dictionary[String, Texture2D] = {}
 var _anim_time: float = 0.0
 var _anim_step: int = 0
+var _sapling_check_left: float = SAPLING_CHECK_SECONDS
 
 
 func _notification(what: int) -> void:
@@ -148,6 +173,11 @@ func _process(delta: float) -> void:
 		roofs.flush(world)
 		for tile: Vector2i in live.advance(delta):
 			refresh_structure(tile)
+	if world != null and not world.planted.is_empty():
+		_sapling_check_left -= delta
+		if _sapling_check_left <= 0.0:
+			_sapling_check_left = SAPLING_CHECK_SECONDS
+			_refresh_saplings()
 	if _animated.is_empty():
 		return
 	_anim_time += delta
@@ -180,6 +210,11 @@ func build(p_map: WorldMap, p_world: WorldState = null) -> void:
 	var layout: DualGrid.Layout = DualGrid.layout_of(map)
 	_build_ground(layout.interior)
 	_build_edges(layout.layers)
+	if _wastes == null:
+		_wastes = WastesGround.create()
+		add_child(_wastes)
+		move_child(_wastes, _overrides.get_index())
+	_wastes.show_map(map)
 	_build_entities()
 	if world != null:
 		_build_world_changes()
@@ -217,6 +252,11 @@ func rebind(p_world: WorldState) -> void:
 			_add_node(tile, id)
 		elif not _node_sprites[tile].visible or _node_sprites[tile].texture != _texture(NODE_ART[id]):
 			set_node_visual(tile, NODE_NORMAL)
+	for tile: Vector2i in _node_sprites.keys():
+		if world.node_id_at(tile).is_empty():
+			_free_sprite(_node_sprites, tile)
+	for tile: Vector2i in world.planted:
+		refresh_node(tile)
 	for tile: Vector2i in _floors.get_used_cells():
 		refresh_floor(tile)
 	for tile: Vector2i in _overrides.get_used_cells():
@@ -234,6 +274,8 @@ func clear() -> void:
 	for layer: TileMapLayer in _all_layers():
 		layer.clear()
 	_floors.clear()
+	if _wastes != null:
+		_wastes.show_map(null)
 	for sprite: Sprite2D in _node_sprites.values():
 		sprite.free()
 	for sprite: Sprite2D in _footprint_sprites:
@@ -261,6 +303,9 @@ func apply_event(e: GameEvent) -> void:
 		return
 	for tile: Vector2i in live.apply_event(world, e):
 		refresh_structure(tile)
+	if e.type in PlantedTrees.EVENTS and e.data.get("tile") is Vector2i:
+		refresh_node(e.data["tile"])
+		return
 	var redraw: WorldChanges.Redraw = WorldChanges.redraw_for(world, e)
 	if redraw.is_empty():
 		return
@@ -361,6 +406,43 @@ func refresh_crop(tile: Vector2i) -> void:
 	_place_on_tile(sprite, texture, tile, true, Vector2i(TILE, texture.get_height()))
 
 
+## Redraws the resource node on `tile` from `world`: planted or removed for good since it was
+## drawn (a sapling at its growth stage; a depleted one gets its look from the caller).
+func refresh_node(tile: Vector2i) -> void:
+	if world == null:
+		return
+	var id: StringName = world.node_id_at(tile)
+	if id.is_empty():
+		_free_sprite(_node_sprites, tile)
+	elif not _node_sprites.has(tile):
+		_add_node(tile, id)
+	elif world.is_sapling(tile) or not world.is_node_depleted(tile):
+		set_node_visual(tile, NODE_NORMAL)
+
+
+func _refresh_saplings() -> void:
+	for tile: Vector2i in world.planted:
+		if world.is_sapling(tile) and _node_sprites.has(tile):
+			_node_sprites[tile].frame = PlantedTrees.stage_of(world, tile, _clock_ticks())
+
+
+## Total ticks of the running game's clock (0 without one: previews).
+func _clock_ticks() -> int:
+	var state: GameState = GameServer.state
+	return state.clock.total_ticks() if state != null else 0
+
+
+## Id of the resource node on `tile`, planted trees included.
+func _node_id(tile: Vector2i) -> StringName:
+	return world.node_id_at(tile) if world != null else map.node_at(tile)
+
+
+## The sprite of the stump of tree `node_id`.
+static func stump_art(node_id: StringName) -> String:
+	var own: String = STUMP_ART.get(node_id, "")
+	return own if not own.is_empty() and ResourceLoader.exists(own) else str(DEPLETED_ART[NODE_STUMP])
+
+
 ## Shows the resource node on `tile` as NODE_NORMAL, NODE_STUMP (chopped tree),
 ## NODE_PICKED (picked berry bush) or NODE_GONE (nothing left).
 func set_node_visual(tile: Vector2i, state: StringName) -> void:
@@ -373,14 +455,20 @@ func set_node_visual(tile: Vector2i, state: StringName) -> void:
 		return
 	var path: String = ""
 	var walkable: bool = false
+	sprite.hframes = 1
+	if world != null and world.is_sapling(tile):
+		_show_sapling(sprite, tile)
+		return
 	if state == NODE_NORMAL:
-		var id: StringName = map.node_at(tile)
+		var id: StringName = _node_id(tile)
 		path = NODE_ART.get(id, "")
 		walkable = not NodeTypes.blocks_movement(id)
 	elif DEPLETED_ART.has(state):
 		path = DEPLETED_ART[state]
 		if state == NODE_PICKED:
-			path = PICKED_ART.get(map.node_at(tile), path)
+			path = PICKED_ART.get(_node_id(tile), path)
+		elif state == NODE_STUMP:
+			path = stump_art(_node_id(tile))
 		walkable = DEPLETED_WALKABLE[state]
 	else:
 		push_error("WorldView.set_node_visual: unknown state %s" % state)
@@ -471,6 +559,9 @@ func _build_entities() -> void:
 		if id.is_empty():
 			continue
 		_add_node(tile, id)
+	if world != null:
+		for tile: Vector2i in world.planted:
+			refresh_node(tile)
 	for npc: StringName in map.dwellings:
 		if not DWELLING_ART.has(npc):
 			push_error("WorldView: no sprite for the %s dwelling" % npc)
@@ -489,8 +580,22 @@ func _add_node(tile: Vector2i, id: StringName) -> void:
 		push_error("WorldView: no sprite for resource node %s" % id)
 		return
 	var sprite: Sprite2D = _new_sprite()
-	_place_on_tile(sprite, _texture(NODE_ART[id]), tile, not NodeTypes.blocks_movement(id))
 	_node_sprites[tile] = sprite
+	if world != null and world.is_sapling(tile):
+		_show_sapling(sprite, tile)
+		return
+	_place_on_tile(sprite, _texture(NODE_ART[id]), tile, not NodeTypes.blocks_movement(id))
+
+
+## A planted tree that still grows. It can be walked over, so it sorts like the walkable
+## nodes.
+func _show_sapling(sprite: Sprite2D, tile: Vector2i) -> void:
+	var texture: Texture2D = _texture(PlantedTrees.ART)
+	sprite.visible = true
+	sprite.hframes = PlantedTrees.STAGES
+	sprite.frame = PlantedTrees.stage_of(world, tile, _clock_ticks())
+	@warning_ignore("integer_division")
+	_place_on_tile(sprite, texture, tile, true, Vector2i(texture.get_width() / PlantedTrees.STAGES, texture.get_height()))
 
 
 ## Floors, structures, ground overrides and crops of `world`.

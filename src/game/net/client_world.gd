@@ -67,6 +67,11 @@ func start(address: String, port: int, hello: NetProtocol.Hello) -> void:
 	net.start(address, port, hello)
 
 
+## start() over a link that is on its way already (a friend code: SocketLink).
+func start_link(link: NetLink, hello: NetProtocol.Hello) -> void:
+	net.start_link(link, hello)
+
+
 ## One rendered frame of `delta` seconds.
 func process(delta: float) -> void:
 	if _over:

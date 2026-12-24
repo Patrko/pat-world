@@ -115,6 +115,7 @@ var _staged: bool = false
 
 
 func _ready() -> void:
+	GameServer.make_friend_codes = false
 	var state: GameState = GameServer.state
 	if state == null or not state.players.has(1):
 		push_error("build_stage: no game running")

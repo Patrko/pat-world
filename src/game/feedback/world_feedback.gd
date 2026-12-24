@@ -111,6 +111,8 @@ var _chest_tile: Vector2i = Vector2i.ZERO
 ## Where items gained this tick come from (node / crop tile centre), per source.
 var _gain_origin: Vector2 = Vector2.ZERO
 var _gain_origin_tick: int = -1
+## The tick whose gathered items are told by another view (quiet_gather()).
+var _quiet_tick: int = -1
 ## Who hit a node last, and where: a depleted node falls away from that player.
 var _hit_tile: Vector2i = Vector2i(-1, -1)
 var _hit_by: int = 0
@@ -392,7 +394,7 @@ static func placement(tile: Vector2i, size: Vector2i, walkable: bool) -> Array[V
 func _texts(items: Dictionary) -> void:
 	if numbers == null or player_view == null:
 		return
-	var head: float = float(player_view.visual.art_height()) if player_view.visual != null else 16.0
+	var head: float = float(player_view.head_height()) if player_view.visual != null else 16.0
 	var anchor: Vector2 = player_view.position - Vector2(0, head + 2.0)
 	for line: String in FeedbackRules.gain_lines(items):
 		numbers.add_text(line, DamageNumbers.MUTED, anchor, TEXT_LIFE_SECONDS, TEXT_RISE_PX)
@@ -498,11 +500,29 @@ func _on_event(e: GameEvent) -> void:
 				ground_items.note_pickup(items)
 			_texts(items)
 		"gather", "structure":
-			_texts(items)
+			if _quiet_tick != _tick():
+				_texts(items)
 		"harvest":
 			_texts(items)
 			if _gain_origin_tick == _tick():
 				_fly_items(items, _gain_origin)
+
+
+## What the local player harvests in this tick comes from `at` (an animal): its icons fly
+## from there.
+func gain_from(at: Vector2) -> void:
+	_gain_origin = at
+	_gain_origin_tick = _tick()
+
+
+## FishingView tells what was caught, when the fish has landed: no line for it here.
+func quiet_gather() -> void:
+	_quiet_tick = _tick()
+
+
+## "+N <item>" lines above the local player now.
+func show_gains(items: Dictionary) -> void:
+	_texts(items)
 
 
 func _on_picked_up(_item_id: StringName, at: Vector2, texture: Texture2D) -> void:
@@ -523,10 +543,12 @@ func _on_structure_placed(_player_id: int, tile: Vector2i, id: StringName) -> vo
 		rebuild_campfires()
 
 
-func _on_structure_removed(_player_id: int, tile: Vector2i, id: StringName) -> void:
+func _on_structure_removed(removed_by: int, tile: Vector2i, id: StringName) -> void:
 	effects.stop(SpriteEffects.TARGET_STRUCTURE, tile)
 	fx.strip(DUST_FX, tile_center(tile) + Vector2(0, 4))
-	if StructureLooks.has_look(id) and world_view.world != null:
+	# An egg that is gone without anybody taking it has hatched (OutdoorFeedback).
+	var hatched: bool = id == Pets.EGG and removed_by == 0
+	if StructureLooks.has_look(id) and world_view.world != null and not hatched:
 		var look: Dictionary = StructureLooks.LOOKS[id]
 		var def: StructureDef = ContentDB.structure(id)
 		var group: StringName = &"" if def == null else def.connect_group

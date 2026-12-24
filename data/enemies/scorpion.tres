@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"scorpion"
+display_name = "Scorpion"
+sprite = &"scorpion"
+hp = 64
+strength = 16
+defense = 6
+agility = 6
+speed = 54.0
+sight_radius_px = 104.0
+body_radius_px = 6.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 60.0,
+"cooldown_ticks": 34,
+"effect": &"poisoned",
+"effect_ticks": 120,
+"id": &"sting",
+"kind": &"melee",
+"range_px": 16.0,
+"windup_ticks": 12
+}])
+xp = 24
+loot = Array[Dictionary]([{
+"chance": 0.5,
+"item_id": &"coin",
+"max": 3,
+"min": 1
+}, {
+"chance": 0.35,
+"item_id": &"leather",
+"max": 1,
+"min": 1
+}, {
+"chance": 0.4,
+"item_id": &"cactus_fruit",
+"max": 2,
+"min": 1
+}])
+biomes = Array[StringName]([&"ash", &"basalt"])
+pack_max = 2
+spawn_weights = Array[float]([3.0, 5.0, 5.0, 3.0])

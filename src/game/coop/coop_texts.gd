@@ -16,12 +16,15 @@ const REASON_TEXTS: Dictionary[StringName, String] = {
 	NetProtocol.REASON_KICKED: "The host removed you from the world.",
 	NetProtocol.REASON_LOST: "The connection was lost.",
 	NetProtocol.REASON_BAD_DATA: "The connection broke. Try again.",
-	NetProtocol.REASON_ADDRESS: "That address does not look right.",
+	NetProtocol.REASON_ADDRESS: "That does not look like a code or an address.",
 	NetProtocol.REASON_UNREACHABLE: "Nobody answered. Is the world open?",
+	NetProtocol.REASON_SLOW: "The connection was too slow.",
+	NetProtocol.REASON_OFFLINE: "No internet. Check your connection and try again.",
+	NetProtocol.REASON_NO_CODE: "No world has that code. Is it right, and is the world still open?",
 }
 ## Nobody answered, for the two kinds of address the host's game shows (LanAddresses): a home
 ## address typed in another house looks right but can never answer.
-const UNREACHABLE_SAME_NETWORK: String = "Nobody answered. That address only works on the same Wi-Fi as the host."
+const UNREACHABLE_SAME_NETWORK: String = "Nobody answered. That only works on the same Wi-Fi. Ask for the friend code."
 const UNREACHABLE_TAILSCALE: String = "Nobody answered. Is the world open, and Tailscale on for you both?"
 const REASON_DEFAULT: String = "The connection was lost."
 ## Why GameServer.host_open() did not open the world.
@@ -31,6 +34,19 @@ const OPEN_ERRORS: Dictionary[StringName, String] = {
 }
 const OPEN_ERROR_DEFAULT: String = "The world could not be opened."
 
+## Why there is no friend code (GameServer.friend_code_status()).
+const CODE_PROBLEMS: Dictionary[StringName, String] = {
+	TunnelProcess.OFFLINE: "Could not make a code: no internet. It will try again.",
+	TunnelProcess.BUSY: "Could not make a code: too many people want one. It will try again.",
+	TunnelProgram.BLOCKED: "Your antivirus stops the program that makes the code (cloudflared). Allow it and try again.",
+	TunnelProgram.DAMAGED: "The part of the game that makes codes is broken. Download the game again.",
+	TunnelProgram.MISSING: "This copy of the game cannot make codes. Friends can only join on the same Wi-Fi.",
+}
+const CODE_PROBLEM_DEFAULT: String = "Could not make a code. It will try again."
+const CODE_MAKING: String = "Making your code... %d:%02d\nThis can take a few minutes. Play on!"
+const CODE_READY_NEWS: String = "Your friend code is ready"
+const CODE_CHANGED_NEWS: String = "Your friend code is a new one"
+const CODE_FAILED_NEWS: String = "Could not make a friend code"
 const CONNECTING: String = "Connecting..."
 const LOADING: String = "Loading the world..."
 ## Share of the loading progress the download takes; building the world is the rest.
@@ -69,6 +85,20 @@ static func joining_text(stage: StringName, progress: float) -> String:
 		&"loading":
 			return "%s %d%%" % [LOADING, floori((DOWNLOAD_SHARE + done * (1.0 - DOWNLOAD_SHARE)) * 100.0)]
 	return CONNECTING
+
+
+static func code_making_text(seconds: float) -> String:
+	var whole: int = maxi(int(seconds), 0)
+	return CODE_MAKING % [whole / 60, whole % 60]
+
+
+static func code_problem_text(problem: StringName) -> String:
+	return CODE_PROBLEMS.get(problem, CODE_PROBLEM_DEFAULT)
+
+
+## False when trying again changes nothing in this copy of the game.
+static func can_retry_code(problem: StringName) -> bool:
+	return problem != TunnelProgram.MISSING and problem != TunnelProgram.DAMAGED
 
 
 ## A joining friend's, the own, or a playing friend's place in the player list. `ping_ms` < 0 =

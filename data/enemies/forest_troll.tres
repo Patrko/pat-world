@@ -51,3 +51,4 @@ pack_min = 1
 pack_max = 1
 flee_below_hp_fraction = 0.0
 lair = &"lair"
+wooden = true

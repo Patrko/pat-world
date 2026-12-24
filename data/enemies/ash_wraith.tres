@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"ash_wraith"
+display_name = "Ash Wraith"
+sprite = &"ash_wraith"
+hp = 72
+strength = 18
+defense = 2
+agility = 8
+speed = 46.0
+sight_radius_px = 128.0
+body_radius_px = 5.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 90.0,
+"cooldown_ticks": 34,
+"id": &"touch",
+"kind": &"melee",
+"range_px": 14.0,
+"windup_ticks": 12
+}])
+xp = 34
+loot = Array[Dictionary]([{
+"chance": 0.6,
+"item_id": &"coal",
+"max": 2,
+"min": 1
+}, {
+"chance": 0.5,
+"item_id": &"coin",
+"max": 5,
+"min": 2
+}, {
+"chance": 0.4,
+"item_id": &"sulfur",
+"max": 2,
+"min": 1
+}])
+biomes = Array[StringName]([&"ash", &"basalt"])
+night_only = true
+move_style = &"ghost"
+spawn_weights = Array[float]([3.0, 4.0, 5.0, 5.0])
+immune = Array[StringName]([&"burning", &"poisoned"])

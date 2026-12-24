@@ -132,7 +132,9 @@ func test_the_ground_decides_the_footstep() -> void:
 	assert_eq(FootstepRules.effect_for(&"rocky", &""), SoundBank.STEP_STONE)
 	assert_eq(FootstepRules.effect_for(&"snow", &""), SoundBank.STEP_SNOW)
 	assert_eq(FootstepRules.effect_for(&"snow", &"floor"), SoundBank.STEP_WOOD, "a floor covers the ground")
-	assert_eq(FootstepRules.effect_for(&"lava", &""), SoundBank.STEP_GRASS, "unknown ground")
+	assert_eq(FootstepRules.effect_for(&"ash", &""), SoundBank.STEP_SAND)
+	assert_eq(FootstepRules.effect_for(&"basalt", &""), SoundBank.STEP_STONE)
+	assert_eq(FootstepRules.effect_for(&"cheese", &""), SoundBank.STEP_GRASS, "unknown ground")
 	for id: int in Terrain.ALL_COUNT:
 		assert_true(FootstepRules.GROUND.has(Terrain.name_of(id)), "%s has a footstep" % Terrain.name_of(id))
 

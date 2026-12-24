@@ -239,15 +239,19 @@ static func huntable(state: GameState) -> Array[EntityState]:
 ## A melee strike of `player` (Combat.melee_strike): hits the wild animals in the sector.
 ## Changes state.
 static func strike(state: GameState, player: PlayerState, direction: Vector2, reach: float, arc_degrees: float,
-		power: int, crit_chance: float) -> Array[GameEvent]:
+		power: int, crit_chance: float, weapon: Combat.Weapon = null) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var origin: Vector2 = Interaction.feet_center(player.position)
 	for animal: EntityState in huntable(state):
 		var center: Vector2 = Enemies.body_center(animal)
 		if Combat.sector_hits_circle(origin, direction, reach, arc_degrees, center, animal.radius):
 			var push: Vector2 = center - origin
-			events.append_array(hurt(state, player.id, animal, power, crit_chance,
-					push if push.length_squared() > 0.000001 else direction))
+			var hit: Array[GameEvent] = hurt(state, player.id, animal, power, crit_chance,
+					push if push.length_squared() > 0.000001 else direction)
+			events.append_array(hit)
+			if weapon != null:
+				events.append_array(StatusEffects.from_hit(state, animal, hit, weapon.effect, weapon.effect_chance,
+						weapon.effect_ticks, player.id))
 	return events
 
 

@@ -1,13 +1,15 @@
 class_name LairBoss
 extends RefCounted
 ## The bosses of the lairs (SPEC 4.9, 10.2). Each lair on the map (WorldMap.lairs) has the
-## boss whose EnemyDef.lair is its id: the forest troll at "lair", the yeti at "ice_cave".
+## boss whose EnemyDef.lair is its id: the forest troll at "lair", the yeti at "ice_cave", the
+## dragon at "dragon_nest" (its fight: DragonSystem).
 ## Static; SpawnSystem calls check_spawn() every tick, Combat.kill_enemy() calls
 ## on_killed().
 ##
 ## - Spawns once: when the lair's boss was never defeated (WorldState.defeated_bosses),
 ##   none is alive, and a valid player (not fainted) has its feet within
-##   SPAWN_RADIUS_TILES tiles of the lair centre. It stands at spawn_position() (the lair
+##   SPAWN_RADIUS_TILES tiles of the lair centre (the dragon: of the middle of its arena,
+##   where it appears). It stands at spawn_position() (the lair
 ##   entrance, else the nearest free spot around the lair), which is its AI home;
 ##   `enemy_spawned`. It is never despawned for distance, so it stays until killed.
 ## - Leashed: its AI gives up beyond EnemyAI.BOSS_LEASH_PX from home and walks back.
@@ -66,6 +68,15 @@ static func lair_center(state: GameState, lair_id: StringName) -> Vector2:
 	return Vector2(lair.position) * _TILE + Vector2(lair.size) * _TILE * 0.5
 
 
+## Middle of the ground its boss fights on: the open floor of the dragon's arena, else
+## lair_center(). The boss appears when a player comes near it.
+static func home_center(state: GameState, lair_id: StringName) -> Vector2:
+	if lair_id != WorldGen.LAIR_DRAGON_NEST:
+		return lair_center(state, lair_id)
+	var ground: Rect2i = EmberWastes.arena_floor(state.world.map.lair_rect(lair_id))
+	return (Vector2(ground.position) + Vector2(ground.size) * 0.5) * _TILE
+
+
 ## Feet position for a body of `box` standing centred on `tile`.
 static func feet_on_tile(tile: Vector2i, box: Vector2) -> Vector2:
 	return WorldMap.tile_to_world(tile) + Vector2(0.0, box.y * 0.5)
@@ -77,6 +88,10 @@ static func feet_on_tile(tile: Vector2i, box: Vector2) -> Vector2:
 static func spawn_position(state: GameState, def: EnemyDef) -> Vector2:
 	var lair: Rect2i = state.world.map.lair_rect(def.lair)
 	var box: Vector2 = Enemies.box_for_radius(def.body_radius_px)
+	if def.lair == WorldGen.LAIR_DRAGON_NEST:
+		var floor_center: Vector2 = home_center(state, def.lair)
+		if not Collision.is_box_blocked(state, floor_center, box):
+			return floor_center
 	var entrance: Vector2 = feet_on_tile(WorldMap.entrance_tile(lair), box)
 	if not Collision.is_box_blocked(state, entrance, box):
 		return entrance
@@ -97,7 +112,7 @@ static func spawn_position(state: GameState, def: EnemyDef) -> Vector2:
 static func check_spawn(state: GameState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	for lair_id: StringName in WorldGen.LAIR_IDS:
-		if not has_lair(state, lair_id) or not _player_near(state, lair_center(state, lair_id)):
+		if not has_lair(state, lair_id) or not _player_near(state, home_center(state, lair_id)):
 			continue
 		var def: EnemyDef = boss_def(lair_id)
 		if def == null or state.world.is_boss_defeated(def.id) or living_boss(state, def.id) != null:
