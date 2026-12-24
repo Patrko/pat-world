@@ -19,7 +19,8 @@ extends RefCounted
 ## - A press released after it sprinted does nothing.
 ## - With `toggle` (the "Sprint: Toggle" setting) a hold that reached sprinting keeps going
 ##   after the release, until STOP_TICKS without move input (the player stopped; changing
-##   direction takes a tick or two) or the next hold, which ends it. A tap dodges as ever, and the sprint goes on after it.
+##   direction takes a tick or two) or the next hold, which ends it. A tap dodges as ever,
+##   and the sprint goes on after it.
 
 enum Result { NONE, SPRINT, DODGE }
 

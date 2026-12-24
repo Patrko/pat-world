@@ -2,8 +2,9 @@ class_name UiAssets
 extends RefCounted
 ## Shared loader for UI art. Reads the icon atlas sidecars once
 ## (assets/placeholder/items/items.json, assets/placeholder/ui/skill_icons.json,
-## assets/placeholder/ui/map_markers.json, assets/placeholder/ui/shape_markers.json) and hands out cached AtlasTextures by key,
-## so every UI view uses the same textures. Static only; never instanced.
+## assets/placeholder/ui/map_markers.json, assets/placeholder/ui/shape_markers.json) and
+## hands out cached AtlasTextures by key, so every UI view uses the same textures. Static
+## only; never instanced.
 
 const ITEMS_JSON: String = "res://assets/placeholder/items/items.json"
 const ITEMS_PNG: String = "res://assets/placeholder/items/items.png"

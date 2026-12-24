@@ -5,7 +5,8 @@ extends Node2D
 ## enemy notice mark. A child of the NpcView (origin = the feet); the view sets
 ## `kind`, the glyph's centred baseline `anchor` and the 1 px bob (`bob`). Unshaded,
 ## so it reads at night. With colour-blind markers on (AccessOptions) the two are signs of
-## different shapes: a gold diamond and a cream round. Redraws only when the glyph changes; the bob moves the node in whole pixels.
+## different shapes: a gold diamond and a cream round. Redraws only when the glyph changes;
+## the bob moves the node in whole pixels.
 ## View only.
 
 const FONT: FontFile = preload("res://assets/placeholder/ui/font_5x7.fnt")

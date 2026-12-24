@@ -328,10 +328,11 @@ func _link(above: Control, below: Control) -> void:
 
 
 func _show_tab() -> void:
+	# Back to the top first: after the lists changed, a long list would leave its scroll bar.
+	scroll.scroll_vertical = 0
 	for which: StringName in SettingsTabs.TABS:
 		_lists[which].visible = which == tab
 		tab_buttons[which].set_pressed_no_signal(which == tab)
-	scroll.scroll_vertical = 0
 	var controls: Array[Control] = _controls(tab)
 	for button: Button in [reset_button, back_button]:
 		button.focus_neighbor_top = button.get_path_to(controls[-1])
