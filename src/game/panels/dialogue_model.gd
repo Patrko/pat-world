@@ -12,6 +12,9 @@ extends RefCounted
 ## Keys: number key k (0-based hotbar action index) picks the k-th offered choice;
 ## choice_for_key() maps it back to the choice's index in the node, which is what
 ## DialogueChoiceCommand carries.
+## After the choices comes "Give a gift" (GiftModel.offer()) with the next number, and the
+## view has what the portrait and the hearts show (SPEC 11.8): the speaker's id, its face
+## (PortraitMood) and the player's friendship points with the NPC.
 ## Typewriter: revealed_count() characters after `elapsed` seconds (CHARS_PER_SECOND).
 
 const CHARS_PER_SECOND: float = 90.0
@@ -21,7 +24,8 @@ const MAX_KEYS: int = 8
 
 ## {npc (entity id), npc_id, node, speaker: String (display name), sheet: StringName
 ## (character sheet id of the speaker), text: String (formatted), choices: [{index:
-## int (choice index in the node), number: int (1-based), text: String (formatted)}]};
+## int (choice index in the node), number: int (1-based), text: String (formatted)}],
+## speaker_id, mood (a Portraits face), points: int, gift: GiftModel.offer()};
 ## {} when the player talks to nobody.
 static func view(state: GameState, player_id: int) -> Dictionary:
 	var current: Dictionary = Dialogue.current(state, player_id)
@@ -49,6 +53,11 @@ static func view(state: GameState, player_id: int) -> Dictionary:
 		"sheet": speaker.sheet if speaker != null else &"",
 		"text": Dialogue.format(state, str(current.get("text", "")), from),
 		"choices": choices,
+		"speaker_id": speaker.id if speaker != null else &"",
+		"mood": PortraitMood.mood_of(state.players[player_id], Npcs.npc_entity(state,
+				SerialUtil.to_int(current.get("npc"), 0)), SerialUtil.to_string_name(current.get("node"))),
+		"points": Friendship.points(state.players[player_id], SerialUtil.to_string_name(current.get("npc_id"))),
+		"gift": GiftModel.offer(state, player_id),
 	}
 
 
@@ -78,6 +87,15 @@ static func choice_command(dialogue_view: Dictionary, key_index: int, player_id:
 			SerialUtil.to_string_name(dialogue_view.get("node")), index)
 	cmd.player_id = player_id
 	return cmd
+
+
+## Number of the "Give a gift" row of `dialogue_view` (after the choices); 0 = no such row.
+static func gift_number(dialogue_view: Dictionary) -> int:
+	var gift: Dictionary = dialogue_view.get("gift", {})
+	if not SerialUtil.to_bool(gift.get("shown"), false):
+		return 0
+	var choices: Array = dialogue_view.get("choices", [])
+	return choices.size() + 1
 
 
 ## The "N." label in front of choice `number`.

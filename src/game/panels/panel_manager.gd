@@ -356,7 +356,10 @@ func _input(event: InputEvent) -> void:
 		_pointer_known = true
 	for action: StringName in PanelRules.ACTIONS:
 		if event.is_action_pressed(action):
-			if PanelRules.handles(_open, action):
+			if action == PanelRules.ACTION_CLOSE and _open == PanelRules.DIALOGUE and dialogue_box.gifts_open():
+				dialogue_box.close_gifts()
+				get_viewport().set_input_as_handled()
+			elif PanelRules.handles(_open, action):
 				_apply(PanelRules.after_action(_open, action))
 				get_viewport().set_input_as_handled()
 			return
@@ -378,10 +381,11 @@ func _input(event: InputEvent) -> void:
 			return
 
 
-## While the dialogue box is open: E / Space keys complete the text, 1-8 pick a choice.
+## While the dialogue box is open: E / Space keys complete the text (or tell about the
+## hearts), 1-8 pick a choice or a gift. Esc in the gifts goes back to the choices.
 func _dialogue_input(event: InputEvent) -> void:
 	if event is InputEventKey and (event.is_action_pressed(&"interact") or event.is_action_pressed(&"attack")):
-		dialogue_box.skip_reveal()
+		dialogue_box.press_interact()
 		get_viewport().set_input_as_handled()
 		return
 	for i: int in PlayerController.HOTBAR_ACTIONS.size():
@@ -403,6 +407,8 @@ func _process(delta: float) -> void:
 		_bind(state)
 	if _open == PanelRules.DIALOGUE:
 		dialogue_box.advance(delta)
+	elif _open == PanelRules.SHOP:
+		shop_panel.advance(delta)
 	if _drag_from != null:
 		_update_drag(_mouse())
 	_update_tooltip()

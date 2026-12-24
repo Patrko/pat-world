@@ -14,6 +14,13 @@ const MARKERS_JSON: String = "res://assets/placeholder/ui/map_markers.json"
 const MARKERS_PNG: String = "res://assets/placeholder/ui/map_markers.png"
 const SHAPES_JSON: String = "res://assets/placeholder/ui/shape_markers.json"
 const SHAPES_PNG: String = "res://assets/placeholder/ui/shape_markers.png"
+const HEARTS_JSON: String = "res://assets/placeholder/ui/hearts.json"
+const HEARTS_PNG: String = "res://assets/placeholder/ui/hearts.png"
+const EFFECTS_JSON: String = "res://assets/placeholder/ui/effects.json"
+const EFFECTS_PNG: String = "res://assets/placeholder/ui/effects.png"
+const EFFECT_PREFIX: String = "buff_"
+const EMOTES_JSON: String = "res://assets/placeholder/ui/emotes.json"
+const EMOTES_PNG: String = "res://assets/placeholder/ui/emotes.png"
 ## Map marker cell size (map_markers.json tile_size).
 const MARKERS_CELL: int = 11
 
@@ -21,6 +28,9 @@ static var _items: IconAtlas = null
 static var _skills: IconAtlas = null
 static var _markers: IconAtlas = null
 static var _shapes: IconAtlas = null
+static var _hearts: IconAtlas = null
+static var _effects: IconAtlas = null
+static var _emotes: IconAtlas = null
 
 
 ## One icon atlas: a PNG of square cells and its JSON sidecar {tile_size, icons: {key:
@@ -123,3 +133,25 @@ static func has_skill_icon(key: StringName) -> bool:
 	if _skills == null:
 		_skills = IconAtlas.new(SKILLS_PNG, SKILLS_JSON)
 	return _skills.has(key)
+
+
+## 9x9 heart for the friendship rows: `full`, `half` or `empty` (ui/hearts.json).
+static func heart(key: StringName) -> AtlasTexture:
+	if _hearts == null:
+		_hearts = IconAtlas.new(HEARTS_PNG, HEARTS_JSON)
+	return _hearts.icon(key, "heart")
+
+
+## 12x12 icon of an effect on the player (ui/effects.json); a BuffDef.icon ("buff_speed") or
+## the plain key ("speed", "burning").
+static func effect_icon(key: StringName) -> AtlasTexture:
+	if _effects == null:
+		_effects = IconAtlas.new(EFFECTS_PNG, EFFECTS_JSON)
+	return _effects.icon(StringName(String(key).trim_prefix(EFFECT_PREFIX)), "effect")
+
+
+## 16x16 emote bubble (ui/emotes.json).
+static func emote(key: StringName) -> AtlasTexture:
+	if _emotes == null:
+		_emotes = IconAtlas.new(EMOTES_PNG, EMOTES_JSON)
+	return _emotes.icon(key, "emote")

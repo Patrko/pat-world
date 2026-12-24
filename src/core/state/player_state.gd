@@ -98,6 +98,8 @@ var trading_npc: int = 0
 var bonds: Dictionary[StringName, NpcBond] = {}
 ## GameState.tick of the last remark an NPC made to this player; -1 = never (Barks).
 var last_bark_tick: int = -1
+## Tick of the last mark on the map (PingCommand); -1 = none yet.
+var last_ping_tick: int = -1
 
 # Sleeping with several players (rules in Sleep).
 ## In a bed, waiting for the other players to go to bed too. Never true between steps in
@@ -188,6 +190,7 @@ func to_dict() -> Dictionary:
 		"trading_npc": trading_npc,
 		"bonds": bonds_out,
 		"last_bark_tick": last_bark_tick,
+		"last_ping_tick": last_ping_tick,
 		"sleeping": sleeping,
 		"bed_tile": SerialUtil.vec2i_to(bed_tile),
 		"teleport_cooldown_ticks": teleport_cooldown_ticks,
@@ -278,6 +281,7 @@ static func from_dict(d: Dictionary) -> PlayerState:
 		if not bond_npc.is_empty():
 			p.bonds[bond_npc] = NpcBond.from_dict(SerialUtil.to_dict(saved_bonds[key]))
 	p.last_bark_tick = maxi(SerialUtil.to_int(d.get("last_bark_tick"), -1), -1)
+	p.last_ping_tick = maxi(SerialUtil.to_int(d.get("last_ping_tick"), -1), -1)
 	p.sleeping = SerialUtil.to_bool(d.get("sleeping"), false)
 	p.bed_tile = SerialUtil.vec2i_from(d.get("bed_tile"), Vector2i.ZERO)
 	p.teleport_cooldown_ticks = maxi(SerialUtil.to_int(d.get("teleport_cooldown_ticks"), 0), 0)

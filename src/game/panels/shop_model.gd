@@ -17,7 +17,8 @@ const COUNTS: Array[int] = [1, 5]
 
 
 ## {npc (entity id), npc_id, shop, title (NPC name), currency, coins, buy: [row],
-## sell: [row]} (rows: row()); {} when there is no such player or the NPC has no shop.
+## sell: [row], points (friendship), mood (Portraits face)} (rows: row()); {} when there is
+## no such player or the NPC has no shop.
 static func view(state: GameState, player_id: int, npc_entity_id: int) -> Dictionary:
 	var shop: ShopDef = Trading.shop_of(state, npc_entity_id)
 	if shop == null or not state.players.has(player_id):
@@ -42,12 +43,14 @@ static func view(state: GameState, player_id: int, npc_entity_id: int) -> Dictio
 		"coins": player.inventory.count_of(shop.currency),
 		"buy": buy,
 		"sell": sell,
+		"points": Friendship.points(player, entity.def_id),
+		"mood": PortraitMood.mood_of(null, entity, &""),
 	}
 
 
 ## One column row: {entry (index in ShopDef.entries), item_id, name, icon, price (per
-## item; what this player pays, cheaper for friends), have (count held), buy: bool, buttons: [{count, enabled, reason}] (COUNTS
-## order)}.
+## item; what this player pays, cheaper for friends), full_price (what others pay), have
+## (count held), buy: bool, buttons: [{count, enabled, reason}] (COUNTS order)}.
 static func row(state: GameState, player_id: int, npc_entity_id: int, shop: ShopDef, entry_index: int,
 		buy: bool) -> Dictionary:
 	var entry: Dictionary = shop.entries[entry_index]
@@ -63,6 +66,7 @@ static func row(state: GameState, player_id: int, npc_entity_id: int, shop: Shop
 		"icon": ItemInfo.icon_of(item_id),
 		"price": Trading.buy_price_for(state, state.players[player_id], npc_entity_id, entry) if buy \
 				else ShopDef.sell_price(entry),
+		"full_price": ShopDef.buy_price(entry) if buy else ShopDef.sell_price(entry),
 		"have": state.players[player_id].inventory.count_of(item_id),
 		"buy": buy,
 		"buttons": buttons,

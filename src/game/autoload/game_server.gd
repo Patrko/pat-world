@@ -209,6 +209,8 @@ signal job_dropped(player_id: int, npc_id: StringName, job: StringName)
 signal job_progress(player_id: int, npc_id: StringName, job: StringName, value: int, count: int)
 signal job_ready(player_id: int, npc_id: StringName, job: StringName)
 signal job_completed(player_id: int, npc_id: StringName, job: StringName, xp: int, items: Dictionary)
+## A player marked a place for everybody (PingCommand).
+signal pinged(player_id: int, tile: Vector2i)
 
 ## A game was started (new_game) or loaded (load_world): `state` is a new object and
 ## the tick counter may have jumped. Views rebuild everything from `state` here.
@@ -968,6 +970,8 @@ func _dispatch(events: Array[GameEvent]) -> void:
 				job_completed.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
 						SerialUtil.to_string_name(e.data.get("job")), SerialUtil.to_int(e.data.get("xp"), 0),
 						SerialUtil.to_dict(e.data.get("items")))
+			&"pinged":
+				pinged.emit(e.player_id, _vec2i(e.data.get("tile")))
 			&"player_joined":
 				player_joined.emit(e.player_id, str(e.data.get("name", "")))
 				players_changed.emit()
