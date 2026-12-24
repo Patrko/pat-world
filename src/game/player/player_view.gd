@@ -470,7 +470,9 @@ func _on_dodged(player_id: int, _direction: Vector2) -> void:
 func _on_player_hit(player_id: int, _damage: int, hp_left: int, _source: Vector2, blocked: bool) -> void:
 	if not _is_me(player_id) or hp_left <= 0:
 		return
-	if blocked:
+	if EffectHits.is_tick():
+		visual.flash(Color(EffectHits.number_color(Color.WHITE), 0.45))
+	elif blocked:
 		visual.flash(BLOCK_FLASH_COLOR)
 	else:
 		play_hurt()

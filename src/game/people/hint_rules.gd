@@ -21,12 +21,14 @@ const FISHING: StringName = &"fishing"
 const FRIENDS: StringName = &"friends"
 const BLOOD_MOON: StringName = &"blood_moon"
 const FIRE_OUT: StringName = &"fire_out"
+const HEAT: StringName = &"heat"
 
 ## In the order they go when more than one fits.
 const TEXTS: Dictionary[StringName, String] = {
 	BLOOD_MOON: "Blood moon tonight! No bed helps. Be home by dusk, near walls and light.",
 	FIRE_OUT: "Rain put this fire out. {interact} lights it again once it is dry. A roof helps.",
 	NIGHT: "Night brings enemies. Stay near light and walls, or sleep in a bed until morning.",
+	HEAT: "The hot ground makes you hungry fast. Wear something cool, or come at night.",
 	TREE: "Stand at a tree and hold {interact} to chop wood.",
 	ANIMAL: "An animal! Hunt it for meat or feed it to make a friend.",
 	NPC: "Somebody lives here. Press {interact} to talk.",
@@ -87,6 +89,8 @@ static func wanted(state: GameState, player: PlayerState, id: StringName) -> boo
 				if Campfires.is_out(state.world, tile) and _tiles_to(player, WorldState.tile_center(tile)) <= NEAR_TILES:
 					return true
 			return false
+		HEAT:
+			return Heat.is_hot(state, player.id)
 		TREE:
 			return _node_near(state, player, false)
 		STUMP:

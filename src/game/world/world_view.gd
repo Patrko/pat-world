@@ -8,8 +8,9 @@ extends Node2D
 ##   deep/shallow water, sand, dirt and grass/forest variants picked by a stable hash of
 ##   the tile, rocky ground from one large pattern by tile position (TerrainTiles). Tiles
 ##   at a border show shallow water here, the root of the material tree (see DualGrid).
+## - Lava: the lava away from borders; it and LavaEdge glow (unshaded: no night on them).
 ## - DeepEdge, SandEdge, GrassEdge, DirtEdge, ForestEdge, RockyEdge,
-##   SnowEdge: the dual-grid
+##   SnowEdge, AshEdge, BasaltEdge, LavaEdge: the dual-grid
 ##   transition layers in DualGrid.LAYER_* order, offset by half a tile; near borders
 ##   they also draw the plain upper material (mask 15). Deep water animates with the
 ##   water base tiles.
@@ -140,13 +141,12 @@ var roofs: RoofsView = null
 var live: StructureLive = StructureLive.new()
 
 var _ground: TileMapLayer = null
+var _lava: TileMapLayer = null
 var _overrides: TileMapLayer = null
 var _floors: TileMapLayer = null
 ## DualGrid.LAYER_* order.
 var _edges: Array[TileMapLayer] = []
 var _tiles: TerrainTiles = null
-## Flat ground colours of the Ember Wastes.
-var _wastes: WastesGround = null
 var _node_sprites: Dictionary[Vector2i, Sprite2D] = {}
 ## Dwelling and lair sprites.
 var _footprint_sprites: Array[Sprite2D] = []
@@ -212,11 +212,6 @@ func build(p_map: WorldMap, p_world: WorldState = null) -> void:
 	var layout: DualGrid.Layout = DualGrid.layout_of(map)
 	_build_ground(layout.interior)
 	_build_edges(layout.layers)
-	if _wastes == null:
-		_wastes = WastesGround.create()
-		add_child(_wastes)
-		move_child(_wastes, _overrides.get_index())
-	_wastes.show_map(map)
 	_build_entities()
 	if world != null:
 		_build_world_changes()
@@ -276,8 +271,6 @@ func clear() -> void:
 	for layer: TileMapLayer in _all_layers():
 		layer.clear()
 	_floors.clear()
-	if _wastes != null:
-		_wastes.show_map(null)
 	for sprite: Sprite2D in _node_sprites.values():
 		sprite.free()
 	for sprite: Sprite2D in _footprint_sprites:
@@ -512,17 +505,19 @@ func _bind() -> void:
 	if _ground != null:
 		return
 	_ground = $Ground as TileMapLayer
+	_lava = $Lava as TileMapLayer
 	_overrides = $GroundOverrides as TileMapLayer
 	_floors = $Floors as TileMapLayer
 	_edges = [$DeepEdge as TileMapLayer, $SandEdge as TileMapLayer, $GrassEdge as TileMapLayer,
 			$DirtEdge as TileMapLayer, $ForestEdge as TileMapLayer, $RockyEdge as TileMapLayer,
-			$SnowEdge as TileMapLayer]
+			$SnowEdge as TileMapLayer, $AshEdge as TileMapLayer, $BasaltEdge as TileMapLayer,
+			$LavaEdge as TileMapLayer]
 	entities_root = $Entities as Node2D
 	roofs = RoofsView.new(entities_root)
 
 
 func _all_layers() -> Array[TileMapLayer]:
-	var layers: Array[TileMapLayer] = [_ground, _overrides]
+	var layers: Array[TileMapLayer] = [_ground, _lava, _overrides]
 	layers.append_array(_edges)
 	return layers
 
@@ -539,7 +534,8 @@ func _build_ground(interior: PackedByteArray) -> void:
 		for x: int in w:
 			var tile: Vector2i = Vector2i(x, y)
 			if interior[row + x] == 1:
-				_ground.set_cell(tile, source, _tiles.ground_coords(terrain[row + x], tile))
+				var layer: TileMapLayer = _lava if terrain[row + x] == Terrain.LAVA else _ground
+				layer.set_cell(tile, source, _tiles.ground_coords(terrain[row + x], tile))
 			else:
 				_ground.set_cell(tile, source, edge_ground)
 

@@ -20,6 +20,8 @@ extends Node2D
 var numbers: DamageNumbers = null
 ## Where hit sparks and death poofs go (null = this node).
 var fx_parent: Node = null
+## Effects of the Ember Wastes, for the dragon's view (null = none).
+var wastes_fx: WastesFx = null
 
 ## Entity id -> view (dying views are no longer listed).
 var _views: Dictionary[int, EnemyView] = {}
@@ -95,7 +97,7 @@ func sync(state: GameState) -> void:
 		var entity: EntityState = state.entities[id]
 		var view: EnemyView = _views.get(id, null)
 		if view == null:
-			view = EnemyView.new()
+			view = _new_view(entity)
 			view.fx_parent = _fx_parent()
 			add_child(view)
 			view.setup(entity, state.tick)
@@ -128,6 +130,11 @@ func view_of(entity_id: int) -> EnemyView:
 func on_enemy_hit(_player_id: int, entity_id: int, damage: int, crit: bool, hp_left: int) -> void:
 	var view: EnemyView = _views.get(entity_id, null)
 	if view == null:
+		return
+	if EffectHits.is_tick():
+		view.on_effect_hit(hp_left, EffectHits.number_color(Color.WHITE))
+		if numbers != null:
+			numbers.add_damage(damage, crit, view.number_anchor())
 		return
 	view.on_hit(damage, crit, hp_left)
 	if numbers != null:
@@ -174,6 +181,14 @@ func on_enemy_despawned(entity_id: int, reason: String) -> void:
 		return
 	_views.erase(entity_id)
 	view.crumble()
+
+
+func _new_view(entity: EntityState) -> EnemyView:
+	if not DangerRules.is_dragon(entity):
+		return EnemyView.new()
+	var dragon: DragonView = DragonView.new()
+	dragon.fx = wastes_fx
+	return dragon
 
 
 func _fx_parent() -> Node:

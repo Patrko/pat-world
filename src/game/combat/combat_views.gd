@@ -187,7 +187,7 @@ func _on_skill_used(player_id: int, skill_id: StringName, _slot: int, aim: Vecto
 
 
 func _on_player_hit(player_id: int, _damage: int, _hp_left: int, _source: Vector2, blocked: bool) -> void:
-	if _is_me(player_id):
+	if _is_me(player_id) and not EffectHits.is_tick():
 		shake.start(SHAKE_BLOCKED_PX if blocked else SHAKE_PX, SHAKE_SECONDS)
 
 

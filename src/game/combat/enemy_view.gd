@@ -23,6 +23,10 @@ extends InterpolatedBody
 ##   frame (the sheet's wind-up pose) for the wind-up plus WINDUP_SLACK_SECONDS;
 ##   on_attacked() (enemy_attacked) releases it, so the strike frames start on the hit,
 ##   or plays the attack at once when no pose is held. The ground shape is Telegraph's.
+##   The pose follows the state (_keep_windup()): it is there too for who joins in the
+##   middle, and waits while a stunned enemy's wind-up waits. A hit during it only flashes.
+## - on_effect_hit(): damage of a status effect: the bar and a faint flash in its colour.
+## - The small ones of a fire slime have their own sheet (SMALL_SUFFIX).
 ## - show_notice() (entering notice): a "!" pops above the head (EnemyMarker);
 ##   show_flee() (entering flee): a sweat drop and a dust puff behind it.
 ## - die(big): `big` (the lair boss) holds and flashes longer, then bursts into a ring of
@@ -32,6 +36,7 @@ extends InterpolatedBody
 
 const CHARACTER_SCENE: PackedScene = preload("res://src/game/anim/animated_character.tscn")
 const HURT_ACTION: StringName = &"hurt"
+const SMALL_SUFFIX: String = "_small"
 const ATTACK_ACTION: StringName = &"attack"
 const HURT_SECONDS: float = float(Combat.ENEMY_HIT_INVULNERABLE_TICKS) / float(ClockState.TICKS_PER_SECOND)
 const DEATH_HOLD_SECONDS: float = 0.15
@@ -80,6 +85,7 @@ var name_room: float = 0.0
 
 var _step_px: float = 1.0
 var _dying: bool = false
+var _is_winding: bool = false
 var _big_death: bool = false
 var _crumbling: bool = false
 var _death_elapsed: float = 0.0
@@ -114,7 +120,10 @@ func setup(entity: EntityState, tick: int) -> bool:
 		_step_px = maxf(def.speed / float(ClockState.TICKS_PER_SECOND), 0.01)
 		if not def.sprite.is_empty():
 			sheet = def.sprite
-		shadow.set_size(DropShadow.enemy_size(def.body_radius_px, Enemies.is_flying(entity)))
+		if Enemies.is_minor(entity) and ResourceLoader.exists("%s%s%s.json" % [AnimatedCharacter.CHARS_DIR, sheet, SMALL_SUFFIX]):
+			sheet = StringName(String(sheet) + SMALL_SUFFIX)
+		shadow.set_size(DropShadow.enemy_size(entity.radius if entity.radius > 0.0 else def.body_radius_px,
+				Enemies.is_flying(entity)))
 	else:
 		max_hp = maxi(entity.hp, 1)
 	var ok: bool = visual.setup(sheet)
@@ -138,6 +147,20 @@ func push_state(entity: EntityState, tick: int) -> void:
 			_hist_forced.remove_at(0)
 	hp = entity.hp
 	hp_bar.set_values(hp, max_hp, was_hit, visual.art_height())
+	_keep_windup(entity)
+
+
+## See the class comment.
+func _keep_windup(entity: EntityState) -> void:
+	_is_winding = entity.ai_state == EnemyAI.STATE_WINDUP
+	if not _is_winding or _dying:
+		return
+	var left: int = EnemyAI.windup_left_of(entity)
+	if left <= 0:
+		return
+	if not visual.extend_windup(float(left) / float(ClockState.TICKS_PER_SECOND) + WINDUP_SLACK_SECONDS) \
+			and visual.get_action().is_empty():
+		play_windup(EnemyAI.attack_id_of(entity), left)
 
 
 ## A hit for `damage` leaving `hp_left` (crit is shown by the damage number).
@@ -147,9 +170,23 @@ func on_hit(_damage: int, _crit: bool, hp_left: int) -> void:
 	hp_bar.set_values(hp, max_hp, was_hit, visual.art_height())
 	if _dying:
 		return
-	if visual.has_action(HURT_ACTION):
+	if visual.has_action(HURT_ACTION) and not (_is_winding and visual.is_winding_up()):
 		visual.play_action(HURT_ACTION, HURT_SECONDS)
 	visual.flash()
+
+
+## Damage of a status effect in `color`, leaving `hp_left`.
+func on_effect_hit(hp_left: int, color: Color) -> void:
+	was_hit = true
+	hp = hp_left
+	hp_bar.set_values(hp, max_hp, was_hit, visual.art_height())
+	if not _dying:
+		visual.flash(Color(color, 0.45))
+
+
+## Seconds of the strike frames of `attack_id`.
+func strike_seconds(_attack_id: StringName) -> float:
+	return STRIKE_SECONDS
 
 
 ## Starts the death look (`big`: the boss's); the view frees itself when it is over.
@@ -199,7 +236,7 @@ func play_windup(attack_id: StringName, ticks: int) -> bool:
 	if action.is_empty():
 		return false
 	var hold: float = float(maxi(ticks, 0)) / float(ClockState.TICKS_PER_SECOND) + WINDUP_SLACK_SECONDS
-	return visual.hold_windup(hold, action, STRIKE_SECONDS)
+	return visual.hold_windup(hold, action, strike_seconds(attack_id))
 
 
 ## The strike of `attack_id` (enemy_attacked): releases the held wind-up pose, or plays
@@ -212,7 +249,7 @@ func on_attacked(attack_id: StringName) -> bool:
 	var action: StringName = attack_action(attack_id)
 	if action.is_empty():
 		return false
-	return visual.play_action(action, STRIKE_SECONDS)
+	return visual.play_action(action, strike_seconds(attack_id))
 
 
 ## A "!" above the head (the enemy noticed a player).

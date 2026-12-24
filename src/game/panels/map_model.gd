@@ -61,8 +61,8 @@ const TERRAIN_COLORS: Dictionary[int, Color] = {
 	Terrain.TILLED_DRY: Color("9a5a30"),
 	Terrain.TILLED_WET: Color("5a2e1a"),
 	Terrain.SNOW: Color("e4f0ff"),
-	Terrain.ASH: Color("4a4652"),
-	Terrain.BASALT: Color("2c2a33"),
+	Terrain.ASH: Color("6a6069"),
+	Terrain.BASALT: Color("4a4652"),
 	Terrain.LAVA: Color("f0501e"),
 }
 ## Unknown terrain (UI_EDGE).

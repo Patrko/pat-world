@@ -263,10 +263,10 @@ fields and files side by side; nobody reformats or reorders shared files.
 - [x] **39b. Building views and menu** · game-design · after 32, 36 · build menu, build mode, roofs, damage, working pieces.
 - [x] **40. New screens** · game-design · after 31, 34, 36 · talk window, hearts, gifts, jobs, remark bubbles, emotes, buffs, hints, ping.
 - [x] **41a. Views: weapons, potions, skills** · game-animation · after 37, 38.
-- [ ] **41b. Views: wastes, dragon, status effects** · game-animation · after 38.
+- [x] **41b. Views: wastes, dragon, status effects** · game-animation · after 38.
 - [x] **41c. Views: weather, blood moon, meteors, elites, streak** · game-animation · after 37, 38.
 - [x] **42. Sound, part 2** · game-animation · after 37.
-- [ ] **43. Integration** · savvy-heavy · after all: old saves, co-op, soak, balance bot, performance.
+- [ ] **43. Integration** · savvy-heavy · after all (no extra work for worlds from before 2.0: the user does not need them): co-op, soak, balance bot, performance.
 
 ## Later
 

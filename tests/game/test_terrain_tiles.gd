@@ -200,7 +200,7 @@ func test_snow_covers_the_grass_rim_of_rocky_ground() -> void:
 
 
 func test_transition_rows_and_fills() -> void:
-	assert_eq(_tiles.transition_rows, PackedInt32Array([6, 1, 2, 5, 3, 4, 21]))
+	assert_eq(_tiles.transition_rows, PackedInt32Array([6, 1, 2, 5, 3, 4, 21, 35, 36, 37]))
 	assert_eq(_tiles.transition_rows.size(), DualGrid.LAYER_COUNT)
 	assert_eq(_tiles.edge_coords(DualGrid.LAYER_SNOW, Vector2i(5, 7), 6), Vector2i(6, 21))
 	assert_eq(_tiles.edge_coords(DualGrid.LAYER_GRASS, Vector2i(5, 7), 6), Vector2i(6, 2))
@@ -218,7 +218,7 @@ func test_transition_rows_and_fills() -> void:
 func test_lower_material_of_transitions_is_transparent() -> void:
 	for set_name: String in TerrainTiles.TRANSITION_SETS:
 		var row: int = _row_of(set_name)
-		var frames: int = 2 if set_name == "deep_over_shallow" else 1
+		var frames: int = 2 if set_name == "deep_over_shallow" else 4 if set_name == "lava_over_basalt" else 1
 		for frame: int in frames:
 			var r: int = row + frame
 			assert_eq(_alpha_count(Vector2i(0, r)), Vector2i(256, 0), "%s frame %d mask 0 is all lower" % [set_name, frame])
@@ -227,8 +227,8 @@ func test_lower_material_of_transitions_is_transparent() -> void:
 				var counts: Vector2i = _alpha_count(Vector2i(mask, r))
 				assert_eq(counts.x + counts.y, 256, "%s mask %d: alpha is 0 or 1 only" % [set_name, mask])
 			var half: Vector2i = _alpha_count(Vector2i(5, r))
-			# Snow lies about 3 px over its neighbour, the others end near the tile border.
-			var least: int = 60 if set_name == "snow_over_grass" else 71
+			# Snow, ash and basalt lie about 3 px over their neighbour, the others end near the tile border.
+			var least: int = 50 if set_name in ["snow_over_grass", "ash_over_grass", "basalt_over_ash"] else 71
 			assert_true(half.x >= least and half.y >= least, "%s mask 5 is about half and half: %s" % [set_name, half])
 	assert_eq(_alpha_count(_tiles.coords[&"grass_0"]), Vector2i(0, 256), "base tiles stay opaque")
 

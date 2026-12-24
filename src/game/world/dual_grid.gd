@@ -16,10 +16,11 @@ extends RefCounted
 ##                            <- forest
 ##                            <- rocky
 ##                            <- snow
+##                            <- ash <- basalt <- lava
 ## A layer's corner bit is set when that corner's material is the layer's upper
 ## material or a material above it in the tree, so a rocky corner sets the sand and
 ## grass bits but not the dirt, forest, snow or deep bits. Siblings (deep and sand; dirt,
-## forest, rocky and snow) never cover each other's corners: the later layer only overlaps
+## forest, rocky, snow and ash) never cover each other's corners: the later layer only overlaps
 ## the earlier one by its edge wobble, else the parent shows between them. Mask bits
 ## match terrain.json: TL = 1, TR = 2, BL = 4, BR = 8.
 ##
@@ -38,7 +39,10 @@ const LAYER_DIRT: int = 3
 const LAYER_FOREST: int = 4
 const LAYER_ROCKY: int = 5
 const LAYER_SNOW: int = 6
-const LAYER_COUNT: int = 7
+const LAYER_ASH: int = 7
+const LAYER_BASALT: int = 8
+const LAYER_LAVA: int = 9
+const LAYER_COUNT: int = 10
 
 const TL: int = 1
 const TR: int = 2
@@ -62,20 +66,25 @@ class Layout:
 static func tile_code(terrain: int) -> int:
 	match terrain:
 		Terrain.WATER_DEEP:
-			return 0b0000001
+			return 0b0000000001
 		Terrain.SAND:
-			return 0b0000010
+			return 0b0000000010
 		Terrain.GRASS:
-			return 0b0000110
+			return 0b0000000110
 		Terrain.DIRT:
-			return 0b0001110
+			return 0b0000001110
 		Terrain.FOREST:
-			return 0b0010110
-		# Ash, basalt and lava: rocky ground under the flat colours of WastesGround.
-		Terrain.ROCKY, Terrain.ASH, Terrain.BASALT, Terrain.LAVA:
-			return 0b0100110
+			return 0b0000010110
+		Terrain.ROCKY:
+			return 0b0000100110
 		Terrain.SNOW:
-			return 0b1000110
+			return 0b0001000110
+		Terrain.ASH:
+			return 0b0010000110
+		Terrain.BASALT:
+			return 0b0110000110
+		Terrain.LAVA:
+			return 0b1110000110
 	return 0
 
 
@@ -101,18 +110,21 @@ static func layout(terrain: PackedByteArray, width: int, height: int) -> Layout:
 	var forest: PackedInt32Array = PackedInt32Array()
 	var rocky: PackedInt32Array = PackedInt32Array()
 	var snow: PackedInt32Array = PackedInt32Array()
+	var ash: PackedInt32Array = PackedInt32Array()
+	var basalt: PackedInt32Array = PackedInt32Array()
+	var lava: PackedInt32Array = PackedInt32Array()
 	if width <= 0 or height <= 0 or terrain.size() < width * height:
-		out.layers = [deep, sand, grass, dirt, forest, rocky, snow]
+		out.layers = [deep, sand, grass, dirt, forest, rocky, snow, ash, basalt, lava]
 		return out
 	# Tile codes and edge flags with a one-tile border (deep water), so every display
 	# cell reads its 4 corners without bounds checks: tile (x, y) is at
 	# (y + 1) * pw + x + 1, and display cell (i, j) has its TL corner at j * pw + i.
-	var codes: PackedByteArray = PackedByteArray()
+	var codes: PackedInt32Array = PackedInt32Array()
 	for t: int in Terrain.ALL_COUNT:
 		codes.append(tile_code(t))
 	var outside: int = tile_code(Terrain.WATER_DEEP)
 	var pw: int = width + 2
-	var padded: PackedByteArray = PackedByteArray()
+	var padded: PackedInt32Array = PackedInt32Array()
 	padded.resize(pw * (height + 2))
 	padded.fill(outside)
 	for y: int in height:
@@ -175,7 +187,20 @@ static func layout(terrain: PackedByteArray, width: int, height: int) -> Layout:
 				snow.append(i)
 				snow.append(j)
 				snow.append(mask_of(tl, tr, bl, br, LAYER_SNOW))
-	out.layers = [deep, sand, grass, dirt, forest, rocky, snow]
+			if any < 128:
+				continue
+			ash.append(i)
+			ash.append(j)
+			ash.append(mask_of(tl, tr, bl, br, LAYER_ASH))
+			if any & 256:
+				basalt.append(i)
+				basalt.append(j)
+				basalt.append(mask_of(tl, tr, bl, br, LAYER_BASALT))
+			if any & 512:
+				lava.append(i)
+				lava.append(j)
+				lava.append(mask_of(tl, tr, bl, br, LAYER_LAVA))
+	out.layers = [deep, sand, grass, dirt, forest, rocky, snow, ash, basalt, lava]
 	var interior: PackedByteArray = PackedByteArray()
 	interior.resize(width * height)
 	for y: int in height:
