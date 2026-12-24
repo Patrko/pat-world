@@ -72,6 +72,33 @@ static func crit_bonus(player: PlayerState) -> float:
 	return bonus
 
 
+## Factor on the reach of melee weapons.
+static func reach_factor(player: PlayerState) -> float:
+	var factor: float = 1.0
+	for id: StringName in player.buffs:
+		var def: BuffDef = ContentDB.buff(id)
+		if def != null:
+			factor *= def.reach_factor
+	return factor
+
+
+## Cannot burn or get hot (BuffDef.fire_proof).
+static func is_fire_proof(player: PlayerState) -> bool:
+	for id: StringName in player.buffs:
+		var def: BuffDef = ContentDB.buff(id)
+		if def != null and def.fire_proof:
+			return true
+	return false
+
+
+static func tramples(player: PlayerState) -> bool:
+	for id: StringName in player.buffs:
+		var def: BuffDef = ContentDB.buff(id)
+		if def != null and def.tramples:
+			return true
+	return false
+
+
 static func is_lucky(player: PlayerState) -> bool:
 	if player == null:
 		return false

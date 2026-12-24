@@ -41,6 +41,11 @@ loot = Array[Dictionary]([{
 "item_id": &"coin",
 "max": 4,
 "min": 1
+}, {
+"chance": 0.15,
+"item_id": &"mana_crystal",
+"max": 1,
+"min": 1
 }])
 biomes = Array[StringName]([&"ash", &"basalt"])
 pack_max = 2

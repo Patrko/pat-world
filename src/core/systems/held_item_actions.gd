@@ -10,6 +10,8 @@ extends RefCounted
 ## 1. a mature crop on the tile -> HarvestCommand (whatever is held);
 ## 2. a usable held item (food, bandage, potion: ItemDef.is_usable()) -> UseItemCommand
 ##    for the selected slot (eating works whatever the player faces);
+##    then a weapon that works at a distance without ammo (SpecialWeapons.is_far_item: bombs,
+##    staffs, boomerang, hook) -> AttackCommand, also in front of a tree or rock;
 ## 3. a resource node that is not depleted on the tile -> GatherCommand;
 ##    with an axe in hand also a stump or a sapling (Stumps);
 ## 4. by held item: hoe -> TillCommand (DigCommand at the place of a treasure map),
@@ -48,6 +50,8 @@ static func command_for(state: GameState, player_id: int, tile: Vector2i, aim: V
 		cmd = HarvestCommand.new(tile)
 	elif def != null and def.is_usable():
 		cmd = UseItemCommand.new(player.hotbar_index)
+	elif SpecialWeapons.is_far_item(def):
+		cmd = AttackCommand.new(aim)
 	elif not state.world.live_node_at(tile).is_empty():
 		cmd = GatherCommand.new(tile)
 	elif def != null and def.tool_kind == Stumps.TOOL_KIND and Stumps.can_dig_out(state.world, tile):

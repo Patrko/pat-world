@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"strength_potion"
+display_name = "Strength Potion"
+icon = &"strength_potion"
+max_stack = 20
+tags = Array[StringName]([&"potion"])
+buff = &"strength"
+buff_ticks = 6000
+use_ticks = 10

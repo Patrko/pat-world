@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"star_pickaxe"
+display_name = "Star Pickaxe"
+icon = &"star_pickaxe"
+category = &"tool"
+tags = Array[StringName]([&"tool"])
+tool_kind = &"pickaxe"
+tool_tier = 6
+damage = 10
+arc_degrees = 60.0
+reach_px = 18.0
+swing_cooldown_ticks = 12
+stamina_cost = 4.0
+mine_row = 3

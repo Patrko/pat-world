@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"war_hammer"
+display_name = "War Hammer"
+icon = &"war_hammer"
+category = &"weapon"
+tags = Array[StringName]([&"weapon", &"hammer"])
+damage = 48
+arc_degrees = 360.0
+reach_px = 26.0
+swing_cooldown_ticks = 40
+stamina_cost = 12.0
+attack_style = &"slam"
+effect = &"stunned"
+effect_ticks = 30
+equip_slot = &"weapon"

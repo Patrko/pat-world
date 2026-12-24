@@ -363,6 +363,14 @@ func _hit_circle(state: GameState, def: EnemyDef, attack: Dictionary, center: Ve
 			_hit_player(state, player, attack, power, center, events)
 
 
+## Dragon fire does half the damage to a player with a fire potion.
+func _hit_player(state: GameState, player: PlayerState, attack: Dictionary, power: int, center: Vector2,
+		events: Array[GameEvent]) -> void:
+	var is_fire: bool = EnemyDef.attack_effect(attack) == StatusEffects.BURNING
+	super(state, player, attack, maxi(1, roundi(float(power) * 0.5)) if is_fire and Buffs.is_fire_proof(player) else power,
+			center, events)
+
+
 func _danger(e: EntityState, attack: Dictionary, position: Vector2, direction: Vector2, anchored: bool) -> GameEvent:
 	var arc: float = EnemyDef.attack_arc_degrees(attack)
 	return GameEvent.new(&"danger_area", {
