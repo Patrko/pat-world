@@ -147,7 +147,8 @@ func test_every_structure_has_art_matching_its_frames() -> void:
 		# The cells as the art was made (the ballista and the cannon turn: 24 px wide).
 		var sheet: Dictionary = sheets.get(str(look["path"]).trim_prefix(ART), {})
 		if assert_false(sheet.is_empty(), "%s: its sheet is in the manifest" % id):
-			assert_eq(int(look["frames"]), SerialUtil.to_int(sheet["frames"], 0), "%s: frames" % id)
+			# A sheet of one picture has no frame count.
+			assert_eq(int(look["frames"]), SerialUtil.to_int(sheet.get("frames"), 1), "%s: frames" % id)
 			var cell: int = SerialUtil.to_int(SerialUtil.to_array(sheet["cell"])[0], 0)
 			assert_eq(texture.get_width(), int(look["frames"]) * cell, "%s: sheet width = frames x %d" % [id, cell])
 		if def.connect_group == &"wall" or def.connect_group == &"fence":
