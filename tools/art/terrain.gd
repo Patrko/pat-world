@@ -31,7 +31,7 @@ extends "res://tools/art/art_module.gd"
 ## before: ash over grass with a lumpy edge like the snow's, basalt over ash, lava over
 ## basalt, so lava always has a dark crust around it. Their materials: wastes_ground.gd.
 
-const WastesGround := preload("res://tools/art/wastes_ground.gd")
+const WastesPatterns := preload("res://tools/art/wastes_ground.gd")
 const T: int = 16
 const ATLAS_COLS: int = 16
 
@@ -233,7 +233,7 @@ const SNOW_RIPPLES: int = 10
 const SNOW_TUFTS: int = 7
 const SNOW_SPARKLES: int = 9
 
-var _wastes: WastesGround
+var _wastes: WastesPatterns
 var _lava: Array[Canvas] = []
 
 
@@ -255,7 +255,7 @@ func build() -> void:
 	var ash_row: int = rows + 3
 	var basalt_row: int = ash_row + ROCK_TILES.y
 	rows = basalt_row + ROCK_TILES.y
-	_wastes = WastesGround.new(pal)
+	_wastes = WastesPatterns.new(pal)
 	var atlas: Canvas = canvas(ATLAS_COLS * T, rows * T)
 	var tiles: Dictionary = {}
 	for i: int in range(BASE_TILES.size()):
@@ -296,10 +296,10 @@ func build() -> void:
 		var spec4: Array = WASTES_TILES[i]
 		atlas.blit_image(base_tile(spec4[1], spec4[2], spec4[3]).img, i * T, wastes_base_row * T)
 		tiles[spec4[0]] = [i, wastes_base_row]
-	for variant: int in range(WastesGround.LAVA_VARIANTS):
+	for variant: int in range(WastesPatterns.LAVA_VARIANTS):
 		var frames: Array[String] = []
-		for f: int in range(WastesGround.LAVA_FRAMES):
-			var at: int = variant * WastesGround.LAVA_FRAMES + f
+		for f: int in range(WastesPatterns.LAVA_FRAMES):
+			var at: int = variant * WastesPatterns.LAVA_FRAMES + f
 			var cell: Vector2i = Vector2i(at % ATLAS_COLS, wastes_base_row + 1 + at / ATLAS_COLS)
 			atlas.blit_image(base_tile("lava", variant, f).img, cell.x * T, cell.y * T)
 			frames.append("lava_%s_%d" % [LAVA_LETTERS[variant], f])
