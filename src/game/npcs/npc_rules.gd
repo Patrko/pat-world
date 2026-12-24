@@ -6,7 +6,7 @@ extends RefCounted
 ## from the core statics (Dialogue, Quests).
 ##
 ## Bubble (bubble_for): over an NPC whose dialogue offers player `player_id` a choice
-## that turns a quest in ("?", BUBBLE_TURN_IN) or starts one ("!", BUBBLE_OFFER): the
+## that turns a quest or a job in ("?", BUBBLE_TURN_IN) or starts a quest ("!", BUBBLE_OFFER): the
 ## choice's conditions hold (Dialogue.choice_offered) and its actions can run
 ## (Dialogue.actions_check), so the bubble shows exactly what talking would allow.
 ## Turn-in wins over offer. None while that player is in a dialogue with the NPC.
@@ -66,13 +66,13 @@ static func bubble_for(state: GameState, player_id: int, entity: EntityState) ->
 	return BUBBLE_OFFER if offer else BUBBLE_NONE
 
 
-## BUBBLE_TURN_IN when `actions` turn a quest in, else BUBBLE_OFFER when they start
+## BUBBLE_TURN_IN when `actions` turn a quest or a job in, else BUBBLE_OFFER when they start
 ## one, else BUBBLE_NONE.
 static func quest_action_kind(actions: Array[Dictionary]) -> StringName:
 	var kind: StringName = BUBBLE_NONE
 	for action: Dictionary in actions:
 		var type: StringName = DialogueDef.type_of(action)
-		if type == DialogueDef.ACTION_TURN_IN_QUEST:
+		if type == DialogueDef.ACTION_TURN_IN_QUEST or type == DialogueDef.ACTION_TURN_IN_JOB:
 			return BUBBLE_TURN_IN
 		if type == DialogueDef.ACTION_START_QUEST:
 			kind = BUBBLE_OFFER

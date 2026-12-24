@@ -110,24 +110,19 @@ func ghost_of(kind: int, source: Sprite2D, dir: int = 1) -> Fx:
 	return ghost(kind, source.texture, source.hframes, source.frame, source.position, source.offset, dir)
 
 
-## A one-shot strip `id` centred at `at` (whole px); null when the strip is missing.
+## A one-shot strip `id` with its anchor at `at` (whole px); null when the strip is missing.
 func strip(id: StringName, at: Vector2, fps: float = STRIP_FPS) -> Fx:
-	var tex: Texture2D = FxStrip.texture_of(id)
-	if tex == null:
+	var sheet: FxSheet = FxSheet.of(id)
+	if sheet == null:
 		return null
 	var f: Fx = _take()
 	f.kind = STRIP
-	f.frames = FxStrip.frame_count(id)
+	f.frames = sheet.frames
 	f.from = Vector2(fps, 0.0)
 	var s: Sprite2D = f.sprite
-	s.texture = tex
-	s.hframes = f.frames
-	s.vframes = 1
-	s.frame = 0
+	sheet.apply_to(s)
 	s.scale = Vector2.ONE
 	s.modulate = Color.WHITE
-	s.centered = true
-	s.offset = Vector2.ZERO
 	s.position = InterpolatedBody.pixel_round(at)
 	s.visible = true
 	return f

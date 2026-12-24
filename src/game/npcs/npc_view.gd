@@ -21,6 +21,10 @@ extends InterpolatedBody
 ##   name label above the head, or above the bubble when one shows, fading in / out.
 ## - arrive(): dust puff and a fade-in (the wandering trader). leave(): the view has
 ##   become a ghost (its entity is gone): dust puff, fade-out, then it frees itself.
+## - come_out() / go_inside() (SPEC 11.8): the same without dust, with a step of
+##   DOOR_STEP_PX down from its door or up to it.
+## - speech_anchor(): where the tail of a speech or emote bubble ends; while it is
+##   `speaking` (PeopleBubbles) the name label is off.
 
 const CHARACTER_SCENE: PackedScene = preload("res://src/game/anim/animated_character.tscn")
 const TALK_ACTION: StringName = &"talk"
@@ -36,6 +40,7 @@ const LABEL_ABOVE_HEAD_PX: int = 4
 ## Label baseline above the bubble's baseline: the glyph, both outlines, the bob, a 1 px
 ## gap and the label's descenders.
 const LABEL_ABOVE_BUBBLE_PX: int = 13
+const DOOR_STEP_PX: int = 8
 
 var entity_id: int = 0
 var def_id: StringName = &""
@@ -47,6 +52,7 @@ var bubble: NpcBubble = null
 var label: NpcNameLabel = null
 ## Where dust puffs go (null = the parent).
 var fx_parent: Node = null
+var speaking: bool = false
 
 var _phase: float = 0.0
 var _time: float = 0.0
@@ -59,6 +65,8 @@ var _label_alpha: float = 0.0
 var _arriving: bool = false
 var _leaving: bool = false
 var _fade_elapsed: float = 0.0
+## Height of the step between the door and its place while it comes out or goes in.
+var _door_step: int = 0
 ## Per pushed tick (aligned): tick, facing.
 var _hist_ticks: PackedInt32Array = PackedInt32Array()
 var _hist_facing: Array[Vector2i] = []
@@ -182,6 +190,34 @@ func leave() -> void:
 	_puff()
 
 
+## Came out of its house: fades in while it steps `step` px down from the door.
+func come_out(step: int) -> void:
+	if _leaving:
+		return
+	_arriving = true
+	_fade_elapsed = 0.0
+	_door_step = step
+	visual.set_faded(0.0)
+	shadow.follow_alpha(0.0)
+
+
+## Went into its house: the entity is gone; a step to the door, fade out, then free.
+func go_inside() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	_arriving = false
+	_fade_elapsed = 0.0
+	_door_step = DOOR_STEP_PX
+	set_talking(false)
+	_label_wanted = false
+
+
+## Feet-relative point right above the head and the quest bubble.
+func speech_anchor() -> Vector2:
+	return Vector2(0, label_baseline(-visual.art_height(), bubble.visible) + 1)
+
+
 func is_arriving() -> bool:
 	return _arriving
 
@@ -218,10 +254,20 @@ func update_visual(delta: float) -> void:
 		if index >= 0:
 			visual.set_facing(_hist_facing[index])
 	visual.set_moving(moving, CharacterMotion.walk_speed_scale(segment[0], segment[1]))
-	visual.position = Vector2(0, _body_bob(moving))
-	_label_alpha = NpcRules.fade_toward(_label_alpha, _label_wanted and not _leaving, delta,
+	visual.position = Vector2(0, _body_bob(moving) - _step_up())
+	shadow.position.y = -_step_up()
+	_label_alpha = NpcRules.fade_toward(_label_alpha, _label_wanted and not _leaving and not speaking, delta,
 			NpcRules.LABEL_FADE_SECONDS)
 	_layout()
+
+
+## Whole pixels towards the door while it comes out or goes in, else 0.
+func _step_up() -> int:
+	if _door_step == 0 or not (_arriving or _leaving):
+		return 0
+	var there: float = _fade_elapsed / NpcRules.LEAVE_FADE_SECONDS if _leaving \
+			else 1.0 - _fade_elapsed / NpcRules.ARRIVE_FADE_SECONDS
+	return roundi(clampf(there, 0.0, 1.0) * _door_step)
 
 
 ## Vertical whole-pixel offset of the body: the 1 px nod while talking without talk
