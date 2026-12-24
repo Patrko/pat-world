@@ -30,7 +30,7 @@ var _hovered: bool = false
 
 func _init() -> void:
 	name = "Hearts"
-	custom_minimum_size = Vector2(Friendship.MAX_HEARTS * (CELL + GAP) - GAP, CELL + 1)
+	custom_minimum_size = Vector2(row_width(), CELL + 1)
 	size_flags_vertical = SIZE_SHRINK_CENTER
 	mouse_filter = MOUSE_FILTER_STOP
 	focus_mode = FOCUS_ALL
@@ -38,6 +38,10 @@ func _init() -> void:
 	mouse_exited.connect(_on_hover.bind(false))
 	focus_entered.connect(_update_asked)
 	focus_exited.connect(_update_asked)
+
+
+static func row_width() -> int:
+	return Friendship.MAX_HEARTS * (CELL + GAP) - GAP
 
 
 ## Shows `points` of friendship with NPC `npc_id`; the same NPC with other points: animated.

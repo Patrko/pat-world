@@ -111,7 +111,6 @@ func _init() -> void:
 	gift_strip.visible = false
 	gift_strip.picked.connect(give)
 	gift_strip.page_changed.connect(_bind_gifts)
-	gift_strip.hover_changed.connect(_on_hover_changed)
 	column.add_child(gift_strip)
 	gui_input.connect(_on_box_input)
 

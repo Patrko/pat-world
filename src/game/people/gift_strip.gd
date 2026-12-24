@@ -6,16 +6,18 @@ extends VBoxContainer
 ## slots; a click or press_key() asks with `picked`.
 
 signal picked(slot_index: int)
-signal hover_changed(slot: PanelSlot, inside: bool)
 signal page_changed
 
 const TITLE: String = "What do you give?"
+## In place of the title while the mouse is over a thing (its name).
+const ASK: String = "Give %s?"
 const BACK: String = "{pause}: back"
 const MORE: String = "More"
 const SLOT_GAP: int = 2
 
 var slots: Array[PanelSlot] = []
 var more_button: Button = null
+var title_label: Label = null
 
 var _keys: Array[Label] = []
 var _cells: Array[VBoxContainer] = []
@@ -32,9 +34,9 @@ func _init() -> void:
 	head.name = "Head"
 	head.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(head)
-	var title: Label = GamePanel._label(TITLE, &"LabelHighlight")
-	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	head.add_child(title)
+	title_label = GamePanel._label(TITLE, &"LabelHighlight")
+	title_label.size_flags_horizontal = SIZE_EXPAND_FILL
+	head.add_child(title_label)
 	head.add_child(KeyLabel.new(BACK, &"LabelMuted"))
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "Row"
@@ -77,6 +79,7 @@ func _cell(row: HBoxContainer, content: Control) -> VBoxContainer:
 ## Shows the first page of what `player` carries.
 func start(player: PlayerState) -> void:
 	_page = 0
+	_unhover()
 	bind(player)
 
 
@@ -105,8 +108,7 @@ func press_key(key_index: int) -> void:
 
 func turn_page(by: int) -> void:
 	_page = posmod(_page + by, GiftModel.page_count(_all.size()))
-	for slot: PanelSlot in slots:
-		slot.drop_target = false
+	_unhover()
 	page_changed.emit()
 
 
@@ -128,6 +130,16 @@ func _on_slot_input(slot: PanelSlot, event: InputEvent) -> void:
 	slot.accept_event()
 
 
+func _unhover() -> void:
+	title_label.text = TITLE
+	for slot: PanelSlot in slots:
+		slot.drop_target = false
+
+
 func _on_slot_hover(slot: PanelSlot, inside: bool) -> void:
-	slot.drop_target = inside
-	hover_changed.emit(slot, inside)
+	_unhover()
+	var def: ItemDef = null if slot.stack == null else ContentDB.item(slot.stack.item_id)
+	if not inside or def == null:
+		return
+	slot.drop_target = true
+	title_label.text = ASK % def.display_name
