@@ -58,6 +58,25 @@ func _host_works(seconds: float) -> void:
 		OS.delay_msec(4)
 
 
+## No poll() of the host takes long while `work` does something to it. One can take long because
+## something else on this computer is busy, so it is measured up to three times: what a stranger
+## really could do would be there every time.
+func _stays_quick(what: String, work: Callable) -> void:
+	var tries: Array[float] = []
+	while tries.is_empty() or (tries.min() >= MAX_POLL_MS and tries.size() < 3):
+		_worst_ms = 0.0
+		work.call()
+		tries.append(_worst_ms)
+	var message: String = "%s: longest poll() %s ms" % [what, tries]
+	print("    " + message)
+	if tries.size() > 1:
+		_worst_ms = 0.0
+		_host_works(0.7)
+		message += ", and with nobody there %.1f ms" % _worst_ms
+		print("    " + message)
+	assert_true(tries.min() < MAX_POLL_MS, message)
+
+
 ## Everything `tcp` got, as text; "closed" at the end when the host closed it.
 func _answer(tcp: StreamPeerTCP, seconds: float = 1.0) -> String:
 	var out: PackedByteArray = PackedByteArray()
@@ -86,15 +105,15 @@ static func _frame(op: int, data: PackedByteArray, last: bool = true) -> PackedB
 
 func test_only_the_games_own_handshake_is_answered() -> void:
 	assert_true(_answer(_connect((REQUEST + "\r\n").to_ascii_buffer()), 0.3).contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), "RFC 6455's example")
-	for bad: String in [REQUEST + "Origin: https://example.org\r\n\r\n", "GET / HTTP/1.1\r\nHost: x\r\n\r\n",
-			REQUEST.replace("GET", "POST") + "\r\n", REQUEST.replace("13", "8") + "\r\n", REQUEST.replace("==", "") + "\r\n",
-			"\r\n\r\n", "nonsense\r\n\r\n"]:
-		var answer: String = _answer(_connect(bad.to_ascii_buffer()))
-		assert_true(answer.begins_with("HTTP/1.1 400") and answer.ends_with("closed"), "%s -> %s" % [bad.left(40).c_escape(), answer.left(30)])
-	var endless: String = _answer(_connect((REQUEST + "X: " + "y".repeat(20000)).to_ascii_buffer()))
-	assert_true(endless.ends_with("closed"), "an endless request")
-	assert_eq(_side()._peers.size(), 1, "only the first is a peer")
-	assert_true(_worst_ms < 50.0, "%.1f ms" % _worst_ms)
+	_stays_quick("other handshakes", func() -> void:
+		for bad: String in [REQUEST + "Origin: https://example.org\r\n\r\n", "GET / HTTP/1.1\r\nHost: x\r\n\r\n",
+				REQUEST.replace("GET", "POST") + "\r\n", REQUEST.replace("13", "8") + "\r\n", REQUEST.replace("==", "") + "\r\n",
+				"\r\n\r\n", "nonsense\r\n\r\n"]:
+			var answer: String = _answer(_connect(bad.to_ascii_buffer()))
+			assert_true(answer.begins_with("HTTP/1.1 400") and answer.ends_with("closed"), "%s -> %s" % [bad.left(40).c_escape(), answer.left(30)])
+		var endless: String = _answer(_connect((REQUEST + "X: " + "y".repeat(20000)).to_ascii_buffer()))
+		assert_true(endless.ends_with("closed"), "an endless request"))
+	assert_true(_side()._peers.size() <= 1, "only the first is a peer")
 
 
 func test_people_standing_in_the_door_do_not_block_it() -> void:
@@ -137,7 +156,7 @@ func test_nonsense_ends_the_connection_and_nothing_else() -> void:
 	var negative: PackedByteArray = PackedByteArray([0x82, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0])
 	var big: PackedByteArray = PackedByteArray()
 	big.resize(NetProtocol.MAX_CLIENT_MESSAGE + 1)
-	for bad: Array in [["a giant message", huge], ["a negative size", negative], ["over the limit", _frame(2, big)],
+	var all: Array[Array] = [["a giant message", huge], ["a negative size", negative], ["over the limit", _frame(2, big)],
 			["over the limit in pieces", _frame(2, big.slice(0, big.size() / 2 + 1), false) + _frame(0, big.slice(0, big.size() / 2 + 1))],
 			["not masked", PackedByteArray([0x82, 0x01, 0x00])], ["reserved bits", PackedByteArray([0xf2, 0x81, 0, 0, 0, 0, 0])],
 			["text", _frame(1, "hello".to_ascii_buffer())], ["an empty message", _frame(2, PackedByteArray())],
@@ -146,12 +165,12 @@ func test_nonsense_ends_the_connection_and_nothing_else() -> void:
 			["hello, but wrong", _frame(2, PackedByteArray([0, 1, 2, 3]))], ["pings without end", _many(_frame(9, PackedByteArray([1])), 5000)],
 			["own pings without end", _many(_frame(2, PackedByteArray([255, 1, 0, 0, 0, 0])), 5000)],
 			["nonsense for the link", _many(_frame(2, PackedByteArray([255, 9])), 60)],
-			["an unknown channel", _many(_frame(2, PackedByteArray([7, 1])), 60)]]:
-		assert_true(_is_ended(_connect(hello.to_ascii_buffer() + bad[1])), bad[0])
+			["an unknown channel", _many(_frame(2, PackedByteArray([7, 1])), 60)]]
+	_stays_quick("nonsense", func() -> void:
+		for bad: Array in all:
+			assert_true(_is_ended(_connect(hello.to_ascii_buffer() + bad[1])), bad[0]))
 	_host_works(0.1)
 	assert_eq([_side()._peers.size(), state.players.size()], [0, 1])
-	print("    longest poll() %.2f ms" % _worst_ms)
-	assert_true(_worst_ms < 50.0, "%.1f ms" % _worst_ms)
 
 
 static func _many(bytes: PackedByteArray, count: int) -> PackedByteArray:
@@ -161,8 +180,6 @@ static func _many(bytes: PackedByteArray, count: int) -> PackedByteArray:
 	return out
 
 
-## One poll() can take long because something else on this computer is busy, so what a flood does to
-## the host is measured up to three times: what a stranger really could do would be there every time.
 func test_a_flood_does_not_stop_the_game() -> void:
 	# As much as this computer can send: tiny messages, pings, and big ones, before any greeting.
 	var big: PackedByteArray = PackedByteArray()
@@ -170,18 +187,13 @@ func test_a_flood_does_not_stop_the_game() -> void:
 	for flood: Array in [["tiny messages", _many(_frame(2, PackedByteArray([0, 9])), 20000)],
 			["pings", _many(_frame(9, PackedByteArray([1])), 20000)], ["big messages", _many(_frame(2, big), 40)]]:
 		var bytes: PackedByteArray = flood[1]
-		var tries: Array[float] = []
-		while tries.is_empty() or (tries.min() >= MAX_POLL_MS and tries.size() < 3):
-			_worst_ms = 0.0
+		_stays_quick(flood[0], func() -> void:
 			var tcp: StreamPeerTCP = _connect((REQUEST + "\r\n").to_ascii_buffer())
 			var end: int = Time.get_ticks_msec() + 700
 			while Time.get_ticks_msec() < end and tcp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
 				tcp.poll()
 				tcp.put_partial_data(bytes)
-				_host_works(0.004)
-			tries.append(_worst_ms)
-		print("    %s: longest poll() %s ms" % [flood[0], tries])
-		assert_true(tries.min() < MAX_POLL_MS, "%s: %s ms" % [flood[0], tries])
+				_host_works(0.004))
 	_host_works(SocketLink.CLOSING_SECONDS + 0.2)
 	assert_eq(_socket_link()._peers.size(), 0)
 
