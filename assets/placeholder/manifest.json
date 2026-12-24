@@ -1700,6 +1700,51 @@
         16
       ]
     },
+    "nodes/cactus.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "purpose": "cactus on sand with red fruit (gather): cactus fruit; 16x24, bottom-centre on its tile",
+      "size": [
+        16,
+        24
+      ]
+    },
+    "nodes/cactus_picked.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "purpose": "cactus after picking (fruit regrows)",
+      "size": [
+        16,
+        24
+      ]
+    },
+    "nodes/charred_tree.png": {
+      "anchor": [
+        16,
+        43
+      ],
+      "cell": [
+        32,
+        44
+      ],
+      "purpose": "burnt tree of the Ember Wastes (chop with axe): wood, coal; bottom-centre on its tile",
+      "size": [
+        32,
+        44
+      ]
+    },
     "nodes/clay_patch.png": {
       "anchor": [
         8,
@@ -1730,6 +1775,36 @@
         16
       ]
     },
+    "nodes/fire_flower.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "fire flower (gather by hand): fire petals",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/fire_flower_picked.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "fire flower after picking (blooms again)",
+      "size": [
+        16,
+        16
+      ]
+    },
     "nodes/frost_crystal_rock.png": {
       "anchor": [
         8,
@@ -1740,6 +1815,43 @@
         16
       ],
       "purpose": "frost crystal rock (pickaxe tier iron+): frost crystals",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/meteor_rock.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "glow_0",
+        "glow_1",
+        "glow_2",
+        "glow_3"
+      ],
+      "frames": 4,
+      "purpose": "meteor in its small crater, glowing cracks pulse (loop; pickaxe tier iron+): star shards",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "nodes/meteor_rock_picked.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "empty crater after a meteor was mined",
       "size": [
         16,
         16
@@ -1758,6 +1870,36 @@
       "size": [
         32,
         37
+      ]
+    },
+    "nodes/obsidian_rock.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "obsidian rock (pickaxe tier frost): obsidian",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/obsidian_rock_picked.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "splinters left of an obsidian rock (only if it regrows in place)",
+      "size": [
+        16,
+        16
       ]
     },
     "nodes/ore_copper.png": {
@@ -1896,6 +2038,103 @@
         16
       ],
       "purpose": "tree stump left after chopping (regrows into a tree)",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/stump_charred.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "stump_charred: what a felled tree leaves; chop it with an axe",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/stump_oak.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "stump_oak: what a felled tree leaves; chop it with an axe",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/stump_pine.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "stump_pine: what a felled tree leaves; chop it with an axe",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/stump_snowy_pine.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "stump_snowy_pine: what a felled tree leaves; chop it with an axe",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/sulfur_vent.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frame_names": [
+        "steam_0",
+        "steam_1",
+        "steam_2",
+        "steam_3"
+      ],
+      "frames": 4,
+      "purpose": "sulfur vent with yellow crust and steam (loop): sulfur; 16x24, the bottom 16x16 is its tile",
+      "size": [
+        64,
+        24
+      ]
+    },
+    "nodes/sulfur_vent_picked.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "sulfur vent after its crust was taken (crust regrows)",
       "size": [
         16,
         16
@@ -2489,6 +2728,30 @@
       "size": [
         80,
         20
+      ]
+    },
+    "structures/dragon_nest.png": {
+      "anchor": [
+        16,
+        31
+      ],
+      "cell": [
+        32,
+        32
+      ],
+      "footprint_offset_tiles": [
+        0,
+        0
+      ],
+      "footprint_tiles": [
+        2,
+        2
+      ],
+      "frames": 1,
+      "purpose": "the dragon's nest, its lair (2x2 tiles)",
+      "size": [
+        32,
+        32
       ]
     },
     "structures/farmer_homestead.png": {
@@ -3352,10 +3615,10 @@
       "purpose": "terrain atlas names -> coords, animations, variants, patterns, dual-grid mask order"
     },
     "terrain/terrain.png": {
-      "purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8), the rocky ground pattern (rows 9-20), the snow_over_grass set (row 21), snow base tiles (row 22) and the snow pattern (rows 23-34); lower-material areas are transparent; see terrain.json",
+      "purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8), the rocky ground pattern (rows 9-20), the snow_over_grass set (row 21), snow base tiles (row 22), the snow pattern (rows 23-34), the Ember Wastes sets ash_over_grass (row 35), basalt_over_ash (row 36) and the animated lava_over_basalt (rows 37-40), ash and basalt base tiles (row 41), lava (rows 42-43: 6 variants of 4 frames), the ash pattern (rows 44-55) and the basalt pattern (rows 56-67); lower-material areas are transparent; see terrain.json",
       "size": [
         256,
-        560
+        1088
       ],
       "tile_size": [
         16,
@@ -3895,6 +4158,8 @@
     "ASH": "#4a4652",
     "ASH_HI": "#77707c",
     "ASH_LO": "#2c2a33",
+    "BASALT_HI": "#575260",
+    "BASALT_LO": "#403c49",
     "BERRY": "#ff3d5a",
     "BLUE": "#2f7de0",
     "BLUE_HI": "#5aa8ff",
@@ -3902,6 +4167,10 @@
     "BRICK": "#c4543c",
     "BRICK_HI": "#ec8a60",
     "BRICK_LO": "#8e3230",
+    "CINDER": "#6a6069",
+    "CINDER_HI": "#877c84",
+    "CINDER_LO": "#574e59",
+    "CINDER_MID": "#645a63",
     "CLOAK": "#5f7d6e",
     "CLOAK_HI": "#8fae98",
     "CLOAK_LO": "#3f5650",
@@ -3914,7 +4183,9 @@
     "EMBER_DEEP": "#3a1410",
     "EMBER_HI": "#ffb43c",
     "EMBER_LO": "#a8281c",
+    "EMBER_MID": "#cc3c1d",
     "EMBER_PALE": "#fff0a0",
+    "EMBER_WARM": "#fa7226",
     "FOAM": "#ffffff",
     "FOREST": "#3d9a4a",
     "FOREST_LO": "#28703a",

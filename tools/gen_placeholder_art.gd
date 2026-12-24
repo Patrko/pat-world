@@ -108,6 +108,14 @@ const PALETTE: Dictionary[String, Color] = {
 	"ASH_LO": Color("2c2a33"),
 	"ASH": Color("4a4652"),
 	"ASH_HI": Color("77707c"),
+	"EMBER_MID": Color("cc3c1d"), # between EMBER_LO and EMBER: lava skins, dragon scales
+	"EMBER_WARM": Color("fa7226"), # between EMBER and EMBER_HI
+	"CINDER_LO": Color("574e59"), # the Ember Wastes: large ash areas, their shade and light
+	"CINDER_MID": Color("645a63"),
+	"CINDER": Color("6a6069"),
+	"CINDER_HI": Color("877c84"),
+	"BASALT_LO": Color("403c49"), # basalt columns a little lower or higher than ASH
+	"BASALT_HI": Color("575260"),
 	"STAR_LO": Color("5a2ca0"),
 	"STAR": Color("a050ff"),
 	"STAR_HI": Color("ffc8ff"),
@@ -160,6 +168,7 @@ const MODULE_PATHS: Array[String] = [
 	"res://tools/art/animals.gd",
 	"res://tools/art/portraits.gd",
 	"res://tools/art/ui_more.gd",
+	"res://tools/art/wastes_nodes.gd",
 ]
 
 ## Contact sheet layout.

@@ -26,8 +26,12 @@ extends "res://tools/art/art_module.gd"
 ## grass meet, a line of sand always stays between the grass and the water. Snow is the
 ## exception (SNOW_TRANSITION): the top layer, it lies about 3 px over whatever is next to
 ## it (SNOW_EDGE), with a lumpier edge of its own (_field()), so it is not clipped; in the
-## rare places where snow meets water directly it covers the shore's foam line.
+## rare places where snow meets water directly it covers the shore's foam line. The Ember
+## Wastes (WASTES_TRANSITIONS, SPEC 11.6) lie on top of that in a chain, each over the one
+## before: ash over grass with a lumpy edge like the snow's, basalt over ash, lava over
+## basalt, so lava always has a dark crust around it. Their materials: wastes_ground.gd.
 
+const WastesGround := preload("res://tools/art/wastes_ground.gd")
 const T: int = 16
 const ATLAS_COLS: int = 16
 
@@ -70,6 +74,17 @@ const SNOW_TILES: Array[Array] = [
 	["snow_1", "snow", 1, 0],
 	["snow_2", "snow", 2, 0],
 ]
+## Ember Wastes base tiles (their own atlas row), same fields: used next to borders;
+## elsewhere ash and basalt show their patterns. Lava has two rows of its own:
+## LAVA_LETTERS variants of 4 frames each, "lava_a_0".."lava_a_3", "lava_b_0"...
+const WASTES_TILES: Array[Array] = [
+	["ash_0", "ash", 0, 0],
+	["ash_1", "ash", 1, 0],
+	["ash_2", "ash", 2, 0],
+	["basalt_0", "basalt", 0, 0],
+	["basalt_1", "basalt", 1, 0],
+]
+const LAVA_LETTERS: PackedStringArray = ["a", "b", "c", "d", "e", "f"]
 ## Variant groups (first = the plain tile) and their weights: details stay rare.
 const VARIANTS: Dictionary = {
 	"grass": ["grass_0", "grass_1", "grass_2", "grass_3", "grass_4", "grass_5", "grass_6"],
@@ -80,6 +95,9 @@ const VARIANTS: Dictionary = {
 	"water_shallow": ["water_shallow_0", "water_shallow_s_0"],
 	"water_deep": ["water_deep_0", "water_deep_s_0"],
 	"snow": ["snow_0", "snow_1", "snow_2"],
+	"ash": ["ash_0", "ash_1", "ash_2"],
+	"basalt": ["basalt_0", "basalt_1"],
+	"lava": ["lava_a_0", "lava_b_0", "lava_c_0", "lava_d_0", "lava_e_0", "lava_f_0"],
 }
 const VARIANT_WEIGHTS: Dictionary = {
 	# Plain, tuft, soft patch, then one single flower each: white, pink, gold, sky.
@@ -91,6 +109,9 @@ const VARIANT_WEIGHTS: Dictionary = {
 	"water_shallow": [5, 1],
 	"water_deep": [6, 1],
 	"snow": [14, 1, 1],
+	"ash": [12, 1, 1],
+	"basalt": [9, 1],
+	"lava": [3, 4, 3, 3, 2, 1],
 }
 
 ## Edge noise of the land sets (shared, see above) and of deep water.
@@ -126,6 +147,15 @@ const TRANSITIONS: Array[Array] = [
 ]
 ## Snow over grass, drawn last; its row lies below the rocky pattern (atlas row 21).
 const SNOW_TRANSITION: Array = ["snow_over_grass", "grass", "snow", SNOW_SALT, SNOW_EDGE, 1, ""]
+## The Ember Wastes, same fields, drawn after the snow in this order (atlas rows after the
+## snow pattern). Basalt and lava share their edge noise, so the crust round lava is even.
+const WASTES_TRANSITIONS: Array[Array] = [
+	["ash_over_grass", "grass", "ash", ASH_EDGE_SALT, 0.33, 1, ""],
+	["basalt_over_ash", "ash", "basalt", CRUST_SALT, 0.29, 1, ""],
+	["lava_over_basalt", "basalt", "lava", CRUST_SALT, 0.54, 4, "basalt_over_ash"],
+]
+const ASH_EDGE_SALT: int = 401
+const CRUST_SALT: int = 419
 ## Rim colour (1 px on the lower material's side) per transition set; "" = none.
 const RIMS: Dictionary = {
 	"grass_over_sand": "SAND_LO",
@@ -133,11 +163,13 @@ const RIMS: Dictionary = {
 	"rocky_over_grass": "GRASS_LO",
 	"dirt_over_grass": "GRASS_LO",
 	"snow_over_grass": "SNOW_LO",
+	"ash_over_grass": "ASH",
+	"basalt_over_ash": "ASH_LO",
 }
 ## Materials whose transition texture is drawn in world phase (shifted half a tile, like
 ## the display cell), so it lines up with the base tiles on the normal grid. Needed for
 ## water: its ripple marks are a regular pattern.
-const WORLD_PHASE: PackedStringArray = ["water_deep"]
+const WORLD_PHASE: PackedStringArray = ["water_deep", "lava"]
 
 ## Ripple dashes per water material and frame: [x, y, length] (wrap at 16).
 const RIPPLES_DEEP: Array[Array] = [
@@ -201,6 +233,9 @@ const SNOW_RIPPLES: int = 10
 const SNOW_TUFTS: int = 7
 const SNOW_SPARKLES: int = 9
 
+var _wastes: WastesGround
+var _lava: Array[Canvas] = []
+
 
 func build() -> void:
 	var rows: int = 2
@@ -213,6 +248,14 @@ func build() -> void:
 	var snow_base_row: int = rows + 1
 	var snow_row: int = rows + 2
 	rows += 2 + ROCK_TILES.y
+	var wastes_edge_row: int = rows
+	for tr: Array in WASTES_TRANSITIONS:
+		rows += int(tr[5])
+	var wastes_base_row: int = rows
+	var ash_row: int = rows + 3
+	var basalt_row: int = ash_row + ROCK_TILES.y
+	rows = basalt_row + ROCK_TILES.y
+	_wastes = WastesGround.new(pal)
 	var atlas: Canvas = canvas(ATLAS_COLS * T, rows * T)
 	var tiles: Dictionary = {}
 	for i: int in range(BASE_TILES.size()):
@@ -238,33 +281,35 @@ func build() -> void:
 	}
 	var row: int = 1
 	for tr: Array in TRANSITIONS:
-		var set_name: String = tr[0]
-		var frames: int = tr[5]
-		for mask: int in range(16):
-			var first: String = "%s_%d" % [set_name, mask]
-			var frame_names: Array[String] = [first]
-			for f: int in range(frames):
-				atlas.blit_image(_transition_tile(tr, mask, f).img, mask * T, (row + f) * T)
-				var tile_name: String = first if f == 0 else "%s_f%d_%d" % [set_name, f, mask]
-				tiles[tile_name] = [mask, row + f]
-				if f > 0:
-					frame_names.append(tile_name)
-			if frames > 1:
-				animations[first] = frame_names
-		# Mask 15 next to borders: the upper material's base tiles, or for an animated
-		# set its own full tile (base tiles would be half a tile out of phase).
-		var lower: String = tr[1]
-		var upper: String = tr[2]
-		var fill: String = upper if frames == 1 else "%s_15" % set_name
-		transitions[set_name] = {"lower": lower, "upper": upper, "row": row, "fill": fill}
-		row += frames
+		_add_set(atlas, tr, row, tiles, animations, transitions)
+		row += int(tr[5])
 	var snow_set: String = SNOW_TRANSITION[0]
 	for mask: int in range(16):
 		atlas.blit_image(_transition_tile(SNOW_TRANSITION, mask, 0).img, mask * T, snow_edge_row * T)
 		tiles["%s_%d" % [snow_set, mask]] = [mask, snow_edge_row]
 	transitions[snow_set] = {"lower": SNOW_TRANSITION[1], "upper": SNOW_TRANSITION[2], "row": snow_edge_row, "fill": SNOW_TRANSITION[2]}
+	row = wastes_edge_row
+	for tr: Array in WASTES_TRANSITIONS:
+		_add_set(atlas, tr, row, tiles, animations, transitions)
+		row += int(tr[5])
+	for i: int in range(WASTES_TILES.size()):
+		var spec4: Array = WASTES_TILES[i]
+		atlas.blit_image(base_tile(spec4[1], spec4[2], spec4[3]).img, i * T, wastes_base_row * T)
+		tiles[spec4[0]] = [i, wastes_base_row]
+	for variant: int in range(WastesGround.LAVA_VARIANTS):
+		var frames: Array[String] = []
+		for f: int in range(WastesGround.LAVA_FRAMES):
+			var at: int = variant * WastesGround.LAVA_FRAMES + f
+			var cell: Vector2i = Vector2i(at % ATLAS_COLS, wastes_base_row + 1 + at / ATLAS_COLS)
+			atlas.blit_image(base_tile("lava", variant, f).img, cell.x * T, cell.y * T)
+			frames.append("lava_%s_%d" % [LAVA_LETTERS[variant], f])
+			tiles[frames[f]] = [cell.x, cell.y]
+		animations["lava_%s" % LAVA_LETTERS[variant]] = frames
+	atlas.blit_image(_wastes.ash_pattern(ROCK_TILES, ROCK_SHIFT).img, 0, ash_row * T)
+	atlas.blit_image(_wastes.basalt_pattern(ROCK_TILES, ROCK_SHIFT).img, 0, basalt_row * T)
+	errors.append_array(_wastes.errors)
 	add_png("terrain/terrain.png", atlas, {
-		"purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8), the rocky ground pattern (rows 9-20), the snow_over_grass set (row 21), snow base tiles (row 22) and the snow pattern (rows 23-34); lower-material areas are transparent; see terrain.json",
+		"purpose": "terrain atlas: base tiles (row 0), dual-grid transition sets (rows 1-5), the animated deep_over_shallow set (rows 6-7, one row per frame) more base tile variants (row 8), the rocky ground pattern (rows 9-20), the snow_over_grass set (row 21), snow base tiles (row 22), the snow pattern (rows 23-34), the Ember Wastes sets ash_over_grass (row 35), basalt_over_ash (row 36) and the animated lava_over_basalt (rows 37-40), ash and basalt base tiles (row 41), lava (rows 42-43: 6 variants of 4 frames), the ash pattern (rows 44-55) and the basalt pattern (rows 56-67); lower-material areas are transparent; see terrain.json",
 		"tile_size": [T, T],
 	})
 	add_json("terrain/terrain.json", {
@@ -279,6 +324,8 @@ func build() -> void:
 		"patterns": {
 			"rocky": {"origin": [0, rock_row], "size": [ROCK_TILES.x, ROCK_TILES.y], "row_shift": ROCK_SHIFT},
 			"snow": {"origin": [0, snow_row], "size": [ROCK_TILES.x, ROCK_TILES.y], "row_shift": ROCK_SHIFT},
+			"ash": {"origin": [0, ash_row], "size": [ROCK_TILES.x, ROCK_TILES.y], "row_shift": ROCK_SHIFT},
+			"basalt": {"origin": [0, basalt_row], "size": [ROCK_TILES.x, ROCK_TILES.y], "row_shift": ROCK_SHIFT},
 		},
 		"patterns_note": "a material drawn from one large seamless block of tiles instead of its variants, by world position: tile (x, y) shows origin + ((x - row_shift * floor(y / size[1])) mod size[0], y mod size[1]); its variants (plain edges) are used next to borders",
 		"transitions": transitions,
@@ -292,6 +339,29 @@ func build() -> void:
 			"note": "deep_over_shallow animates like the water base tiles (see animations) and draws its water half a tile shifted, so it lines up with the base tiles on the normal grid",
 		},
 	}, "terrain atlas names -> coords, animations, variants, patterns, dual-grid mask order")
+
+
+## Packs transition set `tr` from atlas row `row` on and lists it in the json tables.
+func _add_set(atlas: Canvas, tr: Array, row: int, tiles: Dictionary, animations: Dictionary, transitions: Dictionary) -> void:
+	var set_name: String = tr[0]
+	var frames: int = tr[5]
+	for mask: int in range(16):
+		var first: String = "%s_%d" % [set_name, mask]
+		var frame_names: Array[String] = [first]
+		for f: int in range(frames):
+			atlas.blit_image(_transition_tile(tr, mask, f).img, mask * T, (row + f) * T)
+			var tile_name: String = first if f == 0 else "%s_f%d_%d" % [set_name, f, mask]
+			tiles[tile_name] = [mask, row + f]
+			if f > 0:
+				frame_names.append(tile_name)
+		if frames > 1:
+			animations[first] = frame_names
+	# Mask 15 next to borders: the upper material's base tiles, or for an animated
+	# set its own full tile (base tiles would be half a tile out of phase).
+	var lower: String = tr[1]
+	var upper: String = tr[2]
+	var fill: String = upper if frames == 1 else "%s_15" % set_name
+	transitions[set_name] = {"lower": lower, "upper": upper, "row": row, "fill": fill}
 
 
 # --- Base tiles --------------------------------------------------------------------
@@ -328,12 +398,28 @@ func _tex(mat: String, frame: int, x: int, y: int) -> Color:
 			return c("ROCK")
 		"snow":
 			return c("SNOW")
+		"ash":
+			return c("CINDER")
+		"basalt":
+			return c("ASH")
+		"lava":
+			return _lava_plain(frame).get_c(x, y)
 		"tilled_dry":
 			return _tilled(y, "DIRT_HI", "DIRT", "DIRT_LO")
 		"tilled_wet":
 			return _tilled(y, "DIRT", "DIRT_LO", "UMBER")
 	errors.append("unknown terrain material " + mat)
 	return Color(1, 0, 1)
+
+
+## Lava next to borders: base tile a, one canvas per frame (built once).
+func _lava_plain(frame: int) -> Canvas:
+	while _lava.size() <= frame:
+		var tile: Canvas = canvas(T, T)
+		tile.img.fill(c("EMBER"))
+		_lava.append(tile)
+		_wastes.lava_details(tile, 0, _lava.size() - 1)
+	return _lava[frame]
 
 
 ## Flat water with short ripple dashes (a dash whose ends dip one row).
@@ -412,6 +498,13 @@ func _details(tile: Canvas, mat: String, variant: int, frame: int) -> void:
 					tile.stamp(SNOW_RIPPLE_ROWS[1], 3, 6, legend({"s": "SNOW_LO", "w": "WHITE"}))
 				2:
 					tile.stamp(SNOW_SPARKLE_ROWS, 9, 5, legend({"w": "WHITE", "b": "SKY"}))
+		"ash":
+			_wastes.ash_details(tile, variant)
+		"basalt":
+			_wastes.basalt_details(tile, variant)
+		"lava":
+			tile.img.fill(c("EMBER"))
+			_wastes.lava_details(tile, variant, frame)
 
 
 ## Single flower: a plus of petals around a centre, a dark stem pixel under it; (x, y)
@@ -708,7 +801,7 @@ func _field(mask: int, x: int, y: int, salt: int) -> float:
 	var bl: float = 1.0 if mask & 4 else 0.0
 	var br: float = 1.0 if mask & 8 else 0.0
 	var f: float = tl * (1.0 - u) * (1.0 - v) + tr * u * (1.0 - v) + bl * (1.0 - u) * v + br * u * v
-	if salt == SNOW_SALT:
+	if salt == SNOW_SALT or salt == ASH_EDGE_SALT:
 		return f + SNOW_AMP * pnoise(float(x), float(y), salt) + SNOW_LOBES * lobes(float(x), float(y), salt)
 	return f + NOISE_AMP * pnoise(float(x), float(y), salt)
 
@@ -747,7 +840,7 @@ func _set_grid(tr: Array, mask: int) -> Dictionary[Vector2i, bool]:
 
 
 func _set_named(set_name: String) -> Array:
-	for tr: Array in TRANSITIONS:
+	for tr: Array in TRANSITIONS + WASTES_TRANSITIONS:
 		if tr[0] == set_name:
 			return tr
 	return []
@@ -799,8 +892,27 @@ func _transition_tile(tr: Array, mask: int, frame: int) -> Canvas:
 				if upper == "snow" and not (grid[p + Vector2i(0, 1)] and grid[p + Vector2i(1, 0)]):
 					# The snow's thickness, on the sides facing away from the light.
 					tile.px(x, y, c("SNOW_LO"))
+				elif upper == "ash" and not (grid[p + Vector2i(0, 1)] and grid[p + Vector2i(1, 0)]):
+					tile.px(x, y, c("CINDER_LO"))
+				elif upper == "basalt" and not (grid[p + Vector2i(0, -1)] and grid[p + Vector2i(-1, 0)]):
+					# The lit upper edge of the stone.
+					tile.px(x, y, c("ASH_HI"))
+				elif upper == "lava":
+					# White-hot where it eats into the crust, pulsing along the edge.
+					match _dist_to_other(grid, p):
+						1:
+							tile.px(x, y, c("EMBER_PALE" if Canvas.hash01(x >> 2, y >> 2, 211 + frame) < 0.6 else "EMBER_HI"))
+						2:
+							tile.px(x, y, c("EMBER_HI"))
+						3:
+							tile.px(x, y, c("EMBER_WARM"))
 				continue
 			var d: int = _dist_to_other(grid, p)
+			if upper == "lava":
+				# The crust glows next to the lava.
+				if d <= 2 and parent_grid.get(p, false):
+					tile.px(x, y, c("EMBER_LO" if d == 1 else "EMBER_DEEP"))
+				continue
 			if name == "sand_over_water":
 				# Shore on the water side: light shallow band, dashed foam line.
 				match d:
