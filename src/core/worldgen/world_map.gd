@@ -153,10 +153,14 @@ func walkable_mask() -> PackedByteArray:
 	var mask: PackedByteArray = PackedByteArray()
 	mask.resize(width * height)
 	for i: int in terrain.size():
-		if Terrain.is_land(terrain[i]):
+		if terrain[i] >= Terrain.SAND and terrain[i] != Terrain.LAVA: # Terrain.is_land()
 			mask[i] = 1
+	var blocks: Dictionary[StringName, bool] = {}
 	for t: Vector2i in nodes:
-		if NodeTypes.blocks_movement(nodes[t]) and in_bounds(t):
+		var id: StringName = nodes[t]
+		if not blocks.has(id):
+			blocks[id] = NodeTypes.blocks_movement(id)
+		if blocks[id] and in_bounds(t):
 			mask[t.y * width + t.x] = 0
 	var rects: Array[Rect2i] = []
 	for npc: StringName in dwellings:

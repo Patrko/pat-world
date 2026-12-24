@@ -90,6 +90,9 @@ var crop_by_seed: Dictionary[StringName, StringName] = {}
 var errors: PackedStringArray = PackedStringArray()
 
 static var _default: ContentDB = null
+## Only for _unknown_fields().
+static var _key_pattern: RegEx = null
+static var _known_fields: Dictionary[Script, Dictionary] = {}
 
 
 ## The registry for data/, loaded (and its problems logged) on first call.
@@ -828,29 +831,31 @@ static func _unknown_fields(path: String, def: Resource) -> Array[String]:
 	if not FileAccess.file_exists(path):
 		return out
 	var text: String = FileAccess.get_file_as_string(path)
-	if text.is_empty():
+	var start: int = text.find("[resource]")
+	if start < 0:
 		return out
-	var known: Dictionary[String, bool] = {}
-	for prop: Dictionary in def.get_property_list():
-		var usage: int = prop["usage"]
-		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			known[str(prop["name"])] = true
-	var key_pattern: RegEx = RegEx.create_from_string("^([A-Za-z_][A-Za-z0-9_/]*) = ")
-	var in_resource: bool = false
-	for line: String in text.split("\n"):
-		if line.begins_with("["):
-			in_resource = line.begins_with("[resource]")
-			continue
-		if not in_resource:
-			continue
-		var m: RegExMatch = key_pattern.search(line)
-		if m == null:
-			continue
+	var known: Dictionary[String, bool] = _fields_of(def)
+	if _key_pattern == null:
+		_key_pattern = RegEx.create_from_string("(?m)^([A-Za-z_][A-Za-z0-9_/]*) = ")
+	for m: RegExMatch in _key_pattern.search_all(text, start):
 		var key: String = m.get_string(1)
 		if known.has(key) or _BUILTIN_FIELDS.has(key) or key.begins_with("metadata/"):
 			continue
 		out.append(key)
 	return out
+
+
+## The names of the script variables of `def`, looked up once per kind of definition.
+static func _fields_of(def: Resource) -> Dictionary[String, bool]:
+	var script: Script = def.get_script()
+	if not _known_fields.has(script):
+		var known: Dictionary[String, bool] = {}
+		for prop: Dictionary in def.get_property_list():
+			var usage: int = prop["usage"]
+			if usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				known[str(prop["name"])] = true
+		_known_fields[script] = known
+	return _known_fields[script]
 
 
 static func _sorted_ids(keys: Array) -> Array[StringName]:

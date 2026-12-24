@@ -91,7 +91,13 @@ static func look_at(npc: EntityState, player_id: int, ticks: int) -> void:
 
 ## The schedule entry of `def` for hour `hour` (NpcDef.schedule); empty without a schedule.
 static func entry_at(def: NpcDef, hour: int) -> Dictionary:
-	return def.entry_at(hour)
+	if def.schedule.is_empty():
+		return {}
+	var current: Dictionary = def.schedule[def.schedule.size() - 1]
+	for entry: Dictionary in def.schedule:
+		if NpcDef.entry_hour(entry) <= hour:
+			current = entry
+	return current
 
 
 ## What NPC `def` does now: NpcDef.DO_*; work in bad weather is DO_DOOR.

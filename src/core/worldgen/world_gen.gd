@@ -605,13 +605,18 @@ static func _footprint_candidates(map: WorldMap, biome_mask: PackedByteArray, bi
 	var min_d2: float = min_spawn_distance * min_spawn_distance
 	var half: Vector2 = Vector2(size) * 0.5
 	# The margin (one tile around the footprint) must stay inside the map.
+	var last: int = (size.y - 1) * w + size.x - 1 # from the top-left tile to the bottom-right one
+	var down: int = size.y * (w + 1) # the same in the table: from the top to the bottom of the footprint
 	for y: int in range(1, map.height - size.y):
+		var row: int = y * w
 		for x: int in range(1, w - size.x):
-			if biome_mask[y * w + x] == 0: # cheap early-out on the top-left tile
+			if biome_mask[row + x] == 0 or biome_mask[row + x + last] == 0: # cheap early-out
+				continue
+			var at: int = row + y + x
+			# _rect_sum() of the footprint, written out.
+			if biome_sat[at + down + size.x] - biome_sat[at + size.x] - biome_sat[at + down] + biome_sat[at] != area:
 				continue
 			var rect: Rect2i = Rect2i(Vector2i(x, y), size)
-			if _rect_sum(biome_sat, w, rect) != area:
-				continue
 			if (Vector2(x, y) + half).distance_squared_to(spawn_center) < min_d2:
 				continue
 			if _rect_sum(land_sat, w, rect.grow(1)) != margin_area:
@@ -637,16 +642,18 @@ static func _biome_masks(map: WorldMap) -> Array[PackedByteArray]:
 	grassland.resize(n)
 	snow.resize(n)
 	land.resize(n)
+	var terrain: PackedByteArray = map.terrain
 	for i: int in n:
-		var t: int = map.terrain[i]
-		if Terrain.is_land(t):
-			land[i] = 1
-		if t == Terrain.FOREST:
+		var t: int = terrain[i]
+		if t < Terrain.SAND or t == Terrain.LAVA: # Terrain.is_land()
+			continue
+		land[i] = 1
+		if t == Terrain.GRASS or t == Terrain.DIRT: # Terrain.is_grassland()
+			grassland[i] = 1
+		elif t == Terrain.FOREST:
 			forest[i] = 1
 		elif t == Terrain.ROCKY:
 			rocky[i] = 1
-		elif Terrain.is_grassland(t):
-			grassland[i] = 1
 		elif t == Terrain.SNOW:
 			snow[i] = 1
 	return [forest, rocky, grassland, snow, land]
@@ -718,11 +725,16 @@ static func _summed_area(mask: PackedByteArray, w: int, h: int) -> PackedInt32Ar
 	var sw: int = w + 1
 	var sat: PackedInt32Array = PackedInt32Array()
 	sat.resize(sw * (h + 1))
+	var i: int = 0
+	var to: int = sw + 1
 	for y: int in h:
 		var row: int = 0
 		for x: int in w:
-			row += mask[y * w + x]
-			sat[(y + 1) * sw + x + 1] = sat[y * sw + x + 1] + row
+			row += mask[i]
+			sat[to] = sat[to - sw] + row
+			i += 1
+			to += 1
+		to += 1
 	return sat
 
 
