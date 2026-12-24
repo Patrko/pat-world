@@ -5,7 +5,7 @@ extends "res://src/game/dev/build_stage.gd"
 ## 1 B opens the build menu, E and Q switch tabs, an arrow and the mouse move the choice;
 ## 2 Enter (later: a click) chooses it: the menu closes, build mode runs, the controller's actions are off;
 ## 3 the button held and moved places a line, a wall per tile, and takes the bricks;
-## 4 the wheel goes to the next piece, B back to the menu, Esc and a right click leave;
+## 4 the wheel goes to the next piece, B back to the menu, Esc, a right click and a number leave;
 ## 5 the hammer mends a damaged wall, then takes it away and gives it back;
 ## 6 at a camera zoom of 2 the ghost is still under the mouse.
 ## Prints one line per check; exit code 0 when all pass, 1 otherwise.
@@ -118,6 +118,13 @@ func _run() -> void:
 	_button(_screen(from), MOUSE_BUTTON_RIGHT, false)
 	await _frames(2)
 	_check(not controller.actions_blocked, "the hands are free again")
+
+	mode.start(WALL)
+	_key(KEY_3)
+	await _frames(2)
+	_check(not mode.is_active() and controller.hotbar_index() == 2, "a number key ends it and takes that slot in hand")
+	_key(KEY_1)
+	await _ticks(SETTLE_TICKS)
 
 	# 5: the hammer on the wall in front of the player.
 	var front: Vector2i = feet + Vector2i(0, 1)

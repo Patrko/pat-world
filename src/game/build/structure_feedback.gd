@@ -219,7 +219,6 @@ func _pop_in(tile: Vector2i, def: StructureDef) -> void:
 		sprite.hframes = 16
 		sprite.frame = RoofsView.mask_of(world.roofs, tile, def.id)
 		center += RoofsView.DRAW_OFFSET
-		feedback.fx.strip(WorldFeedback.DUST_FX, center)
 	else:
 		sprite.texture = StructureLooks.texture_at(str(StructureLooks.FLOOR_ART[def.id]))
 		sprite.hframes = StructureLooks.floor_columns(def.id)

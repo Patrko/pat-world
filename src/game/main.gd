@@ -274,6 +274,7 @@ func _update_blocking() -> void:
 	var in_menu: bool = pause_menu != null and pause_menu.is_open()
 	controller.actions_blocked = panels.open_panel() != PanelRules.NONE or in_menu \
 			or (build_mode != null and build_mode.blocks_actions())
+	hud.panel_open = panels.open_panel() != PanelRules.NONE
 	# The arrow keys pick a piece in the build menu.
 	controller.movement_blocked = in_menu or panels.open_panel() == PanelRules.BUILD
 

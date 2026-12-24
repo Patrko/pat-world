@@ -37,7 +37,7 @@ const HOME: PackedStringArray = [
 	"   aaaaaaaaaa     bbbbbbbb",
 	"   aePiKKiGOa     bUXiXRSb",
 	"   a    C   a     b      b",
-	"   a   CT   M     bF    Fb",
+	"   a   CT  Ma     bF    Fb",
 	"   a        a     b      b",
 	"   awwaaaDawa     bBbdbbBb",
 	"  h    o    ff        o  h",
@@ -95,8 +95,8 @@ const BAG: Array[Array] = [[&"hammer", 1], [&"wood", 60], [&"stone", 40], [&"bri
 		[&"sand", 9], [&"arrow", 20]]
 const SHOT_NONE: String = ""
 
-@export_enum("play", "menu", "mode", "house", "fort") var shot: String = "play"
-## The tab of "menu", the piece of "menu" and "mode".
+@export_enum("play", "menu", "mode", "house", "fort", "container") var shot: String = "play"
+## The tab of "menu", the piece of "menu", "mode" and "container" (put beside the player).
 @export var tab: StringName = &"walls"
 @export var piece: StringName = &""
 ## Feet of the player, tile from the plan's corner.
@@ -132,6 +132,8 @@ func _ready() -> void:
 		player.inventory.set_slot(i, null)
 	for i: int in BAG.size():
 		player.inventory.set_slot(i, ItemStack.new(BAG[i][0], BAG[i][1]))
+	if shot == "container":
+		state.world.put_structure(_origin + stand + facing, WorldState.make_structure_entry(piece))
 	for tile: Vector2i in line:
 		state.world.put_structure(_origin + stand + tile, WorldState.make_structure_entry(piece))
 	var parts: PackedStringArray = clock_time.split(":")
@@ -155,6 +157,8 @@ func _process(_delta: float) -> void:
 	if _staged:
 		return
 	_staged = true
+	if shot == "container":
+		panels.open_chest(_origin + stand + facing)
 	if shot == "menu":
 		panels.open(PanelRules.BUILD)
 		panels.build_panel.open_tab(tab)
