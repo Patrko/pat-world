@@ -9,20 +9,17 @@ extends RefCounted
 ## of the state are limited and checked (NetProtocol, NetSnapshot); anything that makes no
 ## sense ends the connection with NetProtocol.REASON_BAD_DATA.
 
-enum Stage { RESOLVING, CONNECTING, GREETING, DOWNLOADING, LOADING, CATCHING_UP, ENTERING, PLAYING, ENDED }
+enum Stage { CONNECTING, GREETING, DOWNLOADING, LOADING, CATCHING_UP, ENTERING, PLAYING, ENDED }
 
 const STAGE_NAMES: Dictionary[Stage, StringName] = {
-	Stage.RESOLVING: &"connecting", Stage.CONNECTING: &"connecting", Stage.GREETING: &"connecting",
+	Stage.CONNECTING: &"connecting", Stage.GREETING: &"connecting",
 	Stage.DOWNLOADING: &"downloading", Stage.LOADING: &"loading", Stage.CATCHING_UP: &"loading",
 	Stage.ENTERING: &"loading", Stage.PLAYING: &"playing", Stage.ENDED: &"ended",
 }
-## Seconds until an address that does not answer counts as unreachable, a greeting or an
-## unfinished join as timed out.
-const CONNECT_SECONDS: float = 8.0
+## Seconds until a greeting or an unfinished join counts as timed out (NetLink itself gives up
+## when nobody answers).
 const GREETING_SECONDS: float = 8.0
 const LOADING_SECONDS: float = 60.0
-const TIMEOUT_MIN_MS: int = 6000
-const TIMEOUT_MAX_MS: int = 10000
 ## Frames that may wait (2 minutes), and applied ones that are kept for a resync (30 s).
 const MAX_WAITING_FRAMES: int = 2400
 const MAX_HISTORY: int = 600
@@ -45,11 +42,8 @@ var arrived: Array[NetProtocol.Frame] = []
 var state_tick: int = 0
 var last_snapshot_bytes: Vector2i = Vector2i.ZERO
 
-var _enet: ENetConnection = null
-var _peer: ENetPacketPeer = null
-var _address: String = ""
-var _port: int = 0
-var _resolving: int = -1
+var _link: NetLink = null
+var _peer: NetLink.Peer = null
 var _hello: NetProtocol.Hello = null
 var _seconds: float = 0.0
 var _leaving_seconds: float = -1.0
@@ -97,42 +91,37 @@ static func is_address(text: String) -> bool:
 	return true
 
 
-## Starts connecting; the greeting `hello` is sent once the host answers.
+## Starts connecting to an address; the greeting `hello` is sent once the host answers.
 func start(address: String, port: int, hello: NetProtocol.Hello) -> void:
+	if not is_address(address) or port <= 0 or port > 65535:
+		_hello = hello
+		_finish(NetProtocol.REASON_ADDRESS)
+	else:
+		start_link(EnetLink.to(address, port), hello)
+
+
+## The same over a client's link that is on its way already.
+func start_link(link: NetLink, hello: NetProtocol.Hello) -> void:
 	_hello = hello
-	_address = address
-	_port = port
+	_link = link
+	_peer = null
 	_seconds = 0.0
 	reason = &""
-	if not is_address(address) or port <= 0 or port > 65535:
-		_finish(NetProtocol.REASON_ADDRESS)
-		return
-	if address.is_valid_ip_address():
-		_connect(address)
-	else:
-		stage = Stage.RESOLVING
-		_resolving = IP.resolve_hostname_queue_item(address)
-		if _resolving == IP.RESOLVER_INVALID_ID:
-			_finish(NetProtocol.REASON_ADDRESS)
+	stage = Stage.CONNECTING
 
 
 ## Receives; `delta` seconds after the last call. `map` is the map of the running state (or
 ## null), reused when a new copy of the same world comes.
 func poll(delta: float, map: WorldMap) -> void:
 	arrived.clear()
-	if stage == Stage.RESOLVING:
-		_poll_resolver()
-	if _enet == null:
+	if _link == null:
 		return
-	while _enet != null:
-		var event: Array = _enet.service()
-		var type: ENetConnection.EventType = event[0]
-		if type == ENetConnection.EVENT_NONE:
+	_link.poll(delta)
+	while _link != null:
+		var event: NetLink.Event = _link.next_event()
+		if event == null:
 			break
-		if type == ENetConnection.EVENT_ERROR:
-			_finish(NetProtocol.REASON_LOST)
-			return
-		_on_event(type, event)
+		_on_event(event)
 	if _leaving_seconds >= 0.0:
 		_leaving_seconds += delta
 		if _leaving_seconds > LEAVING_SECONDS:
@@ -140,10 +129,9 @@ func poll(delta: float, map: WorldMap) -> void:
 		return
 	if stage == Stage.ENDED:
 		return
-	_seconds += delta
-	if stage == Stage.CONNECTING and _seconds > CONNECT_SECONDS:
-		_finish(NetProtocol.REASON_UNREACHABLE)
-	elif stage == Stage.GREETING and _seconds > GREETING_SECONDS:
+	if stage != Stage.CONNECTING:
+		_seconds += delta
+	if stage == Stage.GREETING and _seconds > GREETING_SECONDS:
 		_finish(NetProtocol.REASON_TIMEOUT)
 	elif stage != Stage.PLAYING and _seconds > LOADING_SECONDS:
 		_finish(NetProtocol.REASON_TIMEOUT)
@@ -242,7 +230,7 @@ func progress() -> float:
 
 
 func ping_ms() -> int:
-	return 0 if _peer == null else int(_peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
+	return 0 if _peer == null else _peer.ping_ms()
 
 
 ## Ends everything at once, without a goodbye.
@@ -258,12 +246,12 @@ func leave() -> void:
 	stage = Stage.ENDED
 	if reason.is_empty():
 		reason = NetProtocol.REASON_LEFT
-	if _peer == null or _enet == null:
+	if _peer == null or _link == null:
 		_close()
 	elif _leaving_seconds < 0.0:
 		_leaving_seconds = 0.0
-		_peer.peer_disconnect_later(NetProtocol.reason_code(NetProtocol.REASON_LEFT))
-		_enet.flush()
+		_peer.end(NetProtocol.REASON_LEFT)
+		_link.flush()
 
 
 ## leave() that waits here until the host knows (the game is quitting).
@@ -275,69 +263,35 @@ func leave_and_wait() -> void:
 
 
 func is_closed() -> bool:
-	return _enet == null
+	return _link == null
 
 
 func flush() -> void:
-	if _enet != null:
-		_enet.flush()
+	if _link != null:
+		_link.flush()
 
 
 func pop_traffic() -> Vector2i:
-	if _enet == null:
-		return Vector2i.ZERO
-	return Vector2i(int(_enet.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA)),
-			int(_enet.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA)))
+	return Vector2i.ZERO if _link == null else _link.pop_traffic()
 
 
 # --- connection ------------------------------------------------------------------------
 
-func _poll_resolver() -> void:
-	var status: IP.ResolverStatus = IP.get_resolve_item_status(_resolving)
-	if status == IP.RESOLVER_STATUS_WAITING:
-		return
-	var ip: String = IP.get_resolve_item_address(_resolving) if status == IP.RESOLVER_STATUS_DONE else ""
-	IP.erase_resolve_item(_resolving)
-	_resolving = -1
-	if ip.is_empty():
-		_finish(NetProtocol.REASON_ADDRESS)
-	else:
-		_connect(ip)
-
-
-func _connect(ip: String) -> void:
-	stage = Stage.CONNECTING
-	_seconds = 0.0
-	_enet = ENetConnection.new()
-	# A game on this computer needs no socket that others can see.
-	var local: bool = ip.begins_with("127.")
-	var error: Error = _enet.create_host_bound("127.0.0.1" if local else "*", 0, 1, NetProtocol.CHANNELS)
-	if error == OK:
-		_peer = _enet.connect_to_host(ip, _port, NetProtocol.CHANNELS)
-	if error != OK or _peer == null:
-		_finish(NetProtocol.REASON_UNREACHABLE)
-		return
-	_peer.set_timeout(32, TIMEOUT_MIN_MS, TIMEOUT_MAX_MS)
-
-
-func _on_event(type: ENetConnection.EventType, event: Array) -> void:
-	match type:
-		ENetConnection.EVENT_CONNECT:
+func _on_event(event: NetLink.Event) -> void:
+	match event.type:
+		NetLink.EventType.CONNECTED:
 			if stage == Stage.CONNECTING:
+				_peer = event.peer
 				stage = Stage.GREETING
 				_seconds = 0.0
 				_send(NetProtocol.hello(_hello))
-		ENetConnection.EVENT_DISCONNECT:
+		NetLink.EventType.ENDED:
 			if _leaving_seconds >= 0.0:
 				_close()
-				return
-			var code: int = event[2]
-			if code == 0 and stage == Stage.CONNECTING:
-				_finish(NetProtocol.REASON_UNREACHABLE)
 			else:
-				_finish(NetProtocol.reason_of(code))
-		ENetConnection.EVENT_RECEIVE:
-			var bytes: PackedByteArray = _peer.get_packet()
+				_finish(event.reason)
+		NetLink.EventType.MESSAGE:
+			var bytes: PackedByteArray = event.bytes
 			if stage != Stage.ENDED and not _on_message(bytes):
 				give_up("message of type %d, %d bytes, in stage %d" % [bytes[0] if bytes.size() > 0 else -1, bytes.size(), stage])
 
@@ -430,7 +384,7 @@ func _poll_snapshot(map: WorldMap) -> void:
 
 func _send(bytes: PackedByteArray) -> void:
 	if _peer != null and _leaving_seconds < 0.0:
-		_peer.send(NetProtocol.CHANNEL_GAME, bytes, ENetPacketPeer.FLAG_RELIABLE)
+		_peer.send(NetProtocol.CHANNEL_GAME, bytes)
 
 
 ## Ends because the host sent something impossible (`what`).
@@ -450,12 +404,9 @@ func _finish(p_reason: StringName) -> void:
 
 func _close() -> void:
 	_leaving_seconds = -1.0
-	if _resolving >= 0:
-		IP.erase_resolve_item(_resolving)
-		_resolving = -1
-	if _enet != null:
-		_enet.destroy()
-		_enet = null
+	if _link != null:
+		_link.destroy()
+		_link = null
 	_peer = null
 
 

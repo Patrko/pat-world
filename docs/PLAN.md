@@ -248,7 +248,7 @@ and `filemap.md` is updated for added or moved files.
 Tasks run in their own git worktrees and are merged by the orchestrator. Wave 1 tasks add
 fields and files side by side; nobody reformats or reorders shared files.
 
-- [ ] **29. Friend codes** · savvy-heavy · SPEC 11.1: NetLink, SocketLink, tunnel, screens.
+- [x] **29. Friend codes** · savvy-heavy · SPEC 11.1: NetLink, SocketLink, tunnel, screens.
 - [x] **30. Auto-update** · savvy-careful · SPEC 11.2.
 - [x] **31. Animals, pets, riding, fishing** · game-core · SPEC 11.3 rules, 11.4 saplings and stumps.
 - [x] **32. Building** · game-core · SPEC 11.5 rules: BuildCommand, health, traps, stations, roofs.

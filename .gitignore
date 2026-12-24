@@ -15,3 +15,8 @@ mono_crash.*.json
 Thumbs.db
 .vscode/
 *.tmp
+
+# Programs the exported game brings along (docs/BUILD.md)
+/extras/*
+!/extras/README.md
+!/extras/.gdignore

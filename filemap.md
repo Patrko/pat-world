@@ -168,14 +168,20 @@
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept, combat signals (attack_swung, enemy_hit/killed, xp_gained, player_hit, dodged, block_changed, skill_used, projectile_*, enemy_spawned/despawned/windup/attacked/state_changed, boss_defeated, level_up, skill_unlocked, stat_spent, equipment_changed), story signals, world_loaded/world_saved); `new_game(name, seed)`, `load_world(slug)`, `save_now()`, autosave at dawn and on sleep; `pre_step` signal + `tick_fraction()` for client prediction/interpolation; dev auto-start on first use unless `autostart = false` (the menu sets it); `close_game()` (main menu), saves on window close when a world has a slot; `paused` (pause menu: no steps, no accumulator build-up; new_game/load_world unpause); co-op: `role`, `local_player_id`, `host_open`/`host_close`/`host_remove`, `join`/`leave`, `player_list()`, `predicted_position()`, co-op signals
 - `src/game/net/net_protocol.gd` — `NetProtocol`: messages, channels, reason codes, strict parsing
 - `src/game/net/{net_reader,net_writer,command_codec}.gd` — checked byte reading and writing; commands as bytes, allow-list and schemas (a new client command must be listed here)
+- `src/game/net/{net_link,enet_link,socket_link}.gd` — `NetLink`: what `NetHost`/`NetClient` know of a connection; `EnetLink` (UDP, addresses), `SocketLink` (WebSocket, friend codes: pings, limits for strangers, back-pressure)
+- `src/game/net/{socket_wire,socket_server_wire,socket_client_wire}.gd` — WebSocket framing by hand; the host's and the client's handshake (the client asks the relay's server, not the name servers)
+- `src/game/net/friend_code.gd` — `FriendCode`: code out of pasted text, strict; the only place that builds the relay's host name
+- `src/game/net/{tunnel_process,tunnel_program,tunnel_guard}.gd` — runs cloudflared for an open world and says when the code works; the pinned file (size, SHA-256) and unpacking it; no process outlives the game
+- `extras/README.md`, `addons/extras_export/`, `docs/BUILD.md`, `docs/CLOUDFLARED_LICENSE.txt` — the program that is not in git, putting it into the export, how to build
 - `src/game/net/{net_host,peer_input,rate_limit}.gd` — host side: connections, validation, move credit, limits, removed friends
 - `src/game/net/{net_client,client_world,move_prediction,playback_clock}.gd` — client side: joining, stepping by frames, resync, prediction, jitter buffer
 - `src/game/net/{net_snapshot,snapshot_job,snapshot_pack_job,snapshot_unpack_job}.gd` — state copy: checks, packing and unpacking on a thread
 - `src/game/net/net_identity.gd` — `NetIdentity`: private player token and its key
-- `src/game/coop/{coop_texts,lan_addresses,player_names}.gd` — `CoopTexts`: reason, status and message texts; `LanAddresses`: which own addresses to show, Tailscale first; `PlayerNames`: names in letters the font has
+- `src/game/coop/{coop_texts,lan_addresses,player_names}.gd` — `CoopTexts`: reason, status and message texts; `LanAddresses`: which own addresses to show, same Wi-Fi first; `PlayerNames`: names in letters the font has
 - `src/game/players/player_look.gd` — `PlayerLook`: tunic colour per player id, sheets and map markers
 - `src/game/players/{remote_players_view,remote_player_view,sleep_bubble}.gd` — the other players: movement between ticks, actions, name labels, "z z"
-- `src/game/menu/{join_panel,friends_panel}.gd` — Join Game screen; Open to friends / Friends screen (addresses, Copy, player list, Remove)
+- `src/game/menu/{join_panel,friends_panel}.gd` — Join Game screen; Open to friends / Friends screen (code, addresses, Copy, player list, Remove)
+- `src/game/coop/friend_code_box.gd` — `FriendCodeBox`: making / the code, large, with Copy code / why there is none with Try again
 - `src/game/hud/{coop_news,coop_message}.gd` — joined/left and "2/3 in bed" lines: rules and view
 - `src/game/player/game_controller.gd` — `GameController`: PlayerController with `movement_blocked` (pause menu open in co-op)
 - `src/game/dev/coop_check.gd/.tscn` — two-window host and friend check on 127.0.0.1 (`tools/godot.sh --path . --resolution 960x540 res://src/game/dev/coop_check.tscn`, `-- --shots`)
@@ -328,7 +334,9 @@
 - `tests/core/test_ranger.gd` — Ranger chain through commands, greeting, Hermit hint, Farmer pumpkins, missing Ranger placed on load
 - `tests/core/test_multiplayer.gd` — rules with several players
 - `tests/core/test_new_world_pass.gd` — new world on three seeds: day 1, save/load, cold and warm walk into the snow, Ranger reached
-- `tests/net/run_coop.gd` — co-op network test with real processes (`tools/godot.sh --headless --path . -s tests/net/run_coop.gd`, options `-- --case=quick|lan|ping|stall|walk|desync|life|four --seconds=`); uses `coop_peer*.gd`, `coop_bot.gd`, `coop_camp.gd`, `udp_relay.gd`
+- `tests/net/run_coop.gd` — co-op network test with real processes (`tools/godot.sh --headless --path . -s tests/net/run_coop.gd`, options `-- --case=quick|lan|ping|stall|walk|desync|life|four|code|codewalk --seconds=`); uses `coop_peer*.gd`, `coop_bot.gd`, `coop_camp.gd`, `udp_relay.gd`
+- `tests/net/{test_socket_link,test_socket_strangers,test_friend_code,test_tunnel}.gd` — SocketLink on 127.0.0.1, abuse of the listener, code parsing, tunnel without internet (`fake_tunnel.gd`, `tunnel_parent.gd`, `tcp_relay.gd`)
+- `tests/net/run_internet.gd` — by hand only: a real friend code and two processes that play through the relay
 - `tests/net/coop_fixture.gd`, `test_coop_session.gd`, `test_coop_audio.gd` — host and friends in one process
 - `tests/game/test_coop_{texts,news,menus,scene}.gd`, `test_player_look.gd` — co-op texts, messages, menus, colours; `test_coop_scene` runs `run_scene_cases.gd` (`coop_scene_cases.gd`) in its own process
 - `tests/net/test_{command_codec,net_protocol,peer_input,state_hash,resync_copy}.gd` — codec, fuzz, snapshot, validation, prediction, jitter buffer, hash, swapping in a new copy

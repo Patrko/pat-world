@@ -2,8 +2,8 @@ class_name FriendsPanel
 extends PanelContainer
 ## The pause menu's co-op screen (task 27b), after GameServer.role:
 ## - offline "Open to friends": the own name, what opening does, Open world and Back;
-## - host "Friends": the addresses a friend can type (LanAddresses, each with Copy), the
-##   players (colour dot, name, "you" / ping / "joining", Remove), Close world and Back;
+## - host "Friends": the friend code (FriendCodeBox), the addresses for friends on the same
+##   Wi-Fi (LanAddresses, each with Copy), the players (colour dot, name, "you" / ping / "joining", Remove), Close world and Back;
 ## - client "Friends": only the players and Back.
 ## Removing a friend, and closing the world while friends are inside, ask first through
 ## ask_requested; the pause menu owns the dialog and answers by calling the given Callable.
@@ -21,10 +21,7 @@ const TITLE_CLOSED: String = "Open to friends"
 const TITLE_OPEN: String = "Friends"
 const NAME_LABEL: String = "Your name"
 const OPEN_HINT: String = "Up to 3 friends can join while your world is open. Windows may ask for permission: choose Allow."
-const ADDRESS_TITLE: String = "Friends can join at"
 const NO_ADDRESS: String = "No network found."
-## Under the addresses while there is no Tailscale one.
-const SAME_NETWORK_HINT: String = "Friend in another house? This won't reach them. Turn on Tailscale on both computers."
 const TRUST_HINT: String = "Only share this with people you trust."
 const COPY_TEXT: String = "Copy"
 const COPIED_TEXT: String = "Copied"
@@ -39,7 +36,7 @@ const SMALL_BUTTON_WIDTH: int = 42
 const NOTE_WIDTH: int = 40
 const COPIED_SECONDS: float = 1.2
 const REFRESH_SECONDS: float = 1.0
-## Every how many refreshes the addresses are read again (Tailscale started meanwhile).
+## Every how many refreshes the addresses are read again (the Wi-Fi came meanwhile).
 const ADDRESS_REFRESHES: int = 5
 
 
@@ -91,10 +88,10 @@ var closed_box: VBoxContainer = null
 var name_field: LineEdit = null
 var error_label: Label = null
 var open_button: Button = null
+var code_box: FriendCodeBox = null
 var address_box: VBoxContainer = null
 var address_rows: VBoxContainer = null
 var no_address_label: Label = null
-var same_network_hint: Label = null
 var player_rows: VBoxContainer = null
 var trust_label: Label = null
 var close_button: Button = null
@@ -169,6 +166,10 @@ func refresh() -> void:
 	closed_box.visible = role == GameServer.ROLE_OFFLINE
 	error_label.visible = closed_box.visible and not error_label.text.is_empty()
 	open_button.visible = closed_box.visible
+	var on_button: bool = code_box.button.is_inside_tree() and code_box.button.has_focus()
+	code_box.show_status(game.call(&"friend_code_status") if hosting and game.has_method(&"friend_code_status") else {})
+	if on_button and not code_box.button.is_visible_in_tree():
+		_focus(back_button)
 	address_box.visible = hosting
 	trust_label.visible = hosting
 	close_button.visible = hosting
@@ -184,6 +185,8 @@ func refresh() -> void:
 func focus_target() -> Control:
 	if _role == GameServer.ROLE_OFFLINE:
 		return name_field if name_field.text.strip_edges().is_empty() else open_button
+	if _role == GameServer.ROLE_HOST and code_box.visible:
+		return code_box.button if code_box.button.visible else back_button
 	if _role == GameServer.ROLE_HOST and address_rows.get_child_count() > 0:
 		return copy_button(0)
 	return back_button
@@ -238,18 +241,18 @@ func _build_closed(column: VBoxContainer) -> void:
 
 
 func _build_open(column: VBoxContainer) -> void:
+	code_box = FriendCodeBox.new(TEXT_WIDTH)
+	code_box.clipboard = func(text: String) -> void: clipboard.call(text)
+	code_box.retry_requested.connect(_on_retry_code)
+	column.add_child(code_box)
 	address_box = MenuUi.vbox(2)
 	address_box.name = "Addresses"
 	column.add_child(address_box)
-	address_box.add_child(MenuUi.label(ADDRESS_TITLE))
 	address_rows = MenuUi.vbox(2)
 	address_rows.name = "Rows"
 	address_box.add_child(address_rows)
 	no_address_label = MenuUi.label(NO_ADDRESS, &"LabelMuted")
 	address_box.add_child(no_address_label)
-	same_network_hint = _wrapped(SAME_NETWORK_HINT, &"LabelMuted")
-	same_network_hint.name = "SameNetworkHint"
-	address_box.add_child(same_network_hint)
 	player_rows = MenuUi.vbox(2)
 	player_rows.name = "Players"
 	column.add_child(player_rows)
@@ -264,8 +267,6 @@ static func _wrapped(text: String, variation: StringName) -> Label:
 func _show_addresses(picked: Array[Dictionary]) -> void:
 	no_address_label.visible = picked.is_empty()
 	address_rows.visible = not picked.is_empty()
-	same_network_hint.visible = not picked.is_empty() and not picked.any(
-			func(entry: Dictionary) -> bool: return entry["label"] == LanAddresses.TAILSCALE)
 	if picked == addresses and address_rows.get_child_count() == picked.size():
 		return
 	addresses = picked
@@ -354,6 +355,13 @@ func _on_open() -> void:
 	_refreshes = 0
 	refresh()
 	_focus(name_field if player_name.is_empty() else focus_target())
+
+
+func _on_retry_code() -> void:
+	var game: Node = _server()
+	if game != null:
+		game.call(&"retry_friend_code")
+	refresh()
 
 
 func _on_close() -> void:

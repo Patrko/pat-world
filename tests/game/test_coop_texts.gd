@@ -30,7 +30,10 @@ func test_reason_texts() -> void:
 		&"kicked": "The host removed you from the world.",
 		&"lost": "The connection was lost.",
 		&"bad_data": "The connection broke. Try again.",
-		&"bad_address": "That address does not look right.",
+		&"bad_address": "That does not look like a code or an address.",
+		&"no_internet": "No internet. Check your connection and try again.",
+		&"code_not_found": "No world has that code. Is it right, and is the world still open?",
+		&"too_slow": "The connection was too slow.",
 		&"unreachable": "Nobody answered. Is the world open?",
 	}
 	for reason: StringName in want:
@@ -40,7 +43,7 @@ func test_reason_texts() -> void:
 
 
 func test_nobody_answered_explains_the_address() -> void:
-	var home: String = "Nobody answered. That address only works on the same Wi-Fi as the host."
+	var home: String = "Nobody answered. That only works on the same Wi-Fi. Ask for the friend code."
 	for address: String in ["192.168.8.30", " 10.0.0.5 ", "172.16.0.2:24600"]:
 		assert_eq(CoopTexts.join_failed_text(&"unreachable", address), home, address)
 	assert_eq(CoopTexts.join_failed_text(&"unreachable", "100.101.102.103"),
@@ -48,7 +51,7 @@ func test_nobody_answered_explains_the_address() -> void:
 	for address: String in ["my-pc", "8.8.8.8", "[fd7a::1]:24565", ""]:
 		assert_eq(CoopTexts.join_failed_text(&"unreachable", address), "Nobody answered. Is the world open?", address)
 	assert_eq(CoopTexts.join_failed_text(&"full", "192.168.8.30"), "That world is full.", "other reasons stay")
-	for text: String in [CoopTexts.UNREACHABLE_SAME_NETWORK, CoopTexts.UNREACHABLE_TAILSCALE]:
+	for text: String in CoopTexts.REASON_TEXTS.values() + [CoopTexts.UNREACHABLE_SAME_NETWORK, CoopTexts.UNREACHABLE_TAILSCALE]:
 		var lines: String = TextWrap.wrap(text, TextWrap.theme_font(), TextWrap.theme_font_size(), JoinPanel.TEXT_WIDTH)
 		assert_true(lines.count("\n") < JoinPanel.STATUS_LINES, "fits the status line: " + lines)
 
@@ -97,13 +100,45 @@ func test_address_labels() -> void:
 		assert_eq(LanAddresses.label_of(address), "", "\"%s\" is not shown" % address)
 
 
-func test_addresses_tailscale_first_no_doubles_three_at_most() -> void:
+func test_friend_code_texts() -> void:
+	assert_eq(CoopTexts.code_making_text(0.4), "Making your code... 0:00\nThis can take a few minutes. Play on!")
+	assert_true(CoopTexts.code_making_text(683.0).begins_with("Making your code... 11:23"))
+	for problem: StringName in [TunnelProcess.OFFLINE, TunnelProcess.BUSY, TunnelProgram.BLOCKED, TunnelProgram.DAMAGED,
+			TunnelProgram.MISSING] as Array[StringName]:
+		assert_true(CoopTexts.CODE_PROBLEMS.has(problem), str(problem))
+	for odd: StringName in [TunnelProcess.FAILED, &"odd", &""]:
+		assert_eq(CoopTexts.code_problem_text(odd), CoopTexts.CODE_PROBLEM_DEFAULT)
+	assert_eq([CoopTexts.can_retry_code(TunnelProcess.OFFLINE), CoopTexts.can_retry_code(TunnelProgram.BLOCKED),
+			CoopTexts.can_retry_code(TunnelProgram.MISSING)], [true, true, false])
+
+
+func test_news_about_the_code_never_shows_it() -> void:
+	var news: CoopNews = CoopNews.new()
+	var status: Dictionary = {"state": GameServer.CODE_MAKING, "code": "", "problem": &"", "seconds": 0.0}
+	news.friend_code_changed(status)
+	assert_eq(news.lines(), [] as Array[String])
+	news.friend_code_changed(status.merged({"state": GameServer.CODE_FAILED, "problem": TunnelProcess.OFFLINE}, true))
+	news.friend_code_changed(status)
+	news.friend_code_changed(status.merged({"state": GameServer.CODE_FAILED, "problem": TunnelProcess.OFFLINE}, true))
+	assert_eq(news.lines(), ["Could not make a friend code"] as Array[String], "once, not at every try")
+	news.friend_code_changed(status.merged({"state": GameServer.CODE_READY, "code": "a-b-c-d"}, true))
+	news.friend_code_changed(status)
+	news.friend_code_changed(status.merged({"state": GameServer.CODE_READY, "code": "e-f-g-h"}, true))
+	assert_eq(news.lines().slice(1), ["Your friend code is ready", "Your friend code is a new one"] as Array[String])
+	news.friend_code_changed({"state": GameServer.CODE_OFF})
+	news.advance(10.0)
+	news.friend_code_changed(status.merged({"state": GameServer.CODE_READY, "code": "a-b-c-d"}, true))
+	assert_eq(news.lines(), ["Your friend code is ready"] as Array[String], "another evening")
+
+
+func test_addresses_tailscale_last_no_doubles_two_at_most() -> void:
 	var found: PackedStringArray = PackedStringArray(["127.0.0.1", "192.168.1.20", "fe80::1", "169.254.3.4",
 			"100.101.102.103", "10.0.0.5", "192.168.1.20", "172.20.0.1"])
 	var rows: Array[Dictionary] = LanAddresses.pick(found, NetProtocol.DEFAULT_PORT)
-	assert_eq(_addresses(rows), ["100.101.102.103", "192.168.1.20", "10.0.0.5"] as Array[String])
-	assert_eq(rows[0]["label"], "Tailscale")
-	assert_eq(rows[1]["label"], "Same Wi-Fi")
+	assert_eq(_addresses(rows), ["192.168.1.20", "10.0.0.5"] as Array[String])
+	rows = LanAddresses.pick(PackedStringArray(["100.101.102.103", "10.0.0.5"]), NetProtocol.DEFAULT_PORT)
+	assert_eq(_addresses(rows), ["10.0.0.5", "100.101.102.103"] as Array[String])
+	assert_eq([rows[0]["label"], rows[1]["label"]], ["Same Wi-Fi", "Tailscale"])
 	assert_eq(LanAddresses.pick(PackedStringArray(["127.0.0.1", "::1"]), 24565).size(), 0, "nothing to show")
 
 

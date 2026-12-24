@@ -120,6 +120,7 @@ func _ready() -> void:
 	coop_news.local_id = player_id
 	GameServer.player_joined.connect(coop_news.player_joined)
 	GameServer.player_left.connect(coop_news.player_left)
+	GameServer.friend_code_changed.connect(_on_friend_code_changed)
 	GameServer.hotbar_changed.connect(_on_hotbar_changed)
 	GameServer.inventory_changed.connect(_on_inventory_changed)
 	GameServer.player_respawned.connect(_on_player_respawned)
@@ -149,6 +150,11 @@ func _exit_tree() -> void:
 		GameServer.world_saved.disconnect(_on_world_saved)
 		GameServer.player_joined.disconnect(coop_news.player_joined)
 		GameServer.player_left.disconnect(coop_news.player_left)
+		GameServer.friend_code_changed.disconnect(_on_friend_code_changed)
+
+
+func _on_friend_code_changed() -> void:
+	coop_news.friend_code_changed(GameServer.friend_code_status())
 
 
 func _process(delta: float) -> void:
