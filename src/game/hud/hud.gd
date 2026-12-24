@@ -103,6 +103,11 @@ var buff_bar: BuffBar = null
 var effect_list: EffectList = EffectList.new()
 var job_news: JobNews = JobNews.new()
 
+## Places the world events take on the screen, and the room kept free left of the clock for
+## the blood moon (EventHud sets both).
+var event_rects: Array[Rect2i] = []
+var clock_side: int = 0
+
 var _save_toast_left: float = 0.0
 
 
@@ -318,7 +323,7 @@ func _layout() -> void:
 	else:
 		if save_toast.visible:
 			var toast_size: Vector2i = _fit(save_toast)
-			save_toast.position = Vector2(int(clock.position.x) - GAP - toast_size.x, MARGIN)
+			save_toast.position = Vector2(int(clock.position.x) - clock_side - GAP - toast_size.x, MARGIN)
 		if quest_ping.visible:
 			var ping_size: Vector2i = _fit(quest_ping)
 			quest_ping.position = Vector2(screen.x - MARGIN - ping_size.x, right_bottom + GAP)
@@ -384,6 +389,7 @@ func covered_rects() -> Array[Rect2i]:
 			prompt, coop_message, level_toast, quest_toast, fainted_message]:
 		if control.visible:
 			out.append(Rect2i(control.get_rect()))
+	out.append_array(event_rects)
 	return out
 
 

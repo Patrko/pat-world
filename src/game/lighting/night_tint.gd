@@ -28,6 +28,11 @@ const NIGHT: Color = Color(0.329412, 0.392157, 0.721569)
 ## Middle of dawn: lilac (#d4bcf0).
 const DAWN: Color = Color(0.831373, 0.737255, 0.941176)
 
+## The light of the weather, multiplied into the tint, and the red of a blood moon (null: none).
+## Set by EventViews.
+var weather_tint: Color = Color.WHITE
+var moon: MoonLook = null
+
 
 func _init() -> void:
 	name = "NightTint"
@@ -45,7 +50,11 @@ func _update() -> void:
 	var state: GameState = GameServer.state
 	if state == null:
 		return
-	color = color_at(float(state.clock.tick_in_day) + GameServer.tick_fraction())
+	var tick: float = float(state.clock.tick_in_day) + GameServer.tick_fraction()
+	var now: Color = color_at(tick)
+	if moon != null and moon.red > 0.0:
+		now = moon.grade(now, LightLayer.darkness_of(now))
+	color = now * weather_tint
 
 
 ## Tint for a (fractional) ClockState.tick_in_day; wraps around the day. Eases

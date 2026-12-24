@@ -12,7 +12,9 @@ extends RefCounted
 ##   arrows and any turret that just shot show the "just shot" frames;
 ## - alarm bell: still, or swinging after alarm_rang;
 ## - teleporter: its colour, resting without a partner, else its loop;
-## - wall torch: the loop for the wall it hangs on.
+## - wall torch: the loop for the wall it hangs on;
+## - campfire: its flames, or the cold logs when the rain put it out;
+## - moon chest: a glint now and then while something is in it.
 
 ## What a structure does for a moment after an event (StructureLive keeps the time).
 const ACT_NONE: int = 0
@@ -36,6 +38,10 @@ const TORCH_LOOP: int = 3
 const SIDE_NORTH: int = 0
 const SIDE_WEST: int = 1
 const SIDE_EAST: int = 2
+const MOON_CHEST: StringName = &"moon_chest"
+## Loop steps between two glints of a moon chest, and how many one lasts.
+const GLINT_EVERY: int = 12
+const GLINT_STEPS: int = 2
 
 
 ## True when the frame of a structure with work `def.work` can change without a structure
@@ -47,6 +53,10 @@ static func is_live(world: WorldState, tile: Vector2i, def: StructureDef) -> boo
 		return stock(world, tile) > 0
 	if def.work == StructureDef.WORK_TELEPORTER:
 		return is_linked(world, tile)
+	if def.work == StructureDef.WORK_FIRE:
+		return not Campfires.is_out(world, tile)
+	if def.id == MOON_CHEST:
+		return not is_empty(world, tile)
 	return StructureLooks.is_animated(def.id)
 
 
@@ -69,6 +79,10 @@ static func frame_of(world: WorldState, tile: Vector2i, def: StructureDef, mask:
 			return RING_FRAMES[posmod(step, RING_FRAMES.size())] if act == ACT_RING else 0
 		StructureDef.WORK_TELEPORTER:
 			return teleporter_frame(Teleporters.link_of(world, tile), is_linked(world, tile), step)
+	if def.work == StructureDef.WORK_FIRE and Campfires.is_out(world, tile):
+		return 0
+	if def.id == MOON_CHEST:
+		return 1 if posmod(step, GLINT_EVERY) < GLINT_STEPS and not is_empty(world, tile) else 0
 	if def.id == &"wall_torch":
 		return torch_side(world, tile) * TORCH_LOOP + StructureLooks.loop_frame(def.id, step, tile)
 	return StructureLooks.frame_for(def.id, mask, world.is_door_open(tile), step, tile)
@@ -150,8 +164,10 @@ static func new_frame(world: WorldState, tile: Vector2i, def: StructureDef, mask
 
 ## The frame with the lid open, for the containers that have one (-1: the piece has none).
 static func open_frame(id: StringName) -> int:
+	if id == MOON_CHEST:
+		return 2
 	return 1 if id in OPENING else -1
 
 
 ## Containers whose second frame is the open lid.
-const OPENING: Array[StringName] = [&"chest", &"big_chest", &"barrel", &"moon_chest"]
+const OPENING: Array[StringName] = [&"chest", &"big_chest", &"barrel"]

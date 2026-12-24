@@ -91,15 +91,21 @@ static func crop_frame(stage: int, stages: int, frames: int) -> int:
 ##   neighbours when it has edges); a roof its roof tile; an object its
 ##   tile, plus its 4 neighbours when it autotiles (connect group); an unknown id both
 ##   layers on the tile and its neighbours.
-## - door_toggled: the door's tile.
+## - door_toggled, campfire_out, campfire_lit: the structure's tile.
 ## - tile_tilled, crop_watered, soil_reverted: the ground of the tile.
 ## - crop_planted, crop_grew, crop_harvested: the crop on the tile.
+## - rain_watered: the ground of its tiles.
 ## - day_started: the ground of every tile with an override (wet soil dried).
 ## Anything else: nothing.
 static func redraw_for(world: WorldState, e: GameEvent) -> Redraw:
 	var out: Redraw = Redraw.new()
 	if e.type == &"day_started":
 		out.ground = _sorted(world.tile_overrides.keys())
+		return out
+	if e.type == &"rain_watered":
+		for wet: Variant in SerialUtil.to_array(e.data.get("tiles")):
+			if wet is Vector2i:
+				out.ground.append(wet)
 		return out
 	var value: Variant = e.data.get("tile")
 	if not value is Vector2i:
@@ -121,7 +127,7 @@ static func redraw_for(world: WorldState, e: GameEvent) -> Redraw:
 				if def == null or not def.connect_group.is_empty():
 					for d: Vector2i in DIRS:
 						out.structures.append(tile + d)
-		&"door_toggled":
+		&"door_toggled", &"campfire_out", &"campfire_lit":
 			out.structures.append(tile)
 		&"tile_tilled", &"crop_watered", &"soil_reverted":
 			out.ground.append(tile)

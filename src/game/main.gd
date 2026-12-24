@@ -65,6 +65,8 @@ var light_layer: LightLayer = null
 var build_mode: BuildMode = null
 ## Damage, repair and work of the built pieces.
 var structure_feedback: StructureFeedback = null
+## Weather, blood moon, elites, kill streak (SPEC 11.7).
+var event_views: EventViews = null
 ## Milliseconds the last resync took here.
 var resync_msec: float = 0.0
 
@@ -126,7 +128,8 @@ func _ready() -> void:
 
 	# Task 7: clock-driven tint of the world canvas, and the HUD on its own (untinted)
 	# canvas layer; both update themselves every frame (the HUD after this node).
-	add_child(NightTint.new())
+	var night_tint: NightTint = NightTint.new()
+	add_child(night_tint)
 	# Task 7b: light-source glow through the tint (follows structure_placed/removed).
 	# Task 23c: its orange ground pools go just under the y-sorted entities.
 	light_layer = LightLayer.new()
@@ -159,6 +162,9 @@ func _ready() -> void:
 	structure_feedback.setup(feedback, combat_views.shake)
 	add_child(structure_feedback)
 	_add_outdoor_views()
+	event_views = EventViews.new()
+	event_views.setup(world_view, player_view, combat_views, hud, night_tint, feedback)
+	add_child(event_views)
 	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
 	pause_menu = PauseMenu.new()
 	pause_menu.panel_manager = panels
@@ -374,6 +380,7 @@ func _on_resynced(_tick: int, _part: StringName) -> void:
 	animals_view.resync(state)
 	npcs_view.resync(state)
 	people.resync()
+	event_views.resync()
 	ground_items.resync(state)
 	others.resync()
 	build_mode.resync()

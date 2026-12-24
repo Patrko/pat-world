@@ -19,9 +19,13 @@ const JOBS: StringName = &"jobs"
 const GIFTS: StringName = &"gifts"
 const FISHING: StringName = &"fishing"
 const FRIENDS: StringName = &"friends"
+const BLOOD_MOON: StringName = &"blood_moon"
+const FIRE_OUT: StringName = &"fire_out"
 
 ## In the order they go when more than one fits.
 const TEXTS: Dictionary[StringName, String] = {
+	BLOOD_MOON: "A blood moon rises tonight and nobody can sleep. Be home by dusk, behind walls and near light.",
+	FIRE_OUT: "Rain put this fire out. Light it with 1 wood ({interact}) when it is dry. A roof keeps it burning.",
 	NIGHT: "Night brings enemies. Stay near light and walls, or sleep in a bed until morning.",
 	TREE: "Stand at a tree and hold {interact} to chop wood.",
 	ANIMAL: "An animal! Hunt it for meat or feed it to make a friend.",
@@ -49,6 +53,8 @@ const DONE_BY: Dictionary[StringName, Array] = {
 	&"job_taken": [JOBS],
 	&"gift_given": [GIFTS],
 	&"fishing_started": [FISHING],
+	&"blood_moon_survived": [BLOOD_MOON],
+	&"campfire_lit": [FIRE_OUT],
 }
 ## What somebody who comes back to a world after START_DAYS knows already.
 const BASICS: Array[StringName] = [TREE, NPC, ANIMAL, BUILD, NIGHT]
@@ -73,7 +79,14 @@ static func wanted(state: GameState, player: PlayerState, id: StringName) -> boo
 	var phase: StringName = state.clock.phase()
 	match id:
 		NIGHT:
-			return phase == ClockState.PHASE_DUSK or phase == ClockState.PHASE_NIGHT
+			return (phase == ClockState.PHASE_DUSK or phase == ClockState.PHASE_NIGHT) and not BloodMoon.keeps_awake(state)
+		BLOOD_MOON:
+			return BloodMoon.nights_until(state) == 0 and not BloodMoon.is_active(state)
+		FIRE_OUT:
+			for tile: Vector2i in state.world.working_structures(StructureDef.WORK_FIRE):
+				if Campfires.is_out(state.world, tile) and _tiles_to(player, WorldState.tile_center(tile)) <= NEAR_TILES:
+					return true
+			return false
 		TREE:
 			return _node_near(state, player, false)
 		STUMP:
