@@ -131,7 +131,10 @@ func check() -> void:
 		available = null
 		changed.emit()
 		return
-	_consider(store.last_answer())
+	var kept: String = store.last_answer()
+	# Without one (the file could not be written) what is known stays known.
+	if not kept.is_empty():
+		_consider(kept)
 	if store.is_check_due(_now()) and Time.get_ticks_msec() - _unreached_msec >= UNREACHED_WAIT_MSEC:
 		checker.start(source)
 
