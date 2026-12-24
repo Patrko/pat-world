@@ -39,6 +39,9 @@ const STRIKES: Dictionary[StringName, float] = {
 	DragonSystem.CLAW: 0.3, DragonSystem.TAIL: 0.42, DragonSystem.BREATH: 0.7, DragonSystem.SHOCKWAVE: 0.5,
 }
 
+## It roars, in phase `now`.
+signal roared(now: int)
+
 var fx: WastesFx = null
 ## Pixels above the ground point now.
 var height: float = 0.0
@@ -186,7 +189,10 @@ func update_visual(delta: float) -> void:
 	_hurt_pause = maxf(_hurt_pause - delta, 0.0)
 	_update_height()
 	_update_sleep(delta)
-	if _roar_waits and visual.get_action().is_empty() and height <= 0.0 and not _is_winding:
+	if _roar_waits and _ai == DragonSystem.STATE_TAKEOFF:
+		# Phase 3 begins with a flight: it roars on the way up.
+		_roar(false)
+	elif _roar_waits and visual.get_action().is_empty() and height <= 0.0 and not _is_winding:
 		_roar()
 	if _phase_flash > 0.0:
 		_phase_flash -= delta
@@ -240,10 +246,12 @@ func _wake() -> void:
 	_bubble.update(false, 0, 0.0)
 
 
-func _roar() -> void:
+func _roar(with_pose: bool = true) -> void:
 	_roar_waits = false
-	visual.play_action(ROAR_ACTION, ROAR_SECONDS)
+	if with_pose:
+		visual.play_action(ROAR_ACTION, ROAR_SECONDS)
 	_phase_flash = PHASE_FLASH_SECONDS
+	roared.emit(phase)
 	if fx != null:
 		fx.dragon_roars(self, phase)
 

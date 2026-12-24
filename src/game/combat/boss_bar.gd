@@ -32,6 +32,8 @@ const TRACK_COLOR: Color = Color("150e26")
 const FILL_COLOR: Color = Color("ff4d4d")
 const TEXT_COLOR: Color = Color("fff6e0")
 const TRAIL_COLOR: Color = Color("f2e2c0")
+const DRAGON_PHASES: Array[float] = [DragonSystem.PHASE_2_BELOW, DragonSystem.PHASE_3_BELOW]
+const NO_PHASES: Array[float] = []
 const PHASE_COLOR: Color = Color("ffd23f") # GOLD
 
 ## Entity id of the boss shown (0 = none).
@@ -108,7 +110,7 @@ func update_from(state: GameState, player_id: int, delta: float) -> void:
 	if boss.id != boss_id:
 		boss_id = boss.id
 		title = def.display_name if not def.display_name.is_empty() else String(def.id)
-		phases = [DragonSystem.PHASE_2_BELOW, DragonSystem.PHASE_3_BELOW] if DangerRules.is_dragon(boss) else ([] as Array[float])
+		phases = DRAGON_PHASES if DangerRules.is_dragon(boss) else NO_PHASES
 		hp = boss.hp
 		trail_hp = float(boss.hp)
 		_trail_hold = 0.0

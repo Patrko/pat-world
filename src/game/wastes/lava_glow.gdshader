@@ -10,7 +10,7 @@ uniform vec4 near_color : source_color = vec4(1.0, 0.54, 0.12, 1.0);
 uniform vec4 far_color : source_color = vec4(0.66, 0.16, 0.11, 1.0);
 
 float bayer(vec2 p) {
-	ivec2 i = ivec2(p) & 3;
+	ivec2 i = ivec2(p) & ivec2(3);
 	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 	return (float(m[i.y * 4 + i.x]) + 0.5) / 16.0;
 }
