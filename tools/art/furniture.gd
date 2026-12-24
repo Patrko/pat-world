@@ -449,6 +449,7 @@ func _farm() -> void:
 		"mmdsmmmdsmmmdmdk",
 		".kkkkkkkkkkkkkk.",
 	]), 8.0)], "well")
+	_sapling()
 	var trough: Array = [
 		"..............",
 		"PHHHHHHHHHHHHw",
@@ -467,6 +468,66 @@ func _farm() -> void:
 	full[2] = "HzYzzzZzYzzoZH"
 	full[3] = "HZzZzYzZzzZzZH"
 	_add("feeding_trough", [_grounded(_pic(16, 16, 1, 4, trough), 7.5), _grounded(_pic(16, 16, 1, 4, full), 7.5)], "feeding trough", ["empty", "full"])
+
+
+## nodes/sapling.png: a planted sapling growing up (SPEC 11.4), one frame per third of its time.
+func _sapling() -> void:
+	if _icon_only:
+		return
+	var sprout: Canvas = _pic(16, 16, 4, 9, [
+		".LL..Lg.",
+		".gLg.gj.",
+		"..gjLg..",
+		"...Lj...",
+		"..ugju..",
+		".uulluu.",
+	])
+	var small: Canvas = _pic(16, 16, 3, 3, [
+		"....LLg...",
+		"..LLLggj..",
+		".LLggLgjg.",
+		".gggLgjgj.",
+		"LLgjgjgLgj",
+		"ggjgLggjjj",
+		".jjgggjjj.",
+		"...jHjj...",
+		"....Hl....",
+		"....Hl....",
+		"...uHlu...",
+		"..uulluu..",
+	])
+	var young: Canvas = _pic(16, 24, 1, 2, [
+		".....LLLg.....",
+		"...LLLLgggj...",
+		"..LLLggLggjj..",
+		"..LLgggggLgj..",
+		".LLgggLLgggjj.",
+		".LgLLggggggjj.",
+		"LLggLgggLLggjj",
+		"LgggggLgggggjj",
+		"gggLgggggjgjjj",
+		".jggggLgjgjjj.",
+		".jjggjggjjjjj.",
+		"..jjjjgjjjjj..",
+		"....jjHwjj....",
+		"......Hw......",
+		"......Hw......",
+		"......Hl......",
+		"......Hl......",
+		"......Hl......",
+		".....uHwu.....",
+		"....uulllu....",
+	])
+	var frames: Array[Canvas] = []
+	for s: Canvas in [sprout, small]:
+		var tall: Canvas = canvas(16, 24)
+		tall.blit_image(s.img, 0, 8)
+		frames.append(_grounded(tall, 5.0))
+	frames.append(_grounded(young, 6.0))
+	add_png("nodes/sapling.png", strip(frames), {
+		"purpose": "planted sapling: 3 growth stages (one per third of its time), then it is a tree",
+		"cell": [16, 24], "anchor": [8, 23], "frames": 3, "frame_names": ["sprout", "small", "young"],
+	})
 
 
 func _sprinkler(f: int) -> Canvas:
