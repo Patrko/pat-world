@@ -77,6 +77,7 @@ func _run() -> void:
 	await _bubbles()
 	await _night()
 	await _buffs()
+	await _pings()
 	get_tree().quit()
 
 
@@ -288,6 +289,50 @@ func _buffs() -> void:
 	hud.set_process(true)
 	_player.buffs.clear()
 	_player.stat_points = 0
+
+
+# --- Pings and the map --------------------------------------------------------------------
+
+func _pings() -> void:
+	if not _wanted("ping") and not _wanted("map"):
+		return
+	var names: Array[String] = ["Robin", "Sam", "Alex"]
+	for i: int in names.size():
+		var friend: PlayerState = PlayerState.from_dict(_player.to_dict())
+		friend.id = i + 2
+		friend.name = names[i]
+		friend.position += [Vector2(-60, 40), Vector2(500, -300), Vector2(-900, 700)][i]
+		_state.players[friend.id] = friend
+	await _ticks(2)
+	GameServer.pinged.emit(1, _middle + Vector2i(4, -3))
+	GameServer.pinged.emit(2, _middle + Vector2i(-6, 3))
+	GameServer.pinged.emit(3, _middle + Vector2i(30, -22))
+	GameServer.pinged.emit(4, _middle + Vector2i(-35, 9))
+	await _seconds(0.7)
+	await _shot("ping")
+	# Everything the map can mark.
+	for npc_id: StringName in PEOPLE:
+		_player.found_npcs[npc_id] = true
+	if Npcs.entity_of(_state, Npcs.TRADER) == null:
+		Npcs.spawn(_state, Npcs.TRADER, _middle + Vector2i(20, 3))
+	var bosses: Array[StringName] = []
+	for lair_id: StringName in _state.world.map.lairs:
+		var boss: EnemyDef = LairBoss.boss_def(lair_id)
+		if boss != null:
+			bosses.append(boss.id)
+			_state.world.defeated_bosses[boss.id] = true
+	_player.inventory.set_slot(14, Treasure.make_map(_state, _player.position))
+	Animals.spawn(_state, &"wolf", _player.position + Vector2(40, 60), 1)
+	Animals.spawn(_state, &"horse", _player.position + Vector2(-300, 90), 1)
+	_state.world.put_structure(_middle + Vector2i(10, 12), WorldState.make_structure_entry(&"teleporter"))
+	_state.world.put_structure(_middle + Vector2i(-20, -30), WorldState.make_structure_entry(&"teleporter"))
+	await _ticks(2)
+	for id: int in _state.players:
+		GameServer.pinged.emit(id, _middle + Vector2i(12 * id - 40, -14 + 6 * id))
+	_panels.open(PanelRules.MAP)
+	await _ticks(3)
+	await _shot("map")
+	_panels.close()
 
 
 # --- Helpers ------------------------------------------------------------------------------

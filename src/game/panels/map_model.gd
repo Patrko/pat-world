@@ -19,7 +19,10 @@ extends RefCounted
 ## - home: the player's spawn point, "Bed" once it moved there by sleeping, else "Start";
 ## - co-op (task 27b): the other players in the world at their feet, as a dot in their tunic
 ##   colour (PlayerLook), by name;
-## - the player at its feet, as an arrow in its facing direction.
+## - the player at its feet, as an arrow in its facing direction;
+## - SPEC 11.10 (MapExtras): the teleporters below everything; the player's horses,
+##   companion and treasures over the homes; the places players point at (`board`) right
+##   below the player.
 ## Marker tiles are map tiles (= map pixels); keys are UiAssets.map_marker() keys.
 ##
 ## layout() (task 21) places the markers so none covers another: in reverse draw order
@@ -105,12 +108,13 @@ static func node_colors() -> Dictionary[StringName, Color]:
 
 ## [{kind: KIND_*, key: StringName (marker icon), tile: Vector2i, label: String}] for
 ## `player_id`, in draw order (class comment); empty for an unknown player or no map.
-static func markers(state: GameState, player_id: int) -> Array[Dictionary]:
+static func markers(state: GameState, player_id: int, board: PingBoard = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var player: PlayerState = state.players.get(player_id, null)
 	var map: WorldMap = state.world.map
 	if player == null or map == null:
 		return out
+	out.append_array(MapExtras.teleporters(state))
 	for lair_id: StringName in map.lairs:
 		if lair_known(state, player, lair_id):
 			out.append(_marker(KIND_LAIR, lair_id, rect_tile(map.lairs[lair_id]),
@@ -129,6 +133,7 @@ static func markers(state: GameState, player_id: int) -> Array[Dictionary]:
 			out.append(_marker(KIND_NPC, npc_id, feet_tile(entity.position), def.display_name))
 	out.append_array(at_home)
 	out.append(_marker(KIND_HOME, &"home", feet_tile(player.spawn_point), home_label(state, player)))
+	out.append_array(MapExtras.belongings(state, player))
 	var colors: Dictionary[int, int] = PlayerLook.color_indices(PlayerLook.ids_in(state))
 	var ids: Array[int] = PlayerLook.ids_in(state)
 	ids.sort()
@@ -136,6 +141,7 @@ static func markers(state: GameState, player_id: int) -> Array[Dictionary]:
 		if id != player_id:
 			out.append(_marker(KIND_FRIEND, PlayerLook.marker(colors[id]), feet_tile(state.players[id].position),
 					PlayerNames.shown(state.players[id].name)))
+	out.append_array(MapExtras.pings(state, board))
 	out.append(_marker(KIND_PLAYER, player_key(player.facing), feet_tile(player.position), LABEL_PLAYER))
 	return out
 
@@ -183,14 +189,17 @@ static func player_key(facing: Vector2i) -> StringName:
 
 ## Legend rows for `marker_list`: [{key, label}], the player first, then the other players
 ## (one row each, also when two have the same name), home, the NPCs
-## (in ContentDB order, whatever their draw order) and the lairs; one row per label.
+## (in ContentDB order, whatever their draw order) and the lairs; one row per label. A
+## marked place, the companion, the horse and the treasure stand below home, teleporters
+## before the lairs.
 static func legend(marker_list: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen: Dictionary[String, bool] = {}
 	var npc_rank: Dictionary[StringName, int] = {}
 	for npc_id: StringName in ContentDB.npc_ids():
 		npc_rank[npc_id] = npc_rank.size()
-	for kind: StringName in [KIND_PLAYER, KIND_FRIEND, KIND_HOME, KIND_NPC, KIND_LAIR]:
+	for kind: StringName in [KIND_PLAYER, KIND_FRIEND, KIND_HOME, MapExtras.KIND_PING, MapExtras.KIND_PET,
+			MapExtras.KIND_HORSE, MapExtras.KIND_TREASURE, KIND_NPC, MapExtras.KIND_TELEPORTER, KIND_LAIR]:
 		var rows: Array[Dictionary] = []
 		for m: Dictionary in marker_list:
 			if m["kind"] == kind:
@@ -204,7 +213,10 @@ static func legend(marker_list: Array[Dictionary]) -> Array[Dictionary]:
 				if seen.has(label):
 					continue
 				seen[label] = true
-			out.append({"key": m["key"], "label": label})
+			var entry: Dictionary = {"key": m["key"], "label": label}
+			if m.has("color"):
+				entry["color"] = m["color"]
+			out.append(entry)
 	return out
 
 

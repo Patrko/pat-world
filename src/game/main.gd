@@ -137,7 +137,7 @@ func _ready() -> void:
 	npcs_view.reveal_probe = _dialogue_revealing
 	# SPEC 11.8: the people's bubbles and sleeping houses.
 	people = PeopleOverlay.new()
-	people.setup(world_view, npcs_view, hud)
+	people.setup(world_view, npcs_view, hud, panels)
 	add_child(people)
 	# Task 14: world feedback animation (pooled effects; reacts to events only).
 	feedback = WorldFeedback.new()
