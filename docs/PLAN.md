@@ -258,7 +258,7 @@ fields and files side by side; nobody reformats or reorders shared files.
 - [x] **36. Art, part 1** · game-design · every new item, structure, animal, portrait.
 - [ ] **37. Things that happen** · game-core · after 32, 33 · SPEC 11.7: weather, blood moon, meteors,
   elites, weapons, potions, skills, difficulty.
-- [ ] **38. Art, part 2** · game-design · after 36 · Ember Wastes, enemies, dragon, effects.
+- [x] **38. Art, part 2** · game-design · after 36 · Ember Wastes, enemies, dragon, effects.
 - [x] **39a. Animal views** · game-animation · after 31, 36 · animals, pets, riding, fishing, stumps, saplings.
 - [x] **39b. Building views and menu** · game-design · after 32, 36 · build menu, build mode, roofs, damage, working pieces.
 - [ ] **40. New screens** · game-design · after 31, 34, 36 · talk window, hearts, gifts, jobs, remark bubbles, emotes, buffs, hints, ping.

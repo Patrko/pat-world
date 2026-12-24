@@ -1110,6 +1110,9 @@ func _moon_chest(f: int) -> Canvas:
 # --- Dragon egg --------------------------------------------------------------------
 
 func _dragon_egg() -> void:
+	# The dragon's own colours: its red scales, speckles that glow like its belly.
+	var egg: Dictionary[String, Color] = legend({"4": "EMBER_HI", "5": "EMBER_LO", "6": "EMBER_MID", "7": "EMBER"})
+	var shell: Dictionary[String, Color] = legend({"4": "EMBER_DEEP", "5": "EMBER_LO", "6": "EMBER_MID", "7": "EMBER"})
 	var frames: Array[Canvas] = []
 	for f: int in range(5):
 		var cv: Canvas = canvas(16, 20)
@@ -1130,7 +1133,7 @@ func _dragon_egg() -> void:
 				".6666666555.",
 				".5666665555.",
 				"..55555555..",
-			]), 2, 2, _lg)
+			]), 2, 2, egg)
 		else:
 			# Hatched: the lower shell with a jagged rim.
 			cv.stamp(PackedStringArray([
@@ -1143,7 +1146,7 @@ func _dragon_egg() -> void:
 				".6666666555.",
 				".5666665555.",
 				"..55555555..",
-			]), 2, 8, _lg)
+			]), 2, 8, shell)
 		# Straw nest.
 		cv.stamp(PackedStringArray([
 			"zZ..........zZ",

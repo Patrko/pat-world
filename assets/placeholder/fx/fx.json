@@ -1,0 +1,1161 @@
+{
+  "fx": {
+    "ash_flake": {
+      "anchor": [
+        4,
+        4
+      ],
+      "cell": [
+        8,
+        8
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "big",
+        "middle",
+        "far",
+        "glowing"
+      ],
+      "frames": 4,
+      "image": "fx/ash_flake.png",
+      "loop": false
+    },
+    "bomb": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "fps": 12.0,
+      "frames": 8,
+      "image": "fx/bomb.png",
+      "loop": true
+    },
+    "boomerang": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "fps": 20.0,
+      "frames": 8,
+      "image": "fx/boomerang.png",
+      "loop": true
+    },
+    "burning_ground": {
+      "anchor": [
+        0,
+        0
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "fps": 8.0,
+      "frame_names": [
+        "a_0",
+        "a_1",
+        "a_2",
+        "a_3",
+        "b_0",
+        "b_1",
+        "b_2",
+        "b_3"
+      ],
+      "frames": 8,
+      "image": "fx/burning_ground.png",
+      "loop": true
+    },
+    "chain_arc": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "E_0",
+        "E_1",
+        "SE_0",
+        "SE_1",
+        "S_0",
+        "S_1",
+        "SW_0",
+        "SW_1"
+      ],
+      "frames": 8,
+      "image": "fx/chain_arc.png",
+      "loop": false
+    },
+    "chain_link": {
+      "anchor": [
+        4,
+        4
+      ],
+      "cell": [
+        8,
+        8
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "flat",
+        "edge"
+      ],
+      "frames": 2,
+      "image": "fx/chain_link.png",
+      "loop": false
+    },
+    "crater": {
+      "anchor": [
+        24,
+        18
+      ],
+      "cell": [
+        48,
+        32
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "hot",
+        "cold"
+      ],
+      "frames": 2,
+      "image": "fx/crater.png",
+      "loop": false
+    },
+    "crossbow_bolt": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "fps": 0.0,
+      "frames": 8,
+      "image": "fx/crossbow_bolt.png",
+      "loop": false
+    },
+    "dragon_shadow": {
+      "anchor": [
+        24,
+        16
+      ],
+      "cell": [
+        48,
+        32
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "small_a",
+        "small_b",
+        "middle_a",
+        "middle_b",
+        "large_a",
+        "large_b"
+      ],
+      "frames": 6,
+      "image": "fx/dragon_shadow.png",
+      "loop": false
+    },
+    "elite_burning": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_burning.png",
+      "loop": true
+    },
+    "elite_burning_big": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_burning_big.png",
+      "loop": true
+    },
+    "elite_explosive": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_explosive.png",
+      "loop": true
+    },
+    "elite_explosive_big": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_explosive_big.png",
+      "loop": true
+    },
+    "elite_frozen": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_frozen.png",
+      "loop": true
+    },
+    "elite_frozen_big": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_frozen_big.png",
+      "loop": true
+    },
+    "elite_giant": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_giant.png",
+      "loop": true
+    },
+    "elite_giant_big": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_giant_big.png",
+      "loop": true
+    },
+    "elite_golden": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_golden.png",
+      "loop": true
+    },
+    "elite_golden_big": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_golden_big.png",
+      "loop": true
+    },
+    "elite_swift": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_swift.png",
+      "loop": true
+    },
+    "elite_swift_big": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_swift_big.png",
+      "loop": true
+    },
+    "elite_vampire": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_vampire.png",
+      "loop": true
+    },
+    "elite_vampire_big": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "fps": 9.0,
+      "frames": 6,
+      "image": "fx/elite_vampire_big.png",
+      "loop": true
+    },
+    "ember": {
+      "anchor": [
+        4,
+        4
+      ],
+      "cell": [
+        8,
+        8
+      ],
+      "fps": 6.0,
+      "frames": 4,
+      "image": "fx/ember.png",
+      "loop": false
+    },
+    "explosion": {
+      "anchor": [
+        42,
+        42
+      ],
+      "cell": [
+        84,
+        84
+      ],
+      "fps": 15.0,
+      "frames": 8,
+      "image": "fx/explosion.png",
+      "loop": false,
+      "radius": 36
+    },
+    "fire_breath": {
+      "anchor": [
+        12,
+        12
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "fps": 15.0,
+      "frames": 6,
+      "image": "fx/fire_breath.png",
+      "loop": false,
+      "radius": 10
+    },
+    "fire_staff": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "fps": 0.0,
+      "frames": 8,
+      "image": "fx/fire_staff.png",
+      "loop": false
+    },
+    "fireball": {
+      "anchor": [
+        12,
+        22
+      ],
+      "cell": [
+        24,
+        32
+      ],
+      "fps": 12.0,
+      "frames": 4,
+      "image": "fx/fireball.png",
+      "loop": true
+    },
+    "fireball_hit": {
+      "anchor": [
+        30,
+        30
+      ],
+      "cell": [
+        60,
+        60
+      ],
+      "fps": 15.0,
+      "frames": 7,
+      "image": "fx/fireball_hit.png",
+      "loop": false,
+      "radius": 24
+    },
+    "fog": {
+      "anchor": [
+        0,
+        0
+      ],
+      "cell": [
+        128,
+        128
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "low",
+        "high"
+      ],
+      "frames": 2,
+      "image": "fx/fog.png",
+      "loop": false
+    },
+    "grapple_hook": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "fps": 0.0,
+      "frames": 8,
+      "image": "fx/grapple_hook.png",
+      "loop": false
+    },
+    "hammer_slam": {
+      "anchor": [
+        36,
+        36
+      ],
+      "cell": [
+        72,
+        72
+      ],
+      "fps": 15.0,
+      "frames": 6,
+      "image": "fx/hammer_slam.png",
+      "loop": false,
+      "radius": 32
+    },
+    "heal_sparkle": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "fps": 12.0,
+      "frames": 6,
+      "image": "fx/heal_sparkle.png",
+      "loop": false
+    },
+    "ice_hit": {
+      "anchor": [
+        12,
+        12
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "fps": 15.0,
+      "frames": 5,
+      "image": "fx/ice_hit.png",
+      "loop": false
+    },
+    "ice_staff": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "fps": 0.0,
+      "frames": 8,
+      "image": "fx/ice_staff.png",
+      "loop": false
+    },
+    "imp_fire": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "fps": 0.0,
+      "frames": 8,
+      "image": "fx/imp_fire.png",
+      "loop": false
+    },
+    "lightning_bolt": {
+      "anchor": [
+        24,
+        159
+      ],
+      "cell": [
+        48,
+        160
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "a_bright",
+        "a_fading",
+        "b_bright",
+        "b_fading",
+        "c_bright",
+        "c_fading"
+      ],
+      "frames": 6,
+      "image": "fx/lightning_bolt.png",
+      "loop": false
+    },
+    "lightning_flash": {
+      "anchor": [
+        28,
+        28
+      ],
+      "cell": [
+        56,
+        56
+      ],
+      "fps": 15.0,
+      "frames": 5,
+      "image": "fx/lightning_flash.png",
+      "loop": false,
+      "radius": 24
+    },
+    "lightning_hit": {
+      "anchor": [
+        12,
+        12
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "fps": 15.0,
+      "frames": 4,
+      "image": "fx/lightning_hit.png",
+      "loop": false
+    },
+    "meteor": {
+      "anchor": [
+        15,
+        49
+      ],
+      "cell": [
+        48,
+        64
+      ],
+      "fps": 12.0,
+      "frames": 4,
+      "image": "fx/meteor.png",
+      "loop": true
+    },
+    "meteor_hit": {
+      "anchor": [
+        48,
+        48
+      ],
+      "cell": [
+        96,
+        96
+      ],
+      "fps": 14.0,
+      "frames": 8,
+      "image": "fx/meteor_hit.png",
+      "loop": false,
+      "radius": 38
+    },
+    "meteor_trail": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "fps": 10.0,
+      "frames": 5,
+      "image": "fx/meteor_trail.png",
+      "loop": false
+    },
+    "puddle": {
+      "anchor": [
+        15,
+        9
+      ],
+      "cell": [
+        32,
+        18
+      ],
+      "fps": 2.0,
+      "frame_names": [
+        "a_0",
+        "a_1",
+        "b_0",
+        "b_1",
+        "c_0",
+        "c_1"
+      ],
+      "frames": 6,
+      "image": "fx/puddle.png",
+      "loop": true
+    },
+    "quake": {
+      "anchor": [
+        48,
+        48
+      ],
+      "cell": [
+        96,
+        96
+      ],
+      "fps": 15.0,
+      "frames": 6,
+      "image": "fx/quake.png",
+      "loop": false,
+      "radius": 44
+    },
+    "rain_drop": {
+      "anchor": [
+        3,
+        12
+      ],
+      "cell": [
+        8,
+        16
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "near",
+        "middle",
+        "far"
+      ],
+      "frames": 3,
+      "image": "fx/rain_drop.png",
+      "loop": false
+    },
+    "rain_splash": {
+      "anchor": [
+        5,
+        6
+      ],
+      "cell": [
+        10,
+        8
+      ],
+      "fps": 12.0,
+      "frames": 4,
+      "image": "fx/rain_splash.png",
+      "loop": false
+    },
+    "shadow_smoke": {
+      "anchor": [
+        12,
+        18
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "fps": 15.0,
+      "frames": 5,
+      "image": "fx/shadow_smoke.png",
+      "loop": false
+    },
+    "shadow_step": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "fps": 10.0,
+      "frame_names": [
+        "down_0",
+        "down_1",
+        "down_2",
+        "left_0",
+        "left_1",
+        "left_2",
+        "right_0",
+        "right_1",
+        "right_2",
+        "up_0",
+        "up_1",
+        "up_2"
+      ],
+      "frames": 12,
+      "image": "fx/shadow_step.png",
+      "loop": false
+    },
+    "shock_wave": {
+      "anchor": [
+        64,
+        64
+      ],
+      "cell": [
+        128,
+        128
+      ],
+      "fps": 15.0,
+      "frames": 6,
+      "image": "fx/shock_wave.png",
+      "loop": false,
+      "radius": 60
+    },
+    "snow_flake": {
+      "anchor": [
+        4,
+        4
+      ],
+      "cell": [
+        8,
+        8
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "star",
+        "big",
+        "middle",
+        "far"
+      ],
+      "frames": 4,
+      "image": "fx/snow_flake.png",
+      "loop": false
+    },
+    "spawn_smoke": {
+      "anchor": [
+        16,
+        28
+      ],
+      "cell": [
+        32,
+        32
+      ],
+      "fps": 12.0,
+      "frames": 7,
+      "image": "fx/spawn_smoke.png",
+      "loop": false
+    },
+    "star_sword": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "fps": 0.0,
+      "frames": 8,
+      "image": "fx/star_sword.png",
+      "loop": false
+    },
+    "status_burning": {
+      "anchor": [
+        12,
+        29
+      ],
+      "body": 16,
+      "cell": [
+        24,
+        32
+      ],
+      "fps": 10.0,
+      "frames": 4,
+      "image": "fx/status_burning.png",
+      "loop": true
+    },
+    "status_burning_big": {
+      "anchor": [
+        24,
+        44
+      ],
+      "body": 32,
+      "cell": [
+        48,
+        48
+      ],
+      "fps": 10.0,
+      "frames": 4,
+      "image": "fx/status_burning_big.png",
+      "loop": true
+    },
+    "status_frozen": {
+      "anchor": [
+        12,
+        29
+      ],
+      "body": 16,
+      "cell": [
+        24,
+        32
+      ],
+      "fps": 4.0,
+      "frames": 4,
+      "image": "fx/status_frozen.png",
+      "loop": true
+    },
+    "status_frozen_big": {
+      "anchor": [
+        24,
+        44
+      ],
+      "body": 32,
+      "cell": [
+        48,
+        48
+      ],
+      "fps": 4.0,
+      "frames": 4,
+      "image": "fx/status_frozen_big.png",
+      "loop": true
+    },
+    "status_poisoned": {
+      "anchor": [
+        12,
+        29
+      ],
+      "body": 16,
+      "cell": [
+        24,
+        32
+      ],
+      "fps": 6.0,
+      "frames": 4,
+      "image": "fx/status_poisoned.png",
+      "loop": true
+    },
+    "status_poisoned_big": {
+      "anchor": [
+        24,
+        44
+      ],
+      "body": 32,
+      "cell": [
+        48,
+        48
+      ],
+      "fps": 6.0,
+      "frames": 4,
+      "image": "fx/status_poisoned_big.png",
+      "loop": true
+    },
+    "status_stunned": {
+      "anchor": [
+        12,
+        13
+      ],
+      "at": "head",
+      "body": 16,
+      "cell": [
+        24,
+        16
+      ],
+      "fps": 10.0,
+      "frames": 6,
+      "image": "fx/status_stunned.png",
+      "loop": true
+    },
+    "status_stunned_big": {
+      "anchor": [
+        20,
+        17
+      ],
+      "at": "head",
+      "body": 32,
+      "cell": [
+        40,
+        20
+      ],
+      "fps": 10.0,
+      "frames": 6,
+      "image": "fx/status_stunned_big.png",
+      "loop": true
+    },
+    "status_wet": {
+      "anchor": [
+        12,
+        29
+      ],
+      "body": 16,
+      "cell": [
+        24,
+        32
+      ],
+      "fps": 8.0,
+      "frames": 4,
+      "image": "fx/status_wet.png",
+      "loop": true
+    },
+    "status_wet_big": {
+      "anchor": [
+        24,
+        44
+      ],
+      "body": 32,
+      "cell": [
+        48,
+        48
+      ],
+      "fps": 8.0,
+      "frames": 4,
+      "image": "fx/status_wet_big.png",
+      "loop": true
+    },
+    "warning_circle_24": {
+      "anchor": [
+        28,
+        28
+      ],
+      "cell": [
+        56,
+        56
+      ],
+      "fps": 0.0,
+      "frames": 8,
+      "image": "fx/warning_circle_24.png",
+      "loop": false,
+      "radius": 24
+    },
+    "warning_circle_36": {
+      "anchor": [
+        40,
+        40
+      ],
+      "cell": [
+        80,
+        80
+      ],
+      "fps": 0.0,
+      "frames": 8,
+      "image": "fx/warning_circle_36.png",
+      "loop": false,
+      "radius": 36
+    },
+    "warning_circle_60": {
+      "anchor": [
+        64,
+        64
+      ],
+      "cell": [
+        128,
+        128
+      ],
+      "fps": 0.0,
+      "frames": 8,
+      "image": "fx/warning_circle_60.png",
+      "loop": false,
+      "radius": 60
+    },
+    "warning_cone": {
+      "anchor": [
+        104,
+        104
+      ],
+      "arc_degrees": 50,
+      "cell": [
+        208,
+        208
+      ],
+      "columns": 8,
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "fps": 0.0,
+      "frames": 24,
+      "image": "fx/warning_cone.png",
+      "loop": false,
+      "radius": 100,
+      "rows": 3
+    },
+    "warning_fill": {
+      "anchor": [
+        0,
+        0
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "fps": 10.0,
+      "frames": 4,
+      "image": "fx/warning_fill.png",
+      "loop": true
+    },
+    "whirlwind": {
+      "anchor": [
+        36,
+        34
+      ],
+      "cell": [
+        72,
+        56
+      ],
+      "fps": 18.0,
+      "frames": 6,
+      "image": "fx/whirlwind.png",
+      "loop": true,
+      "radius": 31
+    }
+  }
+}

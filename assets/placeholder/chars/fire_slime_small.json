@@ -1,0 +1,34 @@
+{
+  "actions": {
+    "attack": [
+      6,
+      3
+    ],
+    "hurt": [
+      9,
+      1
+    ],
+    "idle": [
+      0,
+      2
+    ],
+    "move": [
+      2,
+      4
+    ]
+  },
+  "anchor": [
+    8,
+    15
+  ],
+  "cell": [
+    16,
+    16
+  ],
+  "columns": 10,
+  "image": "chars/fire_slime_small.png",
+  "rows": [
+    "any"
+  ],
+  "windup_frame": "frame 0 of every attack action is the wind-up pose (hold it as the telegraph)"
+}
