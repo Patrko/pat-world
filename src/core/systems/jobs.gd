@@ -34,7 +34,7 @@ static func draw_daily(state: GameState) -> void:
 		npc.job_day = state.clock.day
 		var options: Array[StringName] = []
 		for def: JobDef in ContentDB.jobs_of(npc_id):
-			if def.place.is_empty() or Dialogue.place_rect(state, def.place).has_area():
+			if (def.place.is_empty() or Dialogue.place_rect(state, def.place).has_area()) and not _asks_for_nobody(state, def):
 				options.append(def.id)
 		if options.size() > 1:
 			options.erase(npc.job_id)
@@ -116,7 +116,7 @@ static func take(state: GameState, player_id: int, npc_id: StringName) -> Array[
 	bond.job_day = state.clock.day
 	bond.job_progress = 0
 	var events: Array[GameEvent] = [GameEvent.new(&"job_taken", {"npc_id": npc_id, "job": bond.job_id}, player_id)]
-	events.append_array(refresh(player))
+	events.append_array(refresh(state, player))
 	return events
 
 
@@ -186,14 +186,23 @@ static func add_progress(player: PlayerState, type: StringName, target: StringNa
 	return events
 
 
-## Progress of the deliver jobs of `player`: what it holds. Changes state.
-static func refresh(player: PlayerState) -> Array[GameEvent]:
+## True when `def` asks for enemies this world does not have.
+static func _asks_for_nobody(state: GameState, def: JobDef) -> bool:
+	return QuestDef.objective_type(def.objective) == QuestDef.OBJ_KILL \
+			and Difficulty.has_no(state, QuestDef.objective_target(def.objective))
+
+
+## Progress of the deliver jobs of `player`: what it holds; in a world that became peaceful its
+## jobs against enemies are done. Changes state.
+static func refresh(state: GameState, player: PlayerState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	for npc_id: StringName in _sorted(player.bonds.keys()):
 		var def: JobDef = ContentDB.job(player.bonds[npc_id].job_id)
 		if def != null and QuestDef.objective_type(def.objective) == QuestDef.OBJ_DELIVER:
 			var held: int = player.inventory.count_of(QuestDef.objective_target(def.objective))
 			events.append_array(_set_progress(player, npc_id, def, held))
+		elif def != null and _asks_for_nobody(state, def):
+			events.append_array(_set_progress(player, npc_id, def, QuestDef.objective_count(def.objective)))
 	return events
 
 

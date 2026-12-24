@@ -4,7 +4,8 @@ extends RefCounted
 ## for a new world and changed by SetDifficultyCommand.
 ##
 ## - peaceful: no enemies come by themselves, no blood moon, no elites, and nothing that falls
-##   from the sky hurts. The lair bosses stay in their lairs and hit softer.
+##   from the sky hurts. The lair bosses stay in their lairs and hit softer. Quests that ask
+##   for other enemies are done at once, and no job asks for them.
 ## - normal: the plain rules.
 ## - hard, crazy: more and stronger enemies, more elites, sooner blood moons, more XP.
 
@@ -46,6 +47,13 @@ static func of(state: GameState) -> StringName:
 
 static func is_peaceful(state: GameState) -> bool:
 	return of(state) == PEACEFUL
+
+
+## True when enemies of the kind `def_id` never come in this world: a quest or job that asks
+## for them is as good as done (Quests.refresh, Jobs).
+static func has_no(state: GameState, def_id: StringName) -> bool:
+	var def: EnemyDef = ContentDB.enemy(def_id)
+	return is_peaceful(state) and def != null and def.lair.is_empty()
 
 
 ## Name and one short line, for menus.

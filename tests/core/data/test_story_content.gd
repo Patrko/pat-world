@@ -135,7 +135,8 @@ func _sell_prices(shop_id: StringName) -> Dictionary:
 	for entry: Dictionary in ContentDB.shop(shop_id).entries:
 		if [&"frost_crystal", &"yeti_horn", &"frost_pelt", &"ice_gel"].has(ShopDef.entry_item(entry)):
 			out[ShopDef.entry_item(entry)] = ShopDef.sell_price(entry)
-			assert_eq(ShopDef.buy_price(entry), 0, "%s does not sell %s" % [shop_id, ShopDef.entry_item(entry)])
+			var for_sale: bool = ShopDef.entry_item(entry) == &"ice_gel"
+			assert_eq(ShopDef.buy_price(entry) > 0, for_sale, "%s: %s" % [shop_id, ShopDef.entry_item(entry)])
 	return out
 
 
@@ -146,7 +147,8 @@ func test_shops() -> void:
 		for entry: Dictionary in shop.entries:
 			assert_true(ShopDef.sell_price(entry) <= ShopDef.buy_price(entry) or ShopDef.buy_price(entry) == 0,
 					"%s: no profit loop on %s" % [shop_id, ShopDef.entry_item(entry)])
-	# The north's loot: ore and trophies to the Smith, everything to the Trader, who pays more.
+	# The north's loot: ore and trophies to the Smith, everything to the Trader, who pays more
+	# and sells only the gel (peaceful worlds have no ice slimes).
 	assert_eq(_sell_prices(&"smith"), {&"frost_crystal": 6, &"yeti_horn": 45})
 	assert_eq(_sell_prices(&"trader"), {&"frost_crystal": 8, &"yeti_horn": 60, &"frost_pelt": 9, &"ice_gel": 4})
 	var coin: ItemDef = ContentDB.item(&"coin")

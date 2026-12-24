@@ -7,6 +7,7 @@ const TRADER_TILE: Vector2i = Vector2i(12, 10) # right of the player (fixture st
 const BANDAGE: int = 1 # trader entry indices (data/shops/trader.tres)
 const ARMOR: int = 6
 const PELT: int = 8
+const TUSK: int = 10
 
 var _fx: NpcFixture
 var _trader: EntityState
@@ -72,7 +73,7 @@ func test_rows_have_names_icons_prices_and_counts() -> void:
 	var pelt: Dictionary = _row(view, "sell", PELT)
 	assert_eq(pelt["price"], 5, "sell price")
 	assert_eq(pelt["have"], 3)
-	assert_eq(_row(view, "buy", PELT), {}, "pelts are not for sale")
+	assert_eq(_row(view, "buy", TUSK), {}, "tusks are not for sale")
 
 
 func test_buttons_follow_trading_rules() -> void:

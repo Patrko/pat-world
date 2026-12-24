@@ -148,3 +148,27 @@ func test_jobs_only_where_they_can_be_done() -> void:
 			assert_ne(def.giver, def.place, "a job at home needs no place")
 	var old_save: PlayerState = PlayerState.from_dict({"id": 1})
 	assert_eq(Jobs.status(f.state, old_save, &"nobody"), Jobs.STATUS_NONE)
+
+
+func test_a_peaceful_world_asks_for_no_fights() -> void:
+	f.state.world.events.difficulty = Difficulty.PEACEFUL
+	for day: int in range(2, 40):
+		f.state.clock.day = day
+		Jobs.draw_daily(f.state)
+		for npc_id: StringName in f.state.npcs:
+			var objective: Dictionary = ContentDB.job(f.state.npcs[npc_id].job_id).objective
+			assert_ne(QuestDef.objective_type(objective), QuestDef.OBJ_KILL, String(npc_id))
+
+
+func test_a_fight_job_and_quest_end_when_the_world_becomes_peaceful() -> void:
+	var giver: StringName = _offer(&"smith_bones")
+	Jobs.take(f.state, 1, giver)
+	f.player.quests.active[&"hermit_slimes"] = PackedInt32Array([1])
+	f.player.quests.active[&"hermit_troll"] = PackedInt32Array([0])
+	f.step()
+	assert_eq(Jobs.status(f.state, f.player, giver), Jobs.STATUS_ACTIVE)
+	f.state.world.events.difficulty = Difficulty.PEACEFUL
+	f.step()
+	assert_eq(Jobs.status(f.state, f.player, giver), Jobs.STATUS_READY)
+	assert_eq(f.player.quests.active[&"hermit_slimes"], PackedInt32Array([5]), "nobody to squash")
+	assert_eq(f.player.quests.active[&"hermit_troll"], PackedInt32Array([0]), "the troll is still in its lair")

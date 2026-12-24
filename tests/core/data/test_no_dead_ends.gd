@@ -9,19 +9,35 @@ const NEVER_OWNED: Array[StringName] = [&"ice_boulder", &"imp_fire"]
 var _items: Dictionary[StringName, bool] = {}
 var _recipes: Dictionary[StringName, bool] = {}
 var _changed: bool = false
+var _peaceful: bool = false
+
+
+func before_each() -> void:
+	_peaceful = false
 
 
 func test_everything_can_be_reached() -> void:
 	_follow(true)
+	_check_all()
+
+
+## Only the lair bosses are there, and no blood moon; the trader sells what others drop.
+func test_everything_can_be_reached_in_a_peaceful_world() -> void:
+	_peaceful = true
+	_follow(true)
+	_check_all()
+
+
+func _check_all() -> void:
 	for id: StringName in ContentDB.item_ids():
-		if not _has(id) and not NEVER_OWNED.has(id):
+		if not _has(id) and not NEVER_OWNED.has(id) and not (_peaceful and id == BloodMoon.CHEST):
 			fail("no way to get %s" % id)
 	for id: StringName in ContentDB.recipe_ids():
 		if not _recipes.has(id):
 			fail("recipe %s can never be made" % id)
 	for id: StringName in ContentDB.structure_ids():
 		var def: StructureDef = ContentDB.structure(id)
-		if not def.item_id.is_empty():
+		if not def.item_id.is_empty() and not (_peaceful and id == BloodMoon.CHEST):
 			assert_true(_has(def.item_id), "building %s" % id)
 	for id: StringName in ContentDB.quest_ids():
 		for objective: Dictionary in ContentDB.quest(id).objectives:
@@ -72,7 +88,8 @@ func _from_the_land() -> void:
 			if _tier(&"axe") > 0:
 				_get_drops(def.stump_drops)
 	for id: StringName in ContentDB.enemy_ids():
-		_get_drops(ContentDB.enemy(id).loot)
+		if not _peaceful or ContentDB.enemy(id).lair_boss:
+			_get_drops(ContentDB.enemy(id).loot)
 	for id: StringName in ContentDB.crop_ids():
 		var crop: CropDef = ContentDB.crop(id)
 		if _has(crop.seed_item) and _has(&"hoe"):
@@ -81,8 +98,9 @@ func _from_the_land() -> void:
 		_get_table(&"fishing")
 	if _has(&"treasure_map"):
 		_get_table(&"treasure")
-	_get_table(&"moon_chest")
-	_obtain(BloodMoon.CHEST)
+	if not _peaceful:
+		_get_table(&"moon_chest")
+		_obtain(BloodMoon.CHEST)
 	if _has(&"watering_can"):
 		_obtain(&"watering_can_full")
 	if _tier(&"pickaxe") > 0 or _has(&"hoe"):
