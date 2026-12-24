@@ -7,7 +7,8 @@ extends Node
 ## 1 every effect played in the middle is heard on SFX, equally in both ears;
 ## 2 a sound from the right is louder in the right ear by SpatialRules' pan, one from
 ##   the left in the left ear, one beyond hearing is silent;
-## 3 a campfire loop fades in, keeps sounding past its own length and fades out;
+## 3 every loop (campfire, lava, bomb fuse...) fades in, sounds past its own length and fades
+##   out, and so does every ambience bed; inside a room a bed is quieter;
 ## 4 each music track is heard on Music; during a crossfade both play, afterwards one;
 ## 5 in the real game scene (an unsaved seed-42 world): silence after loading, day music,
 ##   footsteps while walking, and the AudioDirector's cost per frame.
@@ -33,7 +34,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	for bus: StringName in [SoundBank.BUS_MASTER, SoundBank.BUS_MUSIC, SoundBank.BUS_SFX, SoundBank.BUS_AMBIENCE]:
+	for bus: StringName in [SoundBank.BUS_MASTER, SoundBank.BUS_MUSIC, SoundBank.BUS_SFX, SoundBank.BUS_AMBIENCE,
+			SoundBank.BUS_OUTDOORS]:
 		_check("bus %s exists" % bus, AudioServer.get_bus_index(bus) >= 0)
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), 0.0)
 		AudioServer.set_bus_mute(AudioServer.get_bus_index(bus), false)
@@ -45,7 +47,8 @@ func _run() -> void:
 	add_child(_effects)
 	await _check_effects()
 	await _check_places()
-	await _check_loop()
+	await _check_loops()
+	await _check_beds()
 	_effects.queue_free()
 	await _check_music()
 	await _check_game()
@@ -85,7 +88,7 @@ func _hush() -> void:
 func _check_effects() -> void:
 	var bad: Array[StringName] = []
 	for effect: StringName in SoundBank.EFFECTS:
-		if effect == SoundBank.CAMPFIRE:
+		if SoundBank.LOOPING.has(effect):
 			continue
 		_effects.play(effect)
 		var peak: Vector2 = await _listen(SoundBank.BUS_SFX)
@@ -93,7 +96,7 @@ func _check_effects() -> void:
 			bad.append(effect)
 			print("     %s: left %.3f right %.3f" % [effect, peak.x, peak.y])
 		await _hush()
-	_check("%d effects heard in the middle" % (SoundBank.EFFECTS.size() - 1), bad.is_empty())
+	_check("%d effects heard in the middle" % (SoundBank.EFFECTS.size() - SoundBank.LOOPING.size()), bad.is_empty())
 
 
 func _check_places() -> void:
@@ -112,16 +115,43 @@ func _check_places() -> void:
 	_check("beyond hearing: silent", silent.x < 0.0001 and silent.y < 0.0001)
 
 
-func _check_loop() -> void:
-	var stream: AudioStream = SoundBank.effect(SoundBank.CAMPFIRE)[0]
-	_effects.set_loop(0, SoundBank.CAMPFIRE, Vector2(8.0, 0.0))
-	await get_tree().create_timer(stream.get_length() + 0.5).timeout
-	var peak: Vector2 = await _listen(SoundBank.BUS_AMBIENCE)
-	_check("campfire still crackles after %.1f s (%.3f)" % [stream.get_length() + 0.5, peak.x], peak.x > 0.01)
-	_effects.set_loop(0, SoundBank.CAMPFIRE, Vector2.INF)
-	await get_tree().create_timer(1.0).timeout
-	peak = await _listen(SoundBank.BUS_AMBIENCE)
-	_check("campfire faded out", peak.x < 0.0001)
+func _check_loops() -> void:
+	var slots: Dictionary[int, StringName] = {
+		0: SoundBank.CAMPFIRE, EventSounds.LOOP_LAVA: SoundBank.LAVA, EventSounds.LOOP_VENT: SoundBank.VENT,
+		EventSounds.LOOP_BOOMERANG: SoundBank.BOOMERANG, EventSounds.LOOP_FUSE: SoundBank.BOMB_FUSE,
+		EventSounds.LOOP_WHIRL: SoundBank.WHIRLWIND,
+	}
+	for slot: int in slots:
+		var effect: StringName = slots[slot]
+		var bus: StringName = SoundBank.BUS_SFX if slot >= EffectPlayer.FIRST_THING_LOOP else SoundBank.BUS_AMBIENCE
+		_effects.set_loop(slot, effect, Vector2(8.0, 0.0))
+		var length: float = SoundBank.effect(effect)[0].get_length()
+		await get_tree().create_timer(length + 0.5).timeout
+		var peak: Vector2 = await _listen(bus)
+		_check("%s still sounds after %.1f s (%.3f)" % [effect, length + 0.5, peak.x], peak.x > 0.01)
+		_effects.set_loop(slot, effect, Vector2.INF)
+		await get_tree().create_timer(1.0).timeout
+		peak = await _listen(bus)
+		_check("%s faded out" % effect, peak.x < 0.0001)
+
+
+func _check_beds() -> void:
+	var player: AmbiencePlayer = AmbiencePlayer.new()
+	add_child(player)
+	for bed: StringName in SoundBank.BEDS:
+		var wanted: PackedFloat32Array = PackedFloat32Array()
+		wanted.resize(SoundBank.BEDS.size())
+		wanted[SoundBank.BEDS.find(bed)] = 1.0
+		player.update(10.0, wanted, false, false)
+		var outside: Vector2 = await _listen(SoundBank.BUS_AMBIENCE, 3000)
+		player.update(10.0, wanted, true, false)
+		await get_tree().create_timer(0.3).timeout
+		var inside: Vector2 = await _listen(SoundBank.BUS_AMBIENCE, 3000)
+		_check("%s: outside %.3f, inside %.3f" % [bed, outside.x, inside.x], outside.x > 0.01 and inside.x < outside.x * 0.6)
+	player.queue_free()
+	await get_tree().create_timer(0.3).timeout
+	var left: Vector2 = await _listen(SoundBank.BUS_AMBIENCE)
+	_check("ambience stops with its scene", left.x < 0.0001)
 
 
 func _check_music() -> void:
@@ -142,6 +172,7 @@ func _check_music() -> void:
 
 
 func _check_game() -> void:
+	GameServer.make_friend_codes = false
 	GameServer.new_game("", 42)
 	var game: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	add_child(game)

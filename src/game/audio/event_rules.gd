@@ -81,8 +81,8 @@ const SPECIAL: Array[StringName] = [
 const DRAGON: StringName = &"dragon"
 const CAMPFIRE_STATION: StringName = &"campfire"
 const POTION_TAG: StringName = &"potion"
-## Food that is drunk.
-const DRINKS: Array[StringName] = [&"milk"]
+## Drunk without being tagged a potion.
+const DRINKS: Array[StringName] = [&"milk", &"health_potion"]
 const _CLOTH: Array[StringName] = [&"carpet_red", &"carpet_blue", &"banner_red", &"banner_blue", &"painting"]
 const _STYLES: Dictionary[StringName, StringName] = {
 	ItemDef.STYLE_FIREBALL: SoundBank.STAFF_FIRE,

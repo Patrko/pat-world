@@ -161,6 +161,13 @@
       "purpose": "the fuse of a bomb (loop)",
       "rms": 0.0424
     },
+    "sfx/bomb_land.wav": {
+      "length_s": 0.19,
+      "loop": false,
+      "peak": 0.268,
+      "purpose": "a bomb lands and lies there",
+      "rms": 0.0399
+    },
     "sfx/boomerang.wav": {
       "length_s": 1.5,
       "loop": true,
@@ -174,6 +181,13 @@
       "peak": 0.445,
       "purpose": "the boomerang is caught",
       "rms": 0.075
+    },
+    "sfx/boomerang_turn.wav": {
+      "length_s": 0.213,
+      "loop": false,
+      "peak": 0.194,
+      "purpose": "the boomerang turns round",
+      "rms": 0.0298
     },
     "sfx/boss_roar.wav": {
       "length_s": 1.4,
@@ -566,6 +580,13 @@
       "peak": 0.312,
       "purpose": "a fence gate opens or closes",
       "rms": 0.0374
+    },
+    "sfx/giant_step.wav": {
+      "length_s": 0.126,
+      "loop": false,
+      "peak": 0.223,
+      "purpose": "a giant puts a foot down",
+      "rms": 0.0521
     },
     "sfx/gift_disliked.wav": {
       "length_s": 0.449,
@@ -1078,6 +1099,13 @@
       "purpose": "the lightning staff strikes",
       "rms": 0.0494
     },
+    "sfx/staff_reload.wav": {
+      "length_s": 0.302,
+      "loop": false,
+      "peak": 0.129,
+      "purpose": "a new mana crystal goes into the staff",
+      "rms": 0.0304
+    },
     "sfx/star_shot.wav": {
       "length_s": 0.276,
       "loop": false,
@@ -1210,6 +1238,13 @@
       "peak": 0.259,
       "purpose": "a teleporter moves somebody",
       "rms": 0.0494
+    },
+    "sfx/throw.wav": {
+      "length_s": 0.2,
+      "loop": false,
+      "peak": 0.205,
+      "purpose": "a bomb is thrown",
+      "rms": 0.0404
     },
     "sfx/thunder_far.wav": {
       "length_s": 2.89,
