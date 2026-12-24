@@ -33,6 +33,13 @@ var _next_leave: float = 20.0
 var _belongings: Dictionary[int, Dictionary] = {}
 var _broken: Dictionary[String, bool] = {}
 var _feel: Dictionary[String, Array] = {}
+## Corrections of more than 4 px that went back where the last one came from.
+var _bounces: int = 0
+var _last_jump: Vector2 = Vector2.ZERO
+var _last_jump_at: float = -10.0
+## Types of the own player's events of this tick.
+var _own_events: PackedStringArray = PackedStringArray()
+var _own_tick: int = 0
 var _feel_type: String = ""
 var _feel_left: float = 0.0
 var _feel_path: Array[Vector2] = []
@@ -395,6 +402,11 @@ func _feel_step(at: Vector2, delta: float) -> void:
 
 
 func _on_event(e: GameEvent) -> void:
+	if _own_tick != GameServer.state.tick:
+		_own_tick = GameServer.state.tick
+		_own_events.clear()
+	if e.player_id == GameServer.local_player_id:
+		_own_events.append(String(e.type))
 	if args.has("feel") and _bot != null and e.player_id == GameServer.local_player_id and _feel_type.is_empty() \
 			and [&"grapple_used", &"shadow_stepped", &"mounted", &"dismounted", &"player_teleported", &"dodged"].has(e.type):
 		_feel_type = String(e.type)
@@ -416,9 +428,15 @@ func _on_corrected(offset: Vector2, snap: bool) -> void:
 	_corrections.append(offset.length())
 	if offset.length() > 4.0:
 		var player: PlayerState = GameServer.state.players[GameServer.local_player_id]
-		_line("L correction of %.1f px at tick %d: fainted %s, blocking %s, stamina %.0f, %d moves waiting" % [offset.length(),
-				GameServer.state.tick, player.fainted, player.blocking, player.stamina,
-				GameServer.client_world().prediction.waiting()])
+		_line("L correction of %.1f px (%s) at tick %d: mount %d, effects %s, blocking %s, stamina %.0f, %d moves waiting; %s" % [offset.length(),
+				offset.round(), GameServer.state.tick, player.mount, player.effects.keys(), player.blocking, player.stamina,
+				GameServer.client_world().prediction.waiting(), ", ".join(_own_events)])
+		# There and back again: what a player would see as jumping.
+		if _seconds - _last_jump_at < 0.6 and _last_jump.dot(offset) < -0.5 * _last_jump.length() * offset.length():
+			_bounces += 1
+			_line("L bounce: %s after %s" % [offset.round(), _last_jump.round()])
+		_last_jump = offset
+		_last_jump_at = _seconds
 	if snap:
 		_snaps += 1
 
@@ -449,6 +467,7 @@ func _finish() -> void:
 		result["ping_ms"] = _spread(_pings)
 	result["pauses_ms"] = _pauses
 	result["feel"] = _feel
+	result["bounces"] = _bounces
 	if GameServer.state != null:
 		result["tick"] = GameServer.state.tick
 	_line("R " + JSON.stringify(result))

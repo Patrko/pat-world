@@ -67,6 +67,8 @@ func think(state: GameState, player: PlayerState, p_at: Vector2, input: PlayerCo
 	elif _ticks_left <= 0 or plan.is_empty():
 		var plans: Array[StringName] = PLANS if only.is_empty() else only
 		var next: StringName = plans[rng.randi_range(0, plans.size() - 1)]
+		if only.is_empty() and rng.randf() < 0.2 and _dragon(state) != null:
+			next = &"dragon"
 		if BloodMoon.is_active(state) and rng.randf() < 0.6:
 			next = [&"fight", &"skill", &"stock", &"hammer"][rng.randi_range(0, 3)]
 		_begin(state, player, next)
@@ -133,8 +135,10 @@ func _begin(state: GameState, player: PlayerState, next: StringName) -> void:
 			_item = &"saddle" if rng.randf() < 0.2 else &""
 		&"ride":
 			_ticks_left = 420
-		&"talk":
+		&"talk", &"farm":
 			_ticks_left = 400
+		&"dragon":
+			_ticks_left = 700
 		&"sleep":
 			_ticks_left = 100000
 
@@ -627,26 +631,52 @@ func _plan_talk(state: GameState, player: PlayerState, input: PlayerController.T
 	elif roll < 0.9:
 		var choices: Array = SerialUtil.to_array(Dialogue.current(state, player_id).get("choices"))
 		if not choices.is_empty():
-			_give(DialogueChoiceCommand.new(with, player.dialogue_node, rng.randi_range(0, choices.size() - 1)))
+			# Mostly not the last one, which says goodbye.
+			var pick: Dictionary = choices[rng.randi_range(0, maxi(choices.size() - 1 - int(rng.randf() < 0.8), 0))]
+			_give(DialogueChoiceCommand.new(with, player.dialogue_node, int(pick["index"])))
 	else:
 		_give(CloseDialogueCommand.new())
 	if roll > 0.98 and not player.bonds.is_empty():
 		_give(DropJobCommand.new(player.bonds.keys()[rng.randi_range(0, player.bonds.size() - 1)]))
 
 
+## Whatever a field near by needs next.
 func _plan_farm(state: GameState, player: PlayerState, input: PlayerController.TickInput) -> void:
-	var tile: Vector2i = WorldMap.world_to_tile(at) + Vector2i(rng.randi_range(-1, 1), rng.randi_range(-1, 1))
-	var tool: StringName = [&"hoe", &"wheat_seeds", &"watering_can_full", &"pumpkin_seeds"][mini((PLAN_TICKS - _ticks_left) / 65, 3)]
-	if Farming.is_mature(state, tile):
-		_give(HarvestCommand.new(tile))
-	if tool == &"watering_can_full" and player.inventory.count_of(tool) == 0:
-		tool = &"watering_can"
-	if _hold(state, player, tool, input) and _tick % 9 == 0:
-		var cmd: Command = HeldItemActions.command_for(state, player_id, tile)
-		if not cmd is AttackCommand:
-			_give(cmd)
-	elif _tick % 50 < 12:
-		_wander(input)
+	var world: WorldState = state.world
+	if _spot.x < 0:
+		var wanted: int = rng.randi_range(0, 3)
+		_spot = _near_tile(state, 18, func(tile: Vector2i) -> bool:
+			if world.structures.has(tile):
+				return false
+			if Farming.is_mature(state, tile):
+				return true
+			if world.crops.has(tile):
+				return wanted == 1 and not bool(world.crops[tile]["watered"])
+			if Terrain.is_tilled(world.terrain_at(tile)):
+				return wanted == 0 or wanted == 2
+			return wanted == 3 and Farming.is_tillable_terrain(world.terrain_at(tile)) and NpcPaths.is_free(state, tile) and rng.randf() < 0.2)
+		if _spot.x < 0:
+			_wander(input)
+			return
+	if not _go_to_tile(state, _spot, input) or player.action_cooldown_ticks > 0 or _wait > 0:
+		return
+	if Farming.is_mature(state, _spot):
+		_ask(HarvestCommand.new(_spot))
+	elif world.crops.has(_spot):
+		if Farming.is_can(Farming.held_stack(player)) and Farming.can_uses(Farming.held_stack(player)) > 0:
+			_ask(WaterCommand.new(_spot))
+		elif not _hold(state, player, &"watering_can_full", input):
+			return
+	elif Terrain.is_tilled(world.terrain_at(_spot)):
+		if not _hold(state, player, &"wheat_seeds" if (_spot.x + _spot.y) % 2 == 0 else &"pumpkin_seeds", input):
+			return
+		_ask(PlantCommand.new(_spot))
+	else:
+		if not _hold(state, player, &"hoe", input):
+			return
+		_ask(TillCommand.new(_spot))
+	if rng.randf() < 0.5:
+		_spot = Vector2i(-1, -1)
 
 
 func _plan_craft(state: GameState, player: PlayerState, input: PlayerController.TickInput) -> void:
@@ -693,7 +723,15 @@ func _plan_sleep(state: GameState, player: PlayerState, input: PlayerController.
 			_spot = Vector2i(-1, -1)
 
 
-## The dragon, wherever it is.
+## The dragon, when its nest is not far.
+static func _dragon(state: GameState) -> EntityState:
+	var nest: Vector2 = LairBoss.home_center(state, WorldGen.LAIR_DRAGON_NEST)
+	for player: PlayerState in state.players.values():
+		if player.position.distance_to(nest) < 60.0 * _TILE:
+			return LairBoss.living_boss(state, &"dragon")
+	return null
+
+
 func _plan_dragon(state: GameState, player: PlayerState, input: PlayerController.TickInput) -> void:
 	var boss: EntityState = LairBoss.living_boss(state, &"dragon")
 	if boss != null and not DragonSystem.is_airborne(boss) and boss.position.distance_to(at) < 24.0 * _TILE:

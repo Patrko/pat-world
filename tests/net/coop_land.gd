@@ -9,8 +9,7 @@ extends RefCounted
 ##   beach    by the fisher's hut: water and sand
 ##   moon     the village on the evening of a blood moon
 ##   wastes   by the dragon's nest
-##   snow     in the north
-## A world starts with `weather` (or its own planning), a meteor shower tonight on `moon`.
+##   snow     in the north, before a night with meteors
 
 const PLACES: Array[StringName] = [&"village", &"beach", &"moon", &"wastes", &"snow"]
 const PLAYERS: int = 4
@@ -20,7 +19,7 @@ const WILD: Array[StringName] = [&"chicken", &"chicken", &"pig", &"cow", &"sheep
 ## What everybody carries from the start.
 const KIT: Array[Array] = [
 	[&"iron_sword", 1], [&"iron_axe", 1], [&"iron_pickaxe", 1], [&"hammer", 1], [&"hoe", 1], [&"fishing_rod", 1],
-	[&"crossbow", 1], [&"bomb", 20], [&"feather_arrow", 40], [&"arrow", 40], [&"mana_crystal", 20], [&"sapling", 10],
+	[&"crossbow", 1], [&"grapple_hook", 1], [&"bomb", 20], [&"feather_arrow", 40], [&"arrow", 40], [&"mana_crystal", 20], [&"sapling", 10],
 	[&"carrot", 20], [&"wheat", 20], [&"bread", 20], [&"bandage", 10], [&"wood", 50], [&"stone", 50], [&"coin", 90],
 ]
 const TOOL_SPOTS: Array[StringName] = [&"workbench", &"furnace", &"campfire", &"cauldron"]
@@ -48,6 +47,11 @@ static func prepare(state: GameState, place: StringName) -> Vector2i:
 			events.moon_day = state.clock.day
 		&"wastes":
 			events.difficulty = Difficulty.HARD
+		&"snow":
+			state.clock.day = maxi(state.clock.day, Meteors.FIRST_DAY)
+			state.clock.tick_in_day = ClockState.ticks_at(ClockState.NIGHT_HOUR) - 400
+			events.meteor_rolled_day = state.clock.day
+			Meteors.announce(state, state.rng.stream(Meteors.RNG_STREAM))
 		&"beach":
 			events.weather = &"storm"
 			events.weather_until = state.clock.total_ticks() + ClockState.TICKS_PER_DAY / 2
@@ -139,6 +143,7 @@ static func _build(state: GameState, center: Vector2i) -> void:
 			if id == &"dragon_egg":
 				world.eggs[tile] = Pets.make_egg(2, -1)
 				world.put_structure(_free(state, tile + Vector2i(1, 0)), WorldState.make_structure_entry(&"campfire"))
+	world.put_structure(_free(state, center + Vector2i(-7, 8)), WorldState.make_structure_entry(&"sprinkler"))
 	for i: int in 8:
 		var tile: Vector2i = center + Vector2i(-10 + i, 7)
 		if Farming.is_tillable_terrain(world.terrain_at(tile)) and not world.structures.has(tile):
@@ -179,14 +184,16 @@ static func _live(state: GameState, center: Vector2i) -> void:
 		EnemyAI.init_ai(enemy, pos, 0, state.rng.stream(SpawnSystem.RNG_STREAM), state.tick)
 
 
-## Level 25, everything learned, a good armor and the kit; two treasure maps near by.
+## Level 24, everything learned, a good armor and the kit; two treasure maps near by.
 static func _player(state: GameState, player_id: int, center: Vector2i) -> PlayerState:
 	var player: PlayerState = state.players.get(player_id, null)
 	if player == null:
 		player = PlayerState.new(player_id)
 	player.position = Presence.free_spot(state, WorldMap.tile_to_world(center + Vector2i(player_id, 2)))
 	player.spawn_point = player.position
-	player.level = 25
+	player.level = 24
+	player.xp = Progression.xp_to_next(24) - 150
+	player.stat_points = 2
 	player.stats = {&"str": 20, &"def": 25, &"vit": 40, &"agi": 20}
 	player.max_hp = Progression.max_hp_for(player.stats[&"vit"])
 	player.hp = player.max_hp
