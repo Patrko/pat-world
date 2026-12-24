@@ -141,7 +141,9 @@ func test_every_structure_has_art_matching_its_frames() -> void:
 			continue
 		var look: Dictionary = StructureLooks.LOOKS[id]
 		var texture: Texture2D = StructureLooks.texture_at(str(look["path"]))
-		assert_eq(texture.get_width(), int(look["frames"]) * 16, "%s: sheet width = frames x 16" % id)
+		# Ballista and cannon turn: their cells are wider than a tile (24 px).
+		var cell: int = 24 if def.work == StructureDef.WORK_TURRET else 16
+		assert_eq(texture.get_width(), int(look["frames"]) * cell, "%s: sheet width = frames x %d" % [id, cell])
 		if def.connect_group == &"wall" or def.connect_group == &"fence":
 			assert_true(StructureLooks.kind_of(id) == StructureLooks.KIND_AUTOTILE
 					or StructureLooks.kind_of(id) == StructureLooks.KIND_DOOR, "%s autotiles" % id)

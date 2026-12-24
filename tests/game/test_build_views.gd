@@ -42,6 +42,15 @@ func _frame(tile: Vector2i, step: int = 0, aim: int = StructureFrames.AIM_REST, 
 	return StructureFrames.frame_of(_state.world, tile, _state.world.structure_def_at(tile), 0, step, aim, act)
 
 
+func test_a_roof_has_its_ridge_in_the_middle() -> void:
+	for y: int in range(4, 9):
+		_roof(Vector2i(6, y))
+	_roof(Vector2i(7, 8))
+	assert_eq(RoofsView.ridge_row(_state.world.roofs, Vector2i(6, 4)), 6)
+	assert_eq(RoofsView.ridge_row(_state.world.roofs, Vector2i(6, 8)), 6, "the same from every tile of the column")
+	assert_eq(RoofsView.ridge_row(_state.world.roofs, Vector2i(7, 8)), 8, "one tile: only the front")
+
+
 # --- Floors and walls --------------------------------------------------------------
 
 func test_floors_with_edges_join_only_their_own_kind() -> void:

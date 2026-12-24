@@ -10,21 +10,29 @@ extends RefCounted
 ## A roof covers the people under it, not the ones who stand in front of the house: each
 ## column of a group sorts (y-sort of the entities) at the bottom of its southmost tile. The
 ## tiles that end at the same row are one node (Strip), drawn once and kept.
+##
+## A roof is a gable, not a flat lid: each column has a ridge in its middle, and the slope to
+## the south, turned from the light, is a little darker.
 
 const DRAW_OFFSET: Vector2 = Vector2(0, -8)
 const FADE_SECONDS: float = 0.25
 ## The shadow under the eaves, on the wall below.
 const EAVE_COLOR: Color = Color(Color("1a1230"), 0.32)
 const EAVE_PX: int = 3
+const FRONT_SHADE: Color = Color(0.92, 0.87, 0.92)
+const RIDGE_LIGHT: Color = Color(Color("fff6e0"), 0.6)
+const RIDGE_DARK: Color = Color(Color("1a1230"), 0.45)
 const TILE: int = WorldMap.TILE_SIZE
 
 
 ## The tiles of one group whose columns end at the same row.
 class Strip:
 	extends Node2D
-	## [texture, region, rect] per tile, rects relative to this node.
+	## [texture, region, rect, shade] per tile, rects relative to this node.
 	var parts: Array[Array] = []
 	var eaves: Array[Rect2] = []
+	## The lit edge of the ridge, 1 px high.
+	var ridges: Array[Rect2] = []
 
 	func _init() -> void:
 		# The lamps in the house do not shine through its roof.
@@ -35,7 +43,11 @@ class Strip:
 			var texture: Texture2D = part[0]
 			var region: Rect2 = part[1]
 			var rect: Rect2 = part[2]
-			draw_texture_rect_region(texture, rect, region)
+			var shade: Color = part[3]
+			draw_texture_rect_region(texture, rect, region, shade)
+		for ridge: Rect2 in ridges:
+			draw_rect(ridge, RIDGE_LIGHT)
+			draw_rect(Rect2(ridge.position + Vector2(0, 1), ridge.size), RIDGE_DARK)
 		for eave: Rect2 in eaves:
 			draw_rect(eave, EAVE_COLOR)
 
@@ -170,6 +182,17 @@ static func mask_of(roofs: Dictionary[Vector2i, StringName], tile: Vector2i, id:
 	return mask
 
 
+## First row of the slope to the south in the column of roof tiles that `tile` is in.
+static func ridge_row(roofs: Dictionary[Vector2i, StringName], tile: Vector2i) -> int:
+	var top: int = tile.y
+	while roofs.has(Vector2i(tile.x, top - 1)):
+		top -= 1
+	var end: int = tile.y
+	while roofs.has(Vector2i(tile.x, end + 1)):
+		end += 1
+	return top + ((end - top + 1) >> 1)
+
+
 ## The group of `first` out of `loose` (which loses its tiles).
 func _gather(first: Vector2i, loose: Dictionary[Vector2i, float]) -> Group:
 	var group: Group = Group.new()
@@ -207,8 +230,13 @@ func _make_strips(group: Group) -> void:
 		var mask: int = mask_of(_roofs, tile, id)
 		var at: Vector2 = Vector2(tile * TILE) + DRAW_OFFSET - strip.position
 		var region: Rect2 = Rect2(mask * TILE, 0, TILE, TILE)
+		var ridge: int = ridge_row(_roofs, tile)
 		strip.parts.append([StructureLooks.texture_at(str(StructureLooks.LOOKS[id]["path"])), region,
-				Rect2(at, Vector2(TILE, TILE))])
+				Rect2(at, Vector2(TILE, TILE)), FRONT_SHADE if tile.y >= ridge else Color.WHITE])
+		if tile.y == ridge and _roofs.has(tile + Vector2i.UP):
+			var left: int = 0 if mask & WorldChanges.W != 0 else 1
+			var right: int = 0 if mask & WorldChanges.E != 0 else 1
+			strip.ridges.append(Rect2(at + Vector2(left, 0), Vector2(TILE - left - right, 1)))
 		if mask & WorldChanges.S == 0:
 			strip.eaves.append(Rect2(at + Vector2(0, TILE), Vector2(TILE, EAVE_PX)))
 	for strip: Strip in group.strips:
