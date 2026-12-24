@@ -10,7 +10,7 @@ extends Node
 ##   <stage>_<day|night>_<n>.png, then quits. Run it windowed with --fixed-fps 60:
 ##     tools/godot.sh --path . --fixed-fps 60 res://src/game/dev/weapons_demo.tscn -- --out=C:/some/folder --stages=bomb,fire --time=night
 ## - `-- --bench`: 6 players and 40 enemies with everything going off at once; prints the
-##   milliseconds of WeaponFx.update() and quits.
+##   milliseconds of WeaponFx.update() and the drawing of its pools and quits.
 ## Dev only: views never write state like this.
 
 const MAIN_SCENE: String = "res://main.tscn"
@@ -432,13 +432,14 @@ func _bench_frame() -> void:
 	_frames += 1
 	var fx: WeaponFx = _main.get("weapon_fx") as WeaponFx
 	if _frames > 60:
-		_costs.append(float(fx.update_usec) / 1000.0)
+		_costs.append(float(fx.update_usec + FxCanvas.draw_usec) / 1000.0)
+	FxCanvas.draw_usec = 0
 	if _frames > BENCH_FRAMES:
 		_costs.sort()
 		var sum: float = 0.0
 		for cost: float in _costs:
 			sum += cost
-		print("weapons_demo bench: WeaponFx.update mean %.2f ms, 95%% %.2f ms, worst %.2f ms, %d records now" % [
+		print("weapons_demo bench: WeaponFx update + drawing mean %.2f ms, 95%% %.2f ms, worst %.2f ms, %d records now" % [
 				sum / _costs.size(), _costs[int(_costs.size() * 0.95)], _costs[-1], fx.active_count()])
 		_bench = false
 		get_tree().quit()

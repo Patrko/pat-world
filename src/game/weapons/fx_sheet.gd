@@ -18,6 +18,7 @@ var frames: int = 1
 var columns: int = 1
 var fps: float = 0.0
 var radius: float = 0.0
+var _regions: Array[Rect2] = []
 
 
 ## The strip `id`, or null (with an error) when there is none.
@@ -58,9 +59,11 @@ static func of(p_id: StringName) -> FxSheet:
 
 ## The part of the texture that holds frame `frame`.
 func region(frame: int) -> Rect2:
-	var i: int = clampi(frame, 0, frames - 1)
-	@warning_ignore("integer_division")
-	return Rect2(Vector2(Vector2i(i % columns, i / columns) * cell), Vector2(cell))
+	if _regions.is_empty():
+		for i: int in frames:
+			@warning_ignore("integer_division")
+			_regions.append(Rect2(Vector2(Vector2i(i % columns, i / columns) * cell), Vector2(cell)))
+	return _regions[clampi(frame, 0, frames - 1)]
 
 
 ## Seconds the strip needs once through at its own speed.

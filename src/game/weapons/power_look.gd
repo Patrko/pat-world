@@ -47,6 +47,7 @@ var is_giant: bool = false
 var is_hidden_look: bool = false
 var is_strong: bool = false
 var is_fire_proof: bool = false
+var is_fast: bool = false
 var is_whirling: bool = false
 var has_sure_crit: bool = false
 var combo: int = 0
@@ -57,6 +58,11 @@ var _material: ShaderMaterial = null
 var _weapon: Sprite2D = null
 var _blade: Sprite2D = null
 var _known: bool = false
+var _buff_ids: Array = []
+var _tramples: bool = false
+var _hits_harder: bool = false
+## What the shader has now: [hidden, row of the shimmer, strength of the violet edge].
+var _shown: Array = []
 var _size_time: float = 99.0
 var _time: float = 0.0
 var _whirl_time: float = 0.0
@@ -99,14 +105,13 @@ func size_now() -> float:
 func update(delta: float, player: PlayerState) -> void:
 	_time += delta
 	_size_time += delta
-	var giant: bool = player != null and Buffs.tramples(player) and not view.ride.is_riding()
+	_read_buffs(player)
+	var giant: bool = _tramples and not view.ride.is_riding()
 	if giant != is_giant or not _known:
 		is_giant = giant
 		_size_time = 0.0 if _known else 99.0
 	_known = player != null
-	is_hidden_look = player != null and Stealth.is_invisible(player)
-	is_strong = player != null and Buffs.damage_factor(player) > 1.0 and not is_giant
-	is_fire_proof = player != null and Buffs.is_fire_proof(player)
+	is_strong = _hits_harder and not is_giant
 	has_sure_crit = player != null and player.sure_crit_ticks > 0
 	_update_combo(delta, player.combo_hits if player != null else 0)
 	_update_body(delta)
@@ -118,6 +123,20 @@ func update(delta: float, player: PlayerState) -> void:
 	if draws or _drew:
 		_drew = draws
 		queue_redraw()
+
+
+## Which effects show depends only on which buffs there are: looked up when those change.
+func _read_buffs(player: PlayerState) -> void:
+	var ids: Array = player.buffs.keys() if player != null else []
+	if ids == _buff_ids:
+		return
+	_buff_ids = ids
+	var any: bool = not ids.is_empty()
+	_tramples = any and Buffs.tramples(player)
+	_hits_harder = any and Buffs.damage_factor(player) > 1.0
+	is_hidden_look = any and Stealth.is_invisible(player)
+	is_fire_proof = any and Buffs.is_fire_proof(player)
+	is_fast = any and Buffs.speed_factor(player) > 1.0
 
 
 ## The player attacks with `item` along `aim`.
@@ -172,15 +191,18 @@ func _update_body(delta: float) -> void:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = SHADER
-	_material.set_shader_parameter(&"hidden", 1.0 if is_hidden_look else 0.0)
 	var row: float = -1.0
 	if is_fire_proof:
 		row = 34.0 - floorf(fmod(_time, SHIMMER_SECONDS) / SHIMMER_SECONDS * 60.0)
-	_material.set_shader_parameter(&"shimmer_row", row)
 	var pulse: float = 0.6 + 0.3 * float(int(_time * 6.0) % 2)
 	if AccessOptions.reduce_flashing:
 		pulse = 0.7
-	_material.set_shader_parameter(&"edge_glow", Color(CRIT_COLOR, pulse if has_sure_crit else 0.0))
+	var shown: Array = [1.0 if is_hidden_look else 0.0, row, pulse if has_sure_crit else 0.0]
+	if shown != _shown:
+		_shown = shown
+		_material.set_shader_parameter(&"hidden", shown[0])
+		_material.set_shader_parameter(&"shimmer_row", shown[1])
+		_material.set_shader_parameter(&"edge_glow", Color(CRIT_COLOR, shown[2] as float))
 	view.visual.set_look(_material)
 	if is_hidden_look:
 		view.shadow.follow_alpha(view.visual.modulate.a * HIDDEN_SHADOW)

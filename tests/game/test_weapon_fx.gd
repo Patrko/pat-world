@@ -146,6 +146,14 @@ func test_a_blast_shakes_less_far_away() -> void:
 	assert_eq(BlastFx.shake_px(36.0, BlastFx.SHAKE_REACH), 0)
 
 
+## The first record that lives.
+func _first() -> FxCanvas.Item:
+	for item: FxCanvas.Item in _fx.glow.items():
+		if item.active and item.kind == FxCanvas.STRIP:
+			return item
+	return null
+
+
 func _bright_discs() -> int:
 	var n: int = 0
 	for item: FxCanvas.Item in _fx.glow.items():
@@ -159,7 +167,7 @@ func test_an_explosion_flashes_only_when_allowed() -> void:
 	AccessOptions.reduce_flashing = true
 	_event(&"explosion", {"position": FEET, "radius": 36.0, "source": &"bomb"})
 	assert_eq(_bright_discs(), 0)
-	assert_eq(_fx.glow.items()[0].frame, 1, "without the white first picture")
+	assert_eq(_first().frame, 1, "without the white first picture")
 	_fx.resync()
 	AccessOptions.reduce_flashing = false
 	_event(&"explosion", {"position": FEET, "radius": 36.0, "source": &"bomb"})
@@ -171,7 +179,7 @@ func test_the_picture_fits_the_source_and_size() -> void:
 	for case: Array in [[36.0, &"bomb", &"explosion"], [22.0, &"fire_staff", &"fireball_hit"], [40.0, &"meteor", &"meteor_hit"]]:
 		_fx.resync()
 		_event(&"explosion", {"position": FEET, "radius": case[0], "source": case[1]})
-		assert_eq(_fx.glow.items()[0].sheet.id, case[2])
+		assert_eq(_first().sheet.id, case[2])
 
 
 # --- Bombs ---------------------------------------------------------------------------

@@ -268,7 +268,7 @@ func _update_player(player: PlayerState, view: PlayerView, delta: float) -> void
 	if way.length() < SPEED_STREAK_PX:
 		return
 	_streak_from[player.id] = view.position
-	if way.length() < 60.0 and Buffs.speed_factor(player) > 1.0 and not view.power.is_hidden_look:
+	if way.length() < 60.0 and view.power.is_fast and not view.power.is_hidden_look:
 		_speed_lines(view, way.normalized())
 
 
@@ -390,7 +390,7 @@ func _slam(player_id: int, radius: float) -> void:
 	if not is_near(center, radius):
 		return
 	ground.strip(&"hammer_slam", center)
-	ground.cracks(center, radius * 0.85, Color("4a2c26"), 1.6, rng, 0.12)
+	ground.cracks(center, radius * 0.85, Color("4a2c26"), 1.6, 0.12)
 	ground.ring(center, radius * 0.4, radius, Color("fff6e0"), 2.0, 0.2)
 	ground.ring(center, radius * 0.2, radius * 0.9, Color("f5c080"), 1.0, 0.32, 0.05)
 	for i: int in 6:

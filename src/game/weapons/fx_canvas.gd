@@ -8,7 +8,7 @@ extends Node2D
 ## - ring(): a circle growing or shrinking, `gaps` > 0 = broken into that many dashes;
 ## - disc(): a filled circle that fades (flashes: the caller asks AccessOptions first);
 ## - streak(): a line that shortens towards its end; bolt(): lightning (BoltShape);
-## - cracks(): cracks in the ground that stay a moment;
+## - cracks(): cracks in the ground that stay a moment and fade;
 ## - image(): a texture that fades (afterimages, a thrown item).
 ## Every record may start later (`delay`) and drift (`velocity`). `unshaded` = neither the
 ## night nor a light changes it (fire, magic). The owner calls advance() once per frame; it
@@ -21,9 +21,12 @@ const DISC: int = 3
 const STREAK: int = 4
 const BOLT: int = 5
 const IMAGE: int = 6
-const CRACKS: int = 7
+## Pictures of cracks made per size.
+const CRACK_KINDS: int = 3
 ## Alpha steps of everything that fades (no smooth gradients).
 const FADE_STEPS: float = 4.0
+## Positions of a turning ring of dashes between one dash and the next.
+const TURNS: int = 8
 
 
 class Item:
@@ -49,23 +52,29 @@ class Item:
 	## Part of the life after which it fades.
 	var fade_from: float = 0.5
 	var scale: float = 1.0
-	## Pixels of cracks.
-	var cells: PackedVector2Array = PackedVector2Array()
 	var bolt: BoltShape = null
-	var serial: int = 0
 
 
+static var _cracks: Dictionary[Vector2i, Texture2D] = {}
+static var _dashes: Dictionary[Vector3i, PackedVector2Array] = {}
+
+## All records; those that live or wait, and those to take.
 var _items: Array[Item] = []
+var _active: Array[Item] = []
+var _free: Array[Item] = []
 var _serial: int = 0
-var _alive: int = 0
 var _was_drawn: bool = false
+## Microseconds of all drawing since the bench last set it to 0.
+static var draw_usec: int = 0
 
 
 func _init(capacity: int = 64, unshaded: bool = false) -> void:
 	name = "FxCanvas"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for i: int in maxi(capacity, 1):
-		_items.append(Item.new())
+		var item: Item = Item.new()
+		_items.append(item)
+		_free.push_front(item)
 	if unshaded:
 		var light: CanvasItemMaterial = CanvasItemMaterial.new()
 		light.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
@@ -78,7 +87,7 @@ func capacity() -> int:
 
 ## Records that live or wait for their start.
 func active_count() -> int:
-	return _alive
+	return _active.size()
 
 
 ## All records (tests).
@@ -88,11 +97,9 @@ func items() -> Array[Item]:
 
 ## Ends everything at once (the world was replaced).
 func clear() -> void:
-	for item: Item in _items:
-		item.active = false
-		item.bolt = null
-		item.texture = null
-	_alive = 0
+	for item: Item in _active:
+		_drop(item)
+	_active.clear()
 	queue_redraw()
 
 
@@ -167,21 +174,34 @@ func bolt(shape: BoltShape, seconds: float) -> Item:
 
 
 ## Bent cracks from `at` outwards to about `radius` px.
-func cracks(at: Vector2, radius: float, color: Color, seconds: float, rng: RandomNumberGenerator, delay: float = 0.0) -> Item:
-	var item: Item = _take(CRACKS, at, seconds, delay)
-	item.color = color
-	item.cells = PackedVector2Array()
+func cracks(at: Vector2, radius: float, color: Color, seconds: float, delay: float = 0.0) -> Item:
+	var size: int = ceili(radius) + 2
+	var item: Item = image(crack_texture(size, _serial % CRACK_KINDS), at, -Vector2(size, size), color, seconds, 1.0, delay)
+	item.fade_from = 0.5
+	return item
+
+
+## Picture `kind` of white cracks, `size` px from the middle to each side; made once.
+static func crack_texture(size: int, kind: int) -> Texture2D:
+	var key: Vector2i = Vector2i(size, kind)
+	if _cracks.has(key):
+		return _cracks[key]
+	var picture: Image = Image.create_empty(size * 2 + 1, size * 2 + 1, false, Image.FORMAT_RGBA8)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 31 + kind
+	var radius: float = float(size - 2)
+	var flat: Vector2 = Vector2(1.0, 0.7)
 	var rays: int = 7
 	for i: int in rays:
 		var angle: float = TAU * (float(i) + rng.randf_range(-0.3, 0.3)) / float(rays)
-		var flat: Vector2 = Vector2(1.0, 0.7)
 		var end: Vector2 = Vector2.from_angle(angle) * radius * rng.randf_range(0.6, 1.0) * flat
 		var way: Array[Vector2i] = BoltShape.bent(Vector2.from_angle(angle) * radius * 0.25 * flat, end, rng, 3.0)
 		var fork: Vector2i = way[way.size() >> 1]
 		way.append_array(Telegraph.pixel_line(fork, fork + Vector2i((Vector2.from_angle(angle + 0.8) * radius * 0.25).round())))
 		for cell: Vector2i in way:
-			item.cells.append(Vector2(cell))
-	return item
+			picture.set_pixelv((cell + Vector2i(size, size)).clamp(Vector2i.ZERO, Vector2i(size, size) * 2), Color.WHITE)
+	_cracks[key] = ImageTexture.create_from_image(picture)
+	return _cracks[key]
 
 
 ## `texture` with its top-left corner `offset` px from `at`, in `color`, fading.
@@ -199,35 +219,35 @@ func image(texture: Texture2D, at: Vector2, offset: Vector2, color: Color, secon
 
 
 func advance(delta: float) -> void:
-	if _alive == 0:
+	if _active.is_empty():
 		if _was_drawn:
 			_was_drawn = false
 			queue_redraw()
 		return
-	for item: Item in _items:
-		if not item.active:
-			continue
+	var kept: int = 0
+	for item: Item in _active:
 		item.t += delta
 		if item.t >= item.life:
-			_release(item)
-		elif item.t > 0.0:
+			_drop(item)
+			continue
+		if item.t > 0.0 and item.velocity != Vector2.ZERO:
 			item.at += item.velocity * delta
+		_active[kept] = item
+		kept += 1
+	_active.resize(kept)
 	_was_drawn = true
 	queue_redraw()
 
 
 func _take(kind: int, at: Vector2, seconds: float, delay: float) -> Item:
 	var out: Item = null
-	for item: Item in _items:
-		if not item.active:
-			out = item
-			break
-		if out == null or item.serial < out.serial:
-			out = item
-	if not out.active:
-		_alive += 1
+	if _free.is_empty():
+		# The oldest gives way (records are kept in the order they started).
+		out = _active.pop_front()
+	else:
+		out = _free.pop_back()
+	_active.append(out)
 	_serial += 1
-	out.serial = _serial
 	out.active = true
 	out.kind = kind
 	out.t = -maxf(delay, 0.0)
@@ -243,11 +263,12 @@ func _take(kind: int, at: Vector2, seconds: float, delay: float) -> Item:
 	return out
 
 
-func _release(item: Item) -> void:
+## Lets `item` go; the caller takes it out of _active.
+func _drop(item: Item) -> void:
 	item.active = false
 	item.bolt = null
 	item.texture = null
-	_alive -= 1
+	_free.append(item)
 
 
 ## Opacity at `part_done` (0..1) of a life that fades after `fade_from`, in FADE_STEPS steps.
@@ -258,17 +279,19 @@ static func fade(part_done: float, fade_from: float) -> float:
 
 
 func _draw() -> void:
-	if _alive == 0:
-		return
-	for item: Item in _items:
-		if item.active and item.t >= 0.0:
+	var start: int = Time.get_ticks_usec()
+	for item: Item in _active:
+		if item.t >= 0.0:
 			_draw_item(item)
+	draw_usec += Time.get_ticks_usec() - start
 
 
 func _draw_item(item: Item) -> void:
 	var done: float = item.t / item.life
-	var color: Color = Color(item.color, item.color.a * fade(done, item.fade_from))
-	var at: Vector2 = InterpolatedBody.pixel_round(item.at)
+	var color: Color = item.color
+	if done > item.fade_from:
+		color.a *= fade(done, item.fade_from)
+	var at: Vector2 = InterpolatedBody.pixel_round(item.at) if item.velocity != Vector2.ZERO else item.at
 	match item.kind:
 		STRIP, DECAL:
 			var index: int = item.frame + mini(int(item.t * item.fps), item.count - 1)
@@ -280,14 +303,10 @@ func _draw_item(item: Item) -> void:
 		DISC:
 			draw_circle(at, item.from_radius, color, true, -1.0, false)
 		STREAK:
-			var tail: Vector2 = item.at.lerp(item.to, done)
-			for p: Vector2i in Telegraph.pixel_line(Vector2i(tail.round()), Vector2i(item.to.round())):
-				draw_rect(Rect2(Vector2(p), Vector2(1.0, item.width)), color)
+			var half: Vector2 = Vector2(0.5, 0.5)
+			draw_line(item.at.lerp(item.to, done).round() + half, item.to + half, color, item.width, false)
 		BOLT:
 			item.bolt.draw_on(self, done)
-		CRACKS:
-			for cell: Vector2 in item.cells:
-				draw_rect(Rect2(at + cell, Vector2.ONE), color)
 		IMAGE:
 			draw_texture_rect(item.texture, Rect2(at + item.to, item.texture.get_size() * item.scale), false, color)
 
@@ -300,7 +319,24 @@ static func draw_ring(canvas: CanvasItem, at: Vector2, radius: float, color: Col
 	if gaps <= 0:
 		canvas.draw_arc(at, radius, 0.0, TAU, maxi(16, int(radius * 1.5)), color, width, false)
 		return
+	canvas.draw_set_transform(at)
+	canvas.draw_multiline(_dashes_of(int(radius), gaps, turn), color, width, false)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## The dashes of a ring as pairs of points; kept, for the few radii and TURNS positions.
+static func _dashes_of(radius: int, gaps: int, turn: float) -> PackedVector2Array:
 	var step: float = TAU / float(gaps)
-	var points: int = maxi(3, int(radius * step * 0.6))
+	var position_now: int = int(fposmod(turn, step) / step * float(TURNS))
+	var key: Vector3i = Vector3i(radius, gaps, position_now)
+	if _dashes.has(key):
+		return _dashes[key]
+	var out: PackedVector2Array = PackedVector2Array()
+	var parts: int = maxi(2, int(radius * step * 0.3))
 	for i: int in gaps:
-		canvas.draw_arc(at, radius, turn + step * float(i), turn + step * (float(i) + 0.6), points, color, width, false)
+		var start: float = step * (float(i) + float(position_now) / float(TURNS))
+		for k: int in parts:
+			out.append(Vector2.from_angle(start + step * 0.6 * float(k) / float(parts)) * float(radius))
+			out.append(Vector2.from_angle(start + step * 0.6 * float(k + 1) / float(parts)) * float(radius))
+	_dashes[key] = out
+	return out
