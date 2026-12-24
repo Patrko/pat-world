@@ -16,7 +16,7 @@ extends SceneTree
 ##   code     big world, a friend code: Ann 60 +- 10 ms with stalls of 300 ms, Ben 200 +- 40 ms with
 ##            stalls, both over SocketLink (TcpRelay), Cat on the same network over EnetLink
 ##   all      everything of version 2.0 (CoopActor) in a world of CoopLand: --world=village|beach|moon|
-##            wastes|snow --seed= --friends=1..3 --net=lan|ping|far|code --plan= --speed= --hour= --feel
+##            wastes|snow|dawn --seed= --friends=1..3 --net=lan|ping|far|code --plan= --speed= --hour= --feel
 ##   codewalk prediction over SocketLink: only walking, the same delays
 ## --seconds= how long the host plays, --copies=TICKS the host checks a snapshot that often
 ## (tests that any state can be sent), --keep keeps the output files, --port= first port.
