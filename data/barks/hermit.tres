@@ -1,0 +1,133 @@
+[gd_resource type="Resource" script_class="BarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/bark_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit"
+lines = Array[Dictionary]([{
+"id": &"trees",
+"text": "Trees listen well. They never interrupt."
+}, {
+"id": &"tea",
+"text": "I made tea for two. Then I drank both."
+}, {
+"id": &"quiet",
+"text": "I came here for the quiet. Then you built things."
+}, {
+"id": &"morning",
+"text": "Morning already? Nobody asked me.",
+"conditions": [{
+"type": &"time",
+"from": 6,
+"to": 10
+}]
+}, {
+"id": &"dusk",
+"text": "Light is going. So should you, to somewhere with a door.",
+"conditions": [{
+"type": &"time",
+"from": 18,
+"to": 21
+}]
+}, {
+"id": &"rain",
+"text": "Rain. The forest's way of saying stay in.",
+"conditions": [{
+"type": &"sky",
+"is": &"rain"
+}]
+}, {
+"id": &"red_moon",
+"text": "The moon comes up red soon. Nail down whatever you love.",
+"conditions": [{
+"type": &"blood_moon",
+"within": 1
+}]
+}, {
+"id": &"troll_gone",
+"text": "Slept till noon. No troll. Strange luxury.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"forest_troll",
+"value": true
+}]
+}, {
+"id": &"troll_near",
+"text": "Hear that rumble? Either the troll, or my stomach.",
+"conditions": [{
+"type": &"level",
+"min": 4
+}, {
+"type": &"boss_defeated",
+"boss": &"forest_troll",
+"value": false
+}]
+}, {
+"id": &"hurt",
+"text": "You're leaking courage. Sit down, eat something.",
+"conditions": [{
+"type": &"hurt",
+"below": 40
+}]
+}, {
+"id": &"hungry",
+"text": "Your stomach is louder than the owls.",
+"conditions": [{
+"type": &"hungry",
+"below": 30
+}]
+}, {
+"id": &"sword",
+"text": "That's a lot of sword for a social call.",
+"conditions": [{
+"type": &"holds",
+"item": &"iron_sword",
+"value": true
+}]
+}, {
+"id": &"armor",
+"text": "You clank. Every squirrel here knows your schedule.",
+"conditions": [{
+"type": &"wears",
+"item": &"iron_armor",
+"value": true
+}]
+}, {
+"id": &"pet",
+"text": "Your friend has better manners than most people.",
+"conditions": [{
+"type": &"pet",
+"value": true
+}]
+}, {
+"id": &"stool",
+"text": "I saved you the good stool. The other one bites.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"hermit",
+"min": 3
+}]
+}, {
+"id": &"visits",
+"text": "I used to count the quiet days. Now I count your visits.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"hermit",
+"min": 5
+}]
+}, {
+"id": &"smith",
+"text": "When the wind is right, I can hear the Smith boasting.",
+"conditions": [{
+"type": &"npc_found",
+"npc": &"smith"
+}]
+}, {
+"id": &"stubborn",
+"text": "Still here, both of us. Stubborn is a kind of brave.",
+"conditions": [{
+"type": &"day",
+"min": 10
+}]
+}])

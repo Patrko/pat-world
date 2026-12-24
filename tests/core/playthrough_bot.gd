@@ -1095,20 +1095,18 @@ func collect_loot(radius_tiles: float = 5.0) -> void:
 # --- dialogue --------------------------------------------------------------------------
 
 ## Walks to NPC `npc_id` and talks until nothing is left to do: turns in what is
-## ready, accepts what is offered (several conversations when needed).
+## ready, accepts what is offered (several conversations when needed). Knocks when it is
+## inside its house.
 func talk_to(npc_id: StringName) -> bool:
-	var npc: EntityState = Npcs.entity_of(state, npc_id)
-	if npc == null:
-		problem("no %s on the map" % npc_id)
+	if not state.npcs.has(npc_id):
+		problem("no %s in this world" % npc_id)
 		return false
-	var dialogue: DialogueDef = Dialogue.dialogue_of(npc)
+	var dialogue: DialogueDef = ContentDB.dialogue(ContentDB.npc(npc_id).dialogue)
 	for conversation: int in 4:
-		if not _walk_to_npc(npc):
-			problem("could not reach %s" % npc_id)
+		if not _meet_npc(npc_id):
+			problem("could not talk to %s" % npc_id)
 			return false
-		if not act(TalkCommand.new(npc.id)):
-			problem("talk to %s rejected" % npc_id)
-			return false
+		var npc: EntityState = Npcs.entity_of(state, npc_id)
 		var did: bool = false
 		for guard: int in 16:
 			var cur: Dictionary = Dialogue.current(state, PLAYER_ID)
@@ -1131,15 +1129,27 @@ func talk_to(npc_id: StringName) -> bool:
 	return true
 
 
-func _walk_to_npc(npc: EntityState) -> bool:
-	var near: Callable = func() -> bool: return Npcs.in_talk_reach(player, npc)
-	for attempt: int in 8:
-		if near.call():
+## Opens a talk with `npc_id`: goes to it, or to its door when it is inside.
+func _meet_npc(npc_id: StringName) -> bool:
+	var npc_state: NpcState = state.npcs[npc_id]
+	for attempt: int in 12:
+		var was_inside: bool = npc_state.inside
+		var door: Vector2i = npc_state.home_tile + Vector2i.UP
+		var near: Callable = func() -> bool:
+			if npc_state.inside != was_inside:
+				return true
+			if was_inside:
+				return Gathering.in_reach(player.position, door)
+			return Npcs.in_talk_reach(player, Npcs.entity_of(state, npc_id))
+		if not near.call():
+			var tile: Vector2i = npc_state.home_tile if was_inside \
+					else WorldMap.world_to_tile(Interaction.feet_center(Npcs.entity_of(state, npc_id).position))
+			travel(tile if is_free(tile) else _free_near(tile), near, 6000)
+		if npc_state.inside != was_inside or not near.call():
+			continue
+		if act(KnockCommand.new(door) if was_inside else TalkCommand.new(npc_state.entity_id)):
 			return true
-		var tile: Vector2i = WorldMap.world_to_tile(Interaction.feet_center(npc.position))
-		var goal: Vector2i = tile if is_free(tile) else _free_near(tile)
-		travel(goal, near, 6000)
-	return near.call()
+	return false
 
 
 func quest(quest_id: StringName) -> StringName:

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist_sulfur"
+giver = &"alchemist"
+title = "Eggy Business"
+text = "Could you dig up three sulfur? Keep it, even! I just want to know it's being LOOKED FOR!"
+progress_text = "Three sulfur, from the yellow vents! Follow your nose! Then lose your nose!"
+done_text = "I can smell it on you! Wonderful! Don't change!"
+objective = {
+"type": &"gather",
+"target": &"sulfur",
+"count": 3
+}
+reward_coins = 16
+reward_xp = 40

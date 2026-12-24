@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_wolves"
+giver = &"ranger"
+title = "Two Less"
+text = "Two frost wolves. Too close. Deal with it."
+progress_text = "Two wolves. Keep your back covered."
+done_text = "Good. Quiet again."
+objective = {
+"type": &"kill",
+"target": &"frost_wolf",
+"count": 2
+}
+reward_coins = 16
+reward_xp = 45

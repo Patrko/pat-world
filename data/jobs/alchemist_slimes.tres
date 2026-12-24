@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist_slimes"
+giver = &"alchemist"
+title = "Hot Slimes"
+text = "Fire slimes! You hit one, you get two! It's the worst sum in the world! Get two of them, would you?"
+progress_text = "Two fire slimes! Then the little ones! Then, um, keep going till it stops!"
+done_text = "All gone? You counted? I never dare count!"
+objective = {
+"type": &"kill",
+"target": &"fire_slime",
+"count": 2
+}
+reward_coins = 18
+reward_xp = 45

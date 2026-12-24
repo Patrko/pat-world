@@ -92,6 +92,12 @@ var unlocked_recipes: Dictionary[StringName, bool] = {}
 var dialogue_npc: int = 0
 ## Dialogue node shown (in that NPC's DialogueDef) while dialogue_npc != 0.
 var dialogue_node: StringName = &""
+## Entity id of the NPC whose shop this player has open; 0 = none (Trading).
+var trading_npc: int = 0
+## NPC id -> friendship, gift of the day, job and remarks (Friendship, Jobs, Barks).
+var bonds: Dictionary[StringName, NpcBond] = {}
+## GameState.tick of the last remark an NPC made to this player; -1 = never (Barks).
+var last_bark_tick: int = -1
 
 # Sleeping with several players (rules in Sleep).
 ## In a bed, waiting for the other players to go to bed too. Never true between steps in
@@ -118,6 +124,9 @@ func to_dict() -> Dictionary:
 	var skill_cooldowns_out: Dictionary = {}
 	for skill_id: StringName in skill_cooldowns:
 		skill_cooldowns_out[String(skill_id)] = skill_cooldowns[skill_id]
+	var bonds_out: Dictionary = {}
+	for npc_id: StringName in bonds:
+		bonds_out[String(npc_id)] = bonds[npc_id].to_dict()
 	return {
 		"id": id,
 		"name": name,
@@ -158,6 +167,9 @@ func to_dict() -> Dictionary:
 		"unlocked_recipes": _sorted_strings(unlocked_recipes.keys()),
 		"dialogue_npc": dialogue_npc,
 		"dialogue_node": String(dialogue_node),
+		"trading_npc": trading_npc,
+		"bonds": bonds_out,
+		"last_bark_tick": last_bark_tick,
 		"sleeping": sleeping,
 		"bed_tile": SerialUtil.vec2i_to(bed_tile),
 	}
@@ -234,6 +246,13 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	p.dialogue_node = SerialUtil.to_string_name(d.get("dialogue_node"))
 	if p.dialogue_npc == 0:
 		p.dialogue_node = &""
+	p.trading_npc = maxi(SerialUtil.to_int(d.get("trading_npc"), 0), 0)
+	var saved_bonds: Dictionary = SerialUtil.to_dict(d.get("bonds"))
+	for key: Variant in saved_bonds:
+		var bond_npc: StringName = SerialUtil.to_string_name(key)
+		if not bond_npc.is_empty():
+			p.bonds[bond_npc] = NpcBond.from_dict(SerialUtil.to_dict(saved_bonds[key]))
+	p.last_bark_tick = maxi(SerialUtil.to_int(d.get("last_bark_tick"), -1), -1)
 	p.sleeping = SerialUtil.to_bool(d.get("sleeping"), false)
 	p.bed_tile = SerialUtil.vec2i_from(d.get("bed_tile"), Vector2i.ZERO)
 	return p

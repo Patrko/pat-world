@@ -78,6 +78,14 @@ static func _clean_player(player: PlayerState, events: Array[GameEvent]) -> void
 	for npc_id: StringName in player.found_npcs.keys():
 		if ContentDB.npc(npc_id) == null:
 			player.found_npcs.erase(npc_id)
+	for npc_id: StringName in player.bonds.keys():
+		if ContentDB.npc(npc_id) == null:
+			player.bonds.erase(npc_id)
+			continue
+		var bond: NpcBond = player.bonds[npc_id]
+		if not bond.job_id.is_empty() and ContentDB.job(bond.job_id) == null:
+			_warn(events, "job", bond.job_id, "player %d job" % pid, 1, pid)
+			bond.job_id = &""
 
 
 static func _clean_world(world: WorldState, events: Array[GameEvent]) -> void:
@@ -128,6 +136,8 @@ static func _clean_entities(state: GameState, events: Array[GameEvent]) -> void:
 		state.entities.erase(entity_id)
 	for npc_id: StringName in state.npcs.keys():
 		if ContentDB.npc(npc_id) != null:
+			if ContentDB.job(state.npcs[npc_id].job_id) == null:
+				state.npcs[npc_id].job_id = &""
 			continue
 		var npc: NpcState = state.npcs[npc_id]
 		if state.entities.has(npc.entity_id) and state.entities[npc.entity_id].kind == EntityState.KIND_NPC:

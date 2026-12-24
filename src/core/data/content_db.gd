@@ -24,7 +24,10 @@ extends RefCounted
 ##   quests the dialogue's NPC gives; a quest's giver, prerequisites (no cycles),
 ##   objective targets (items, enemies, structures), reward items and recipes exist and
 ##   its offer/progress/complete nodes are in the giver's dialogue; a shop's currency
-##   and entry items exist.
+##   and entry items exist; an NPC's likes, dislikes and presents name known items and
+##   recipes;
+## - NPC life (load_life(): BarkDef in data/barks/, JobDef in data/jobs/): the ids their
+##   conditions, objectives and rewards name exist.
 ## Problems are logged with push_error once, when the default registry loads.
 ##
 ## Read with the static helpers: ContentDB.item(id), ContentDB.node(id),
@@ -45,6 +48,10 @@ const NPCS_DIR: String = "res://data/npcs"
 const DIALOGUE_DIR: String = "res://data/dialogue"
 const QUESTS_DIR: String = "res://data/quests"
 const SHOPS_DIR: String = "res://data/shops"
+const BARKS_DIR: String = "res://data/barks"
+const JOBS_DIR: String = "res://data/jobs"
+## Definitions of the animals (tame objectives name one).
+const ANIMALS_DIR: String = "res://data/animals"
 
 ## Properties a .tres may set besides the class's own script variables.
 const _BUILTIN_FIELDS: Array[String] = ["script", "resource_name", "resource_local_to_scene"]
@@ -60,6 +67,9 @@ var npcs: Dictionary[StringName, NpcDef] = {}
 var dialogues: Dictionary[StringName, DialogueDef] = {}
 var quests: Dictionary[StringName, QuestDef] = {}
 var shops: Dictionary[StringName, ShopDef] = {}
+## Remarks by NPC id.
+var barks: Dictionary[StringName, BarkDef] = {}
+var jobs: Dictionary[StringName, JobDef] = {}
 ## Seed item id -> crop id.
 var crop_by_seed: Dictionary[StringName, StringName] = {}
 ## Validation problems found by load_from(), "<path>: <problem>".
@@ -73,6 +83,7 @@ static func get_default() -> ContentDB:
 	if _default == null:
 		_default = load_from(ITEMS_DIR, NODES_DIR, RECIPES_DIR, CROPS_DIR, STRUCTURES_DIR, ENEMIES_DIR, SKILLS_DIR)
 		_default.load_story(NPCS_DIR, DIALOGUE_DIR, QUESTS_DIR, SHOPS_DIR)
+		_default.load_life(BARKS_DIR, JOBS_DIR)
 		for problem: String in _default.errors:
 			push_error("ContentDB: %s" % problem)
 	return _default
@@ -136,6 +147,29 @@ static func quest(id: StringName) -> QuestDef:
 ## Shop definition `id`, or null when unknown.
 static func shop(id: StringName) -> ShopDef:
 	return get_default().shops.get(id, null)
+
+
+## The remarks of NPC `npc_id`, or null.
+static func bark(npc_id: StringName) -> BarkDef:
+	return get_default().barks.get(npc_id, null)
+
+
+static func job(id: StringName) -> JobDef:
+	return get_default().jobs.get(id, null)
+
+
+## All job ids, sorted.
+static func job_ids() -> Array[StringName]:
+	return _sorted_ids(get_default().jobs.keys())
+
+
+## The jobs NPC `npc_id` offers, sorted by id.
+static func jobs_of(npc_id: StringName) -> Array[JobDef]:
+	var out: Array[JobDef] = []
+	for job_id: StringName in job_ids():
+		if job(job_id).giver == npc_id:
+			out.append(job(job_id))
+	return out
 
 
 ## All NPC ids, sorted.
@@ -327,6 +361,7 @@ func load_story(npcs_dir: String, dialogue_dir: String, quests_dir: String, shop
 				errors.append("%s: home_dwelling \"%s\" already taken by \"%s\"" % [path, def.home_dwelling,
 						homes[def.home_dwelling]])
 			homes[def.home_dwelling] = def.id
+		_check_npc_items(path, def)
 		if npcs.has(def.id):
 			errors.append("%s: duplicate npc id \"%s\"" % [path, def.id])
 			continue
@@ -347,6 +382,64 @@ func load_story(npcs_dir: String, dialogue_dir: String, quests_dir: String, shop
 		_check_dialogue_refs(dialogue_dir.path_join(String(dialogue_id) + ".tres"), dialogues[dialogue_id])
 
 
+## Loads and validates the remarks in `barks_dir` and the daily jobs in `jobs_dir` into
+## this registry, after load_story(). Never logs: problems go to `errors`.
+func load_life(barks_dir: String, jobs_dir: String) -> void:
+	for path: String in _tres_paths(barks_dir, errors):
+		var def: BarkDef = _load_def(path, errors) as BarkDef
+		if def == null:
+			errors.append("%s: not a BarkDef" % path)
+			continue
+		_check_definition(path, def, def.id, def.validate(), errors)
+		if not npcs.has(def.id):
+			errors.append("%s: unknown npc \"%s\"" % [path, def.id])
+		_check_named(path, def.references())
+		barks[def.id] = def
+	for path: String in _tres_paths(jobs_dir, errors):
+		var def: JobDef = _load_def(path, errors) as JobDef
+		if def == null:
+			errors.append("%s: not a JobDef" % path)
+			continue
+		_check_definition(path, def, def.id, def.validate(), errors)
+		if not npcs.has(def.giver):
+			errors.append("%s: giver: unknown npc \"%s\"" % [path, def.giver])
+		_check_target(path, 0, def.objective)
+		for item_id: StringName in def.reward_items:
+			if not items.has(item_id):
+				errors.append("%s: reward: unknown item \"%s\"" % [path, item_id])
+		jobs[def.id] = def
+
+
+## Likes, dislikes and presents of an NPC.
+func _check_npc_items(path: String, def: NpcDef) -> void:
+	var named: Array[StringName] = def.likes + def.dislikes
+	for present: Dictionary in def.presents:
+		named.append_array(NpcDef.present_items(present).keys())
+		for recipe_id: StringName in NpcDef.present_recipes(present):
+			if not recipes.has(recipe_id):
+				errors.append("%s: present: unknown recipe \"%s\"" % [path, recipe_id])
+	for item_id: StringName in named:
+		if not items.has(item_id):
+			errors.append("%s: unknown item \"%s\"" % [path, item_id])
+
+
+## The target of objective `index`, `o`, of a quest or job must exist.
+func _check_target(path: String, index: int, o: Dictionary) -> void:
+	var target: StringName = QuestDef.objective_target(o)
+	var known: bool = true
+	match QuestDef.objective_type(o):
+		QuestDef.OBJ_GATHER, QuestDef.OBJ_DELIVER, QuestDef.OBJ_CATCH, QuestDef.OBJ_COOK:
+			known = items.has(target)
+		QuestDef.OBJ_KILL:
+			known = enemies.has(target)
+		QuestDef.OBJ_BUILD:
+			known = structures.has(target)
+		QuestDef.OBJ_TAME:
+			known = ResourceLoader.exists(ANIMALS_DIR.path_join(String(target) + ".tres"))
+	if not target.is_empty() and not known:
+		errors.append("%s: objective %d: unknown target \"%s\"" % [path, index, target])
+
+
 ## NPC whose `dialogue` is `dialogue_id` (first by id), or null.
 func npc_with_dialogue(dialogue_id: StringName) -> NpcDef:
 	for npc_id: StringName in _sorted_ids(npcs.keys()):
@@ -365,18 +458,7 @@ func _check_quest_refs(path: String, def: QuestDef) -> void:
 	if _prerequisite_cycle(def.id):
 		errors.append("%s: prerequisites form a cycle" % path)
 	for i: int in def.objectives.size():
-		var o: Dictionary = def.objectives[i]
-		var target: StringName = QuestDef.objective_target(o)
-		var known: bool = true
-		match QuestDef.objective_type(o):
-			QuestDef.OBJ_GATHER, QuestDef.OBJ_DELIVER:
-				known = items.has(target)
-			QuestDef.OBJ_KILL:
-				known = enemies.has(target)
-			QuestDef.OBJ_BUILD:
-				known = structures.has(target)
-		if not target.is_empty() and not known:
-			errors.append("%s: objective %d: unknown target \"%s\"" % [path, i, target])
+		_check_target(path, i, def.objectives[i])
 	for item_id: StringName in def.reward_items:
 		if not items.has(item_id):
 			errors.append("%s: reward: unknown item \"%s\"" % [path, item_id])
@@ -409,8 +491,25 @@ func _prerequisite_cycle(quest_id: StringName) -> bool:
 
 
 func _check_dialogue_refs(path: String, def: DialogueDef) -> void:
-	var refs: Dictionary = def.references()
+	_check_named(path, def.references())
 	var owner: NpcDef = npc_with_dialogue(def.id)
+	for n: Dictionary in def.nodes:
+		for choice: Dictionary in DialogueDef.choices_of(n):
+			for action: Dictionary in DialogueDef.actions_of(choice):
+				var type: StringName = DialogueDef.type_of(action)
+				if type == DialogueDef.ACTION_START_QUEST or type == DialogueDef.ACTION_TURN_IN_QUEST:
+					var quest_def: QuestDef = quests.get(SerialUtil.to_string_name(action.get("quest")), null)
+					if quest_def != null and (owner == null or quest_def.giver != owner.id):
+						errors.append("%s: node \"%s\": %s \"%s\" is not given by this dialogue's npc" % [path,
+								DialogueDef.node_id_of(n), type, quest_def.id])
+				elif type == DialogueDef.ACTION_OPEN_SHOP and not action.has("shop"):
+					if owner == null or owner.shop.is_empty():
+						errors.append("%s: node \"%s\": open_shop but the npc has no shop" % [path,
+								DialogueDef.node_id_of(n)])
+
+
+## Every id in `refs` (DialogueDef.references()) must exist.
+func _check_named(path: String, refs: Dictionary) -> void:
 	for npc_id: StringName in refs["npcs"]:
 		if not npcs.has(npc_id):
 			errors.append("%s: unknown npc \"%s\"" % [path, npc_id])
@@ -426,19 +525,6 @@ func _check_dialogue_refs(path: String, def: DialogueDef) -> void:
 	for boss_id: StringName in refs["bosses"]:
 		if not boss_id.is_empty() and (not enemies.has(boss_id) or not enemies[boss_id].lair_boss):
 			errors.append("%s: \"%s\" is not a lair boss" % [path, boss_id])
-	for n: Dictionary in def.nodes:
-		for choice: Dictionary in DialogueDef.choices_of(n):
-			for action: Dictionary in DialogueDef.actions_of(choice):
-				var type: StringName = DialogueDef.type_of(action)
-				if type == DialogueDef.ACTION_START_QUEST or type == DialogueDef.ACTION_TURN_IN_QUEST:
-					var quest_def: QuestDef = quests.get(SerialUtil.to_string_name(action.get("quest")), null)
-					if quest_def != null and (owner == null or quest_def.giver != owner.id):
-						errors.append("%s: node \"%s\": %s \"%s\" is not given by this dialogue's npc" % [path,
-								DialogueDef.node_id_of(n), type, quest_def.id])
-				elif type == DialogueDef.ACTION_OPEN_SHOP and not action.has("shop"):
-					if owner == null or owner.shop.is_empty():
-						errors.append("%s: node \"%s\": open_shop but the npc has no shop" % [path,
-								DialogueDef.node_id_of(n)])
 
 
 ## Every ranged weapon's ammo_item must be a known item of category &"ammo".

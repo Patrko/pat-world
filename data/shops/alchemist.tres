@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="ShopDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/shop_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist"
+entries = Array[Dictionary]([{
+"item": &"health_potion",
+"buy": 24,
+"sell": 7
+}, {
+"item": &"fire_potion",
+"buy": 35,
+"sell": 9
+}, {
+"item": &"speed_potion",
+"buy": 30,
+"sell": 8
+}, {
+"item": &"strength_potion",
+"buy": 38,
+"sell": 10
+}, {
+"item": &"bomb",
+"buy": 14,
+"sell": 4
+}, {
+"item": &"sulfur",
+"buy": 7,
+"sell": 2
+}, {
+"item": &"coal",
+"buy": 4,
+"sell": 1
+}, {
+"item": &"slime_gel",
+"buy": 0,
+"sell": 3
+}, {
+"item": &"ice_gel",
+"buy": 0,
+"sell": 4
+}, {
+"item": &"fire_petal",
+"buy": 0,
+"sell": 4
+}, {
+"item": &"cactus_fruit",
+"buy": 0,
+"sell": 2
+}, {
+"item": &"obsidian",
+"buy": 0,
+"sell": 6
+}, {
+"item": &"dragon_scale",
+"buy": 0,
+"sell": 30
+}])

@@ -89,6 +89,14 @@ static func ends_dialogue(from: StringName, to: StringName) -> bool:
 	return from == DIALOGUE and to != DIALOGUE
 
 
+## True when switching from panel `from` to `to` ends the trade: the trade window goes away
+## while the state still holds the open shop.
+static func ends_trade(state: GameState, player_id: int, from: StringName, to: StringName) -> bool:
+	if from != SHOP or to == SHOP or state == null or not state.players.has(player_id):
+		return false
+	return state.players[player_id].trading_npc != 0
+
+
 ## True when the chest panel for the chest on `tile` must close for `player_id`.
 static func chest_should_close(state: GameState, player_id: int, tile: Vector2i) -> bool:
 	if state == null or not state.players.has(player_id):

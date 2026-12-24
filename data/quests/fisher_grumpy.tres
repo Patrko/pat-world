@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fisher_grumpy"
+giver = &"fisher"
+title = "The Grumpy One"
+description = "Catch a pufferfish and 2 raw salmon."
+prerequisites = Array[StringName]([&"fisher_stew"])
+objectives = Array[Dictionary]([{
+"type": &"catch",
+"target": &"pufferfish",
+"count": 1
+}, {
+"type": &"catch",
+"target": &"raw_salmon",
+"count": 2
+}])
+reward_xp = 140
+reward_items = Dictionary[StringName, int]({
+&"health_potion": 3,
+&"coin": 40
+})
+offer_node = &"grumpy_offer"
+progress_node = &"grumpy_progress"
+complete_node = &"grumpy_done"

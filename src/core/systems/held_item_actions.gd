@@ -20,7 +20,8 @@ extends RefCounted
 ##
 ## interact_for() is the interact key (E), whatever is held: an NPC on the tile ->
 ## TalkCommand; a structure with an interaction (door, chest, bed) -> InteractCommand; a
-## mature crop -> HarvestCommand; a live resource node -> GatherCommand; else the
+## mature crop -> HarvestCommand; a live resource node -> GatherCommand; the door of a
+## house whose NPC is inside -> KnockCommand; else the
 ## nearest NPC within Npcs.TALK_REACH_PX -> TalkCommand; else null.
 
 
@@ -63,6 +64,8 @@ static func interact_for(state: GameState, player_id: int, tile: Vector2i) -> Co
 		cmd = HarvestCommand.new(tile)
 	elif not state.world.live_node_at(tile).is_empty():
 		cmd = GatherCommand.new(tile)
+	elif not NpcLife.inside_at(state, tile).is_empty():
+		cmd = KnockCommand.new(tile)
 	else:
 		var nearest: EntityState = Npcs.nearest_in_reach(state, state.players[player_id])
 		if nearest != null:

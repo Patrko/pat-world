@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"farmer_carrots"
+giver = &"farmer"
+title = "Crunchy and Orange"
+text = "Harvest four carrots from your own field for me, would you? I sleep better knowing somebody's are growing."
+progress_text = "Four carrots, from your own soil. Talk to them. Nobody's watching."
+done_text = "Four! And they're not even crooked! I'm so proud of them. And you."
+objective = {
+"type": &"gather",
+"target": &"carrot",
+"count": 4
+}
+reward_coins = 10
+reward_xp = 30
+reward_items = Dictionary[StringName, int]({
+&"carrot_seeds": 2
+})

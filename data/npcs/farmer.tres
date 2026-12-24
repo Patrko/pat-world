@@ -10,3 +10,51 @@ sheet = &"farmer"
 home_dwelling = &"farmer"
 dialogue = &"farmer"
 shop = &"farmer"
+work_spots = Array[Dictionary]([{
+"offset": Vector2i(-3, 2),
+"facing": Vector2i(0, 1),
+"act": &"water"
+}, {
+"offset": Vector2i(3, 3),
+"facing": Vector2i(0, 1),
+"act": &"hoe"
+}, {
+"offset": Vector2i(0, 4),
+"facing": Vector2i(0, 1),
+"act": &"rest"
+}])
+schedule = Array[Dictionary]([{
+"hour": 6,
+"do": &"work",
+"spots": [0, 1]
+}, {
+"hour": 12,
+"do": &"work",
+"spots": [2]
+}, {
+"hour": 13,
+"do": &"work",
+"spots": [1, 0]
+}, {
+"hour": 20,
+"do": &"door"
+}, {
+"hour": 21,
+"do": &"inside"
+}])
+likes = Array[StringName]([&"pumpkin", &"bread", &"wheat", &"berry_seeds", &"watering_can"])
+dislikes = Array[StringName]([&"goblin_spear", &"bone", &"stone"])
+presents = Array[Dictionary]([{
+"hearts": 3,
+"items": {
+&"pumpkin_seeds": 6,
+&"pumpkin_soup": 2
+}
+}, {
+"hearts": 5,
+"items": {
+&"pumpkin_soup": 5,
+&"bread": 8,
+&"coin": 40
+}
+}])

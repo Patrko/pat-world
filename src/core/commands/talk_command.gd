@@ -4,7 +4,8 @@ extends Command
 ## in Npcs and Dialogue). The player's dialogue moves to the start node of the NPC's
 ## DialogueDef (an open dialogue is replaced), the NPC counts as found (`npc_found` the
 ## first time) and turns to the player. Emits `dialogue_opened` {npc (entity id), npc_id,
-## node} for the player.
+## node} for the player. An open shop closes. A present the NPC has ready is given now
+## (Dialogue.open).
 ##
 ## Rejected when: the player is unknown, fainted or at 0 HP; the entity is not an NPC
 ## on the map; it is farther than Npcs.TALK_REACH_PX; it has no dialogue.
@@ -37,16 +38,7 @@ func validate(state: GameState) -> String:
 
 
 func apply(state: GameState) -> Array[GameEvent]:
-	var player: PlayerState = state.players[player_id]
-	var entity: EntityState = Npcs.npc_entity(state, npc_entity_id)
-	var dialogue: DialogueDef = Dialogue.dialogue_of(entity)
-	player.dialogue_npc = entity.id
-	player.dialogue_node = dialogue.start
-	entity.facing = NpcSystem.facing_toward(player.position - entity.position, entity.facing)
-	var events: Array[GameEvent] = Npcs.mark_found(state, player, entity)
-	events.append(GameEvent.new(&"dialogue_opened", {"npc": entity.id, "npc_id": entity.def_id,
-			"node": dialogue.start}, player_id))
-	return events
+	return Dialogue.open(state, state.players[player_id], Npcs.npc_entity(state, npc_entity_id))
 
 
 func _args_to_dict() -> Dictionary:

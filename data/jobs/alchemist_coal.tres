@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist_coal"
+giver = &"alchemist"
+title = "Black Powder, Black Fingers"
+text = "Coal, please! Five! I used up mine drawing a map of where I left my coal!"
+progress_text = "Five coal! Bigger is better! Louder, I mean! No, bigger!"
+done_text = "Lovely! I'll be black to the elbows by lunch!"
+objective = {
+"type": &"deliver",
+"target": &"coal",
+"count": 5
+}
+reward_coins = 12
+reward_xp = 30

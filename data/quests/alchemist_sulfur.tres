@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist_sulfur"
+giver = &"alchemist"
+title = "Something Yellow"
+description = "Bring the Alchemist 5 sulfur."
+objectives = Array[Dictionary]([{
+"type": &"deliver",
+"target": &"sulfur",
+"count": 5
+}])
+reward_xp = 120
+reward_items = Dictionary[StringName, int]({
+&"bomb": 3,
+&"coin": 20
+})
+offer_node = &"sulfur_offer"
+progress_node = &"sulfur_progress"
+complete_node = &"sulfur_done"

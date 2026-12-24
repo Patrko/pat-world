@@ -7,7 +7,9 @@ extends System
 ## Every tick:
 ## 1. Leaving: while the trader is on the map and the clock is at or past dusk
 ##    (ClockState.DUSK_HOUR), it leaves: its body is removed (dialogues with it close:
-##    `dialogue_closed`) and `trader_left` {entity_id} is emitted.
+##    `dialogue_closed`) and `trader_left` {entity_id} is emitted. While a player has its
+##    shop open it waits for the end of the trade, but no longer than LATE_TICKS after
+##    dusk (then `shop_closed` too).
 ## 2. Arriving: once per day (NpcState.schedule_day != ClockState.day; a new game marks
 ##    its first day as decided), before dusk: one randf() against VISIT_CHANCE. On a
 ##    hit it looks for a tile (pick_tile) around the anchor player's spawn point (its
@@ -27,6 +29,10 @@ const VISIT_CHANCE: float = 0.2
 const RADIUS_TILES: int = 20
 const MIN_DISTANCE_TILES: int = 3
 const PLACE_TRIES: int = 60
+## A trade going on at dusk may take this much longer (one minute).
+const LATE_TICKS: int = 60 * ClockState.TICKS_PER_SECOND
+## EntityState.ai key: it is past dusk and the trader only waits for a trade to end.
+const KEY_LATE: String = "late"
 ## pick_tile() found nothing.
 const NO_TILE: Vector2i = Vector2i(-1000000, -1000000)
 
@@ -37,7 +43,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 		return events
 	var npc: NpcState = state.npcs[Npcs.TRADER]
 	var before_dusk: bool = state.clock.tick_in_day < ClockState.ticks_at(ClockState.DUSK_HOUR)
-	if npc.entity_id != 0 and not before_dusk:
+	if npc.entity_id != 0 and _leaves(state, npc.entity_id, before_dusk):
 		var entity_id: int = npc.entity_id
 		events.append_array(Npcs.despawn(state, Npcs.TRADER))
 		events.append(GameEvent.new(&"trader_left", {"entity_id": entity_id}))
@@ -56,6 +62,20 @@ func tick(state: GameState) -> Array[GameEvent]:
 	var entity: EntityState = Npcs.spawn(state, Npcs.TRADER, tile)
 	events.append(GameEvent.new(&"trader_arrived", {"entity_id": entity.id, "position": entity.position, "tile": tile}))
 	return events
+
+
+## True when the trader leaves now (rule 1). Marks a trader that waits. Changes state.
+static func _leaves(state: GameState, entity_id: int, before_dusk: bool) -> bool:
+	var entity: EntityState = Npcs.npc_entity(state, entity_id)
+	if entity == null:
+		return false
+	if before_dusk:
+		return entity.ai.has(KEY_LATE)
+	var last_tick: int = ClockState.ticks_at(ClockState.DUSK_HOUR) + LATE_TICKS
+	if Trading.trading_with(state, entity_id).is_empty() or state.clock.tick_in_day >= last_tick:
+		return true
+	entity.ai[KEY_LATE] = true
+	return false
 
 
 ## Tile of the spawn point of the lowest-id player: the owner of the world, who is always

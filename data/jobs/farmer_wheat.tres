@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"farmer_wheat"
+giver = &"farmer"
+title = "Flour Trouble"
+text = "Oh dear, I promised bread and I'm five wheat short. Could you spare some?"
+progress_text = "Just five wheat, dear. Golden ones, if you can. I'll fret until then."
+done_text = "Oh, thank goodness. The bread's saved. So am I."
+objective = {
+"type": &"deliver",
+"target": &"wheat",
+"count": 5
+}
+reward_coins = 10
+reward_xp = 25

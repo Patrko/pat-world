@@ -1,0 +1,128 @@
+[gd_resource type="Resource" script_class="BarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/bark_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger"
+lines = Array[Dictionary]([{
+"id": &"tracks",
+"text": "Fresh tracks. Not yours. Not mine."
+}, {
+"id": &"wind",
+"text": "Wind turned. Stay close."
+}, {
+"id": &"crust",
+"text": "Walk on the crust. It holds."
+}, {
+"id": &"quiet",
+"text": "Quiet is good. Too quiet is wolves."
+}, {
+"id": &"morning",
+"text": "Clear morning. Far view. Nothing coming.",
+"conditions": [{
+"type": &"time",
+"from": 6,
+"to": 10
+}]
+}, {
+"id": &"dusk",
+"text": "Dusk. Count your arrows.",
+"conditions": [{
+"type": &"time",
+"from": 18,
+"to": 21
+}]
+}, {
+"id": &"snow",
+"text": "Snow covers tracks. Ours too.",
+"conditions": [{
+"type": &"sky",
+"is": &"snow"
+}]
+}, {
+"id": &"red_moon",
+"text": "Red moon soon. Don't sleep deep.",
+"conditions": [{
+"type": &"blood_moon",
+"within": 1
+}]
+}, {
+"id": &"fur",
+"text": "Fur. Good. You'll keep your toes.",
+"conditions": [{
+"type": &"wears",
+"item": &"fur_armor",
+"value": true
+}]
+}, {
+"id": &"no_fur",
+"text": "No fur. Brave. Also wrong.",
+"conditions": [{
+"type": &"wears",
+"item": &"fur_armor",
+"value": false
+}]
+}, {
+"id": &"bow",
+"text": "Nice bow. Aim low. They duck.",
+"conditions": [{
+"type": &"holds",
+"item": &"bow",
+"value": true
+}]
+}, {
+"id": &"torch",
+"text": "Good light. Everything sees it. Everything.",
+"conditions": [{
+"type": &"holds",
+"item": &"torch",
+"value": true
+}]
+}, {
+"id": &"hurt",
+"text": "Limping. Bad idea up here. Fix it.",
+"conditions": [{
+"type": &"hurt",
+"below": 40
+}]
+}, {
+"id": &"yeti",
+"text": "No tracks at the cave. I still look. Habit.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"yeti",
+"value": true
+}]
+}, {
+"id": &"pet",
+"text": "It watches you. That's trust. Earn it.",
+"conditions": [{
+"type": &"pet",
+"value": true
+}]
+}, {
+"id": &"again",
+"text": "You again. Good.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 1
+}]
+}, {
+"id": &"stew",
+"text": "Made extra stew. By accident. Twice.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 3
+}]
+}, {
+"id": &"lost",
+"text": "If you got lost, I'd come looking. Just so you know.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 5
+}]
+}])

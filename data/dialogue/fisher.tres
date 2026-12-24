@@ -1,0 +1,484 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/dialogue_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fisher"
+start = &"greet"
+nodes = Array[Dictionary]([{
+"id": &"greet",
+"speaker": &"fisher",
+"text": "Afternoon. Or whichever it is. Mind the third plank. There isn't one.",
+"variants": [{
+"text": "Here. Smoked them myself. Smoke's from a wreck I once lit by accident. Good smoke, that.",
+"conditions": [{
+"type": &"present",
+"npc": &"fisher",
+"hearts": 3
+}]
+}, {
+"text": "Found this in a bottle, in a fish, in a bigger fish. I'm too old for digging. You go. Then tell me it slowly.",
+"conditions": [{
+"type": &"present",
+"npc": &"fisher",
+"hearts": 5
+}]
+}, {
+"text": "Oh, evening. Or morning. I was dreaming of a fish. It was dreaming of me. What is it, friend?",
+"conditions": [{
+"type": &"woken",
+"npc": &"fisher",
+"value": true
+}, {
+"type": &"friendship",
+"npc": &"fisher",
+"min": 3
+}]
+}, {
+"text": "Hm? It's night. Even the sea lies down a little. Say it quick, or say it slow, but say it soft.",
+"conditions": [{
+"type": &"woken",
+"npc": &"fisher",
+"value": true
+}]
+}, {
+"text": "There you are. I kept your crate dry and the story half finished. Same as always.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"fisher",
+"min": 5
+}]
+}, {
+"text": "Well now. Good to see you. The fish said you'd come. They lie, mostly, but not today.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"fisher",
+"min": 3
+}]
+}, {
+"text": "You again. Good. Sit. No, not there, that's wet.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"fisher",
+"min": 1
+}]
+}],
+"choices": [{
+"text": "Let's trade.",
+"next": &"",
+"actions": [{
+"type": &"open_shop"
+}]
+}, {
+"text": "I caught three fish.",
+"next": &"first_catch_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_first_catch",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"fisher_first_catch"
+}]
+}, {
+"text": "The stews are done.",
+"next": &"stew_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_stew",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"fisher_stew"
+}]
+}, {
+"text": "I caught all of them.",
+"next": &"grumpy_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_grumpy",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"fisher_grumpy"
+}]
+}, {
+"text": "I caught the golden fish.",
+"next": &"golden_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_golden",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"fisher_golden"
+}]
+}, {
+"text": "About those three fish...",
+"next": &"first_catch_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_first_catch",
+"state": &"active"
+}]
+}, {
+"text": "About the stew...",
+"next": &"stew_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_stew",
+"state": &"active"
+}]
+}, {
+"text": "About the grumpy fish...",
+"next": &"grumpy_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_grumpy",
+"state": &"active"
+}]
+}, {
+"text": "About the golden fish...",
+"next": &"golden_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_golden",
+"state": &"active"
+}]
+}, {
+"text": "Can you teach me to fish?",
+"next": &"first_catch_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_first_catch",
+"state": &"available"
+}]
+}, {
+"text": "What's in that old pot?",
+"next": &"stew_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_stew",
+"state": &"available"
+}]
+}, {
+"text": "Any fish you never caught?",
+"next": &"grumpy_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_grumpy",
+"state": &"available"
+}]
+}, {
+"text": "What was the second fish?",
+"next": &"golden_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_golden",
+"state": &"available"
+}]
+}, {
+"text": "When do they bite best?",
+"next": &"tips"
+}, {
+"text": "The small job is done.",
+"next": &"job_done",
+"conditions": [{
+"type": &"job",
+"npc": &"fisher",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_job"
+}]
+}, {
+"text": "About that small job...",
+"next": &"job_progress",
+"conditions": [{
+"type": &"job",
+"npc": &"fisher",
+"state": &"active"
+}]
+}, {
+"text": "Any small job today?",
+"next": &"job_offer",
+"conditions": [{
+"type": &"job",
+"npc": &"fisher",
+"state": &"available"
+}]
+}, {
+"text": "How are you?",
+"next": &"chat"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"tips",
+"speaker": &"fisher",
+"text": "Rain. They come up to see what the noise is. And don't pull early. Wait for the tug, then be quick about it. Quickest you'll ever see me.",
+"choices": [{
+"text": "Good to know.",
+"next": &"greet"
+}]
+}, {
+"id": &"first_catch_offer",
+"speaker": &"fisher",
+"text": "Everyone should know how to catch supper. Here, I've a spare rod. Cast it on the water, wait for the tug, then pull. Three fish. No rush. There's never any rush.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"fisher_first_catch"
+}, {
+"type": &"give_item",
+"item": &"fishing_rod",
+"count": 1
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"first_catch_progress",
+"speaker": &"fisher",
+"text": "Cast. Wait. Tug. Pull. Most folk are bad at the waiting.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"first_catch_done",
+"speaker": &"fisher",
+"text": "Three. I caught three once, on one hook. They were holding fins.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"stew_offer",
+"speaker": &"fisher",
+"text": "Stew. Same stew since before you were born. I keep adding to it. It's getting opinions. Make two fresh fish stews, and I'll let this one retire.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"fisher_stew"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"stew_progress",
+"speaker": &"fisher",
+"text": "Fish stew, over a campfire. Stir it the way the tide goes. Two of them, for luck.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"stew_done",
+"speaker": &"fisher",
+"text": "Mm. Mm-hm. Second best I ever had. The best one talked.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"grumpy_offer",
+"speaker": &"fisher",
+"text": "Two. The first is round and spiky and its whole family hates me. Catch a pufferfish, and two salmon to keep things polite. Don't eat the round one raw.",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"fisher_grumpy"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"grumpy_progress",
+"speaker": &"fisher",
+"text": "One pufferfish, two salmon. If it swells up, say sorry. It won't help, but it's manners.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"grumpy_done",
+"speaker": &"fisher",
+"text": "Look at that face. Just like my brother. Same conversation, too. Well fished, friend.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"golden_offer",
+"speaker": &"fisher",
+"text": "A golden one. Everybody laughs at that bit. I had it on the line forty years ago. It looked at me, and I let go. I never told anyone why. Would you find it?",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"fisher_golden"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"golden_progress",
+"speaker": &"fisher",
+"text": "It bites when it likes. Rain helps. Patience helps more. I've had forty years of patience, so borrow some of mine.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"golden_done",
+"speaker": &"fisher",
+"text": "There it is. Smaller than I told it. Prettier, too. Keep it, or let it go. I only needed to know it was true.",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"chat",
+"speaker": &"fisher",
+"text": "Can't say yet. It's only the one day so far. Ask me again when it's finished.",
+"variants": [{
+"text": "Heard about your dragon. I had a sea dragon follow me home once. Wouldn't stay in the shed.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}, {
+"type": &"day_mod",
+"every": 2,
+"is": 0
+}]
+}, {
+"text": "I'll tell you a true one, just for you. I never did like the taste of fish. There. Forty years, that took.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"fisher",
+"min": 5
+}]
+}, {
+"text": "Better since you started dropping by. The gulls are fine company, but they always want paying.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"fisher",
+"min": 3
+}]
+}, {
+"text": "The Alchemist asked me for a bucket of round fish. For names, was it? Names. Takes all sorts, the sea does.",
+"conditions": [{
+"type": &"npc_found",
+"npc": &"alchemist"
+}, {
+"type": &"day_mod",
+"every": 3,
+"is": 1
+}]
+}, {
+"text": "Slow. Slow is good. I was in a hurry once, back in the spring of... no. No, that was somebody else.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"fisher",
+"min": 1
+}]
+}],
+"choices": [{
+"text": "One more thing...",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"job_offer",
+"speaker": &"fisher",
+"text": "{job_offer}",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"take_job"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"job_progress",
+"speaker": &"fisher",
+"text": "{job_progress} ({job_count})",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}, {
+"text": "I can't do it. Sorry.",
+"next": &"",
+"actions": [{
+"type": &"drop_job"
+}]
+}]
+}, {
+"id": &"job_done",
+"speaker": &"fisher",
+"text": "{job_done}",
+"choices": [{
+"text": "Any time.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_liked",
+"speaker": &"fisher",
+"text": "Well, now. Haven't had one of these since the big wave. Which big wave? Sit down, I'll tell you.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_okay",
+"speaker": &"fisher",
+"text": "That's kind. That'll do nicely, for something, some day.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_disliked",
+"speaker": &"fisher",
+"text": "Hm. I once had one just like it. The sea gave it back, too.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}])

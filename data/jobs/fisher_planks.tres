@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fisher_planks"
+giver = &"fisher"
+title = "The Hut Leans"
+text = "My hut's leaning. Always did, but now it's leaning at me. Eight wood should talk it round."
+progress_text = "Eight wood. No hurry. It's only been falling since Tuesday."
+done_text = "There. Now it leans the other way. Fair's fair."
+objective = {
+"type": &"deliver",
+"target": &"wood",
+"count": 8
+}
+reward_coins = 10
+reward_xp = 25

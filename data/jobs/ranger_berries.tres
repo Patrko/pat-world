@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_berries"
+giver = &"ranger"
+title = "Trail Food"
+text = "Going out for two days. Need snowberries. Six."
+progress_text = "Six snowberries. Low bushes."
+done_text = "That's two days of food. Or one, with company."
+objective = {
+"type": &"deliver",
+"target": &"snowberries",
+"count": 6
+}
+reward_coins = 11
+reward_xp = 30

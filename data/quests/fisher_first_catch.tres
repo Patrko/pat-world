@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fisher_first_catch"
+giver = &"fisher"
+title = "First Catch"
+description = "Catch 3 raw fish."
+objectives = Array[Dictionary]([{
+"type": &"catch",
+"target": &"raw_fish",
+"count": 3
+}])
+reward_xp = 60
+reward_items = Dictionary[StringName, int]({
+&"cooked_fish": 3,
+&"coin": 15
+})
+offer_node = &"first_catch_offer"
+progress_node = &"first_catch_progress"
+complete_node = &"first_catch_done"

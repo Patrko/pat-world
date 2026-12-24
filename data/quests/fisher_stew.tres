@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fisher_stew"
+giver = &"fisher"
+title = "The Long Stew"
+description = "Cook 2 fish stews."
+prerequisites = Array[StringName]([&"fisher_first_catch"])
+objectives = Array[Dictionary]([{
+"type": &"cook",
+"target": &"fish_stew",
+"count": 2
+}])
+reward_xp = 80
+reward_items = Dictionary[StringName, int]({
+&"coin": 25,
+&"health_potion": 1
+})
+offer_node = &"stew_offer"
+progress_node = &"stew_progress"
+complete_node = &"stew_done"

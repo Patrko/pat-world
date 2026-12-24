@@ -10,6 +10,60 @@ nodes = Array[Dictionary]([{
 "id": &"greet",
 "speaker": &"smith",
 "text": "Hm? A customer? Don't see many of those.",
+"variants": [{
+"text": "HERE! Good bars! The best! I was saving them for someone who hits things properly! That's YOU!",
+"conditions": [{
+"type": &"present",
+"npc": &"smith",
+"hearts": 3
+}]
+}, {
+"text": "TAKE IT! My own pickaxe! And I worked out how goblins make those spears! Don't tell them I said it's clever!",
+"conditions": [{
+"type": &"present",
+"npc": &"smith",
+"hearts": 5
+}]
+}, {
+"text": "WHO'S... oh, it's YOU! For you, I'm awake! Barely! TALK!",
+"conditions": [{
+"type": &"woken",
+"npc": &"smith",
+"value": true
+}, {
+"type": &"friendship",
+"npc": &"smith",
+"min": 3
+}]
+}, {
+"text": "IT'S NIGHT! The anvil's asleep! I'M asleep! This is me ASLEEP! What?!",
+"conditions": [{
+"type": &"woken",
+"npc": &"smith",
+"value": true
+}]
+}, {
+"text": "HA! My FRIEND! Put your weapons on the bench, let me see what you did to them!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"smith",
+"min": 5
+}]
+}, {
+"text": "YOU! Good! I was just telling the anvil about you!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"smith",
+"min": 3
+}]
+}, {
+"text": "Back for more, eh? Everybody comes back for more!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"smith",
+"min": 1
+}]
+}],
 "choices": [{
 "text": "Let's trade.",
 "next": &"",
@@ -72,6 +126,36 @@ nodes = Array[Dictionary]([{
 "quest": &"smith_skeletons",
 "state": &"available"
 }]
+}, {
+"text": "The small job is done.",
+"next": &"job_done",
+"conditions": [{
+"type": &"job",
+"npc": &"smith",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_job"
+}]
+}, {
+"text": "About that small job...",
+"next": &"job_progress",
+"conditions": [{
+"type": &"job",
+"npc": &"smith",
+"state": &"active"
+}]
+}, {
+"text": "Any small job today?",
+"next": &"job_offer",
+"conditions": [{
+"type": &"job",
+"npc": &"smith",
+"state": &"available"
+}]
+}, {
+"text": "How are you?",
+"next": &"chat"
 }, {
 "text": "Goodbye.",
 "next": &""
@@ -137,5 +221,131 @@ nodes = Array[Dictionary]([{
 "choices": [{
 "text": "Thank you.",
 "next": &"greet"
+}]
+}, {
+"id": &"chat",
+"speaker": &"smith",
+"text": "BUSY! Always busy! That's how you know I'm good! What do you need? Never mind, it's probably a sword!",
+"variants": [{
+"text": "They'll sing about that dragon! And in verse nine, if they've any sense, they'll mention the smith!",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}, {
+"type": &"day_mod",
+"every": 2,
+"is": 0
+}]
+}, {
+"text": "I'll tell you something quietly! QUIETLY! I was a cook before this! Same job! Heat, timing, shouting!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"smith",
+"min": 5
+}]
+}, {
+"text": "You know what I like about you? You bring the tools back BROKEN! That means you USED them!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"smith",
+"min": 3
+}]
+}, {
+"text": "The Hermit says hello? HA! Eleven years, and he sends HELLO! Tell him his axe is still crooked!",
+"conditions": [{
+"type": &"npc_found",
+"npc": &"hermit"
+}, {
+"type": &"day_mod",
+"every": 3,
+"is": 1
+}]
+}, {
+"text": "The secret to steel? Hit it! The secret to GOOD steel? Stop hitting it! Took me years, that second part!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"smith",
+"min": 1
+}]
+}],
+"choices": [{
+"text": "One more thing...",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"job_offer",
+"speaker": &"smith",
+"text": "{job_offer}",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"take_job"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"job_progress",
+"speaker": &"smith",
+"text": "{job_progress} ({job_count})",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}, {
+"text": "I can't do it. Sorry.",
+"next": &"",
+"actions": [{
+"type": &"drop_job"
+}]
+}]
+}, {
+"id": &"job_done",
+"speaker": &"smith",
+"text": "{job_done}",
+"choices": [{
+"text": "Any time.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_liked",
+"speaker": &"smith",
+"text": "HA! NOW we're talking! I could hug you! I won't! My apron's on fire!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_okay",
+"speaker": &"smith",
+"text": "For ME? Well! It's got a good weight to it! Everything should have a good weight!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_disliked",
+"speaker": &"smith",
+"text": "What IS this? No, no, I'm touched! I'm just going to hold it over here! Far over here!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
 }]
 }])

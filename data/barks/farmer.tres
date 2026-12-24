@@ -1,0 +1,126 @@
+[gd_resource type="Resource" script_class="BarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/bark_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"farmer"
+lines = Array[Dictionary]([{
+"id": &"pale",
+"text": "The wheat looks pale today. Does it look pale to you?"
+}, {
+"id": &"carrots",
+"text": "I told the carrots you'd come. They perked right up."
+}, {
+"id": &"rows",
+"text": "Mind the rows, dear. The small ones are shy."
+}, {
+"id": &"worms",
+"text": "Worms! Good fat worms! Best news of the day."
+}, {
+"id": &"morning",
+"text": "Dew on the leaves! Oh, I do hope it's dew.",
+"conditions": [{
+"type": &"time",
+"from": 6,
+"to": 10
+}]
+}, {
+"id": &"dusk",
+"text": "I'll just tuck in the pumpkins before bed.",
+"conditions": [{
+"type": &"time",
+"from": 18,
+"to": 21
+}]
+}, {
+"id": &"rain",
+"text": "Rain at last! Not too much, though. Please, not too much.",
+"conditions": [{
+"type": &"sky",
+"is": &"rain"
+}]
+}, {
+"id": &"storm",
+"text": "This wind! My poor wheat can't swim!",
+"conditions": [{
+"type": &"sky",
+"is": &"storm"
+}]
+}, {
+"id": &"red_moon",
+"text": "The soil feels nervous. Red moon soon. Stay in, dear.",
+"conditions": [{
+"type": &"blood_moon",
+"within": 1
+}]
+}, {
+"id": &"hungry",
+"text": "You're thin as a bean pole! Eat, eat!",
+"conditions": [{
+"type": &"hungry",
+"below": 30
+}]
+}, {
+"id": &"hurt",
+"text": "Oh, sweetheart, who did that to you? Sit down.",
+"conditions": [{
+"type": &"hurt",
+"below": 40
+}]
+}, {
+"id": &"hoe",
+"text": "A fellow digger! Straight back, loose knees, dear.",
+"conditions": [{
+"type": &"holds",
+"item": &"hoe",
+"value": true
+}]
+}, {
+"id": &"can",
+"text": "Slow and low with the water. They gulp, you know.",
+"conditions": [{
+"type": &"holds",
+"item": &"watering_can_full",
+"value": true
+}]
+}, {
+"id": &"goblins",
+"text": "Not one goblin all week. I counted the carrots twice.",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_goblins",
+"state": &"done"
+}]
+}, {
+"id": &"pumpkins",
+"text": "Your pumpkins have cousins now. A whole row of them.",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_pumpkins",
+"state": &"done"
+}]
+}, {
+"id": &"pet",
+"text": "Oh, it's lovely! Does it eat seedlings? Be honest.",
+"conditions": [{
+"type": &"pet",
+"value": true
+}]
+}, {
+"id": &"table",
+"text": "There's a place at the table. There's always a place.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"farmer",
+"min": 3
+}]
+}, {
+"id": &"family",
+"text": "You're family now. That means weeding on Sundays.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"farmer",
+"min": 5
+}]
+}])

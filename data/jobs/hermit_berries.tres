@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit_berries"
+giver = &"hermit"
+title = "Berries, Please"
+text = "Berries. Six of them. I'd pick my own, but the bush and I are not speaking."
+progress_text = "Six berries. Any bush but the one by my window. It knows what it did."
+done_text = "Lovely. I'll save you one. Probably."
+objective = {
+"type": &"deliver",
+"target": &"berries",
+"count": 6
+}
+reward_coins = 6
+reward_xp = 25

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit_torches"
+giver = &"hermit"
+title = "Lights Out There"
+text = "It's dark out there at night. Put up two torches, anywhere you like. I sleep better when somebody lit something."
+progress_text = "Two torches. Anywhere. No, not in my hat."
+done_text = "I saw a glow from the window. Good. Thank you."
+objective = {
+"type": &"build",
+"target": &"torch",
+"count": 2
+}
+reward_coins = 8
+reward_xp = 25

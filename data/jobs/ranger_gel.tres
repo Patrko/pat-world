@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_gel"
+giver = &"ranger"
+title = "Lamp Oil"
+text = "Lamp's low. Ice gel burns cold and slow. Bring three."
+progress_text = "Three ice gel. Slimes have it."
+done_text = "That'll last a month. Maybe two."
+objective = {
+"type": &"deliver",
+"target": &"ice_gel",
+"count": 3
+}
+reward_coins = 13
+reward_xp = 30

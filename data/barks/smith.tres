@@ -1,0 +1,128 @@
+[gd_resource type="Resource" script_class="BarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/bark_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"smith"
+lines = Array[Dictionary]([{
+"id": &"ring",
+"text": "HA! Hear that ring? That's good iron singing!"
+}, {
+"id": &"best",
+"text": "Best forge on the island! Only forge on the island! Still counts!"
+}, {
+"id": &"hot",
+"text": "Don't touch that! It's hot! EVERYTHING here is hot!"
+}, {
+"id": &"dents",
+"text": "No dents in my work! Only in whatever it meets!"
+}, {
+"id": &"morning",
+"text": "UP WITH THE SUN! The anvil was getting lonely!",
+"conditions": [{
+"type": &"time",
+"from": 6,
+"to": 10
+}]
+}, {
+"id": &"dusk",
+"text": "One more swing! I said that an hour ago!",
+"conditions": [{
+"type": &"time",
+"from": 18,
+"to": 21
+}]
+}, {
+"id": &"rain",
+"text": "Rain on a hot forge! It hisses at me! I hiss back!",
+"conditions": [{
+"type": &"sky",
+"is": &"rain"
+}]
+}, {
+"id": &"red_moon",
+"text": "Red moon's coming! Sharpen it! Then sharpen it AGAIN!",
+"conditions": [{
+"type": &"blood_moon",
+"within": 1
+}]
+}, {
+"id": &"wood",
+"text": "Is that... WOOD? My eyes! Come here, buy something!",
+"conditions": [{
+"type": &"holds",
+"item": &"wooden_sword",
+"value": true
+}]
+}, {
+"id": &"armor",
+"text": "LOOK at you! Shiny as my forehead!",
+"conditions": [{
+"type": &"wears",
+"item": &"iron_armor",
+"value": true
+}]
+}, {
+"id": &"frost",
+"text": "Frost steel! I'm not jealous! Who said jealous?!",
+"conditions": [{
+"type": &"holds",
+"item": &"frost_sword",
+"value": true
+}]
+}, {
+"id": &"pickaxe",
+"text": "Now THAT'S a pickaxe! Go hit a mountain with it!",
+"conditions": [{
+"type": &"holds",
+"item": &"iron_pickaxe",
+"value": true
+}]
+}, {
+"id": &"hurt",
+"text": "You're dented! Walk it off! No, wait, bandage it!",
+"conditions": [{
+"type": &"hurt",
+"below": 40
+}]
+}, {
+"id": &"troll",
+"text": "You flattened the TROLL? I'd have used a bigger hammer!",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"forest_troll",
+"value": true
+}]
+}, {
+"id": &"dragon",
+"text": "A DRAGON! You! With something I probably sold you!",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}]
+}, {
+"id": &"pet",
+"text": "Strong legs on that one! Can it work a bellows?",
+"conditions": [{
+"type": &"pet",
+"value": true
+}]
+}, {
+"id": &"favorite",
+"text": "My favorite customer! Don't tell the other one!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"smith",
+"min": 3
+}]
+}, {
+"id": &"hammer",
+"text": "FRIEND! I named a hammer after you! The good one!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"smith",
+"min": 5
+}]
+}])

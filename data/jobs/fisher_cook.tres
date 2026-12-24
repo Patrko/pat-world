@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fisher_cook"
+giver = &"fisher"
+title = "Over the Coals"
+text = "Cook two fish over a fire, nice and slow. A person who burns fish will burn anything."
+progress_text = "Two cooked fish. If it smells done, it was done a minute ago."
+done_text = "Not burned? Well. There's hope for you."
+objective = {
+"type": &"cook",
+"target": &"cooked_fish",
+"count": 2
+}
+reward_coins = 11
+reward_xp = 30

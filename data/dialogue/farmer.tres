@@ -10,6 +10,60 @@ nodes = Array[Dictionary]([{
 "id": &"greet",
 "speaker": &"farmer",
 "text": "Well, hello there! Fresh air, good soil. What brings you by?",
+"variants": [{
+"text": "I put some seeds aside for you, dear. The good ones. And soup, because I know how you are.",
+"conditions": [{
+"type": &"present",
+"npc": &"farmer",
+"hearts": 3
+}]
+}, {
+"text": "The harvest came in, and I baked all night. Half of it's yours. More than half. Don't argue, dear.",
+"conditions": [{
+"type": &"present",
+"npc": &"farmer",
+"hearts": 5
+}]
+}, {
+"text": "Oh! It's you, dear. Is it the crops? Tell me it isn't the crops.",
+"conditions": [{
+"type": &"woken",
+"npc": &"farmer",
+"value": true
+}, {
+"type": &"friendship",
+"npc": &"farmer",
+"min": 3
+}]
+}, {
+"text": "Goodness, it's the middle of the night! Who's sick? Is it the pumpkins?",
+"conditions": [{
+"type": &"woken",
+"npc": &"farmer",
+"value": true
+}]
+}, {
+"text": "There's my favorite pair of muddy boots! Come here, let me look at you. Are you eating?",
+"conditions": [{
+"type": &"friendship",
+"npc": &"farmer",
+"min": 5
+}]
+}, {
+"text": "Oh, lovely, it's you! I've been fretting over the rows all morning. Come, distract me.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"farmer",
+"min": 3
+}]
+}, {
+"text": "Hello again, dear! Mind the seedlings.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"farmer",
+"min": 1
+}]
+}],
 "choices": [{
 "text": "Let's trade.",
 "next": &"",
@@ -117,6 +171,36 @@ nodes = Array[Dictionary]([{
 "flag": &"farmer_gift"
 }]
 }, {
+"text": "The small job is done.",
+"next": &"job_done",
+"conditions": [{
+"type": &"job",
+"npc": &"farmer",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_job"
+}]
+}, {
+"text": "About that small job...",
+"next": &"job_progress",
+"conditions": [{
+"type": &"job",
+"npc": &"farmer",
+"state": &"active"
+}]
+}, {
+"text": "Any small job today?",
+"next": &"job_offer",
+"conditions": [{
+"type": &"job",
+"npc": &"farmer",
+"state": &"available"
+}]
+}, {
+"text": "How are you?",
+"next": &"chat"
+}, {
 "text": "Goodbye.",
 "next": &""
 }]
@@ -220,5 +304,142 @@ nodes = Array[Dictionary]([{
 "choices": [{
 "text": "Thank you.",
 "next": &"greet"
+}]
+}, {
+"id": &"chat",
+"speaker": &"farmer",
+"text": "Well enough! The soil is good, the sky is kind, and only half the carrots look worried. I'm the other half.",
+"variants": [{
+"text": "A dragon, they say! And you, so close to all that smoke! You'll have some soup, and no arguing.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}, {
+"type": &"day_mod",
+"every": 2,
+"is": 0
+}]
+}, {
+"text": "You know, I talk to the seedlings about you. They stand up straighter. I'm not making it up, dear.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"farmer",
+"min": 5
+}]
+}, {
+"text": "Oh, I worry. Too dry, too wet, too windy. Then you come up the path and I forget which one it was.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"farmer",
+"min": 3
+}]
+}, {
+"text": "The Ranger came by once and bought nothing but onions. Forty onions. I do hope someone's checking on that one.",
+"conditions": [{
+"type": &"npc_found",
+"npc": &"ranger"
+}, {
+"type": &"day_mod",
+"every": 3,
+"is": 1
+}]
+}, {
+"text": "The goblins stay away now, bless you. I left one carrot out, just in case one of them is sorry.",
+"conditions": [{
+"type": &"quest",
+"quest": &"farmer_goblins",
+"state": &"done"
+}, {
+"type": &"day_mod",
+"every": 3,
+"is": 2
+}]
+}, {
+"text": "Busy, busy! A field is a promise, that's what my mother said. She also said never trust a cheerful goat.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"farmer",
+"min": 1
+}]
+}],
+"choices": [{
+"text": "One more thing...",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"job_offer",
+"speaker": &"farmer",
+"text": "{job_offer}",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"take_job"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"job_progress",
+"speaker": &"farmer",
+"text": "{job_progress} ({job_count})",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}, {
+"text": "I can't do it. Sorry.",
+"next": &"",
+"actions": [{
+"type": &"drop_job"
+}]
+}]
+}, {
+"id": &"job_done",
+"speaker": &"farmer",
+"text": "{job_done}",
+"choices": [{
+"text": "Any time.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_liked",
+"speaker": &"farmer",
+"text": "Oh, you shouldn't have! Oh, but I'm so glad you did! Wait till the carrots hear!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_okay",
+"speaker": &"farmer",
+"text": "How kind, dear! I'll find a dry spot for it. Is it meant to be dry?",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_disliked",
+"speaker": &"farmer",
+"text": "Oh. That's... something you carried all this way, isn't it? Bless you. I'll wash my hands now.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
 }]
 }])

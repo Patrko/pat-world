@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist_dragon"
+giver = &"alchemist"
+title = "The Dragon"
+description = "Defeat the dragon."
+prerequisites = Array[StringName]([&"alchemist_nest"])
+objectives = Array[Dictionary]([{
+"type": &"kill",
+"target": &"dragon",
+"count": 1
+}])
+reward_xp = 900
+reward_items = Dictionary[StringName, int]({
+&"lightning_staff": 1,
+&"coin": 250
+})
+offer_node = &"dragon_offer"
+progress_node = &"dragon_progress"
+complete_node = &"dragon_done"

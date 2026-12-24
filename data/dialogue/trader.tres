@@ -10,12 +10,197 @@ nodes = Array[Dictionary]([{
 "id": &"greet",
 "speaker": &"trader",
 "text": "Greetings, traveler! Rare goods, today only. I'm off again at dusk.",
+"variants": [{
+"text": "Today, for one day, for one friend, the price is NOTHING! Quick, take it, before I hear myself!",
+"conditions": [{
+"type": &"present",
+"npc": &"trader",
+"hearts": 3
+}]
+}, {
+"text": "I carried these across a desert, looking for a hero. Then I got tired and found you! Even better!",
+"conditions": [{
+"type": &"present",
+"npc": &"trader",
+"hearts": 5
+}]
+}, {
+"text": "MY FRIEND! The crowd parts! There is no crowd! Imagine one, and imagine it parting!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"trader",
+"min": 5
+}]
+}, {
+"text": "You return! The stars foretold it! Also I saw you from that hill!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"trader",
+"min": 3
+}]
+}, {
+"text": "A familiar face! And, dare I hope, a familiar purse! Only until dusk!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"trader",
+"min": 1
+}]
+}],
 "choices": [{
 "text": "Show me your wares.",
 "next": &"",
 "actions": [{
 "type": &"open_shop"
 }]
+}, {
+"text": "The small job is done.",
+"next": &"job_done",
+"conditions": [{
+"type": &"job",
+"npc": &"trader",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_job"
+}]
+}, {
+"text": "About that small job...",
+"next": &"job_progress",
+"conditions": [{
+"type": &"job",
+"npc": &"trader",
+"state": &"active"
+}]
+}, {
+"text": "Any small job today?",
+"next": &"job_offer",
+"conditions": [{
+"type": &"job",
+"npc": &"trader",
+"state": &"available"
+}]
+}, {
+"text": "How are you?",
+"next": &"chat"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"chat",
+"speaker": &"trader",
+"text": "Magnificent, tired, underpaid! I walk from dawn to dusk with the finest goods and the finest blisters!",
+"variants": [{
+"text": "The dragon slayer asks how I am! I am AFRAID, my friend, and also open for business!",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}, {
+"type": &"day_mod",
+"every": 2,
+"is": 0
+}]
+}, {
+"text": "A secret, for a friend! The three deserts? One desert! Three times! I had forgotten my hat!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"trader",
+"min": 5
+}]
+}, {
+"text": "My feet ache, my donkey left me for a circus, and yet! You greet me by name! I am rich! In that one way!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"trader",
+"min": 3
+}]
+}, {
+"text": "The Smith calls my swords 'spoons'! Spoons! I sold a spoon as a sword ONCE, and it was a very large spoon!",
+"conditions": [{
+"type": &"npc_found",
+"npc": &"smith"
+}, {
+"type": &"day_mod",
+"every": 3,
+"is": 1
+}]
+}],
+"choices": [{
+"text": "One more thing...",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"job_offer",
+"speaker": &"trader",
+"text": "{job_offer}",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"take_job"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"job_progress",
+"speaker": &"trader",
+"text": "{job_progress} ({job_count})",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}, {
+"text": "I can't do it. Sorry.",
+"next": &"",
+"actions": [{
+"type": &"drop_job"
+}]
+}]
+}, {
+"id": &"job_done",
+"speaker": &"trader",
+"text": "{job_done}",
+"choices": [{
+"text": "Any time.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_liked",
+"speaker": &"trader",
+"text": "MAGNIFICENT! A gift! For me, who sells everything and is given nothing! I weep! Look, real tears!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_okay",
+"speaker": &"trader",
+"text": "A present! I shall treasure it for at least an hour, and then price it fairly!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_disliked",
+"speaker": &"trader",
+"text": "Ah! How... rustic! I shall tell people it is very old, and that I do not know what it is!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
 }, {
 "text": "Goodbye.",
 "next": &""

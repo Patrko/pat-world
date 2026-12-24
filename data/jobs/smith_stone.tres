@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"smith_stone"
+giver = &"smith"
+title = "A Bigger Wall"
+text = "I need fifteen stones! For a wall! To hang more swords on! You see the plan!"
+progress_text = "FIFTEEN stones! They're on the ground! The ground is FULL of them!"
+done_text = "BEAUTIFUL! Ugly, but BEAUTIFUL!"
+objective = {
+"type": &"deliver",
+"target": &"stone",
+"count": 15
+}
+reward_coins = 10
+reward_xp = 25

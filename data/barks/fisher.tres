@@ -1,0 +1,129 @@
+[gd_resource type="Resource" script_class="BarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/bark_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fisher"
+lines = Array[Dictionary]([{
+"id": &"this_big",
+"text": "Caught one this big once. No. Bigger. My arms are short."
+}, {
+"id": &"hurry",
+"text": "Easy now. The fish can hear hurry."
+}, {
+"id": &"island",
+"text": "Once I hooked the island. Took me a week to put it back."
+}, {
+"id": &"whale",
+"text": "My boat was swallowed once. Nice inside. Damp."
+}, {
+"id": &"plotting",
+"text": "Nothing biting. That's how you know they're plotting."
+}, {
+"id": &"morning",
+"text": "Tide's in. Or out. It'll make up its mind.",
+"conditions": [{
+"type": &"time",
+"from": 5,
+"to": 10
+}]
+}, {
+"id": &"sunset",
+"text": "Sun's going down. I caught it once. Had to let go.",
+"conditions": [{
+"type": &"time",
+"from": 18,
+"to": 21
+}]
+}, {
+"id": &"rain",
+"text": "Rain, eh? Fish love it. Think they're getting visitors.",
+"conditions": [{
+"type": &"sky",
+"is": &"rain"
+}]
+}, {
+"id": &"fog",
+"text": "Fog like this, I once walked to the moon. Wet shoes.",
+"conditions": [{
+"type": &"sky",
+"is": &"fog"
+}]
+}, {
+"id": &"red_moon",
+"text": "Red moon's coming. The crabs told me. They exaggerate.",
+"conditions": [{
+"type": &"blood_moon",
+"within": 1
+}]
+}, {
+"id": &"rod",
+"text": "Good rod, that. I knew its grandmother.",
+"conditions": [{
+"type": &"holds",
+"item": &"fishing_rod",
+"value": true
+}]
+}, {
+"id": &"golden",
+"text": "Is that... well now. I'll be needing to sit down.",
+"conditions": [{
+"type": &"has_item",
+"item": &"golden_fish",
+"count": 1
+}]
+}, {
+"id": &"hurt",
+"text": "You've sprung a leak, friend. Patch it slow.",
+"conditions": [{
+"type": &"hurt",
+"below": 40
+}]
+}, {
+"id": &"hungry",
+"text": "Hungry? I ate a soup once that lasted a month.",
+"conditions": [{
+"type": &"hungry",
+"below": 30
+}]
+}, {
+"id": &"dragon",
+"text": "Dragon, eh? I've had bigger on the line. Nearly.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}]
+}, {
+"id": &"pet",
+"text": "Fine animal. I had a whale once. Couldn't get it indoors.",
+"conditions": [{
+"type": &"pet",
+"value": true
+}]
+}, {
+"id": &"grows",
+"text": "Golden fish. Every time I tell it, it grows a foot.",
+"conditions": [{
+"type": &"quest",
+"quest": &"fisher_golden",
+"state": &"done"
+}]
+}, {
+"id": &"crate",
+"text": "Pull up a crate. I was just getting to the good part.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"fisher",
+"min": 3
+}]
+}, {
+"id": &"story",
+"text": "You let me finish my stories. Nobody does. Where was I.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"fisher",
+"min": 5
+}]
+}])
