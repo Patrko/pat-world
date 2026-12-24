@@ -178,7 +178,8 @@ func _come_and_go(every: float) -> void:
 		var doing: String = CoopRules.doing(GameServer.state, player)
 		if doing == "nothing" and _seconds < _next_leave + 15.0:
 			return
-		_line("L leaving at tick %d during %s with %s" % [GameServer.state.tick, doing, _me_line()])
+		_line("L leaving at tick %d during %s (%s) with %s" % [GameServer.state.tick, doing,
+				CoopRules.around(GameServer.state, player), _me_line()])
 		_left = true
 		_next_leave = _seconds + randf_range(1.0, 8.0)
 		_drop_bot()

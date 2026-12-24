@@ -82,3 +82,27 @@ static func doing(state: GameState, player: PlayerState) -> String:
 	if BloodMoon.is_active(state):
 		return "a blood moon"
 	return "nothing"
+
+
+## What goes on around the player: "rain, a bomb in the air".
+static func around(state: GameState, player: PlayerState) -> String:
+	var out: PackedStringArray = PackedStringArray()
+	if Weather.is_rainy(state):
+		out.append("rain")
+	if BloodMoon.is_active(state):
+		out.append("a blood moon")
+	for strike: Dictionary in state.world.events.strikes:
+		out.append("a %s falling" % strike.get("kind", "strike"))
+		break
+	for entity: EntityState in state.entities.values():
+		if entity.kind == EntityState.KIND_PROJECTILE and entity.data.has(ThrownWeapons.KEY_FUSE):
+			out.append("a bomb in the air")
+			break
+	var dragon: EntityState = LairBoss.living_boss(state, &"dragon")
+	if dragon != null and dragon.position.distance_to(player.position) < 320.0:
+		out.append("the dragon")
+	if Terrain.is_wastes(state.world.terrain_at(WorldMap.world_to_tile(player.position))):
+		out.append("the Ember Wastes")
+	if Pets.following(state, player.id) != null:
+		out.append("with a pet")
+	return ", ".join(out)

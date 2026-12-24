@@ -171,7 +171,8 @@ func _come_and_go(state: GameState, commands: Array[Command]) -> void:
 			if _rng.randf() > 0.0004 and not _wants_to_leave(state, state.players[player_id]):
 				continue
 			var player: PlayerState = state.players[player_id]
-			_left_while[CoopRules.doing(state, player)] = _left_while.get(CoopRules.doing(state, player), 0) + 1
+			for thing: String in (CoopRules.doing(state, player) + ", " + CoopRules.around(state, player)).split(", ", false):
+				_left_while[thing] = _left_while.get(thing, 0) + 1
 			var leave: LeaveCommand = LeaveCommand.new()
 			leave.player_id = player_id
 			commands.append(leave)
@@ -201,7 +202,8 @@ static func _pet_of(state: GameState, player_id: int) -> int:
 
 ## More often in the middle of something.
 func _wants_to_leave(state: GameState, player: PlayerState) -> bool:
-	return CoopRules.doing(state, player) != "nothing" and _rng.randf() < 0.0015
+	return (CoopRules.doing(state, player) != "nothing" or CoopRules.around(state, player).contains(" in the air")) \
+			and _rng.randf() < 0.0015
 
 
 func _names(commands: Array) -> String:
