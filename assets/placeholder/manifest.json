@@ -328,6 +328,89 @@
         128
       ]
     },
+    "chars/dragon.json": {
+      "purpose": "frame layout for chars/dragon.png"
+    },
+    "chars/dragon.png": {
+      "actions": {
+        "attack_a": [
+          6,
+          4
+        ],
+        "attack_b": [
+          10,
+          4
+        ],
+        "breath": [
+          14,
+          4
+        ],
+        "claw": [
+          6,
+          4
+        ],
+        "death": [
+          34,
+          4
+        ],
+        "fireball": [
+          25,
+          2
+        ],
+        "fly": [
+          21,
+          4
+        ],
+        "hurt": [
+          33,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "land": [
+          27,
+          3
+        ],
+        "roar": [
+          30,
+          3
+        ],
+        "shockwave": [
+          27,
+          3
+        ],
+        "summon": [
+          30,
+          3
+        ],
+        "tail": [
+          10,
+          4
+        ],
+        "takeoff": [
+          18,
+          3
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        48,
+        48
+      ],
+      "columns": 38,
+      "purpose": "dragon boss (dragon nest): breath = wind-up, two holding frames, closing; land = coming down (wind-up of the shock wave), impact, up again; death ends in embers",
+      "rows": 4,
+      "sidecar": "chars/dragon.json",
+      "size": [
+        1824,
+        192
+      ]
+    },
     "chars/ember_imp.json": {
       "purpose": "frame layout for chars/ember_imp.png"
     },
@@ -1757,6 +1840,30 @@
       "size": [
         80,
         16
+      ]
+    },
+    "fx/dragon_shadow.png": {
+      "anchor": [
+        24,
+        16
+      ],
+      "cell": [
+        48,
+        32
+      ],
+      "frame_names": [
+        "small_a",
+        "small_b",
+        "middle_a",
+        "middle_b",
+        "large_a",
+        "large_b"
+      ],
+      "frames": 6,
+      "purpose": "shadow of the flying dragon on the ground: small = high up, large = about to land; two wing beats each",
+      "size": [
+        288,
+        32
       ]
     },
     "fx/dust_puff.png": {
