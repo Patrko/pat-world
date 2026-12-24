@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AnimalDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/animal_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"pig"
+display_name = "Pig"
+sprite = &"pig"
+hp = 20
+body_radius_px = 6.0
+speed = 24.0
+flee_speed = 60.0
+biomes = Array[StringName]([&"grass", &"forest"])
+spawn_weight = 4.0
+group_min = 2
+group_max = 3
+loot = Array[Dictionary]([{
+"item_id": &"raw_pork",
+"max": 2,
+"min": 2
+}])
+food = &"carrot"
+product = &"truffle"
+product_chance = 0.4
+product_verb = "Take truffle"
+breeds = true

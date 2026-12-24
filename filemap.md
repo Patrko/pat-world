@@ -64,6 +64,7 @@
 - `src/core/commands/craft_command.gd` — `CraftCommand(recipe_id, times)`: atomic craft; `item_crafted`
 - `src/core/commands/{till,plant,water,harvest}_command.gd` — farming: hoe → tilled soil, seed → crop, watering can water/refill, harvest mature crop
 - `src/core/commands/move_command.gd` — `MoveCommand`: client's per-tick feet position + facing + sprint; validates speed (`max_step`), cardinal facing, stamina, collision; on rejection emits `position_corrected`
+- `src/core/commands/{animal,dismount,fish,dig,plant_sapling}_command.gd` — `AnimalCommand(entity_id, action)` (E on an animal: `Animals.ACTION_*`), `DismountCommand`, `FishCommand(tile)` (cast, again to pull in), `DigCommand(tile)` (treasure, with a hoe), `PlantSaplingCommand(tile)`
 - `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
 - `src/core/systems/survival_system.gd` — `SurvivalSystem`: hunger/starvation/HP regen/stamina, `spend_stamina()`, faint → drop ~half the stacks as ground items → respawn after 60 ticks; tuning constants at top
@@ -90,6 +91,8 @@
 - `src/core/data/quest_def.gd` — `QuestDef`: prerequisites, objectives (gather/kill/build/deliver/reach/catch/cook/tame), rewards (xp, items, recipe unlocks), dialogue node ids
 - `src/core/data/shop_def.gd` — `ShopDef`: coin prices, buy/sell entries
 - `src/core/data/recipe_def.gd` — `RecipeDef`: inputs {item_id: count}, output + count, station (hand/workbench/campfire/furnace), unlocked
+- `src/core/data/animal_def.gd` — `AnimalDef`: hp, speeds, biomes and group size, food and taming chances, product, breeding, loot, pet and riding fields
+- `src/core/data/buff_def.gd` / `loot_table_def.gd` — `BuffDef`: speed/damage/crit/luck/regeneration; `LootTableDef`: weighted entries, `roll(rng, lucky)`
 - `src/core/data/crop_def.gd` — `CropDef`: seed item, stages, days_per_stage, harvest drops, reharvest_to_stage, seed_return_chance
 - `src/core/systems/building.gd` — `Building`: placement rules (`place_check`, `tile_check`; also for the ghost preview), build mode (`build_check`, `cost_check`, `pay`, reach), hammer check, container range (48 px), `give_or_drop`
 - `src/core/systems/build_menu.gd` — `BuildMenu`: pieces per category with cost, missing, owned, station, affordability and why not (for the build menu)
@@ -110,6 +113,13 @@
 - `src/core/systems/enemy_ai.gd` — `EnemyAI`: AI memory keys and states (view-readable `ai.state/target/attack_id/windup_left/aim` via `state_of`/`target_of`/`attack_id_of`/`windup_left_of`/`aim_of`), line of sight, `nearest_player`, `steer`; `plan_path` (bounded BFS around obstacles when in range without sight or stalled)
 - `src/core/systems/enemy_ai_system.gd` — `EnemyAISystem`: per-enemy state machine (idle/wander/notice/chase/windup/attack/cooldown/return/flee), melee arc + projectile strikes, pack alert, skeletons crumble at dawn; stream `ai`
 - `src/core/systems/spawn_system.gd` — `SpawnSystem`: spawn budget (day 6 / night 10 within 25 tiles), 14–20 tile band, biome/ring weights, packs, safe zones, closed rooms, despawn beyond 32 tiles; stream `spawn`; runs the boss check
+- `src/core/systems/animals.gd` — `Animals`: data keys, spawn, hunting (`strike`/`hurt`/`kill`), feeding and taming, products, breeding, babies, `process_day`, what E does (`in_front`, `action_for`, `verb_of`, `check`)
+- `src/core/systems/animal_system.gd` — `AnimalSystem`: wander/eat/flee/follow food, spawning by day (cap 8), despawning, start groups of a new world; stream `animals`
+- `src/core/systems/pets.gd` / `riding.gd` — `Pets`: wolf and baby dragon (follow, fight, fall, taming a weak wolf), dragon eggs; `Riding`: mount, dismount, horse follows its rider, `SPEED_FACTOR`
+- `src/core/systems/buffs.gd` / `buff_system.gd` — `Buffs`: give, ticks left, speed/damage/crit factors, luck; `food_poison.gd` — `FoodPoison.apply` hook
+- `src/core/systems/fishing.gd` / `fishing_system.gd` — `Fishing`: cast, bite, pull, `is_raining` hook; the system runs the waiting and the bite window
+- `src/core/systems/treasure.gd` — `Treasure`: maps with a target tile, `pick_tile`, `dig`, `marks(player)` for the map panel
+- `src/core/systems/stumps.gd` — `Stumps`: digging out stumps, saplings and planted trees
 - `src/core/systems/lair_boss.gd` — `LairBoss`: each lair's boss (`EnemyDef.lair`: troll at `lair`, yeti at `ice_cave`) spawns once near it, `on_killed` → `WorldState.defeated_bosses` + `boss_defeated` event
 - `src/core/systems/progression.gd` — `Progression`: XP curve `5*(L²+L+2)` to cap 20, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
 - `src/core/systems/npcs.gd` / `npc_system.gd` — `Npcs`: create/spawn/despawn, `place_missing` (new game, and version 2 worlds older than an NPC), lookups, talk reach, found flag; `NpcSystem`: wandering (stream `npc`), dialogue auto-close, found-by-distance
@@ -266,6 +276,7 @@
 - `data/barks/<npc>.tres`, `data/jobs/<npc>_<job>.tres` — remarks and daily jobs of the NPCs
 - `data/recipes/` — `RecipeDef` .tres (id = output item id)
 - `data/crops/` — `CropDef` .tres (wheat, carrot, berry_bush)
+- `data/animals/`, `data/buffs/`, `data/loot/` — `AnimalDef`, `BuffDef`, `LootTableDef` .tres (loot: fishing, treasure)
 - `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
 - `assets/placeholder/terrain/` — `terrain.png` atlas (256×560) + `terrain.json`; row 0 base tiles (and grass variants), rows 1–5 dual-grid transition sets, rows 6–7 animated `deep_over_shallow` (one row per frame), row 8 more base variants (rare by `variant_weights`), rows 9–20 the 16×12-tile rocky ground pattern (`patterns`, each repeat below shifted 8 tiles), row 21 `snow_over_grass`, row 22 snow base tiles, rows 23–34 the 16×12-tile snow pattern; lower-material areas transparent (mask TL=1 TR=2 BL=4 BR=8)
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (oak 32×37, pine 24×34, bottom-centre on their tile, canopy overhangs; others 16×16) with baked shadows, crop growth strips (4 stages)
@@ -311,6 +322,7 @@
 - `tests/core/playthrough_bot.gd` / `test_playthrough.gd` — `PlaythroughBot`: scripted commands-only player (A* paths, gather/craft/build/fight/talk, reflexes, timeline); SPEC 7 playthrough on seed 42 + troll balance probes (`PLAYTHROUGH_PROBES=1`, `PLAYTHROUGH_TRACE=1`)
 - `tests/core/test_base_building.gd`, `test_sleep.gd` — task 12 rules
 - `tests/core/test_build_mode.gd`, `test_working_structures.gd`, `data/test_building_content.gd` — SPEC 11.5: build mode, roofs, health, rooms, saving / defences, farm pieces, teleporters / content
+- `tests/core/test_{animals,pets_and_riding,food_and_fishing,stumps}.gd`, `data/test_wildlife_data.gd` — animals, taming, pets, riding, buffs, fishing, treasure, stumps and saplings; `test_first_day_meal.gd` — bot hunts, cooks and eats on day 1
 - `tests/core/test_{crafting,farming,held_item_actions}.gd` — tasks 11 and 13 rules
 - `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash as before the data migration
 - `tests/fixtures/content/` — broken ContentDB fixtures (items, nodes, recipes, crops, structures, enemies, skills, ammo, story)

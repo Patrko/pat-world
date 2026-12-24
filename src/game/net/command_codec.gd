@@ -41,6 +41,7 @@ const CLIENT_TYPES: Array[StringName] = [
 	&"talk", &"dialogue_choice", &"close_dialogue", &"track_quest", &"trade",
 	&"build", &"repair_structure", &"dig_sand",
 	&"close_shop", &"give_gift", &"knock",
+	&"animal", &"dismount", &"fish", &"dig", &"plant_sapling",
 ]
 
 ## The commands only the host puts into its frames.
@@ -87,6 +88,11 @@ const SCHEMAS: Dictionary[StringName, Array] = {
 	&"close_shop": [],
 	&"give_gift": [["npc", Kind.INT], ["slot", Kind.INT]],
 	&"knock": [["tile", Kind.TILE]],
+	&"animal": [["entity", Kind.INT], ["action", Kind.ID]],
+	&"dismount": [],
+	&"fish": [["tile", Kind.TILE]],
+	&"dig": [["tile", Kind.TILE]],
+	&"plant_sapling": [["tile", Kind.TILE]],
 }
 
 

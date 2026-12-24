@@ -30,7 +30,10 @@ func _init(p_state: GameState = null) -> void:
 		EnemyAISystem.new(),
 		DefenceSystem.new(),
 		SpawnSystem.new(),
+		AnimalSystem.new(),
+		FishingSystem.new(),
 		CooldownSystem.new(),
+		BuffSystem.new(),
 		RegrowSystem.new(),
 		FarmingSystem.new(),
 		StructureSystem.new(),
@@ -42,7 +45,8 @@ func _init(p_state: GameState = null) -> void:
 
 ## A new game for `world_seed`: world map generated, player 1 at the centre of the map's
 ## spawn tile with new-character stats, clock at day 1 07:00, the NPCs at their
-## dwellings (Npcs.create_all).
+## dwellings (Npcs.create_all), some animals around the start
+## (AnimalSystem.place_start_groups).
 static func new_game(world_seed: int) -> Simulation:
 	var s: GameState = GameState.create(world_seed)
 	var player: PlayerState = PlayerState.new(1)
@@ -50,6 +54,7 @@ static func new_game(world_seed: int) -> Simulation:
 	player.position = player.spawn_point
 	s.players[player.id] = player
 	Npcs.create_all(s)
+	AnimalSystem.place_start_groups(s)
 	return Simulation.new(s)
 
 

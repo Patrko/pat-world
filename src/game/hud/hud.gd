@@ -217,7 +217,7 @@ static func skill_cooldown_fraction(player: PlayerState, slot: int, fraction: fl
 
 func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var target: Dictionary = Interaction.target(state, player_id) if predicting == null \
-			else Interaction.contents(state, predicting.target_tile())
+			else Interaction.target_at(state, player_id, predicting.target_tile())
 	var facing: Vector2i = player.facing if predicting == null else predicting.facing
 	var tile: Vector2i = target["tile"]
 	var verb: String = "" if not HudModel.shows_prompt(player) \

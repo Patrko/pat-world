@@ -321,11 +321,12 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 	if not forced and (dodge == null or remote):
 		var blocking: bool = _walk_blocking(player, hotbar_pending)
 		var moving: bool = input.move_dir != Vector2i.ZERO
-		sprint = moving and gesture == SprintDodgeInput.Result.SPRINT and player.stamina > 0.0 and not blocking
+		sprint = moving and gesture == SprintDodgeInput.Result.SPRINT and player.stamina > 0.0 and not blocking \
+				and player.mount == 0
 		move_facing = _facing_for(input.move_dir, facing)
 		walked = predicted
 		if moving:
-			var motion: Vector2 = Vector2(input.move_dir).normalized() * MoveCommand.speed(sprint, blocking) \
+			var motion: Vector2 = Vector2(input.move_dir).normalized() * MoveCommand.speed_of(player, sprint, blocking) \
 					/ float(ClockState.TICKS_PER_SECOND)
 			walked = Collision.move_and_slide(state, predicted, motion, Collision.PLAYER_BOX)
 	# Where the body is when this tick's other commands apply: after the move (a dodge or
@@ -366,7 +367,8 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 			break
 	var tile: Vector2i = CombatInput.tile_in_front(origin, move_facing)
 	# Block (after the move, which validates with the pre-step blocking state).
-	var want_block: bool = input.block_down and CombatInput.can_act(player) and Combat.active_shield(player) != null
+	var want_block: bool = input.block_down and CombatInput.can_act(player) and player.mount == 0 \
+			and Combat.active_shield(player) != null
 	var blocking_now: bool = _block_sent if remote else player.blocking
 	if want_block != blocking_now and not (want_block and hotbar_pending):
 		_block_sent = want_block

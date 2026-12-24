@@ -86,7 +86,7 @@ func reconcile(state: GameState, player: PlayerState, p_acked_seq: int) -> void:
 
 
 func _walk(state: GameState, player: PlayerState, from: Vector2, move: Move) -> Vector2:
-	var sprint: bool = move.sprinting and _stamina > 0.0 and not Combat.is_blocking(player)
+	var sprint: bool = move.sprinting and _stamina > 0.0 and not Combat.is_blocking(player) and player.mount == 0
 	if sprint and move.motion != Vector2.ZERO:
 		_stamina -= SurvivalSystem.SPRINT_STAMINA_PER_SECOND / float(ClockState.TICKS_PER_SECOND)
 	return PeerInput.walk(state, player, from, move.motion, sprint)

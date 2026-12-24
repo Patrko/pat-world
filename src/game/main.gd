@@ -190,7 +190,7 @@ func _update_views(delta: float = 0.0) -> void:
 	var in_bed: bool = me != null and me.sleeping
 	build_preview.enabled = not controller.actions_blocked and not in_bed
 	var preview: StringName = build_preview.update_for(state, controller.player_id, controller.target_tile())
-	var target: Dictionary = Interaction.contents(state, controller.target_tile()) if is_client \
+	var target: Dictionary = Interaction.target_at(state, controller.player_id, controller.target_tile()) if is_client \
 			else Interaction.target(state, controller.player_id)
 	if not HudModel.shows_outline(target) or preview == BuildPreview.MODE_REMOVE or in_bed:
 		target_outline.hide()

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AnimalDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/animal_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"horse"
+display_name = "Horse"
+sprite = &"horse"
+hp = 40
+body_radius_px = 7.0
+speed = 32.0
+flee_speed = 88.0
+shy = true
+biomes = Array[StringName]([&"grass"])
+spawn_weight = 1.0
+group_min = 1
+group_max = 2
+loot = Array[Dictionary]([{
+"item_id": &"raw_meat",
+"max": 3,
+"min": 2
+}])
+food = &"carrot"
+tame_chances = Array[float]([0.0, 0.0, 1.0])
+rideable = true
+breeds = true

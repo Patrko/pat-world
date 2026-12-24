@@ -3,6 +3,11 @@ extends TestCase
 ## them, and rejects broken content (fixtures in tests/fixtures/content/).
 
 const ITEM_IDS: Array[StringName] = [
+	&"raw_chicken", &"raw_pork", &"raw_beef", &"raw_mutton", &"raw_venison", &"raw_fish", &"raw_salmon",
+	&"pufferfish", &"egg", &"milk", &"truffle", &"roast_chicken", &"pork_chop", &"mutton_chop", &"steak",
+	&"venison_steak", &"cooked_fish", &"fried_egg", &"omelette", &"fish_stew", &"cake", &"feather", &"wool",
+	&"golden_fish", &"bucket", &"saddle", &"fishing_rod", &"treasure_map", &"dragon_egg", &"sapling",
+	&"feather_arrow",
 	&"wood", &"stone", &"fiber", &"berries", &"clay", &"coal", &"copper_ore", &"iron_ore", &"copper_bar",
 	&"iron_bar", &"raw_meat", &"cooked_meat", &"wheat", &"carrot", &"bread", &"wheat_seeds", &"carrot_seeds",
 	&"berry_seeds", &"bandage", &"health_potion", &"arrow", &"bow", &"wooden_sword", &"stone_sword",
@@ -24,7 +29,7 @@ const NODE_IDS: Array[StringName] = [
 const CROP_IDS: Array[StringName] = [&"berry_bush", &"carrot", &"pumpkin", &"wheat"]
 ## The structures from before update 3; the new ones are in test_building_content.gd.
 const STRUCTURE_IDS: Array[StringName] = [
-	&"bed", &"campfire", &"chest", &"door", &"fence", &"floor", &"furnace", &"lantern", &"torch", &"wall",
+	&"bed", &"campfire", &"chest", &"door", &"dragon_egg", &"fence", &"floor", &"furnace", &"lantern", &"torch", &"wall",
 	&"workbench",
 ]
 const FIXTURES: String = "res://tests/fixtures/content"
@@ -128,7 +133,7 @@ func test_structures() -> void:
 			interacts[id] = def.interact
 		if not def.connect_group.is_empty():
 			groups[id] = def.connect_group
-	assert_eq(lights, {&"campfire": 5, &"lantern": 6, &"torch": 4, &"furnace": 2})
+	assert_eq(lights, {&"dragon_egg": 2, &"campfire": 5, &"lantern": 6, &"torch": 4, &"furnace": 2})
 	assert_eq(stations, {&"workbench": &"workbench", &"campfire": &"campfire", &"furnace": &"furnace"})
 	assert_eq(interacts, {&"chest": &"chest", &"door": &"door", &"bed": &"bed"})
 	assert_eq(groups, {&"door": &"wall", &"fence": &"fence", &"wall": &"wall"})

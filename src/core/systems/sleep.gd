@@ -33,7 +33,8 @@ const WAKE_HOUR: int = 6
 ## it in MoveCommand, only when the position changes.)
 const GETS_UP: Array[StringName] = [&"gather", &"till", &"plant", &"water", &"harvest", &"place_structure",
 		&"remove_structure", &"interact", &"attack", &"dodge", &"use_skill", &"talk",
-		&"build", &"repair_structure", &"dig_sand", &"knock"]
+		&"build", &"repair_structure", &"dig_sand", &"knock",
+		&"animal", &"dismount", &"fish", &"dig", &"plant_sapling"]
 
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT,

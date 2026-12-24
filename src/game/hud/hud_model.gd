@@ -72,7 +72,7 @@ static func shows_moon(phase: StringName) -> bool:
 ## StructureDef.interact (door "Open" / "Close" by `door_open`, chest "Open", bed
 ## "Sleep"; walls, fences, stations and other structures without one: no prompt); an
 ## NPC "Talk" (TalkCommand, task 19a). An NPC dwelling has no prompt (task 21: E does
-## nothing there).
+## nothing there). An animal, stump or sapling: the target's own "verb".
 static func interaction_verb(target: Dictionary, door_open: bool = false) -> String:
 	var kind: StringName = SerialUtil.to_string_name(target.get("kind"))
 	var id: StringName = SerialUtil.to_string_name(target.get("id"))
@@ -89,6 +89,8 @@ static func interaction_verb(target: Dictionary, door_open: bool = false) -> Str
 			return VERB_TALK
 		Interaction.KIND_DWELLING:
 			return VERB_KNOCK if SerialUtil.to_bool(target.get("knock"), false) else ""
+		Interaction.KIND_ANIMAL, Interaction.KIND_STUMP, Interaction.KIND_SAPLING:
+			return str(target.get("verb", ""))
 	return ""
 
 

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/recipe_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"bed_wool"
+inputs = Dictionary[StringName, int]({
+&"wood": 5,
+&"wool": 3
+})
+output = &"bed"
+output_count = 1
+station = &"workbench"

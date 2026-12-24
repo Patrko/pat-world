@@ -18,6 +18,9 @@ extends Command
 ## the speed is WALK_SPEED * Combat.BLOCK_SPEED_FACTOR, sprint or not, and the player
 ## does not count as sprinting.
 ##
+## Riding (PlayerState.mount) and buffs change the speed too, see speed_of(); a rider never
+## counts as sprinting.
+##
 ## `ticks` is how many ticks of movement the step stands for: 1 for a player at this
 ## computer. The host of a co-op world sets it when it puts several late moves of a client
 ## into one command (PeerInput); a client cannot send it. It scales the allowed step, up to
@@ -57,7 +60,22 @@ static func speed(p_sprinting: bool, p_blocking: bool = false) -> float:
 	return WALK_SPEED * (SPRINT_MULTIPLIER if p_sprinting else 1.0)
 
 
-## Longest step one MoveCommand for `p_ticks` ticks of movement may make, in pixels.
+## Movement speed of `player` in pixels per second: on foot speed() times its buffs, on a
+## horse Riding.SPEED_FACTOR times the walking speed. The client's prediction uses this too.
+static func speed_of(player: PlayerState, p_sprinting: bool, p_blocking: bool = false) -> float:
+	if player.mount != 0:
+		return WALK_SPEED * Riding.SPEED_FACTOR
+	return speed(p_sprinting, p_blocking) * Buffs.speed_factor(player)
+
+
+## Longest step `player` may make with one MoveCommand for `p_ticks` ticks.
+static func max_step_of(player: PlayerState, p_sprinting: bool, p_ticks: int = 1) -> float:
+	return speed_of(player, p_sprinting, Combat.is_blocking(player)) / float(ClockState.TICKS_PER_SECOND) \
+			* STEP_TOLERANCE * float(p_ticks) + STEP_SLACK_PX
+
+
+## Longest step one MoveCommand for `p_ticks` ticks of movement may make without buffs and
+## horse, in pixels.
 static func max_step(p_sprinting: bool, p_blocking: bool = false, p_ticks: int = 1) -> float:
 	return speed(p_sprinting, p_blocking) / float(ClockState.TICKS_PER_SECOND) * STEP_TOLERANCE * float(p_ticks) \
 			+ STEP_SLACK_PX
@@ -83,7 +101,7 @@ func validate(state: GameState) -> String:
 		return ""
 	if sprinting and player.stamina <= 0.0:
 		return "no stamina to sprint"
-	if player.position.distance_to(target_position) > max_step(sprinting, Combat.is_blocking(player), ticks):
+	if player.position.distance_to(target_position) > max_step_of(player, sprinting, ticks):
 		return "step too long"
 	var blocked: Array[Vector2i] = Collision.blocked_tiles(state, target_position, Collision.PLAYER_BOX)
 	if not blocked.is_empty():
@@ -105,7 +123,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 		events = Sleep.get_up(state, player)
 	player.position = target_position
 	player.facing = facing
-	player.is_sprinting = sprinting and not Combat.is_blocking(player)
+	player.is_sprinting = sprinting and not Combat.is_blocking(player) and player.mount == 0
 	return events
 
 

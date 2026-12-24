@@ -149,6 +149,13 @@ func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
 						power_of(entity), crit_chance_of(entity), dir))
 				events.append(_remove(state, entity, "hit"))
 				return events
+			var animal: EntityState = Animals.huntable_at(state, p, PROJECTILE_RADIUS_PX + Combat.GEOMETRY_EPSILON)
+			if animal != null:
+				entity.position = p
+				events.append_array(Animals.hurt(state, owner_of(entity) if state.players.has(owner_of(entity)) else 0,
+						animal, power_of(entity), crit_chance_of(entity), dir))
+				events.append(_remove(state, entity, "hit"))
+				return events
 		elif team == TEAM_ENEMY:
 			var player: PlayerState = _player_at(state, p)
 			if player != null:

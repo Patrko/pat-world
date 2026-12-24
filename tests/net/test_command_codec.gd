@@ -20,7 +20,9 @@ static func examples() -> Array[Command]:
 			CloseDialogueCommand.new(), TrackQuestCommand.new(&""), TradeCommand.new(77, 3, 12, false),
 			BuildCommand.new(&"stone_wall", Vector2i(12, 40)), RepairStructureCommand.new(Vector2i(9, 9)),
 			DigSandCommand.new(Vector2i(9, 9)),
-			CloseShopCommand.new(), GiveGiftCommand.new(77, 5), KnockCommand.new(Vector2i(31, 8))]
+			CloseShopCommand.new(), GiveGiftCommand.new(77, 5), KnockCommand.new(Vector2i(31, 8)),
+			AnimalCommand.new(4321, &"collect"), DismountCommand.new(), FishCommand.new(Vector2i(4, 200)),
+			DigCommand.new(Vector2i(7, 8)), PlantSaplingCommand.new(Vector2i(255, 255))]
 	for cmd: Command in out:
 		cmd.player_id = 2
 	return out

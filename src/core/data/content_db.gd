@@ -27,13 +27,18 @@ extends RefCounted
 ##   and entry items exist; an NPC's likes, dislikes and presents name known items and
 ##   recipes;
 ## - NPC life (load_life(): BarkDef in data/barks/, JobDef in data/jobs/): the ids their
-##   conditions, objectives and rewards name exist.
+##   conditions, objectives and rewards name exist;
+## - wildlife and extras (load_wildlife(): AnimalDef in data/animals/, BuffDef in
+##   data/buffs/, LootTableDef in data/loot/): every item, enemy and biome an animal names
+##   and every item of a loot table exist, one animal per tamed enemy; an item's buff,
+##   ammo_like and plant_nodes exist.
 ## Problems are logged with push_error once, when the default registry loads.
 ##
 ## Read with the static helpers: ContentDB.item(id), ContentDB.node(id),
 ## ContentDB.recipe(id), ContentDB.crop(id), ContentDB.crop_for_seed(item_id),
 ## ContentDB.structure(id), ContentDB.enemy(id), ContentDB.skill(id), ContentDB.npc(id),
-## ContentDB.dialogue(id), ContentDB.quest(id), ContentDB.shop(id). Tests
+## ContentDB.dialogue(id), ContentDB.quest(id), ContentDB.shop(id), ContentDB.animal(id),
+## ContentDB.buff(id), ContentDB.loot_table(id). Tests
 ## can build a separate registry from other folders with load_from(), which reports
 ## problems in `errors` without logging them (then load_story() for story content).
 
@@ -50,8 +55,9 @@ const QUESTS_DIR: String = "res://data/quests"
 const SHOPS_DIR: String = "res://data/shops"
 const BARKS_DIR: String = "res://data/barks"
 const JOBS_DIR: String = "res://data/jobs"
-## Definitions of the animals (tame objectives name one).
 const ANIMALS_DIR: String = "res://data/animals"
+const BUFFS_DIR: String = "res://data/buffs"
+const LOOT_DIR: String = "res://data/loot"
 
 ## Properties a .tres may set besides the class's own script variables.
 const _BUILTIN_FIELDS: Array[String] = ["script", "resource_name", "resource_local_to_scene"]
@@ -70,6 +76,11 @@ var shops: Dictionary[StringName, ShopDef] = {}
 ## Remarks by NPC id.
 var barks: Dictionary[StringName, BarkDef] = {}
 var jobs: Dictionary[StringName, JobDef] = {}
+var animals: Dictionary[StringName, AnimalDef] = {}
+var buffs: Dictionary[StringName, BuffDef] = {}
+var loot_tables: Dictionary[StringName, LootTableDef] = {}
+## Animal ids, sorted: the order the rules go over them (animal_ids() without a copy).
+var sorted_animal_ids: Array[StringName] = []
 ## Seed item id -> crop id.
 var crop_by_seed: Dictionary[StringName, StringName] = {}
 ## Validation problems found by load_from(), "<path>: <problem>".
@@ -83,6 +94,7 @@ static func get_default() -> ContentDB:
 	if _default == null:
 		_default = load_from(ITEMS_DIR, NODES_DIR, RECIPES_DIR, CROPS_DIR, STRUCTURES_DIR, ENEMIES_DIR, SKILLS_DIR)
 		_default.load_story(NPCS_DIR, DIALOGUE_DIR, QUESTS_DIR, SHOPS_DIR)
+		_default.load_wildlife(ANIMALS_DIR, BUFFS_DIR, LOOT_DIR)
 		_default.load_life(BARKS_DIR, JOBS_DIR)
 		for problem: String in _default.errors:
 			push_error("ContentDB: %s" % problem)
@@ -170,6 +182,31 @@ static func jobs_of(npc_id: StringName) -> Array[JobDef]:
 		if job(job_id).giver == npc_id:
 			out.append(job(job_id))
 	return out
+
+
+## Animal definition `id`, or null when unknown.
+static func animal(id: StringName) -> AnimalDef:
+	return get_default().animals.get(id, null)
+
+
+## Buff definition `id`, or null when unknown.
+static func buff(id: StringName) -> BuffDef:
+	return get_default().buffs.get(id, null)
+
+
+## Loot table `id`, or null when unknown.
+static func loot_table(id: StringName) -> LootTableDef:
+	return get_default().loot_tables.get(id, null)
+
+
+## All animal ids, sorted (do not change the list).
+static func animal_ids() -> Array[StringName]:
+	return get_default().sorted_animal_ids
+
+
+## All buff ids, sorted.
+static func buff_ids() -> Array[StringName]:
+	return _sorted_ids(get_default().buffs.keys())
 
 
 ## All NPC ids, sorted.
@@ -298,6 +335,7 @@ static func load_from(items_dir: String, nodes_dir: String, recipes_dir: String 
 			var drop_item: StringName = NodeDef.drop_item_id(def.drops[i])
 			if not drop_item.is_empty() and not db.items.has(drop_item):
 				db.errors.append("%s: drop %d: unknown item \"%s\"" % [path, i, drop_item])
+		_check_drop_items(path, "stump drop", def.stump_drops, db.items, db.errors)
 		if db.nodes.has(def.id):
 			db.errors.append("%s: duplicate node id \"%s\"" % [path, def.id])
 			continue
@@ -438,6 +476,80 @@ func _check_target(path: String, index: int, o: Dictionary) -> void:
 			known = ResourceLoader.exists(ANIMALS_DIR.path_join(String(target) + ".tres"))
 	if not target.is_empty() and not known:
 		errors.append("%s: objective %d: unknown target \"%s\"" % [path, index, target])
+
+
+## Loads and validates the animals, buffs and loot tables (after load_from(), whose items,
+## nodes and enemies the references are checked against). Never logs: problems go to
+## `errors`.
+func load_wildlife(animals_dir: String, buffs_dir: String, loot_dir: String) -> void:
+	for path: String in _tres_paths(buffs_dir, errors):
+		var def: BuffDef = _load_def(path, errors) as BuffDef
+		if def == null:
+			errors.append("%s: not a BuffDef" % path)
+			continue
+		_check_definition(path, def, def.id, def.validate(), errors)
+		if buffs.has(def.id):
+			errors.append("%s: duplicate buff id \"%s\"" % [path, def.id])
+			continue
+		buffs[def.id] = def
+	for path: String in _tres_paths(loot_dir, errors):
+		var def: LootTableDef = _load_def(path, errors) as LootTableDef
+		if def == null:
+			errors.append("%s: not a LootTableDef" % path)
+			continue
+		_check_definition(path, def, def.id, def.validate(), errors)
+		_check_drop_items(path, "loot", def.always + def.entries, items, errors)
+		if loot_tables.has(def.id):
+			errors.append("%s: duplicate loot table id \"%s\"" % [path, def.id])
+			continue
+		loot_tables[def.id] = def
+	var from_enemy: Dictionary[StringName, StringName] = {}
+	for path: String in _tres_paths(animals_dir, errors):
+		var def: AnimalDef = _load_def(path, errors) as AnimalDef
+		if def == null:
+			errors.append("%s: not an AnimalDef" % path)
+			continue
+		_check_definition(path, def, def.id, def.validate(), errors)
+		def.biome_ids.clear()
+		for biome: StringName in def.biomes:
+			var terrain: int = Terrain.id_of(biome)
+			if terrain >= 0:
+				def.biome_ids.append(terrain)
+		_check_drop_items(path, "loot", def.loot, items, errors)
+		for field: String in ["food", "product", "product_tool"]:
+			var item_id: StringName = def.get(field)
+			if not item_id.is_empty() and not items.has(item_id):
+				errors.append("%s: %s: unknown item \"%s\"" % [path, field, item_id])
+		if not def.tamed_from_enemy.is_empty():
+			if not enemies.has(def.tamed_from_enemy):
+				errors.append("%s: tamed_from_enemy: unknown enemy \"%s\"" % [path, def.tamed_from_enemy])
+			if from_enemy.has(def.tamed_from_enemy):
+				errors.append("%s: enemy \"%s\" already becomes \"%s\"" % [path, def.tamed_from_enemy,
+						from_enemy[def.tamed_from_enemy]])
+			from_enemy[def.tamed_from_enemy] = def.id
+		if animals.has(def.id):
+			errors.append("%s: duplicate animal id \"%s\"" % [path, def.id])
+			continue
+		animals[def.id] = def
+	sorted_animal_ids = _sorted_ids(animals.keys())
+	for item_id: StringName in _sorted_ids(items.keys()):
+		var item_def_: ItemDef = items[item_id]
+		if not item_def_.buff.is_empty() and not buffs.has(item_def_.buff):
+			errors.append("item %s: buff: unknown buff \"%s\"" % [item_id, item_def_.buff])
+		if not item_def_.ammo_like.is_empty() and not items.has(item_def_.ammo_like):
+			errors.append("item %s: ammo_like: unknown item \"%s\"" % [item_id, item_def_.ammo_like])
+		for node_id: StringName in item_def_.plant_nodes:
+			if not nodes.has(node_id):
+				errors.append("item %s: plant_nodes: unknown node \"%s\"" % [item_id, node_id])
+
+
+## Every item of drop list `drops` must exist.
+static func _check_drop_items(path: String, what: String, drops: Array[Dictionary],
+		known: Dictionary[StringName, ItemDef], problems: PackedStringArray) -> void:
+	for i: int in drops.size():
+		var item_id: StringName = NodeDef.drop_item_id(drops[i])
+		if not item_id.is_empty() and not known.has(item_id):
+			problems.append("%s: %s %d: unknown item \"%s\"" % [path, what, i, item_id])
 
 
 ## NPC whose `dialogue` is `dialogue_id` (first by id), or null.

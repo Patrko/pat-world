@@ -8,7 +8,8 @@ extends System
 ## A node that blocks movement never regrows onto a body: while a player's box, an
 ## enemy/NPC box (Collision.PLAYER_BOX for now) or a ground item or projectile (a point)
 ## is on its tile, regrowth is postponed by POSTPONE_TICKS and retried then.
-## Tiles are processed row by row, so the event order is stable.
+## Tiles are processed row by row, so the event order is stable. A planted sapling
+## (WorldState.is_sapling) grows the same way: from then on it is a tree.
 
 ## 1 s.
 const POSTPONE_TICKS: int = 20
@@ -32,6 +33,8 @@ func tick(state: GameState) -> Array[GameEvent]:
 			state.world.node_state[tile]["regrow_tick"] = now + POSTPONE_TICKS
 			continue
 		state.world.node_state.erase(tile)
+		if state.world.planted.has(tile):
+			state.world.planted[tile]["grown"] = true
 		if not node_id.is_empty():
 			events.append(GameEvent.new(&"node_regrown", {"tile": tile, "node_id": node_id}))
 	return events
@@ -47,6 +50,7 @@ static func is_tile_occupied(state: GameState, tile: Vector2i) -> bool:
 		if e.kind == EntityState.KIND_GROUND_ITEM or e.kind == EntityState.KIND_PROJECTILE:
 			if WorldMap.world_to_tile(e.position) == tile:
 				return true
-		elif Collision.tiles_under(e.position, Collision.PLAYER_BOX).has(tile):
+		elif Collision.tiles_under(e.position,
+				Enemies.box_of(e) if e.kind == EntityState.KIND_ANIMAL else Collision.PLAYER_BOX).has(tile):
 			return true
 	return false

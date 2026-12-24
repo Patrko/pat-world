@@ -8,7 +8,7 @@ const CATEGORIES: Array[StringName] = [
 	&"resource", &"tool", &"weapon", &"armor", &"food", &"placeable", &"seed", &"ammo", &"misc",
 ]
 ## &"" = not a tool.
-const TOOL_KINDS: Array[StringName] = [&"", &"axe", &"pickaxe", &"hoe", &"hammer", &"watering_can"]
+const TOOL_KINDS: Array[StringName] = [&"", &"axe", &"pickaxe", &"hoe", &"hammer", &"watering_can", &"fishing_rod"]
 ## &"" = not equippable.
 const EQUIP_SLOTS: Array[StringName] = [&"", &"weapon", &"shield", &"armor"]
 
@@ -53,10 +53,20 @@ const MAX_TIER: int = TIER_FROST
 @export var food_value: float = 0.0
 ## HP restored when used.
 @export var heal_value: int = 0
+## BuffDef started when used, for buff_ticks ticks (&"" = none; Buffs).
+@export var buff: StringName = &""
+@export var buff_ticks: int = 0
+## Poisoned for so many ticks when used (FoodPoison); 0 = harmless.
+@export var poison_ticks: int = 0
 ## Use delay in ticks (cosmetic for now).
 @export var use_ticks: int = 0
 ## Structure id placed by this item (&"" = not placeable).
 @export var placeable: StringName = &""
+## Trees a sapling can become; the last one that lives on the ground is planted (Stumps).
+@export var plant_nodes: Array[StringName] = []
+## Ammunition that also works in weapons for this other ammo item (feather arrow: arrow).
+## Its damage beyond that one's, and its reach_px, are added to the shot.
+@export var ammo_like: StringName = &""
 ## One of EQUIP_SLOTS.
 @export var equip_slot: StringName = &""
 
@@ -100,8 +110,12 @@ func validate() -> PackedStringArray:
 		out.append("arc_degrees %s > 360" % str(arc_degrees))
 	if not ammo_item.is_empty() and reach_px <= 0.0:
 		out.append("a ranged weapon needs reach_px > 0 (its range)")
+	if buff.is_empty() != (buff_ticks <= 0):
+		out.append("buff and buff_ticks belong together")
+	if not ammo_like.is_empty() and category != &"ammo":
+		out.append("ammo_like on an item that is not ammo")
 	for value_name: String in ["damage", "arc_degrees", "reach_px", "swing_cooldown_ticks", "stamina_cost",
-			"defense", "warmth", "food_value", "heal_value", "use_ticks"]:
+			"defense", "warmth", "food_value", "heal_value", "use_ticks", "buff_ticks", "poison_ticks"]:
 		var value: float = get(value_name)
 		if value < 0.0 or not is_finite(value):
 			out.append("%s must be >= 0" % value_name)

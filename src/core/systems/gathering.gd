@@ -44,9 +44,14 @@ static func can_gather(node: NodeDef, tier: int) -> bool:
 
 ## Hits `node` needs with a tool of tier `tier` (call only when can_gather()).
 static func hits_needed(node: NodeDef, tier: int) -> int:
-	var divisor: float = 1.0 + TIER_BONUS * float(maxi(tier - node.min_tier, 0))
+	return hits_for(node.base_hits, node.min_tier, tier)
+
+
+## The formula of the class comment (also for stumps, see Stumps).
+static func hits_for(base_hits: int, min_tier: int, tier: int) -> int:
+	var divisor: float = 1.0 + TIER_BONUS * float(maxi(tier - min_tier, 0))
 	# The epsilon keeps exact quotients (8 / 4.0) from rounding up on float error.
-	return maxi(1, ceili(float(node.base_hits) / divisor - 0.000001))
+	return maxi(1, ceili(float(base_hits) / divisor - 0.000001))
 
 
 ## Why `node` cannot be gathered by hand or with the wrong tool: "needs <tool> tier N".

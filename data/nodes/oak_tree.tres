@@ -14,4 +14,15 @@ drops = Array[Dictionary]([{
 "min": 2
 }])
 depleted_to = &"stump"
+stump_hits = 4
+stump_drops = Array[Dictionary]([{
+"item_id": &"wood",
+"max": 2,
+"min": 1
+}, {
+"chance": 0.5,
+"item_id": &"sapling",
+"max": 1,
+"min": 1
+}])
 regrow_days = 3.0

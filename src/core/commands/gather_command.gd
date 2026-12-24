@@ -17,6 +17,9 @@ extends Command
 ## {items: {item_id: count}, source: "gather"} and `inventory_changed` when anything
 ## went into the inventory, then Progression.GATHER_XP XP (Progression.add_xp:
 ## `xp_gained` {amount, source: "gather"}, level-ups).
+##
+## A tree stump or a planted sapling on the tile is dug out with an axe instead
+## (Stumps.dig_out).
 
 const TYPE: StringName = &"gather"
 
@@ -42,7 +45,7 @@ func validate(state: GameState) -> String:
 	var node_id: StringName = state.world.node_id_at(tile)
 	if node_id.is_empty() or ContentDB.node(node_id) == null:
 		return "no resource node"
-	if state.world.is_node_depleted(tile):
+	if state.world.is_node_depleted(tile) and not Stumps.can_dig_out(state.world, tile):
 		return "node depleted"
 	if player.action_cooldown_ticks > 0:
 		return "action on cooldown"
@@ -58,6 +61,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var node: NodeDef = ContentDB.node(node_id)
 	SurvivalSystem.spend_stamina(player, Gathering.STAMINA_COST)
 	player.action_cooldown_ticks = Gathering.COOLDOWN_TICKS
+	if state.world.is_node_depleted(tile):
+		return Stumps.dig_out(state, player, tile)
 	var tier: int = Gathering.effective_tier(node, Gathering.held_item(player))
 	if not Gathering.can_gather(node, tier):
 		events.append(GameEvent.new(&"gather_failed",
@@ -75,7 +80,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 	state.world.node_state[tile] = WorldState.make_node_entry(hits_taken, true, regrow_tick)
 	var gained: Dictionary = {}
 	var drop_position: Vector2 = WorldMap.tile_to_world(tile)
-	for drop: Array in Gathering.roll_drops(node, state.rng.stream(Gathering.RNG_STREAM)):
+	for drop: Array in Buffs.roll_drops(player, node.drops, state.rng.stream(Gathering.RNG_STREAM)):
 		var item_id: StringName = drop[0]
 		var count: int = drop[1]
 		var leftover: int = player.inventory.add(item_id, count)

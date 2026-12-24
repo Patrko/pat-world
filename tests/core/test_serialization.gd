@@ -141,6 +141,10 @@ func _make_world() -> WorldState:
 	w.defeated_bosses[&"forest_troll"] = true
 	w.node_state[Vector2i(12, 40)] = WorldState.make_node_entry(3, false, 0)
 	w.node_state[Vector2i(-4, 2)] = WorldState.make_node_entry(8, true, 123456789)
+	w.node_state[Vector2i(-5, 2)] = WorldState.make_node_entry(8, true, 123456789, 2)
+	w.planted[Vector2i(8, 8)] = WorldState.make_planted_entry(&"oak_tree", 77, true)
+	w.eggs[Vector2i(10, 11)] = Pets.make_egg(3, 4567)
+	w.animal_day = 17
 	return w
 
 
@@ -289,6 +293,9 @@ func _assert_world_eq(a: WorldState, b: WorldState) -> void:
 		assert_eq(typeof(crop["watered"]), TYPE_BOOL, "watered is bool")
 	assert_eq(a.tilled_idle_days, b.tilled_idle_days, "tilled_idle_days")
 	assert_eq(a.farm_day, b.farm_day, "farm_day")
+	assert_eq(a.animal_day, b.animal_day, "animal_day")
+	assert_eq(a.planted, b.planted, "planted")
+	assert_eq(a.eggs, b.eggs, "eggs")
 	assert_eq(a.enemy_spawning, b.enemy_spawning, "enemy_spawning")
 	assert_eq(a.gen_version, b.gen_version, "gen_version")
 	assert_eq(a.defeated_bosses, b.defeated_bosses, "defeated_bosses")

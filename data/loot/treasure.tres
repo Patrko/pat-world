@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="LootTableDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/loot_table_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"treasure"
+always = Array[Dictionary]([{
+"item_id": &"coin",
+"max": 60,
+"min": 35
+}, {
+"item_id": &"iron_bar",
+"max": 4,
+"min": 2
+}, {
+"item_id": &"health_potion",
+"max": 2,
+"min": 1
+}])
+rolls_min = 2
+rolls_max = 3
+entries = Array[Dictionary]([{
+"item_id": &"copper_bar",
+"max": 6,
+"min": 3,
+"rare": false,
+"weight": 5.0
+}, {
+"item_id": &"feather_arrow",
+"max": 20,
+"min": 12,
+"rare": false,
+"weight": 5.0
+}, {
+"item_id": &"coal",
+"max": 8,
+"min": 4,
+"rare": false,
+"weight": 4.0
+}, {
+"item_id": &"cake",
+"max": 2,
+"min": 1,
+"rare": false,
+"weight": 3.0
+}, {
+"item_id": &"saddle",
+"max": 1,
+"min": 1,
+"rare": false,
+"weight": 2.0
+}, {
+"item_id": &"lantern",
+"max": 2,
+"min": 1,
+"rare": false,
+"weight": 2.0
+}, {
+"item_id": &"frost_bar",
+"max": 2,
+"min": 1,
+"rare": true,
+"weight": 1.0
+}, {
+"item_id": &"golden_fish",
+"max": 1,
+"min": 1,
+"rare": true,
+"weight": 1.0
+}])

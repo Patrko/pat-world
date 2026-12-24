@@ -108,6 +108,18 @@ var bed_tile: Vector2i = Vector2i.ZERO
 
 ## Ticks until a teleporter can be used again (Teleporters); decremented by CooldownSystem.
 var teleport_cooldown_ticks: int = 0
+# Food effects, riding and fishing (rules in Buffs, Riding, Fishing).
+## BuffDef id -> ticks left; counted down by BuffSystem.
+var buffs: Dictionary[StringName, int] = {}
+## Entity id of the animal this player rides; 0 = on foot.
+var mount: int = 0
+## The line is in the water at fishing_tile.
+var fishing: bool = false
+var fishing_tile: Vector2i = Vector2i.ZERO
+## Ticks until the next bite.
+var fishing_wait_ticks: int = 0
+## While a fish bites: ticks left to press again; 0 = no bite.
+var fishing_bite_ticks: int = 0
 
 
 func _init(p_id: int = 0) -> void:
@@ -130,6 +142,9 @@ func to_dict() -> Dictionary:
 	var bonds_out: Dictionary = {}
 	for npc_id: StringName in bonds:
 		bonds_out[String(npc_id)] = bonds[npc_id].to_dict()
+	var buffs_out: Dictionary = {}
+	for buff_id: StringName in buffs:
+		buffs_out[String(buff_id)] = buffs[buff_id]
 	return {
 		"id": id,
 		"name": name,
@@ -176,6 +191,12 @@ func to_dict() -> Dictionary:
 		"sleeping": sleeping,
 		"bed_tile": SerialUtil.vec2i_to(bed_tile),
 		"teleport_cooldown_ticks": teleport_cooldown_ticks,
+		"buffs": buffs_out,
+		"mount": mount,
+		"fishing": fishing,
+		"fishing_tile": SerialUtil.vec2i_to(fishing_tile),
+		"fishing_wait_ticks": fishing_wait_ticks,
+		"fishing_bite_ticks": fishing_bite_ticks,
 	}
 
 
@@ -260,6 +281,17 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	p.sleeping = SerialUtil.to_bool(d.get("sleeping"), false)
 	p.bed_tile = SerialUtil.vec2i_from(d.get("bed_tile"), Vector2i.ZERO)
 	p.teleport_cooldown_ticks = maxi(SerialUtil.to_int(d.get("teleport_cooldown_ticks"), 0), 0)
+	var saved_buffs: Dictionary = SerialUtil.to_dict(d.get("buffs"))
+	for key: Variant in saved_buffs:
+		var buff_id: StringName = SerialUtil.to_string_name(key)
+		var buff_left: int = SerialUtil.to_int(saved_buffs[key], 0)
+		if not buff_id.is_empty() and buff_left > 0:
+			p.buffs[buff_id] = buff_left
+	p.mount = maxi(SerialUtil.to_int(d.get("mount"), 0), 0)
+	p.fishing = SerialUtil.to_bool(d.get("fishing"), false)
+	p.fishing_tile = SerialUtil.vec2i_from(d.get("fishing_tile"), Vector2i.ZERO)
+	p.fishing_wait_ticks = maxi(SerialUtil.to_int(d.get("fishing_wait_ticks"), 0), 0)
+	p.fishing_bite_ticks = maxi(SerialUtil.to_int(d.get("fishing_bite_ticks"), 0), 0)
 	return p
 
 

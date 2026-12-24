@@ -17,6 +17,7 @@ const PIECES: Dictionary = {
 }
 const HP: Dictionary = {&"wood": 60, &"stone": 160, &"brick": 260, &"iron": 500}
 const REPAIRED_WITH: Dictionary = {&"wood": &"wood", &"stone": &"stone", &"brick": &"brick", &"iron": &"iron_bar"}
+const NOT_BUILT: Array[StringName] = [&"dragon_egg"]
 
 
 func test_every_piece_is_there() -> void:
@@ -35,7 +36,8 @@ func test_every_piece_is_there() -> void:
 		ids.sort()
 		expected.sort()
 		assert_eq(ids, expected, category)
-	assert_eq(seen, ContentDB.structure_ids().size(), "every structure is in a tab")
+	# The dragon egg is found, not built: it is in no tab and has no recipe.
+	assert_eq(seen, ContentDB.structure_ids().size() - NOT_BUILT.size(), "every structure is in a tab")
 
 
 func test_the_menu_is_in_a_fixed_order() -> void:
@@ -51,6 +53,8 @@ func test_the_menu_is_in_a_fixed_order() -> void:
 
 func test_every_piece_can_be_made() -> void:
 	for id: StringName in ContentDB.structure_ids():
+		if NOT_BUILT.has(id):
+			continue
 		var recipe: RecipeDef = ContentDB.recipe(id)
 		if assert_not_null(recipe, "%s recipe" % id):
 			assert_eq(recipe.output, id)

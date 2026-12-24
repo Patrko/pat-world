@@ -41,6 +41,7 @@ static func place(state: GameState, def: StructureDef, tile: Vector2i, player_id
 		if def.work == StructureDef.WORK_TELEPORTER:
 			entry[WorldState.KEY_LINK] = Teleporters.first_link(state.world)
 		world.put_structure(tile, entry)
+		Pets.on_placed(state, player_id, tile, def.id)
 	return GameEvent.new(&"structure_placed", {"tile": tile, "id": def.id}, player_id)
 
 

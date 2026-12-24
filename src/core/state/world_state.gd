@@ -74,8 +74,19 @@ var defeated_bosses: Dictionary[StringName, bool] = {}
 ## Tile coordinate -> what happened to the resource node there (only nodes that were
 ## hit or depleted have an entry): {"hits_taken": int, "depleted": bool,
 ## "regrow_tick": int}. regrow_tick is a ClockState.total_ticks() value; RegrowSystem
-## removes the entry when the node regrows.
+## removes the entry when the node regrows. A stump somebody hits with an axe also has
+## KEY_STUMP_HITS: int (Stumps).
 var node_state: Dictionary[Vector2i, Dictionary] = {}
+const KEY_STUMP_HITS: String = "stump_hits"
+## Trees planted by players (Stumps): tile -> {"node_id": StringName, "planted_tick": int
+## (ClockState.total_ticks()), "grown": bool}. Such a node is like a generated one
+## everywhere (node_id_at() reports it); until it is grown it is a sapling: depleted in
+## node_state, waiting for its regrow_tick.
+var planted: Dictionary[Vector2i, Dictionary] = {}
+## Dragon eggs by tile (Pets): {"owner": player id, "warm_since": total ticks or -1}.
+var eggs: Dictionary[Vector2i, Dictionary] = {}
+## Last ClockState.day AnimalSystem processed; -1 = not yet.
+var animal_day: int = -1
 ## Generated base layer for `seed`, `gen_version`, `width` and `height`. Cached, not serialized: null
 ## until regenerate_map() runs. GameState.create() and GameState.from_dict() call it,
 ## so every game state has its map; WorldState.from_dict() alone does not.
@@ -126,6 +137,9 @@ func frozen_copy() -> WorldState:
 	out.enemy_spawning = enemy_spawning
 	out.defeated_bosses = defeated_bosses.duplicate()
 	out.node_state = node_state.duplicate(true)
+	out.planted = planted.duplicate(true)
+	out.eggs = eggs.duplicate(true)
+	out.animal_day = animal_day
 	return out
 
 
@@ -179,9 +193,11 @@ func structures_near(pos: Vector2, radius: float, id: StringName = &"") -> Array
 	return out
 
 
-## Id of the generated resource node on `tile`, depleted or not; &"" when none (or
-## removed for good, see removed_nodes).
+## Id of the generated or planted resource node on `tile`, depleted or not; &"" when none
+## (or removed for good, see removed_nodes).
 func node_id_at(tile: Vector2i) -> StringName:
+	if planted.has(tile):
+		return SerialUtil.to_string_name(planted[tile].get("node_id"))
 	if map == null or removed_nodes.has(tile):
 		return &""
 	return map.node_at(tile)
@@ -190,8 +206,23 @@ func node_id_at(tile: Vector2i) -> StringName:
 ## Removes the resource node on `tile` for good (its node_state entry too): it never
 ## regrows. Changes the world; only for commands.
 func remove_node(tile: Vector2i) -> void:
-	removed_nodes[tile] = true
+	planted.erase(tile)
+	if map != null and not map.node_at(tile).is_empty():
+		removed_nodes[tile] = true
 	node_state.erase(tile)
+
+
+## Plants tree `node_id` on `tile` as a sapling that is grown at `grow_tick` (total ticks);
+## a generated node there is gone for good. Changes the world; only for commands.
+func plant_node(tile: Vector2i, node_id: StringName, now: int, grow_tick: int) -> void:
+	remove_node(tile)
+	planted[tile] = make_planted_entry(node_id, now, false)
+	node_state[tile] = make_node_entry(0, true, grow_tick)
+
+
+## True while the tree planted on `tile` has not grown yet.
+func is_sapling(tile: Vector2i) -> bool:
+	return planted.has(tile) and not SerialUtil.to_bool(planted[tile].get("grown"), false)
 
 
 ## A new structures entry for structure `id`: closed for a door, an empty Inventory of
@@ -357,6 +388,9 @@ func to_dict() -> Dictionary:
 		"enemy_spawning": enemy_spawning,
 		"defeated_bosses": _id_set_to_array(defeated_bosses),
 		"node_state": _node_state_to_dict(node_state),
+		"planted": _planted_to_dict(planted),
+		"eggs": _eggs_to_dict(eggs),
+		"animal_day": animal_day,
 	}
 
 
@@ -378,12 +412,62 @@ static func from_dict(d: Dictionary) -> WorldState:
 	w.enemy_spawning = SerialUtil.to_bool(d.get("enemy_spawning"), true)
 	_id_set_from_array(SerialUtil.to_array(d.get("defeated_bosses")), w.defeated_bosses)
 	_node_state_from_dict(SerialUtil.to_dict(d.get("node_state")), w.node_state)
+	_planted_from_dict(SerialUtil.to_dict(d.get("planted")), w.planted)
+	_eggs_from_dict(SerialUtil.to_dict(d.get("eggs")), w.eggs)
+	w.animal_day = maxi(SerialUtil.to_int(d.get("animal_day"), -1), -1)
 	return w
 
 
 ## A node_state entry with typed values.
-static func make_node_entry(hits_taken: int, depleted: bool, regrow_tick: int) -> Dictionary:
-	return {"hits_taken": hits_taken, "depleted": depleted, "regrow_tick": regrow_tick}
+static func make_node_entry(hits_taken: int, depleted: bool, regrow_tick: int, stump_hits: int = 0) -> Dictionary:
+	var entry: Dictionary = {"hits_taken": hits_taken, "depleted": depleted, "regrow_tick": regrow_tick}
+	if stump_hits > 0:
+		entry[KEY_STUMP_HITS] = stump_hits
+	return entry
+
+
+## A planted entry with typed values.
+static func make_planted_entry(node_id: StringName, planted_tick: int, grown: bool) -> Dictionary:
+	return {"node_id": node_id, "planted_tick": planted_tick, "grown": grown}
+
+
+static func _planted_to_dict(entries: Dictionary[Vector2i, Dictionary]) -> Dictionary:
+	var out: Dictionary = {}
+	for tile: Vector2i in entries:
+		var e: Dictionary = entries[tile]
+		out[SerialUtil.vec2i_key(tile)] = {
+			"node_id": String(SerialUtil.to_string_name(e.get("node_id"))),
+			"planted_tick": SerialUtil.to_int(e.get("planted_tick"), 0),
+			"grown": SerialUtil.to_bool(e.get("grown"), false),
+		}
+	return out
+
+
+## Fills `out` from a saved planted map, skipping malformed keys and entries without a node.
+static func _planted_from_dict(saved: Dictionary, out: Dictionary[Vector2i, Dictionary]) -> void:
+	for key: Variant in saved:
+		var tile: Vector2i = SerialUtil.vec2i_from_key(key)
+		var e: Dictionary = SerialUtil.to_dict(saved[key])
+		var node_id: StringName = SerialUtil.to_string_name(e.get("node_id"))
+		if SerialUtil.vec2i_key(tile) == str(key) and not node_id.is_empty():
+			out[tile] = make_planted_entry(node_id, SerialUtil.to_int(e.get("planted_tick"), 0),
+					SerialUtil.to_bool(e.get("grown"), false))
+
+
+static func _eggs_to_dict(entries: Dictionary[Vector2i, Dictionary]) -> Dictionary:
+	var out: Dictionary = {}
+	for tile: Vector2i in entries:
+		out[SerialUtil.vec2i_key(tile)] = entries[tile].duplicate()
+	return out
+
+
+static func _eggs_from_dict(saved: Dictionary, out: Dictionary[Vector2i, Dictionary]) -> void:
+	for key: Variant in saved:
+		var tile: Vector2i = SerialUtil.vec2i_from_key(key)
+		var e: Dictionary = SerialUtil.to_dict(saved[key])
+		if SerialUtil.vec2i_key(tile) == str(key):
+			out[tile] = Pets.make_egg(maxi(SerialUtil.to_int(e.get(Pets.KEY_EGG_OWNER), 0), 0),
+					maxi(SerialUtil.to_int(e.get(Pets.KEY_EGG_WARM_SINCE), -1), -1))
 
 
 ## A crops entry with typed values.
@@ -440,7 +524,8 @@ static func _node_state_to_dict(entries: Dictionary[Vector2i, Dictionary]) -> Di
 	for tile: Vector2i in entries:
 		var e: Dictionary = entries[tile]
 		out[SerialUtil.vec2i_key(tile)] = make_node_entry(SerialUtil.to_int(e.get("hits_taken"), 0),
-				SerialUtil.to_bool(e.get("depleted"), false), SerialUtil.to_int(e.get("regrow_tick"), 0))
+				SerialUtil.to_bool(e.get("depleted"), false), SerialUtil.to_int(e.get("regrow_tick"), 0),
+				SerialUtil.to_int(e.get(KEY_STUMP_HITS), 0))
 	return out
 
 
@@ -454,7 +539,8 @@ static func _node_state_from_dict(saved: Dictionary, out: Dictionary[Vector2i, D
 			continue
 		var e: Dictionary = value
 		out[tile] = make_node_entry(maxi(SerialUtil.to_int(e.get("hits_taken"), 0), 0),
-				SerialUtil.to_bool(e.get("depleted"), false), SerialUtil.to_int(e.get("regrow_tick"), 0))
+				SerialUtil.to_bool(e.get("depleted"), false), SerialUtil.to_int(e.get("regrow_tick"), 0),
+				SerialUtil.to_int(e.get(KEY_STUMP_HITS), 0))
 
 
 static func _structures_to_dict(entries: Dictionary[Vector2i, Dictionary]) -> Dictionary:

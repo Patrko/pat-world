@@ -130,8 +130,7 @@ func test_node_hit_events_and_depletion() -> void:
 	assert_true(wood >= 2 and wood <= 4, "wood 2-4, got %d" % wood)
 	assert_true(_state.world.is_node_depleted(NODE_TILE))
 	assert_eq(_state.world.node_state[NODE_TILE]["regrow_tick"], total_before + 3 * ClockState.TICKS_PER_DAY)
-	var again: Array[GameEvent] = _swing()
-	assert_eq(again[0].data["reason"], "node depleted")
+	assert_eq(_swing()[0].type, &"stump_hit", "the axe goes on with the stump (test_stumps.gd)")
 
 
 func test_hits_carry_over_when_switching_tools() -> void:
@@ -241,8 +240,11 @@ func test_depletion_changes_walkability_and_interaction() -> void:
 		assert_eq(Interaction.target(_state, 1)["kind"], Interaction.KIND_NODE)
 		_swings_to_deplete()
 		assert_eq(Collision.is_tile_blocked(_state, NODE_TILE), row[1], "depleted %s blocks" % row[0])
-		assert_eq(Interaction.target(_state, 1), {"tile": NODE_TILE, "kind": &"none", "id": &""},
-				"depleted %s is not a target" % row[0])
+		if row[0] == &"oak_tree":
+			assert_eq(Interaction.target(_state, 1)["kind"], Interaction.KIND_STUMP, "its stump can be dug out")
+		else:
+			assert_eq(Interaction.target(_state, 1), {"tile": NODE_TILE, "kind": &"none", "id": &""},
+					"depleted %s is not a target" % row[0])
 		assert_eq(_state.world.node_id_at(NODE_TILE), row[0], "the base node is still known")
 		assert_eq(_state.world.live_node_at(NODE_TILE), &"")
 
