@@ -41,6 +41,11 @@ extends Node2D
 ## (tunic colour) is set by RemotePlayersView (set_sheet()). RemotePlayerView draws the
 ## other players with the same code: it replaces where the shown step comes from
 ## (shown_player_id() and the _step_* functions).
+## Version 2.0: on a horse (PlayerState.mount) the MountRig draws the mount and moves the
+## visual onto the saddle; the mount walks with the shown step and turns with the rider
+## (AnimalsView tells where the horse stood, note_mount_from()). While fishing the player
+## faces the water. Digging out a stump or sapling, throwing and pulling in a line and
+## digging up a treasure swing like gathering.
 
 ## A foot came down at `feet` (the drawn position), for the footstep sound.
 signal stepped(feet: Vector2)
@@ -78,12 +83,16 @@ const TRAIL_SPACING_PX: float = 12.0
 const TRAIL_ALPHA: float = 0.5
 const TRAIL_FADE_SECONDS: float = 0.2
 const DODGE_FX: StringName = &"dust_puff"
+## Events (generic, for this player) that swing at their tile.
+const SWING_EVENTS: Array[StringName] = [&"stump_hit", &"sapling_removed", &"sapling_planted", &"fishing_started",
+		&"fish_caught", &"treasure_found"]
 
 var controller: PlayerController = null
 ## Ground shadow (task 23c), drawn under `visual`; fades with it.
 var shadow: DropShadow = null
 var visual: AnimatedCharacter = null
 var sleep_bubble: SleepBubble = null
+var ride: MountRig = null
 
 ## Facing held while a swing plays (zero = none).
 var _held_facing: Vector2i = Vector2i.ZERO
@@ -95,6 +104,9 @@ var _block_pose: bool = false
 var _trail_left: int = 0
 var _trail_last: Vector2 = Vector2.ZERO
 var _trail_seconds_left: float = 0.0
+## Got on a horse in this frame: with a jump, from where the horse was drawn (world px).
+var _mounting: bool = false
+var _mount_from: Vector2 = Vector2.INF
 ## Walk loop frame at the last update (-1 = not walking).
 var _walk_frame: int = -1
 
@@ -108,6 +120,7 @@ func _init() -> void:
 	visual.setup(SHEET)
 	visual.action_finished.connect(_on_action_finished)
 	add_child(visual)
+	ride = MountRig.new(self, visual, shadow)
 	sleep_bubble = SleepBubble.new()
 	add_child(sleep_bubble)
 
@@ -122,6 +135,7 @@ func _ready() -> void:
 	GameServer.skill_used.connect(_on_skill_used)
 	GameServer.dodged.connect(_on_dodged)
 	GameServer.player_hit.connect(_on_player_hit)
+	GameServer.event.connect(_on_event)
 
 
 func _exit_tree() -> void:
@@ -135,6 +149,7 @@ func _exit_tree() -> void:
 		GameServer.skill_used.disconnect(_on_skill_used)
 		GameServer.dodged.disconnect(_on_dodged)
 		GameServer.player_hit.disconnect(_on_player_hit)
+		GameServer.event.disconnect(_on_event)
 
 
 func update_view() -> void:
@@ -156,6 +171,17 @@ func set_sheet(id: StringName) -> void:
 	_block_pose = false
 	# A fainted player is shown fainted again by the next _update().
 	_fainted_shown = false
+
+
+## Pixels from the feet up to the top of the head as drawn (on a horse too): where names,
+## bubbles and texts go.
+func head_height() -> int:
+	return visual.art_height() - int(visual.position.y)
+
+
+## The horse this player gets on was drawn at `feet` (world px).
+func note_mount_from(feet: Vector2) -> void:
+	_mount_from = feet
 
 
 ## Hurt pose + hit flash (damage). Ignored while fainted.
@@ -206,8 +232,10 @@ func _update(delta: float, fraction: float, player: PlayerState) -> void:
 		_start_faint(player, false)
 	elif not fainted and _fainted_shown:
 		_end_faint()
-	sleep_bubble.update(player != null and player.sleeping and not fainted, -visual.art_height(), delta)
+	_update_mount(player)
+	sleep_bubble.update(player != null and player.sleeping and not fainted, -head_height(), delta)
 	if _fainted_shown:
+		ride.update(delta, visual.get_facing(), 0.0)
 		_faint_elapsed += delta
 		visual.set_faded(CharacterMotion.faint_alpha(_faint_elapsed, HURT_SECONDS, FADE_SECONDS, FAINTED_ALPHA))
 		shadow.follow_alpha(visual.modulate.a)
@@ -219,11 +247,32 @@ func _update(delta: float, fraction: float, player: PlayerState) -> void:
 		_held_facing = Vector2i.ZERO
 	var step: PackedVector2Array = _step_segment()
 	var moving: bool = CharacterMotion.is_moving(step[0], step[1])
-	visual.set_facing(CharacterMotion.visual_facing(_step_facing(), _held_facing))
-	visual.set_moving(moving, CharacterMotion.walk_speed_scale(step[0], step[1]))
+	var step_facing: Vector2i = _step_facing()
+	if player != null and player.fishing:
+		step_facing = CharacterMotion.facing_toward_tile(position, player.fishing_tile, step_facing)
+	visual.set_facing(CharacterMotion.visual_facing(step_facing, _held_facing))
+	visual.set_moving(moving and not ride.is_riding(), CharacterMotion.walk_speed_scale(step[0], step[1]))
+	ride.update(delta, visual.get_facing(), step[0].distance_to(step[1]))
 	_update_steps()
 	_update_block(player != null and Combat.is_blocking(player), moving)
 	_update_trail(delta)
+
+
+## Gets on or off as the state says; with a jump when it happened now, not after loading.
+func _update_mount(player: PlayerState) -> void:
+	var riding: bool = player != null and player.mount != 0
+	if riding and not ride.is_riding():
+		var from: Vector2 = _mount_from - position if _mounting and _mount_from.is_finite() else Vector2.ZERO
+		ride.start(_mount_sheet(player), _mounting, from)
+	elif not riding and ride.is_riding():
+		ride.stop(false)
+	_mounting = false
+	_mount_from = Vector2.INF
+
+
+func _mount_sheet(player: PlayerState) -> StringName:
+	var animal: EntityState = Riding.mount_of(GameServer.state, player) if GameServer.state != null else null
+	return AnimalLooks.sheet_for(animal) if animal != null else MountRig.DEFAULT_SHEET
 
 
 ## Feet to draw `fraction` of the way through the shown step, in whole pixels.
@@ -243,7 +292,7 @@ func _step_facing() -> Vector2i:
 
 ## Footsteps: reports the walk frames on which a foot lands.
 func _update_steps() -> void:
-	var frame: int = visual.walk_frame()
+	var frame: int = ride.mount.walk_frame() if ride.is_riding() else visual.walk_frame()
 	if FootstepRules.lands(_walk_frame, frame):
 		stepped.emit(position)
 	_walk_frame = frame
@@ -413,3 +462,14 @@ func _on_player_hit(player_id: int, _damage: int, hp_left: int, _source: Vector2
 		visual.flash(BLOCK_FLASH_COLOR)
 	else:
 		play_hurt()
+
+
+func _on_event(e: GameEvent) -> void:
+	if not _is_me(e.player_id):
+		return
+	if e.type == &"mounted":
+		_mounting = true
+	elif e.type == &"dismounted":
+		ride.stop(not _fainted_shown)
+	elif e.type in SWING_EVENTS and e.data.get("tile") is Vector2i:
+		_swing(e.data["tile"])

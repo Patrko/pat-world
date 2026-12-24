@@ -5,8 +5,8 @@ extends RefCounted
 ##
 ## Every message starts with its type (u8). Client -> host: HELLO, READY, MOVE, COMMAND,
 ## RESYNC. Host -> client: WELCOME, SNAPSHOT, CHUNK, FRAME, FRAMES. A connection ends with a
-## reason (REASONS) in ENet's own disconnect message, which is also the whole answer to a
-## client that is not let in.
+## reason (REASONS), which NetLink carries and which is also the whole answer to a client that
+## is not let in.
 ##
 ## Channels: CHANNEL_GAME, reliable and ordered, for everything but SNAPSHOT and its CHUNKs,
 ## which have CHANNEL_SNAPSHOT (the same) so frames never wait behind them. There is no
@@ -15,12 +15,14 @@ extends RefCounted
 ## But a lost packet then holds up all later ones until ENet sends it again (measured at 150
 ## ms ping: 0.2 to 0.5 s), so every tick also sends FRAMES, the last two frames once more, on
 ## CHANNEL_FAST, which is not reliable: the packet after a lost one repairs it 50 ms later.
+## Over a friend code (SocketLink) everything comes in one order and nothing gets lost, so there
+## are no FRAMES.
 ##
 ## Parsing (parse_*) returns null for anything that is not exactly a valid message.
 
 const DEFAULT_PORT: int = 24565
 ## Counts up whenever a message or the meaning of one changes.
-const PROTOCOL_VERSION: int = 1
+const PROTOCOL_VERSION: int = 2
 ## The first bytes of a greeting, "PWCO". They and the version after them never change
 ## place, so every version can tell any other that it does not fit.
 const MAGIC: int = 0x4f435750
@@ -62,11 +64,16 @@ const REASON_TIMEOUT: StringName = &"timeout"
 const REASON_KICKED: StringName = &"kicked"
 const REASON_LEFT: StringName = &"left"
 const REASON_BAD_DATA: StringName = &"bad_data"
+## More waits for the other end than its connection takes (SocketLink).
+const REASON_SLOW: StringName = &"too_slow"
 ## Only on the client, never sent.
 const REASON_ADDRESS: StringName = &"bad_address"
 const REASON_UNREACHABLE: StringName = &"unreachable"
+const REASON_OFFLINE: StringName = &"no_internet"
+const REASON_NO_CODE: StringName = &"code_not_found"
 const REASONS: Array[StringName] = [REASON_LOST, REASON_VERSION, REASON_CONTENT, REASON_FULL, REASON_NAME,
-		REASON_ALREADY, REASON_CLOSED, REASON_TIMEOUT, REASON_KICKED, REASON_LEFT, REASON_BAD_DATA]
+		REASON_ALREADY, REASON_CLOSED, REASON_TIMEOUT, REASON_KICKED, REASON_LEFT, REASON_BAD_DATA,
+		REASON_SLOW]
 
 
 class Hello:

@@ -45,6 +45,10 @@ window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 window/stretch/scale_mode="integer"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/extras_export/plugin.cfg")
+
 [gui]
 
 theme/custom="res://src/game/ui/theme.tres"
