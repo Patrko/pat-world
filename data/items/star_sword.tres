@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"star_sword"
+display_name = "Star Sword"
+icon = &"star_sword"
+category = &"weapon"
+tags = Array[StringName]([&"weapon"])
+damage = 36
+arc_degrees = 100.0
+reach_px = 22.0
+swing_cooldown_ticks = 10
+stamina_cost = 4.0
+attack_style = &"star"
+combo_hits = 3
+equip_slot = &"weapon"

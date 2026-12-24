@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/recipe_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"star_sword"
+station = &"workbench"
+inputs = Dictionary[StringName, int]({
+&"star_bar": 4,
+&"obsidian_sword": 1,
+&"mana_crystal": 3
+})
+output = &"star_sword"

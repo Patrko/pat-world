@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fire_staff"
+display_name = "Fire Staff"
+icon = &"fire_staff"
+category = &"weapon"
+tags = Array[StringName]([&"weapon", &"magic"])
+damage = 22
+reach_px = 144.0
+swing_cooldown_ticks = 16
+stamina_cost = 2.0
+attack_style = &"fireball"
+charge_item = &"mana_crystal"
+charge_shots = 10
+projectile_speed_px = 190.0
+blast_radius_px = 22.0
+effect = &"burning"
+effect_ticks = 60

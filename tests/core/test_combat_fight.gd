@@ -26,7 +26,10 @@ extends TestCase
 ## the hash 4675317fe7de1a1b comes out again.
 ## Re-pinned for update 3 (SPEC 11): the save shape changed (GameState.VERSION 4 -> 5 and new
 ## keys); each part of the update checked that the old hash comes out again in the old shape.
-const FIGHT_HASH: String = "79467ff4f2694b33"
+## Re-pinned for the special weapons: only PlayerState "skill_ticks", "skill_targets",
+## "sure_crit_ticks", "combo_hits" and "style" in `attack_swung` changed it (without them the
+## old hash 79467ff4f2694b33 comes out again).
+const FIGHT_HASH: String = "058d6470965b07eb"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].

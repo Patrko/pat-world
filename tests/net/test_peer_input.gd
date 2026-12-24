@@ -8,6 +8,7 @@ const WALK: float = MoveCommand.WALK_SPEED / float(ClockState.TICKS_PER_SECOND)
 var _c: CombatFixture
 var _ann: PlayerState
 var _input: PeerInput
+var _pull_ticks: int = 0
 
 
 func before_each() -> void:
@@ -140,7 +141,7 @@ func test_nothing_happens_for_a_player_who_is_not_there() -> void:
 ## Walks `ticks` ticks through a field of walls with `delay` ticks each way and up to
 ## `jitter` more, dodging every `dodge_every` ticks (0 = never). Returns [corrections, biggest].
 func _predict(ticks: int, delay: int, jitter: int, rng_seed: int, dodge_every: int = 0,
-		always_sprint: bool = false) -> Array:
+		always_sprint: bool = false, dash: Command = null) -> Array:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = rng_seed
 	for i: int in 60:
@@ -163,13 +164,15 @@ func _predict(ticks: int, delay: int, jitter: int, rng_seed: int, dodge_every: i
 		while not to_host.is_empty() and to_host[0][0] <= tick:
 			var sent: Array = to_host.pop_front()
 			if sent[4]:
-				_input.add_command(sent[1], DodgeCommand.new(Vector2.RIGHT))
+				_input.add_command(sent[1], DodgeCommand.new(Vector2.RIGHT) if dash == null
+						else CommandRegistry.from_dict(dash.to_dict()))
 			else:
 				_input.add_move(sent[1], sent[2], Vector2i.RIGHT, sent[3])
 		var commands: Array[Command] = _input.take(_c.state)
 		for cmd: Command in commands:
 			_c.sim.submit(cmd)
 		_c.sim.step()
+		_pull_ticks += int(_ann.forced_skill == Motion.PULL)
 		to_client.append([tick + delay, commands, _input.acked_seq])
 		while not to_client.is_empty() and to_client[0][0] <= tick:
 			var frame: Array = to_client.pop_front()
@@ -215,6 +218,16 @@ func test_prediction_knows_when_the_breath_runs_out() -> void:
 func test_prediction_with_dashes() -> void:
 	var result: Array = _predict(600, 3, 0, 9, 100)
 	assert_eq(result, [0, 0.0], "a dash is not an error, and walking after it is right again")
+
+
+func test_prediction_with_a_grapple_hook() -> void:
+	_ann.inventory.set_slot(0, ItemStack.new(&"grapple_hook", 1))
+	_ann.stamina = 100.0
+	var pull: AttackCommand = AttackCommand.new(Vector2.RIGHT)
+	pull.player_id = 2
+	var result: Array = _predict(900, 3, 0, 9, 25, false, pull)
+	assert_true(_pull_ticks >= 10, "pulled for %d ticks" % _pull_ticks)
+	assert_eq(result, [0, 0.0], "a pull is not an error, and walking after it is right again")
 
 
 # --- playback clock --------------------------------------------------------------------

@@ -58,7 +58,11 @@ static func _clean_player(player: PlayerState, events: Array[GameEvent]) -> void
 	for skill_id: StringName in player.skill_cooldowns.keys():
 		if ContentDB.skill(skill_id) == null:
 			player.skill_cooldowns.erase(skill_id)
-	if not player.forced_skill.is_empty() and ContentDB.skill(player.forced_skill) == null:
+	for skill_id: StringName in player.skill_ticks.keys():
+		if ContentDB.skill(skill_id) == null:
+			player.skill_ticks.erase(skill_id)
+			player.skill_targets.erase(skill_id)
+	if not player.forced_skill.is_empty() and player.forced_skill != Motion.PULL and ContentDB.skill(player.forced_skill) == null:
 		player.forced_skill = &""
 	var quests: QuestState = player.quests
 	for quest_id: StringName in quests.active.keys():
