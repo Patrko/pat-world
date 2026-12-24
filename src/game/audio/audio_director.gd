@@ -27,6 +27,9 @@ const ROAR_REST_MSEC: int = 20000
 ## Relative volume of an enemy's own swing, so it never covers the fight's hits.
 const ENEMY_SWING_GAIN: float = 0.6
 const DEFEATED_ROAR_PITCH: float = 0.72
+const BLAST_PITCH: float = 0.6
+const SLAM_PITCH: float = 0.8
+const BOLT_PITCH: float = 1.4
 
 ## Tests: read this state instead of GameServer's.
 var state_override: GameState = null
@@ -48,6 +51,8 @@ var _boss_shown: bool = false
 var _last_roar_msec: int = -ROAR_REST_MSEC
 var _panel: StringName = PanelRules.NONE
 var _typed: int = 0
+## Attack style of the swing whose typed signal comes next.
+var _style: StringName = &""
 var _connected: bool = false
 
 
@@ -313,6 +318,27 @@ func _on_event(e: GameEvent) -> void:
 	# items_gained without its source (the typed signal) cannot tell a pickup from a harvest.
 	if e.type == &"items_gained" and e.data.get("source") == "pickup":
 		_by_player(SoundBank.PICKUP, e.player_id)
+	_weapon_event(e)
+
+
+## Weapons, bombs and skills of SPEC 11.7 with the sounds there are; the low pitch makes an
+## explosion of falling stone.
+func _weapon_event(e: GameEvent) -> void:
+	match e.type:
+		&"attack_swung":
+			# This event comes before its typed signal, which knows no style.
+			_style = SerialUtil.to_string_name(e.data.get("style"))
+		&"explosion":
+			_at(SoundBank.NODE_DEPLETED, e.data["position"], 1.0, BLAST_PITCH)
+		&"ground_slam":
+			_at(SoundBank.NODE_DEPLETED, e.data["position"], 1.0, SLAM_PITCH)
+		&"lightning_struck":
+			_at(SoundBank.CRIT, e.data["from"], 0.7, BOLT_PITCH)
+		&"shadow_stepped":
+			_of_player(SoundBank.DODGE, e.player_id, e.data["position"])
+		&"projectile_removed":
+			if e.data.get("reason") == "caught":
+				_at(SoundBank.PLUCK, e.data["position"])
 
 
 func _on_node_hit(id: int, tile: Vector2i, node_id: StringName, _hits_taken: int, _hits_needed: int) -> void:
@@ -379,7 +405,8 @@ func _on_crop_harvested(id: int, tile: Vector2i, _crop_id: StringName, _removed:
 # --- Combat ---
 
 func _on_attack_swung(id: int, _aim: Vector2, _item: StringName, ranged: bool) -> void:
-	_by_player(SoundBank.BOW if ranged else SoundBank.SWING, id)
+	_by_player(SoundRules.swing_effect(_style, ranged), id)
+	_style = &""
 
 
 func _on_skill_used(id: int, _skill_id: StringName, _slot: int, _aim: Vector2) -> void:
@@ -480,7 +507,7 @@ func _on_command_sent(cmd: Command) -> void:
 
 ## The player's panel command failed (shown as a toast).
 func _on_command_rejected(id: int, command: StringName, reason: String) -> void:
-	if _is_me(id) and not PanelRules.toast_text(command, reason).is_empty():
+	if _is_me(id) and (reason == WeaponFx.NO_CHARGE or not PanelRules.toast_text(command, reason).is_empty()):
 		ui.say(SoundBank.UI_ERROR)
 
 
