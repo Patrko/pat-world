@@ -1,5 +1,54 @@
 {
   "files": {
+    "ambience/birds.wav": {
+      "length_s": 11.5,
+      "loop": true,
+      "peak": 0.103,
+      "purpose": "birds by day (bed)",
+      "rms": 0.0139
+    },
+    "ambience/embers.wav": {
+      "length_s": 8.0,
+      "loop": true,
+      "peak": 0.131,
+      "purpose": "rumble and embers of the wastes (bed)",
+      "rms": 0.0255
+    },
+    "ambience/insects.wav": {
+      "length_s": 6.0,
+      "loop": true,
+      "peak": 0.214,
+      "purpose": "insects at night (bed)",
+      "rms": 0.0182
+    },
+    "ambience/rain.wav": {
+      "length_s": 6.0,
+      "loop": true,
+      "peak": 0.199,
+      "purpose": "rain (bed)",
+      "rms": 0.0344
+    },
+    "ambience/snow_wind.wav": {
+      "length_s": 8.0,
+      "loop": true,
+      "peak": 0.134,
+      "purpose": "wind over the snow (bed)",
+      "rms": 0.0242
+    },
+    "ambience/storm.wav": {
+      "length_s": 8.0,
+      "loop": true,
+      "peak": 0.172,
+      "purpose": "storm wind (bed)",
+      "rms": 0.0282
+    },
+    "music/blood_moon.wav": {
+      "length_s": 42.857,
+      "loop": true,
+      "peak": 0.53,
+      "purpose": "the night of a blood moon",
+      "rms": 0.1
+    },
     "music/boss.wav": {
       "length_s": 45.405,
       "loop": true,
@@ -12,6 +61,20 @@
       "loop": true,
       "peak": 0.638,
       "purpose": "the world from dawn to dusk",
+      "rms": 0.1
+    },
+    "music/dragon.wav": {
+      "length_s": 40.755,
+      "loop": true,
+      "peak": 0.66,
+      "purpose": "the fight with the dragon",
+      "rms": 0.1
+    },
+    "music/ember.wav": {
+      "length_s": 42.667,
+      "loop": true,
+      "peak": 0.611,
+      "purpose": "in the Ember Wastes",
       "rms": 0.1
     },
     "music/menu.wav": {
@@ -35,12 +98,96 @@
       "purpose": "while the player stands in the snow",
       "rms": 0.1
     },
+    "sfx/alarm_bell.wav": {
+      "length_s": 1.003,
+      "loop": false,
+      "peak": 0.334,
+      "purpose": "the alarm bell rings",
+      "rms": 0.0641
+    },
+    "sfx/animal_eat.wav": {
+      "length_s": 0.451,
+      "loop": false,
+      "peak": 0.262,
+      "purpose": "an animal munches",
+      "rms": 0.0388
+    },
+    "sfx/animal_hearts.wav": {
+      "length_s": 0.949,
+      "loop": false,
+      "peak": 0.231,
+      "purpose": "an animal is tamed, petted, born",
+      "rms": 0.0541
+    },
+    "sfx/ballista.wav": {
+      "length_s": 0.159,
+      "loop": false,
+      "peak": 0.386,
+      "purpose": "a ballista shoots",
+      "rms": 0.0577
+    },
+    "sfx/bees.wav": {
+      "length_s": 0.915,
+      "loop": false,
+      "peak": 0.156,
+      "purpose": "a beehive filled with honey",
+      "rms": 0.0281
+    },
     "sfx/block.wav": {
       "length_s": 0.3,
       "loop": false,
       "peak": 0.349,
       "purpose": "the shield takes a hit",
       "rms": 0.0426
+    },
+    "sfx/blood_moon_coming.wav": {
+      "length_s": 3.267,
+      "loop": false,
+      "peak": 0.274,
+      "purpose": "a blood moon rises tonight",
+      "rms": 0.0319
+    },
+    "sfx/blood_moon_survived.wav": {
+      "length_s": 2.6,
+      "loop": false,
+      "peak": 0.27,
+      "purpose": "the player lived through a blood moon",
+      "rms": 0.0583
+    },
+    "sfx/bomb_fuse.wav": {
+      "length_s": 1.5,
+      "loop": true,
+      "peak": 0.252,
+      "purpose": "the fuse of a bomb (loop)",
+      "rms": 0.0424
+    },
+    "sfx/bomb_land.wav": {
+      "length_s": 0.19,
+      "loop": false,
+      "peak": 0.268,
+      "purpose": "a bomb lands and lies there",
+      "rms": 0.0399
+    },
+    "sfx/boomerang.wav": {
+      "length_s": 1.5,
+      "loop": true,
+      "peak": 0.428,
+      "purpose": "a boomerang in the air (loop)",
+      "rms": 0.0501
+    },
+    "sfx/boomerang_catch.wav": {
+      "length_s": 0.05,
+      "loop": false,
+      "peak": 0.445,
+      "purpose": "the boomerang is caught",
+      "rms": 0.075
+    },
+    "sfx/boomerang_turn.wav": {
+      "length_s": 0.213,
+      "loop": false,
+      "peak": 0.194,
+      "purpose": "the boomerang turns round",
+      "rms": 0.0298
     },
     "sfx/boss_roar.wav": {
       "length_s": 1.4,
@@ -56,12 +203,54 @@
       "purpose": "an arrow or a spear flies",
       "rms": 0.0321
     },
+    "sfx/break_metal.wav": {
+      "length_s": 0.563,
+      "loop": false,
+      "peak": 0.539,
+      "purpose": "an iron piece breaks",
+      "rms": 0.0431
+    },
+    "sfx/break_stone.wav": {
+      "length_s": 0.58,
+      "loop": false,
+      "peak": 0.324,
+      "purpose": "a stone piece breaks",
+      "rms": 0.0411
+    },
+    "sfx/break_wood.wav": {
+      "length_s": 0.488,
+      "loop": false,
+      "peak": 0.436,
+      "purpose": "a wooden piece breaks",
+      "rms": 0.0453
+    },
+    "sfx/bubble.wav": {
+      "length_s": 0.055,
+      "loop": false,
+      "peak": 0.139,
+      "purpose": "a remark pops up over somebody",
+      "rms": 0.0381
+    },
     "sfx/campfire.wav": {
       "length_s": 5.0,
       "loop": true,
       "peak": 0.603,
       "purpose": "a burning campfire nearby (loop)",
       "rms": 0.0364
+    },
+    "sfx/cannon.wav": {
+      "length_s": 0.551,
+      "loop": false,
+      "peak": 0.329,
+      "purpose": "a cannon fires",
+      "rms": 0.0422
+    },
+    "sfx/catch_fire.wav": {
+      "length_s": 0.391,
+      "loop": false,
+      "peak": 0.17,
+      "purpose": "somebody starts to burn",
+      "rms": 0.0248
     },
     "sfx/chest.wav": {
       "length_s": 0.38,
@@ -91,6 +280,27 @@
       "purpose": "something was crafted",
       "rms": 0.0607
     },
+    "sfx/craft_cauldron.wav": {
+      "length_s": 0.949,
+      "loop": false,
+      "peak": 0.23,
+      "purpose": "a potion is brewed",
+      "rms": 0.0491
+    },
+    "sfx/craft_fire.wav": {
+      "length_s": 0.662,
+      "loop": false,
+      "peak": 0.25,
+      "purpose": "food sizzles on the campfire",
+      "rms": 0.0276
+    },
+    "sfx/craft_furnace.wav": {
+      "length_s": 0.5,
+      "loop": false,
+      "peak": 0.421,
+      "purpose": "the furnace melts something",
+      "rms": 0.0524
+    },
     "sfx/crit.wav": {
       "length_s": 0.32,
       "loop": false,
@@ -98,12 +308,54 @@
       "purpose": "a critical hit",
       "rms": 0.0536
     },
+    "sfx/crossbow.wav": {
+      "length_s": 0.092,
+      "loop": false,
+      "peak": 0.492,
+      "purpose": "the crossbow shoots",
+      "rms": 0.0666
+    },
+    "sfx/damage_metal.wav": {
+      "length_s": 0.144,
+      "loop": false,
+      "peak": 0.367,
+      "purpose": "iron is hit",
+      "rms": 0.0613
+    },
+    "sfx/damage_stone.wav": {
+      "length_s": 0.172,
+      "loop": false,
+      "peak": 0.417,
+      "purpose": "stone or brick is hit",
+      "rms": 0.0542
+    },
+    "sfx/damage_wood.wav": {
+      "length_s": 0.089,
+      "loop": false,
+      "peak": 0.396,
+      "purpose": "something wooden is hit",
+      "rms": 0.0749
+    },
     "sfx/dialogue_blip.wav": {
       "length_s": 0.055,
       "loop": false,
       "peak": 0.121,
       "purpose": "dialogue text typing out",
       "rms": 0.0286
+    },
+    "sfx/dig.wav": {
+      "length_s": 0.389,
+      "loop": false,
+      "peak": 0.257,
+      "purpose": "digging sand or a treasure",
+      "rms": 0.0291
+    },
+    "sfx/dismount.wav": {
+      "length_s": 0.159,
+      "loop": false,
+      "peak": 0.249,
+      "purpose": "getting off a horse",
+      "rms": 0.0424
     },
     "sfx/dodge.wav": {
       "length_s": 0.24,
@@ -119,12 +371,96 @@
       "purpose": "a door opens or closes",
       "rms": 0.0389
     },
+    "sfx/dragon_breath.wav": {
+      "length_s": 1.209,
+      "loop": false,
+      "peak": 0.406,
+      "purpose": "the dragon breathes fire",
+      "rms": 0.085
+    },
+    "sfx/dragon_claw.wav": {
+      "length_s": 0.199,
+      "loop": false,
+      "peak": 0.293,
+      "purpose": "the dragon's claws",
+      "rms": 0.0589
+    },
+    "sfx/dragon_death.wav": {
+      "length_s": 3.197,
+      "loop": false,
+      "peak": 0.342,
+      "purpose": "the dragon is defeated",
+      "rms": 0.0343
+    },
+    "sfx/dragon_growl.wav": {
+      "length_s": 0.721,
+      "loop": false,
+      "peak": 0.527,
+      "purpose": "the dragon prepares an attack",
+      "rms": 0.0652
+    },
+    "sfx/dragon_land.wav": {
+      "length_s": 0.927,
+      "loop": false,
+      "peak": 0.311,
+      "purpose": "the dragon lands with a shock wave",
+      "rms": 0.0422
+    },
+    "sfx/dragon_roar.wav": {
+      "length_s": 2.396,
+      "loop": false,
+      "peak": 0.677,
+      "purpose": "the dragon roars",
+      "rms": 0.078
+    },
+    "sfx/dragon_tail.wav": {
+      "length_s": 0.37,
+      "loop": false,
+      "peak": 0.296,
+      "purpose": "the dragon's tail sweeps round",
+      "rms": 0.0443
+    },
+    "sfx/dragon_takeoff.wav": {
+      "length_s": 1.174,
+      "loop": false,
+      "peak": 0.345,
+      "purpose": "the dragon takes off",
+      "rms": 0.0476
+    },
+    "sfx/dragon_wing.wav": {
+      "length_s": 0.218,
+      "loop": false,
+      "peak": 0.239,
+      "purpose": "one beat of the dragon's wings",
+      "rms": 0.0447
+    },
+    "sfx/drink.wav": {
+      "length_s": 0.445,
+      "loop": false,
+      "peak": 0.221,
+      "purpose": "drinking a potion or milk",
+      "rms": 0.0447
+    },
     "sfx/eat.wav": {
       "length_s": 0.42,
       "loop": false,
       "peak": 0.299,
       "purpose": "food or medicine is used",
       "rms": 0.0436
+    },
+    "sfx/egg_hatch.wav": {
+      "length_s": 0.765,
+      "loop": false,
+      "peak": 0.226,
+      "purpose": "the dragon egg hatches",
+      "rms": 0.0496
+    },
+    "sfx/elite_near.wav": {
+      "length_s": 0.889,
+      "loop": false,
+      "peak": 0.199,
+      "purpose": "a special enemy is near",
+      "rms": 0.0438
     },
     "sfx/enemy_death.wav": {
       "length_s": 0.42,
@@ -133,12 +469,180 @@
       "purpose": "an enemy is defeated",
       "rms": 0.042
     },
+    "sfx/explosion.wav": {
+      "length_s": 0.722,
+      "loop": false,
+      "peak": 0.318,
+      "purpose": "a bomb explodes",
+      "rms": 0.0404
+    },
     "sfx/faint.wav": {
       "length_s": 1.35,
       "loop": false,
       "peak": 0.269,
       "purpose": "the player faints",
       "rms": 0.0663
+    },
+    "sfx/fire_burst.wav": {
+      "length_s": 0.546,
+      "loop": false,
+      "peak": 0.344,
+      "purpose": "a fireball bursts",
+      "rms": 0.0375
+    },
+    "sfx/fire_hop.wav": {
+      "length_s": 0.15,
+      "loop": false,
+      "peak": 0.171,
+      "purpose": "a fire slime jumps at somebody",
+      "rms": 0.0401
+    },
+    "sfx/fire_lit.wav": {
+      "length_s": 0.673,
+      "loop": false,
+      "peak": 0.219,
+      "purpose": "a campfire is lit",
+      "rms": 0.0292
+    },
+    "sfx/fire_out.wav": {
+      "length_s": 0.623,
+      "loop": false,
+      "peak": 0.207,
+      "purpose": "rain puts out a campfire",
+      "rms": 0.0286
+    },
+    "sfx/fish_bite.wav": {
+      "length_s": 0.418,
+      "loop": false,
+      "peak": 0.404,
+      "purpose": "a fish bites: press now",
+      "rms": 0.086
+    },
+    "sfx/fish_cast.wav": {
+      "length_s": 0.416,
+      "loop": false,
+      "peak": 0.219,
+      "purpose": "the fishing line is thrown",
+      "rms": 0.0235
+    },
+    "sfx/fish_catch.wav": {
+      "length_s": 0.762,
+      "loop": false,
+      "peak": 0.262,
+      "purpose": "a fish is caught",
+      "rms": 0.0466
+    },
+    "sfx/fish_escape.wav": {
+      "length_s": 0.43,
+      "loop": false,
+      "peak": 0.172,
+      "purpose": "the fish got away",
+      "rms": 0.0295
+    },
+    "sfx/fish_plop.wav": {
+      "length_s": 0.236,
+      "loop": false,
+      "peak": 0.141,
+      "purpose": "the bobber lands in the water",
+      "rms": 0.0251
+    },
+    "sfx/fish_reel.wav": {
+      "length_s": 0.346,
+      "loop": false,
+      "peak": 0.387,
+      "purpose": "the line is wound in",
+      "rms": 0.0468
+    },
+    "sfx/freeze.wav": {
+      "length_s": 0.331,
+      "loop": false,
+      "peak": 0.157,
+      "purpose": "somebody freezes",
+      "rms": 0.0407
+    },
+    "sfx/friend_joined.wav": {
+      "length_s": 0.66,
+      "loop": false,
+      "peak": 0.176,
+      "purpose": "a friend joined the game",
+      "rms": 0.0454
+    },
+    "sfx/friend_left.wav": {
+      "length_s": 0.65,
+      "loop": false,
+      "peak": 0.141,
+      "purpose": "a friend left the game",
+      "rms": 0.0405
+    },
+    "sfx/gate.wav": {
+      "length_s": 0.231,
+      "loop": false,
+      "peak": 0.312,
+      "purpose": "a fence gate opens or closes",
+      "rms": 0.0374
+    },
+    "sfx/giant_step.wav": {
+      "length_s": 0.126,
+      "loop": false,
+      "peak": 0.223,
+      "purpose": "a giant puts a foot down",
+      "rms": 0.0521
+    },
+    "sfx/gift_disliked.wav": {
+      "length_s": 0.449,
+      "loop": false,
+      "peak": 0.149,
+      "purpose": "the gift was not liked",
+      "rms": 0.0333
+    },
+    "sfx/gift_liked.wav": {
+      "length_s": 1.1,
+      "loop": false,
+      "peak": 0.22,
+      "purpose": "the gift was just right",
+      "rms": 0.0505
+    },
+    "sfx/gift_okay.wav": {
+      "length_s": 0.384,
+      "loop": false,
+      "peak": 0.142,
+      "purpose": "a gift was given",
+      "rms": 0.0362
+    },
+    "sfx/golden_away.wav": {
+      "length_s": 0.718,
+      "loop": false,
+      "peak": 0.186,
+      "purpose": "the golden enemy got away",
+      "rms": 0.0378
+    },
+    "sfx/golem_quake.wav": {
+      "length_s": 0.936,
+      "loop": false,
+      "peak": 0.322,
+      "purpose": "a lava golem shakes the ground",
+      "rms": 0.0357
+    },
+    "sfx/golem_smash.wav": {
+      "length_s": 0.452,
+      "loop": false,
+      "peak": 0.293,
+      "purpose": "a lava golem smashes",
+      "rms": 0.0379
+    },
+    "sfx/grapple_pull.wav": {
+      "length_s": 0.416,
+      "loop": false,
+      "peak": 0.386,
+      "purpose": "the grapple hook pulls",
+      "rms": 0.0378
+    },
+    "sfx/grapple_shot.wav": {
+      "length_s": 0.231,
+      "loop": false,
+      "peak": 0.368,
+      "purpose": "the grapple hook flies",
+      "rms": 0.0407
     },
     "sfx/harvest.wav": {
       "length_s": 0.36,
@@ -147,12 +651,145 @@
       "purpose": "a ripe crop is harvested",
       "rms": 0.0498
     },
+    "sfx/heart_gained.wav": {
+      "length_s": 0.944,
+      "loop": false,
+      "peak": 0.22,
+      "purpose": "a friendship grew by a heart",
+      "rms": 0.0411
+    },
+    "sfx/heat_warning.wav": {
+      "length_s": 0.783,
+      "loop": false,
+      "peak": 0.181,
+      "purpose": "it is too hot here",
+      "rms": 0.0401
+    },
+    "sfx/heavy_door.wav": {
+      "length_s": 0.406,
+      "loop": false,
+      "peak": 0.218,
+      "purpose": "a stone or iron door opens or closes",
+      "rms": 0.0335
+    },
+    "sfx/hint.wav": {
+      "length_s": 0.357,
+      "loop": false,
+      "peak": 0.112,
+      "purpose": "a tip is shown",
+      "rms": 0.0297
+    },
     "sfx/hit.wav": {
       "length_s": 0.17,
       "loop": false,
       "peak": 0.47,
       "purpose": "an enemy is hit",
       "rms": 0.0542
+    },
+    "sfx/hoof_1.wav": {
+      "length_s": 0.097,
+      "loop": false,
+      "peak": 0.209,
+      "purpose": "hooves while riding",
+      "rms": 0.0417
+    },
+    "sfx/hoof_2.wav": {
+      "length_s": 0.097,
+      "loop": false,
+      "peak": 0.183,
+      "purpose": "hooves while riding",
+      "rms": 0.042
+    },
+    "sfx/horn.wav": {
+      "length_s": 2.999,
+      "loop": false,
+      "peak": 0.596,
+      "purpose": "the horn of a blood moon wave",
+      "rms": 0.0952
+    },
+    "sfx/hurt_baby_dragon.wav": {
+      "length_s": 0.358,
+      "loop": false,
+      "peak": 0.224,
+      "purpose": "baby dragon, hurt",
+      "rms": 0.0496
+    },
+    "sfx/hurt_chicken.wav": {
+      "length_s": 0.269,
+      "loop": false,
+      "peak": 0.189,
+      "purpose": "chicken, hurt",
+      "rms": 0.0454
+    },
+    "sfx/hurt_cow.wav": {
+      "length_s": 0.479,
+      "loop": false,
+      "peak": 0.265,
+      "purpose": "cow, hurt",
+      "rms": 0.0515
+    },
+    "sfx/hurt_deer.wav": {
+      "length_s": 0.299,
+      "loop": false,
+      "peak": 0.201,
+      "purpose": "deer, hurt",
+      "rms": 0.0495
+    },
+    "sfx/hurt_horse.wav": {
+      "length_s": 0.828,
+      "loop": false,
+      "peak": 0.148,
+      "purpose": "horse, hurt",
+      "rms": 0.0481
+    },
+    "sfx/hurt_penguin.wav": {
+      "length_s": 0.298,
+      "loop": false,
+      "peak": 0.226,
+      "purpose": "penguin, hurt",
+      "rms": 0.0548
+    },
+    "sfx/hurt_pig.wav": {
+      "length_s": 0.398,
+      "loop": false,
+      "peak": 0.181,
+      "purpose": "pig, hurt",
+      "rms": 0.0496
+    },
+    "sfx/hurt_rabbit.wav": {
+      "length_s": 0.21,
+      "loop": false,
+      "peak": 0.132,
+      "purpose": "rabbit, hurt",
+      "rms": 0.0494
+    },
+    "sfx/hurt_sheep.wav": {
+      "length_s": 0.379,
+      "loop": false,
+      "peak": 0.218,
+      "purpose": "sheep, hurt",
+      "rms": 0.0474
+    },
+    "sfx/hurt_wolf.wav": {
+      "length_s": 0.339,
+      "loop": false,
+      "peak": 0.131,
+      "purpose": "wolf, hurt",
+      "rms": 0.0443
+    },
+    "sfx/imp_blink.wav": {
+      "length_s": 0.119,
+      "loop": false,
+      "peak": 0.186,
+      "purpose": "an ember imp jumps through smoke",
+      "rms": 0.0404
+    },
+    "sfx/imp_throw.wav": {
+      "length_s": 0.29,
+      "loop": false,
+      "peak": 0.216,
+      "purpose": "an ember imp throws fire",
+      "rms": 0.0475
     },
     "sfx/inventory_move.wav": {
       "length_s": 0.08,
@@ -161,12 +798,68 @@
       "purpose": "a stack moves in a panel",
       "rms": 0.0395
     },
+    "sfx/job_done.wav": {
+      "length_s": 1.109,
+      "loop": false,
+      "peak": 0.269,
+      "purpose": "a job is finished and paid",
+      "rms": 0.0463
+    },
+    "sfx/job_ready.wav": {
+      "length_s": 0.43,
+      "loop": false,
+      "peak": 0.171,
+      "purpose": "a job can be handed in",
+      "rms": 0.0423
+    },
+    "sfx/job_taken.wav": {
+      "length_s": 0.458,
+      "loop": false,
+      "peak": 0.17,
+      "purpose": "a job was taken",
+      "rms": 0.0392
+    },
+    "sfx/knock.wav": {
+      "length_s": 0.341,
+      "loop": false,
+      "peak": 0.325,
+      "purpose": "knocking on a door",
+      "rms": 0.0449
+    },
+    "sfx/lava.wav": {
+      "length_s": 4.0,
+      "loop": true,
+      "peak": 0.246,
+      "purpose": "lava bubbling nearby (loop)",
+      "rms": 0.0276
+    },
     "sfx/level_up.wav": {
       "length_s": 1.3,
       "loop": false,
       "peak": 0.316,
       "purpose": "a new level",
       "rms": 0.0655
+    },
+    "sfx/meteor_fall.wav": {
+      "length_s": 0.98,
+      "loop": false,
+      "peak": 0.221,
+      "purpose": "a meteor or fireball comes down",
+      "rms": 0.0575
+    },
+    "sfx/meteor_hit.wav": {
+      "length_s": 0.976,
+      "loop": false,
+      "peak": 0.351,
+      "purpose": "a meteor hits the ground",
+      "rms": 0.0385
+    },
+    "sfx/milk.wav": {
+      "length_s": 0.41,
+      "loop": false,
+      "peak": 0.183,
+      "purpose": "milk into the bucket",
+      "rms": 0.0312
     },
     "sfx/mine.wav": {
       "length_s": 0.24,
@@ -175,12 +868,33 @@
       "purpose": "pickaxe hit on a rock",
       "rms": 0.0462
     },
+    "sfx/mount.wav": {
+      "length_s": 0.304,
+      "loop": false,
+      "peak": 0.231,
+      "purpose": "getting into the saddle",
+      "rms": 0.0323
+    },
+    "sfx/no_charge.wav": {
+      "length_s": 0.144,
+      "loop": false,
+      "peak": 0.264,
+      "purpose": "a staff without a charge",
+      "rms": 0.0483
+    },
     "sfx/node_depleted.wav": {
       "length_s": 0.5,
       "loop": false,
       "peak": 0.296,
       "purpose": "a tree falls, a rock crumbles",
       "rms": 0.0461
+    },
+    "sfx/pet_call.wav": {
+      "length_s": 0.429,
+      "loop": false,
+      "peak": 0.074,
+      "purpose": "whistling for a pet",
+      "rms": 0.0325
     },
     "sfx/pickup.wav": {
       "length_s": 0.18,
@@ -189,12 +903,47 @@
       "purpose": "an item is picked up from the ground",
       "rms": 0.0559
     },
+    "sfx/ping.wav": {
+      "length_s": 0.326,
+      "loop": false,
+      "peak": 0.205,
+      "purpose": "somebody marks a place for friends",
+      "rms": 0.0476
+    },
     "sfx/place.wav": {
       "length_s": 0.24,
       "loop": false,
       "peak": 0.296,
       "purpose": "a structure is placed",
       "rms": 0.0465
+    },
+    "sfx/place_cloth.wav": {
+      "length_s": 0.22,
+      "loop": false,
+      "peak": 0.25,
+      "purpose": "a carpet or banner is placed",
+      "rms": 0.0435
+    },
+    "sfx/place_metal.wav": {
+      "length_s": 0.126,
+      "loop": false,
+      "peak": 0.353,
+      "purpose": "an iron piece is placed",
+      "rms": 0.0642
+    },
+    "sfx/place_roof.wav": {
+      "length_s": 0.231,
+      "loop": false,
+      "peak": 0.457,
+      "purpose": "a roof is laid",
+      "rms": 0.0679
+    },
+    "sfx/place_stone.wav": {
+      "length_s": 0.136,
+      "loop": false,
+      "peak": 0.333,
+      "purpose": "a stone or brick piece is placed",
+      "rms": 0.061
     },
     "sfx/plant.wav": {
       "length_s": 0.2,
@@ -217,6 +966,27 @@
       "purpose": "picking a bush, grass or other plant by hand",
       "rms": 0.0393
     },
+    "sfx/poisoned.wav": {
+      "length_s": 0.42,
+      "loop": false,
+      "peak": 0.163,
+      "purpose": "somebody is poisoned",
+      "rms": 0.0447
+    },
+    "sfx/potion_end.wav": {
+      "length_s": 0.587,
+      "loop": false,
+      "peak": 0.15,
+      "purpose": "a potion stops working",
+      "rms": 0.0383
+    },
+    "sfx/potion_start.wav": {
+      "length_s": 0.789,
+      "loop": false,
+      "peak": 0.206,
+      "purpose": "a potion or good food starts to work",
+      "rms": 0.0435
+    },
     "sfx/quest_complete.wav": {
       "length_s": 1.5,
       "loop": false,
@@ -238,6 +1008,41 @@
       "purpose": "a structure is taken away",
       "rms": 0.0405
     },
+    "sfx/repair.wav": {
+      "length_s": 0.391,
+      "loop": false,
+      "peak": 0.466,
+      "purpose": "a damaged piece is repaired",
+      "rms": 0.0485
+    },
+    "sfx/sapling.wav": {
+      "length_s": 0.462,
+      "loop": false,
+      "peak": 0.266,
+      "purpose": "a sapling is planted",
+      "rms": 0.0454
+    },
+    "sfx/scorpion_sting.wav": {
+      "length_s": 0.19,
+      "loop": false,
+      "peak": 0.337,
+      "purpose": "a scorpion stings",
+      "rms": 0.0479
+    },
+    "sfx/shadow_step.wav": {
+      "length_s": 0.396,
+      "loop": false,
+      "peak": 0.28,
+      "purpose": "shadow step",
+      "rms": 0.0498
+    },
+    "sfx/shear.wav": {
+      "length_s": 0.382,
+      "loop": false,
+      "peak": 0.311,
+      "purpose": "shears through wool",
+      "rms": 0.0405
+    },
     "sfx/skill.wav": {
       "length_s": 0.46,
       "loop": false,
@@ -245,12 +1050,75 @@
       "purpose": "a skill is used",
       "rms": 0.0504
     },
+    "sfx/slam.wav": {
+      "length_s": 0.535,
+      "loop": false,
+      "peak": 0.302,
+      "purpose": "the war hammer hits the ground",
+      "rms": 0.0434
+    },
     "sfx/sleep.wav": {
       "length_s": 1.5,
       "loop": false,
       "peak": 0.209,
       "purpose": "the player slept until morning",
       "rms": 0.0529
+    },
+    "sfx/smoke.wav": {
+      "length_s": 0.218,
+      "loop": false,
+      "peak": 0.187,
+      "purpose": "an enemy goes up in smoke",
+      "rms": 0.0304
+    },
+    "sfx/sprinkler.wav": {
+      "length_s": 0.969,
+      "loop": false,
+      "peak": 0.228,
+      "purpose": "a sprinkler waters the field",
+      "rms": 0.0295
+    },
+    "sfx/staff_fire.wav": {
+      "length_s": 0.299,
+      "loop": false,
+      "peak": 0.284,
+      "purpose": "the fire staff shoots",
+      "rms": 0.0506
+    },
+    "sfx/staff_ice.wav": {
+      "length_s": 0.27,
+      "loop": false,
+      "peak": 0.255,
+      "purpose": "the ice staff shoots",
+      "rms": 0.0689
+    },
+    "sfx/staff_lightning.wav": {
+      "length_s": 0.398,
+      "loop": false,
+      "peak": 0.352,
+      "purpose": "the lightning staff strikes",
+      "rms": 0.0494
+    },
+    "sfx/staff_reload.wav": {
+      "length_s": 0.302,
+      "loop": false,
+      "peak": 0.129,
+      "purpose": "a new mana crystal goes into the staff",
+      "rms": 0.0304
+    },
+    "sfx/star_shot.wav": {
+      "length_s": 0.276,
+      "loop": false,
+      "peak": 0.156,
+      "purpose": "the star sword sends a star",
+      "rms": 0.0429
+    },
+    "sfx/star_shower.wav": {
+      "length_s": 2.19,
+      "loop": false,
+      "peak": 0.275,
+      "purpose": "meteors will fall tonight",
+      "rms": 0.0463
     },
     "sfx/step_grass_1.wav": {
       "length_s": 0.13,
@@ -322,6 +1190,41 @@
       "purpose": "footstep on a wooden floor",
       "rms": 0.0226
     },
+    "sfx/streak.wav": {
+      "length_s": 0.253,
+      "loop": false,
+      "peak": 0.238,
+      "purpose": "the kill streak goes up",
+      "rms": 0.0479
+    },
+    "sfx/streak_end.wav": {
+      "length_s": 0.398,
+      "loop": false,
+      "peak": 0.136,
+      "purpose": "the kill streak is over",
+      "rms": 0.0361
+    },
+    "sfx/strike_warning.wav": {
+      "length_s": 0.363,
+      "loop": false,
+      "peak": 0.384,
+      "purpose": "something will land in the marked circle",
+      "rms": 0.0702
+    },
+    "sfx/stump_break.wav": {
+      "length_s": 0.308,
+      "loop": false,
+      "peak": 0.337,
+      "purpose": "a stump comes out of the ground",
+      "rms": 0.042
+    },
+    "sfx/stunned.wav": {
+      "length_s": 0.471,
+      "loop": false,
+      "peak": 0.171,
+      "purpose": "somebody is stunned",
+      "rms": 0.0343
+    },
     "sfx/swing.wav": {
       "length_s": 0.17,
       "loop": false,
@@ -329,12 +1232,61 @@
       "purpose": "a melee swing",
       "rms": 0.0343
     },
+    "sfx/teleport.wav": {
+      "length_s": 0.999,
+      "loop": false,
+      "peak": 0.259,
+      "purpose": "a teleporter moves somebody",
+      "rms": 0.0494
+    },
+    "sfx/throw.wav": {
+      "length_s": 0.2,
+      "loop": false,
+      "peak": 0.205,
+      "purpose": "a bomb is thrown",
+      "rms": 0.0404
+    },
+    "sfx/thunder_far.wav": {
+      "length_s": 2.89,
+      "loop": false,
+      "peak": 0.277,
+      "purpose": "thunder far away",
+      "rms": 0.0351
+    },
+    "sfx/thunder_near.wav": {
+      "length_s": 2.058,
+      "loop": false,
+      "peak": 0.572,
+      "purpose": "thunder close by",
+      "rms": 0.0497
+    },
     "sfx/till.wav": {
       "length_s": 0.3,
       "loop": false,
       "peak": 0.216,
       "purpose": "the hoe turns the soil",
       "rms": 0.0322
+    },
+    "sfx/trap.wav": {
+      "length_s": 0.073,
+      "loop": false,
+      "peak": 0.398,
+      "purpose": "a spike trap springs up",
+      "rms": 0.0745
+    },
+    "sfx/treasure.wav": {
+      "length_s": 1.41,
+      "loop": false,
+      "peak": 0.3,
+      "purpose": "a treasure is dug up",
+      "rms": 0.0505
+    },
+    "sfx/tree_fall.wav": {
+      "length_s": 1.213,
+      "loop": false,
+      "peak": 0.338,
+      "purpose": "a tree falls",
+      "rms": 0.0316
     },
     "sfx/ui_back.wav": {
       "length_s": 0.17,
@@ -364,12 +1316,117 @@
       "purpose": "the focus moves to another button",
       "rms": 0.032
     },
+    "sfx/update_offered.wav": {
+      "length_s": 0.821,
+      "loop": false,
+      "peak": 0.161,
+      "purpose": "a new version can be installed",
+      "rms": 0.0357
+    },
+    "sfx/vampire_heal.wav": {
+      "length_s": 0.449,
+      "loop": false,
+      "peak": 0.12,
+      "purpose": "an enemy heals itself",
+      "rms": 0.0309
+    },
+    "sfx/vent.wav": {
+      "length_s": 3.5,
+      "loop": true,
+      "peak": 0.165,
+      "purpose": "a sulfur vent nearby (loop)",
+      "rms": 0.0279
+    },
+    "sfx/voice_baby_dragon.wav": {
+      "length_s": 0.479,
+      "loop": false,
+      "peak": 0.261,
+      "purpose": "baby dragon, calm",
+      "rms": 0.0515
+    },
+    "sfx/voice_chicken.wav": {
+      "length_s": 0.479,
+      "loop": false,
+      "peak": 0.198,
+      "purpose": "chicken, calm",
+      "rms": 0.0429
+    },
+    "sfx/voice_cow.wav": {
+      "length_s": 1.017,
+      "loop": false,
+      "peak": 0.203,
+      "purpose": "cow, calm",
+      "rms": 0.0487
+    },
+    "sfx/voice_deer.wav": {
+      "length_s": 0.399,
+      "loop": false,
+      "peak": 0.169,
+      "purpose": "deer, calm",
+      "rms": 0.0516
+    },
+    "sfx/voice_horse.wav": {
+      "length_s": 0.696,
+      "loop": false,
+      "peak": 0.245,
+      "purpose": "horse, calm",
+      "rms": 0.0431
+    },
+    "sfx/voice_penguin.wav": {
+      "length_s": 0.48,
+      "loop": false,
+      "peak": 0.255,
+      "purpose": "penguin, calm",
+      "rms": 0.0505
+    },
+    "sfx/voice_pig.wav": {
+      "length_s": 0.437,
+      "loop": false,
+      "peak": 0.359,
+      "purpose": "pig, calm",
+      "rms": 0.0477
+    },
+    "sfx/voice_rabbit.wav": {
+      "length_s": 0.286,
+      "loop": false,
+      "peak": 0.251,
+      "purpose": "rabbit, calm",
+      "rms": 0.0334
+    },
+    "sfx/voice_sheep.wav": {
+      "length_s": 0.646,
+      "loop": false,
+      "peak": 0.222,
+      "purpose": "sheep, calm",
+      "rms": 0.0396
+    },
+    "sfx/voice_wolf.wav": {
+      "length_s": 0.359,
+      "loop": false,
+      "peak": 0.225,
+      "purpose": "wolf, calm",
+      "rms": 0.0459
+    },
     "sfx/water.wav": {
       "length_s": 0.5,
       "loop": false,
       "peak": 0.24,
       "purpose": "watering a crop, filling the can",
       "rms": 0.0457
+    },
+    "sfx/whirlwind.wav": {
+      "length_s": 1.5,
+      "loop": true,
+      "peak": 0.352,
+      "purpose": "a whirling player (loop)",
+      "rms": 0.0696
+    },
+    "sfx/wraith_touch.wav": {
+      "length_s": 0.72,
+      "loop": false,
+      "peak": 0.189,
+      "purpose": "an ash wraith reaches out",
+      "rms": 0.0401
     }
   },
   "format": "WAV, 16-bit PCM, mono, 22050 Hz",

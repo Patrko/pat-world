@@ -3,6 +3,10 @@
 [sub_resource type="AudioEffectHardLimiter" id="limiter"]
 resource_name = "HardLimiter"
 
+[sub_resource type="AudioEffectLowPassFilter" id="outdoors"]
+resource_name = "LowPassFilter"
+cutoff_hz = 9000.0
+
 [resource]
 bus/0/effect/0/effect = SubResource("limiter")
 bus/0/effect/0/enabled = true
@@ -24,3 +28,11 @@ bus/3/mute = false
 bus/3/bypass_fx = false
 bus/3/volume_db = 0.0
 bus/3/send = &"Master"
+bus/4/name = &"Outdoors"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 0.0
+bus/4/send = &"Ambience"
+bus/4/effect/0/effect = SubResource("outdoors")
+bus/4/effect/0/enabled = true

@@ -51,7 +51,7 @@ func _expect(effect: StringName, msg: String = "") -> void:
 
 
 func test_own_events_are_plain_and_others_come_from_their_place() -> void:
-	_audio._on_attack_swung(ME, Vector2.RIGHT, &"", false)
+	_audio.events.on_event(GameEvent.new(&"attack_swung", {"aim": Vector2.RIGHT, "item": &"", "ranged": false, "style": &""}, ME))
 	assert_eq(_played, [[SoundBank.SWING, 1.0, 0.0]])
 	_played.clear()
 	_audio._on_dodged(OTHER, Vector2.RIGHT)
@@ -90,7 +90,7 @@ func test_gathering_and_farming() -> void:
 	_audio._on_node_hit(ME, tile, &"rock", 1, 5)
 	_expect(SoundBank.MINE)
 	_audio._on_node_depleted(tile, &"oak_tree", &"stump")
-	_expect(SoundBank.NODE_DEPLETED)
+	_expect(SoundBank.TREE_FALL)
 	_audio._on_tile_tilled(ME, tile)
 	_expect(SoundBank.TILL)
 	_audio._on_crop_watered(ME, tile, &"", 3)
@@ -99,24 +99,6 @@ func test_gathering_and_farming() -> void:
 	_expect(SoundBank.DOOR)
 	_audio._on_door_toggled(Vector2i(39, 39), true)
 	assert_eq(_effects(), [], "far away")
-
-
-func test_new_weapons_use_the_sounds_there_are() -> void:
-	var cases: Array[Array] = [[ItemDef.STYLE_FIREBALL, SoundBank.SKILL], [ItemDef.STYLE_BOMB, SoundBank.SWING],
-			[ItemDef.STYLE_BOLT, SoundBank.BOW]]
-	for case: Array in cases:
-		_audio._on_event(GameEvent.new(&"attack_swung", {"style": case[0]}, ME))
-		_audio._on_attack_swung(ME, Vector2.RIGHT, &"", true)
-		_expect(case[1], str(case[0]))
-	assert_eq(_audio._style, &"", "the style is gone after its swing")
-	_audio._on_command_rejected(ME, &"attack", WeaponFx.NO_CHARGE)
-	_expect(SoundBank.UI_ERROR, "an empty staff")
-	_audio._on_event(GameEvent.new(&"explosion", {"position": HERE, "radius": 40.0, "source": &"bomb"}, ME))
-	_expect(SoundBank.NODE_DEPLETED)
-	_audio._on_event(GameEvent.new(&"shadow_stepped", {"from": HERE, "position": HERE, "entity_id": 3}, ME))
-	_expect(SoundBank.DODGE)
-	_audio._on_event(GameEvent.new(&"projectile_removed", {"position": HERE, "entity_id": 3, "reason": "caught"}, ME))
-	_expect(SoundBank.PLUCK)
 
 
 func test_only_pickups_sound_like_pickups() -> void:

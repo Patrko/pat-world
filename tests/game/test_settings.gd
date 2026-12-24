@@ -254,9 +254,13 @@ func test_volumes_are_applied_to_the_buses() -> void:
 	assert_true(ambience > 0, "the ambience bus exists")
 	var player: EffectPlayer = EffectPlayer.new()
 	var loops: int = 0
+	var on_effects: int = 0
 	for voice: Node in player.find_children("*", "AudioStreamPlayer2D", true, false):
 		loops += 1 if voice.get("bus") == SoundBank.BUS_AMBIENCE else 0
-	assert_eq(loops, EffectPlayer.LOOPS, "campfires and other loops play on it")
+		on_effects += 1 if voice.get("bus") == SoundBank.BUS_SFX else 0
+	assert_eq(loops, EffectPlayer.FIRST_THING_LOOP, "campfires and other loops of a place play on it")
+	assert_eq(on_effects, EffectPlayer.VOICES + EffectPlayer.LOOPS - EffectPlayer.FIRST_THING_LOOP,
+			"the loops of a thing (boomerang, fuse, whirlwind) are effects")
 	player.free()
 	assert_eq(AudioServer.get_bus_send(ambience), SoundBank.BUS_MASTER)
 	assert_almost_eq(db_to_linear(AudioServer.get_bus_volume_db(ambience)), 0.45, 0.0001)

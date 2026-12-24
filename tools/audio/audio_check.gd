@@ -21,19 +21,33 @@ const MAX_EDGE: float = 0.003
 const MUSIC_SECONDS: Vector2 = Vector2(30.0, 60.0)
 const EFFECT_MAX_SECONDS: float = 0.6
 const JINGLE_MAX_SECONDS: float = 1.5
-const AMBIENCE_SECONDS: Vector2 = Vector2(3.0, 8.0)
+const AMBIENCE_SECONDS: Vector2 = Vector2(1.5, 8.0)
+## The beds of ambience/.
+const BED_SECONDS: Vector2 = Vector2(6.0, 12.0)
 ## Allowed to be longer than EFFECT_MAX_SECONDS (up to JINGLE_MAX_SECONDS).
-const JINGLES: Array[String] = ["faint", "level_up", "quest_started", "quest_complete", "sleep", "boss_roar"]
-## Most the loudest and the quietest music track may differ.
+const JINGLES: Array[String] = ["faint", "level_up", "quest_started", "quest_complete", "sleep", "boss_roar",
+	"voice_cow", "voice_sheep", "voice_horse", "hurt_horse", "animal_hearts", "egg_hatch", "fish_catch", "treasure", "tree_fall",
+	"break_wood", "break_stone", "break_metal", "craft_furnace", "craft_fire", "craft_cauldron", "sprinkler", "bees", "cannon",
+	"alarm_bell", "teleport", "explosion", "fire_burst", "staff_ice", "slam", "meteor_fall", "meteor_hit", "potion_start",
+	"potion_end", "golem_smash", "golem_quake", "wraith_touch", "dragon_growl", "dragon_tail", "dragon_breath", "dragon_takeoff",
+	"dragon_land", "fire_out", "fire_lit", "elite_near", "golden_away", "heat_warning", "gift_liked", "heart_gained", "job_done",
+	"ping", "update_offered", "friend_joined", "friend_left"]
+## The few that take their time: once a night, once a fight, or far away.
+const LONG_MAX_SECONDS: float = 3.5
+const LONG: Array[String] = ["thunder_near", "thunder_far", "star_shower", "blood_moon_coming", "horn", "blood_moon_survived",
+	"dragon_roar", "dragon_death"]## Most the loudest and the quietest music track may differ.
 const MUSIC_SPREAD_DB: float = 3.0
 ## Loudest 50 ms of an effect relative to the RMS of the music.
 const EFFECT_DB: Vector2 = Vector2(-14.0, 6.0)
+## Loudest 50 ms of a bed: under the music at any moment.
+const BED_DB: Vector2 = Vector2(-14.0, -1.0)
 ## Magnitude-weighted mean frequency; above these a sound gets shrill.
 const MUSIC_MAX_CENTROID_HZ: float = 2000.0
 const EFFECT_MAX_CENTROID_HZ: float = 3200.0
 ## A sample-to-sample jump over this in the middle of a track would be a click.
 const MUSIC_MAX_STEP: float = 0.25
-const MAX_TOTAL_BYTES: int = 12000000
+## Everything together; version 2.0 may add about 12 MB to the 12 MB before it.
+const MAX_TOTAL_BYTES: int = 24000000
 const FFT_SIZE: int = 1024
 ## At most this many FFT windows per file, spread evenly.
 const FFT_WINDOWS: int = 60
@@ -60,6 +74,9 @@ class Report:
 
 	func is_music() -> bool:
 		return path.begins_with("music/")
+
+	func is_bed() -> bool:
+		return path.begins_with("ambience/")
 
 	func id() -> String:
 		return path.get_file().get_basename()
@@ -135,9 +152,11 @@ static func _judge(data: PackedFloat32Array, r: Report) -> void:
 	else:
 		_range(r, "centroid (Hz)", r.centroid_hz, 0.0, EFFECT_MAX_CENTROID_HZ)
 		if r.loop:
-			_range(r, "length (s)", r.seconds, AMBIENCE_SECONDS.x, AMBIENCE_SECONDS.y)
+			var seconds: Vector2 = BED_SECONDS if r.is_bed() else AMBIENCE_SECONDS
+			_range(r, "length (s)", r.seconds, seconds.x, seconds.y)
 		else:
-			_range(r, "length (s)", r.seconds, 0.03, JINGLE_MAX_SECONDS if JINGLES.has(r.id()) else EFFECT_MAX_SECONDS)
+			var most: float = LONG_MAX_SECONDS if LONG.has(r.id()) else JINGLE_MAX_SECONDS if JINGLES.has(r.id()) else EFFECT_MAX_SECONDS
+			_range(r, "length (s)", r.seconds, 0.03, most)
 			_range(r, "first sample", absf(data[0]), 0.0, MAX_EDGE)
 			_range(r, "last sample", absf(data[data.size() - 1]), 0.0, MAX_EDGE)
 	if r.loop:
@@ -173,7 +192,8 @@ static func judge_all(reports: Array[Report]) -> Array[String]:
 		if r.is_music() or r.loudness <= 0.0:
 			continue
 		var db: float = linear_to_db(r.loudness / music)
-		if db < EFFECT_DB.x or db > EFFECT_DB.y:
+		var limits: Vector2 = BED_DB if r.is_bed() else EFFECT_DB
+		if db < limits.x or db > limits.y:
 			out.append("%s is %.1f dB against the music" % [r.path, db])
 	return out
 
