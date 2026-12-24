@@ -110,6 +110,7 @@ const PALETTE: Dictionary[String, Color] = {
 	"ASH_HI": Color("77707c"),
 	"EMBER_MID": Color("cc3c1d"), # between EMBER_LO and EMBER: lava skins, dragon scales
 	"EMBER_WARM": Color("fa7226"), # between EMBER and EMBER_HI
+	"EMBER_DARK": Color("741a1a"), # between EMBER_DEEP and EMBER_LO: the dragon's shade, scorched scales
 	"CINDER_LO": Color("574e59"), # the Ember Wastes: large ash areas, their shade and light
 	"CINDER_MID": Color("645a63"),
 	"CINDER": Color("6a6069"),
