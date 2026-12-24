@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"farmer_fence"
+giver = &"farmer"
+title = "Keep Them Out"
+text = "Something nibbled my seedlings. Put up four pieces of fence around your own, dear, before it's too late."
+progress_text = "Four pieces of fence. It doesn't have to be pretty. It has to be there."
+done_text = "Now I'll only worry about mine. Thank you, dear."
+objective = {
+"type": &"build",
+"target": &"fence",
+"count": 4
+}
+reward_coins = 9
+reward_xp = 25

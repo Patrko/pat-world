@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fisher_salmon"
+giver = &"fisher"
+title = "Pink and Proud"
+text = "Salmon's running, I think. Or walking. Hook one and see how it's getting on."
+progress_text = "One salmon. They pull like an uncle."
+done_text = "A salmon. I was one, in a dream. Very tiring."
+objective = {
+"type": &"catch",
+"target": &"raw_salmon",
+"count": 1
+}
+reward_coins = 16
+reward_xp = 40

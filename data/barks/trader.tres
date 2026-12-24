@@ -1,0 +1,122 @@
+[gd_resource type="Resource" script_class="BarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/bark_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"trader"
+lines = Array[Dictionary]([{
+"id": &"weep",
+"text": "Step closer! My prices weep, but they weep for YOU!"
+}, {
+"id": &"king",
+"text": "This bandage? Worn by a king! Well. Near a king."
+}, {
+"id": &"deserts",
+"text": "I crossed three deserts for this arrow! Two coins!"
+}, {
+"id": &"last",
+"text": "Behold! The last one! Of several!"
+}, {
+"id": &"refunds",
+"text": "No refunds! No regrets! No questions about the spear!"
+}, {
+"id": &"morning",
+"text": "Morning! The hour when purses open like flowers!",
+"conditions": [{
+"type": &"time",
+"from": 6,
+"to": 10
+}]
+}, {
+"id": &"sunset",
+"text": "The sun sinks! My offers sink with it! Hurry!",
+"conditions": [{
+"type": &"time",
+"from": 17,
+"to": 21
+}]
+}, {
+"id": &"rain",
+"text": "Rain! It adds drama! And ten percent! I jest!",
+"conditions": [{
+"type": &"sky",
+"is": &"rain"
+}]
+}, {
+"id": &"red_moon",
+"text": "A red moon nears! Buy two potions! Buy nine!",
+"conditions": [{
+"type": &"blood_moon",
+"within": 1
+}]
+}, {
+"id": &"sword",
+"text": "That sword! Magnificent! I have never felt so poor!",
+"conditions": [{
+"type": &"holds",
+"item": &"iron_sword",
+"value": true
+}]
+}, {
+"id": &"hurt",
+"text": "You are wounded! How lucky that I sell potions!",
+"conditions": [{
+"type": &"hurt",
+"below": 40
+}]
+}, {
+"id": &"coins",
+"text": "I hear coins. A hundred at least. It is a gift.",
+"conditions": [{
+"type": &"has_item",
+"item": &"coin",
+"count": 100
+}]
+}, {
+"id": &"pet",
+"text": "Not for sale, your friend? A pity! A noble pity!",
+"conditions": [{
+"type": &"pet",
+"value": true
+}]
+}, {
+"id": &"troll",
+"text": "The troll slayer! At MY stall! I shall dine on this!",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"forest_troll",
+"value": true
+}]
+}, {
+"id": &"yeti",
+"text": "A yeti horn? Say you have a yeti horn. Say it slowly.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"yeti",
+"value": true
+}]
+}, {
+"id": &"slimes",
+"text": "Five islands, and only here do the slimes say hello!",
+"conditions": [{
+"type": &"day",
+"min": 8
+}]
+}, {
+"id": &"friend_price",
+"text": "For you, the friend's price! It exists! It pains me!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"trader",
+"min": 1
+}]
+}, {
+"id": &"town",
+"text": "I told a whole town of you! They wept! I sold them cloth!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"trader",
+"min": 5
+}]
+}])

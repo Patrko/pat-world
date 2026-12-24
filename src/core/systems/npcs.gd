@@ -18,28 +18,38 @@ extends RefCounted
 ##   DIALOGUE_RANGE_PX too.
 ## - Found: a player is within FOUND_RADIUS_TILES of an NPC (NpcSystem) or talks to it;
 ##   PlayerState.found_npcs gets the NPC id and `npc_found` {npc_id, entity_id,
-##   position, home_tile} is emitted for that player, once.
+##   position, home_tile} is emitted for that player, once. An NPC inside its house is
+##   found at its door (entity_id 0).
+## - Busy: while a player talks to an NPC or has its shop open (PlayerState.dialogue_npc,
+##   trading_npc) it stands still and faces that player (engaged_with).
+## - A dwelling NPC inside its house (NpcState.inside, NpcLife) has no body; one whose
+##   dwelling is not on this world's map does not exist.
 
 const TALK_REACH_PX: float = 24.0
 const DIALOGUE_RANGE_PX: float = 48.0
 const FOUND_RADIUS_TILES: float = 6.0
 ## NpcDef id of the wandering trader.
 const TRADER: StringName = &"trader"
+## Emotes an NPC can show (`npc_emote`): wave (sees a player it knows), alarm (runs from
+## an enemy), sleepy (woken by a knock), heart / happy / unsure (a gift).
+const EMOTES: Array[StringName] = [&"wave", &"alarm", &"sleepy", &"heart", &"happy", &"unsure"]
 
 
 ## Fills GameState.npcs for a new game and puts every dwelling NPC whose dwelling exists
 ## on the map. The trader's first visit can come from the next day on. Changes state.
 static func create_all(state: GameState) -> void:
 	for npc_id: StringName in ContentDB.npc_ids():
+		if not ContentDB.npc(npc_id).is_visitor():
+			continue
 		var npc: NpcState = NpcState.new(npc_id)
 		state.npcs[npc_id] = npc
-		if ContentDB.npc(npc_id).is_visitor():
-			npc.schedule_day = state.clock.day
+		npc.schedule_day = state.clock.day
 	place_missing(state)
 
 
 ## Puts every dwelling NPC that has a home on this world's map but no body at its door, in
-## NPC id order. Does nothing when nobody is missing. Changes state.
+## NPC id order. Does nothing when nobody is missing (who is inside is not missing).
+## Changes state.
 static func place_missing(state: GameState) -> void:
 	var map: WorldMap = state.world.map
 	if map == null:
@@ -47,6 +57,8 @@ static func place_missing(state: GameState) -> void:
 	for npc_id: StringName in ContentDB.npc_ids():
 		var def: NpcDef = ContentDB.npc(npc_id)
 		if def.is_visitor() or not map.dwellings.has(def.home_dwelling) or entity_of(state, npc_id) != null:
+			continue
+		if state.npcs.has(npc_id) and state.npcs[npc_id].inside:
 			continue
 		spawn(state, npc_id, door_tile(map.dwellings[def.home_dwelling]))
 
@@ -73,7 +85,8 @@ static func spawn(state: GameState, npc_id: StringName, tile: Vector2i) -> Entit
 
 
 ## Removes NPC `npc_id`'s body from the map (its NpcState stays) and ends every
-## dialogue with it. Returns the `dialogue_closed` events. Changes state.
+## dialogue and trade with it. Returns the `dialogue_closed` and `shop_closed` events.
+## Changes state.
 static func despawn(state: GameState, npc_id: StringName) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	if not state.npcs.has(npc_id):
@@ -81,6 +94,8 @@ static func despawn(state: GameState, npc_id: StringName) -> Array[GameEvent]:
 	var npc: NpcState = state.npcs[npc_id]
 	for player_id: int in talking_to(state, npc.entity_id):
 		events.append(close_dialogue(state.players[player_id]))
+	for player_id: int in Trading.trading_with(state, npc.entity_id):
+		events.append(Trading.close(state.players[player_id]))
 	state.entities.erase(npc.entity_id)
 	npc.entity_id = 0
 	return events
@@ -170,6 +185,16 @@ static func talking_to(state: GameState, entity_id: int) -> Array[int]:
 	return out
 
 
+## Ids of the players talking to entity `entity_id` or trading with it, ascending.
+static func engaged_with(state: GameState, entity_id: int) -> Array[int]:
+	var out: Array[int] = talking_to(state, entity_id)
+	for player_id: int in Trading.trading_with(state, entity_id):
+		if not out.has(player_id):
+			out.append(player_id)
+	out.sort()
+	return out
+
+
 ## Ends `player`'s dialogue: `dialogue_closed` {npc} for the player. Changes state.
 static func close_dialogue(player: PlayerState) -> GameEvent:
 	var npc_entity_id: int = player.dialogue_npc
@@ -180,10 +205,51 @@ static func close_dialogue(player: PlayerState) -> GameEvent:
 
 ## Marks NPC `entity` found by `player` (first time only: `npc_found`). Changes state.
 static func mark_found(state: GameState, player: PlayerState, entity: EntityState) -> Array[GameEvent]:
+	return _mark_found(player, entity.def_id, entity.id, entity.position, home_tile_of(state, entity))
+
+
+## Marks the NPC of `npc`, inside its house, found by `player` (like mark_found). Changes
+## state.
+static func mark_found_inside(player: PlayerState, npc: NpcState) -> Array[GameEvent]:
+	return _mark_found(player, npc.def_id, 0, LairBoss.feet_on_tile(npc.home_tile, Collision.PLAYER_BOX), npc.home_tile)
+
+
+static func _mark_found(player: PlayerState, npc_id: StringName, entity_id: int, position: Vector2,
+		home_tile: Vector2i) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
-	if player.found_npcs.has(entity.def_id):
+	if player.found_npcs.has(npc_id):
 		return events
-	player.found_npcs[entity.def_id] = true
-	events.append(GameEvent.new(&"npc_found", {"npc_id": entity.def_id, "entity_id": entity.id,
-			"position": entity.position, "home_tile": home_tile_of(state, entity)}, player.id))
+	player.found_npcs[npc_id] = true
+	events.append(GameEvent.new(&"npc_found", {"npc_id": npc_id, "entity_id": entity_id,
+			"position": position, "home_tile": home_tile}, player.id))
 	return events
+
+
+## `npc_emote` {entity_id, npc_id, emote} (EMOTES): a small picture over the NPC's head.
+## For `player_id` alone when it is not 0.
+static func emote_event(entity: EntityState, emote: StringName, player_id: int = 0) -> GameEvent:
+	return GameEvent.new(&"npc_emote", {"entity_id": entity.id, "npc_id": entity.def_id, "emote": emote}, player_id)
+
+
+# What the NPCs know about things that other systems own. Each returns "nothing special"
+# until that system exists; the callers (NpcLife, the conditions of dialogue and remarks)
+# need no change then.
+
+## True while people stay under their roof (rain, storm).
+static func is_bad_weather(_state: GameState) -> bool:
+	return false
+
+
+## Weather id (rain, storm, fog, snow, ash); &"" = clear.
+static func sky_of(_state: GameState) -> StringName:
+	return &""
+
+
+## Nights until the next blood moon (0 = tonight); -1 = not known.
+static func blood_moon_in(_state: GameState) -> int:
+	return -1
+
+
+## True when `player` has a pet with it.
+static func has_pet(_state: GameState, _player: PlayerState) -> bool:
+	return false

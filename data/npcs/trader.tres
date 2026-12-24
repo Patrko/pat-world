@@ -11,3 +11,18 @@ home_dwelling = &""
 dialogue = &"trader"
 shop = &"trader"
 wander_radius_tiles = 1
+likes = Array[StringName]([&"yeti_horn", &"troll_tusk", &"goblin_spear", &"frost_crystal"])
+dislikes = Array[StringName]([&"stone", &"fiber", &"raw_meat", &"wheat_seeds"])
+presents = Array[Dictionary]([{
+"hearts": 3,
+"items": {
+&"health_potion": 2,
+&"arrow": 20
+}
+}, {
+"hearts": 5,
+"items": {
+&"goblin_spear": 1,
+&"iron_shield": 1
+}
+}])

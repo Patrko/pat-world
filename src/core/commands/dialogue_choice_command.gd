@@ -56,6 +56,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var entity: EntityState = Npcs.npc_entity(state, npc_entity_id)
 	var choice: Dictionary = _choice(entity)
 	var actions: Array[Dictionary] = DialogueDef.actions_of(choice)
+	Friendship.bond_of(player, entity.def_id).present_now = 0
 	var events: Array[GameEvent] = Dialogue.apply_actions(state, player_id, entity, actions)
 	var next: StringName = DialogueDef.choice_next(choice)
 	if Dialogue.ends(actions) or next.is_empty():

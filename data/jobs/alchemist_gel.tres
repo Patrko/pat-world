@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist_gel"
+giver = &"alchemist"
+title = "Wobbly Science"
+text = "I need four slime gel! They wobble at different speeds! Nobody knows why! I'm going to know why!"
+progress_text = "Four slime gel! Don't shake them! Well, shake one. Tell me what it does!"
+done_text = "Wobble, wobble, wobble, and that one HUMS! Oh, this is the good stuff!"
+objective = {
+"type": &"deliver",
+"target": &"slime_gel",
+"count": 4
+}
+reward_coins = 13
+reward_xp = 30

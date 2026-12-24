@@ -180,6 +180,33 @@ signal quest_ready(player_id: int, quest: StringName)
 signal quest_completed(player_id: int, quest: StringName, xp: int, items: Dictionary, recipes: Array)
 ## A player's tracked quest is now `quest` (&"" = none).
 signal quest_tracked(player_id: int, quest: StringName)
+## A player's trade with NPC entity `npc` ended.
+signal shop_closed(player_id: int, npc: int)
+## NPC entity `npc` (`npc_id`) says something short to a player who came near:
+## Barks.text_of(npc_id, bark_id) is the text of the bubble.
+signal npc_bark(player_id: int, npc: int, npc_id: StringName, bark_id: StringName)
+## NPC entity `npc` shows `emote` (Npcs.EMOTES); `player_id` 0 = for everybody.
+signal npc_emote(player_id: int, npc: int, emote: StringName)
+## NPC `npc_id` went into its house; its body `npc` was last at `position`.
+signal npc_went_inside(npc_id: StringName, npc: int, position: Vector2)
+## NPC `npc_id` came out of its house as entity `npc`.
+signal npc_came_out(npc_id: StringName, npc: int, position: Vector2)
+## A player knocked on the door on `tile`: NPC `npc_id` stands in it as entity `npc`.
+signal npc_knocked(player_id: int, npc_id: StringName, npc: int, tile: Vector2i)
+## A player gave `item` to NPC `npc_id`; `taste` is liked / okay / disliked.
+signal gift_given(player_id: int, npc_id: StringName, item: StringName, taste: StringName)
+## A player's friendship with NPC `npc_id` is now `points` (`change` more) = `hearts` hearts.
+signal friendship_changed(player_id: int, npc_id: StringName, points: int, change: int, hearts: int, hearts_before: int)
+## NPC `npc_id` gave a player its present for `hearts` hearts.
+signal npc_present(player_id: int, npc_id: StringName, hearts: int, items: Dictionary, recipes: Array)
+## A player took / gave up the daily job `job` of NPC `npc_id`.
+signal job_taken(player_id: int, npc_id: StringName, job: StringName)
+signal job_dropped(player_id: int, npc_id: StringName, job: StringName)
+## Progress of a player's job; when it can be handed in; handed in, with its rewards
+## (`items` holds the coins too).
+signal job_progress(player_id: int, npc_id: StringName, job: StringName, value: int, count: int)
+signal job_ready(player_id: int, npc_id: StringName, job: StringName)
+signal job_completed(player_id: int, npc_id: StringName, job: StringName, xp: int, items: Dictionary)
 
 ## A game was started (new_game) or loaded (load_world): `state` is a new object and
 ## the tick counter may have jumped. Views rebuild everything from `state` here.
@@ -885,6 +912,51 @@ func _dispatch(events: Array[GameEvent]) -> void:
 						SerialUtil.to_array(e.data.get("recipes")))
 			&"quest_tracked":
 				quest_tracked.emit(e.player_id, SerialUtil.to_string_name(e.data.get("quest")))
+			&"shop_closed":
+				shop_closed.emit(e.player_id, SerialUtil.to_int(e.data.get("npc"), 0))
+			&"npc_bark":
+				npc_bark.emit(e.player_id, SerialUtil.to_int(e.data.get("npc"), 0),
+						SerialUtil.to_string_name(e.data.get("npc_id")), SerialUtil.to_string_name(e.data.get("bark_id")))
+			&"npc_emote":
+				npc_emote.emit(e.player_id, SerialUtil.to_int(e.data.get("entity_id"), 0),
+						SerialUtil.to_string_name(e.data.get("emote")))
+			&"npc_went_inside":
+				npc_went_inside.emit(SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_int(e.data.get("entity_id"), 0), _vec2(e.data.get("position")))
+			&"npc_came_out":
+				npc_came_out.emit(SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_int(e.data.get("entity_id"), 0), _vec2(e.data.get("position")))
+			&"npc_knocked":
+				npc_knocked.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_int(e.data.get("entity_id"), 0), _vec2i(e.data.get("tile")))
+			&"gift_given":
+				gift_given.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_string_name(e.data.get("item")), SerialUtil.to_string_name(e.data.get("taste")))
+			&"friendship_changed":
+				friendship_changed.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_int(e.data.get("points"), 0), SerialUtil.to_int(e.data.get("change"), 0),
+						SerialUtil.to_int(e.data.get("hearts"), 0), SerialUtil.to_int(e.data.get("hearts_before"), 0))
+			&"npc_present":
+				npc_present.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_int(e.data.get("hearts"), 0), SerialUtil.to_dict(e.data.get("items")),
+						SerialUtil.to_array(e.data.get("recipes")))
+			&"job_taken":
+				job_taken.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_string_name(e.data.get("job")))
+			&"job_dropped":
+				job_dropped.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_string_name(e.data.get("job")))
+			&"job_progress":
+				job_progress.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_string_name(e.data.get("job")), SerialUtil.to_int(e.data.get("value"), 0),
+						SerialUtil.to_int(e.data.get("count"), 0))
+			&"job_ready":
+				job_ready.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_string_name(e.data.get("job")))
+			&"job_completed":
+				job_completed.emit(e.player_id, SerialUtil.to_string_name(e.data.get("npc_id")),
+						SerialUtil.to_string_name(e.data.get("job")), SerialUtil.to_int(e.data.get("xp"), 0),
+						SerialUtil.to_dict(e.data.get("items")))
 			&"player_joined":
 				player_joined.emit(e.player_id, str(e.data.get("name", "")))
 				players_changed.emit()

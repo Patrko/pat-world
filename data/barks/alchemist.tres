@@ -1,0 +1,133 @@
+[gd_resource type="Resource" script_class="BarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/bark_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist"
+lines = Array[Dictionary]([{
+"id": &"smoke",
+"text": "Don't worry! That smoke is meant to be there! Probably!"
+}, {
+"id": &"eyebrows",
+"text": "I had eyebrows this morning! Progress!"
+}, {
+"id": &"purple",
+"text": "Smell that? Purple! I can finally smell purple!"
+}, {
+"id": &"back",
+"text": "Stand back! Further! No, that was fine, come back!"
+}, {
+"id": &"thinking",
+"text": "Shh. The green one is thinking."
+}, {
+"id": &"morning",
+"text": "Oh good, it's day! I thought I'd set the sky on fire!",
+"conditions": [{
+"type": &"time",
+"from": 8,
+"to": 11
+}]
+}, {
+"id": &"night",
+"text": "The best ideas glow in the dark! So do my gloves!",
+"conditions": [{
+"type": &"time",
+"from": 19,
+"to": 23
+}]
+}, {
+"id": &"rain",
+"text": "Rain! Quick, nobody drop the yellow powder!",
+"conditions": [{
+"type": &"sky",
+"is": &"rain"
+}]
+}, {
+"id": &"storm",
+"text": "LIGHTNING! Free lightning! Where's my longest spoon?",
+"conditions": [{
+"type": &"sky",
+"is": &"storm"
+}]
+}, {
+"id": &"red_moon",
+"text": "The moon's turning red! I wasn't even near it!",
+"conditions": [{
+"type": &"blood_moon",
+"within": 1
+}]
+}, {
+"id": &"hurt",
+"text": "You look terrible! I have a potion! It's mostly tested!",
+"conditions": [{
+"type": &"hurt",
+"below": 40
+}]
+}, {
+"id": &"scales",
+"text": "Is that dragon armor? May I lick it? For science!",
+"conditions": [{
+"type": &"wears",
+"item": &"dragon_armor",
+"value": true
+}]
+}, {
+"id": &"sulfur",
+"text": "You've got sulfur! I can hear it being yellow!",
+"conditions": [{
+"type": &"has_item",
+"item": &"sulfur",
+"count": 1
+}]
+}, {
+"id": &"bomb",
+"text": "Is that one of my bombs? Don't hug it!",
+"conditions": [{
+"type": &"holds",
+"item": &"bomb",
+"value": true
+}]
+}, {
+"id": &"sneeze",
+"text": "The dragon sneezed last night. My laundry is ash now.",
+"conditions": [{
+"type": &"level",
+"min": 8
+}, {
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": false
+}]
+}, {
+"id": &"dragon",
+"text": "You beat the DRAGON! It owes me a broom and two hats!",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}]
+}, {
+"id": &"pet",
+"text": "What does it eat? What if it ate something BLUE?",
+"conditions": [{
+"type": &"pet",
+"value": true
+}]
+}, {
+"id": &"nice",
+"text": "You came back! After the last explosion! You're so nice!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"alchemist",
+"min": 3
+}]
+}, {
+"id": &"smell",
+"text": "I named a smell after you! A GOOD one! Mostly!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"alchemist",
+"min": 5
+}]
+}])

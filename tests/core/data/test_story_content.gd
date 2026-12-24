@@ -10,6 +10,9 @@ const RANGER_CHAIN: Array[StringName] = [&"ranger_snowberries", &"ranger_wolves"
 	&"ranger_cave", &"ranger_yeti"]
 const SIDE_QUESTS: Array[StringName] = [&"smith_ore", &"smith_skeletons", &"farmer_harvest", &"farmer_goblins",
 	&"farmer_pumpkins"]
+const ALCHEMIST_CHAIN: Array[StringName] = [&"alchemist_sulfur", &"alchemist_imps", &"alchemist_nest",
+	&"alchemist_dragon"]
+const FISHER_CHAIN: Array[StringName] = [&"fisher_first_catch", &"fisher_stew", &"fisher_grumpy", &"fisher_golden"]
 
 
 func _full_db() -> ContentDB:
@@ -29,16 +32,16 @@ func _has_error(db: ContentDB, needle: String) -> bool:
 func test_story_data_loads_without_errors() -> void:
 	var db: ContentDB = _full_db()
 	assert_eq(db.errors.size(), 0, "errors: %s" % "; ".join(db.errors))
-	assert_eq(ContentDB.npc_ids(), [&"farmer", &"hermit", &"ranger", &"smith", &"trader"] as Array[StringName])
-	assert_eq(ContentDB.dialogue_ids(), [&"farmer", &"hermit", &"ranger", &"smith", &"trader"] as Array[StringName])
-	assert_eq(ContentDB.shop_ids(), [&"farmer", &"smith", &"trader"] as Array[StringName])
-	assert_eq(ContentDB.quest_ids().size(), 16, "6 hermit quests + 5 ranger + 2 smith + 3 farmer")
+	assert_eq(ContentDB.npc_ids(), [&"alchemist", &"farmer", &"fisher", &"hermit", &"ranger", &"smith", &"trader"] as Array[StringName])
+	assert_eq(ContentDB.dialogue_ids(), [&"alchemist", &"farmer", &"fisher", &"hermit", &"ranger", &"smith", &"trader"] as Array[StringName])
+	assert_eq(ContentDB.shop_ids(), [&"alchemist", &"farmer", &"fisher", &"smith", &"trader"] as Array[StringName])
+	assert_eq(ContentDB.quest_ids().size(), 24, "6 hermit quests + 5 ranger + 2 smith + 3 farmer + 4 alchemist + 4 fisher")
 	assert_null(ContentDB.npc(&"nobody"))
 	assert_null(ContentDB.quest(&"nothing"))
 
 
 func test_npcs() -> void:
-	for npc_id: StringName in [&"hermit", &"smith", &"farmer", &"ranger"]:
+	for npc_id: StringName in [&"hermit", &"smith", &"farmer", &"ranger", &"alchemist", &"fisher"]:
 		var def: NpcDef = ContentDB.npc(npc_id)
 		assert_eq(def.home_dwelling, npc_id, "%s lives in its dwelling" % npc_id)
 		assert_false(def.is_visitor())
@@ -48,7 +51,7 @@ func test_npcs() -> void:
 	assert_true(ContentDB.npc(&"trader").is_visitor(), "the trader has no home")
 	for npc_id: StringName in [&"hermit", &"ranger"]:
 		assert_true(ContentDB.npc(npc_id).shop.is_empty(), "the %s does not trade" % npc_id)
-	for npc_id: StringName in [&"smith", &"farmer", &"trader"]:
+	for npc_id: StringName in [&"smith", &"farmer", &"trader", &"alchemist", &"fisher"]:
 		assert_eq(ContentDB.npc(npc_id).shop, npc_id, "%s trades" % npc_id)
 
 
@@ -81,6 +84,16 @@ func test_ranger_chain() -> void:
 			ContentDB.recipe(&"frost_sword").inputs[&"frost_bar"], "bars for the sword")
 
 
+func test_alchemist_and_fisher_chains() -> void:
+	_assert_chain(&"alchemist", ALCHEMIST_CHAIN)
+	_assert_chain(&"fisher", FISHER_CHAIN)
+	var ends: Array = []
+	for quest_id: StringName in [ALCHEMIST_CHAIN.back(), FISHER_CHAIN.back()]:
+		var o: Dictionary = ContentDB.quest(quest_id).objectives[0]
+		ends.append([QuestDef.objective_type(o), QuestDef.objective_target(o)])
+	assert_eq(ends, [[QuestDef.OBJ_KILL, &"dragon"], [QuestDef.OBJ_CATCH, &"golden_fish"]])
+
+
 func test_hermit_chain_and_side_quests() -> void:
 	_assert_chain(&"hermit", HERMIT_CHAIN)
 	var types: Dictionary = {}
@@ -102,13 +115,18 @@ func test_hermit_chain_and_side_quests() -> void:
 		for o: Dictionary in def.objectives:
 			types[QuestDef.objective_type(o)] = true
 		assert_true(def.reward_xp > 0, "%s gives XP" % quest_id)
-	assert_eq(types.size(), QuestDef.OBJECTIVE_TYPES.size(), "every objective type is used")
+	for job_id: StringName in ContentDB.job_ids():
+		types[QuestDef.objective_type(ContentDB.job(job_id).objective)] = true
+	assert_eq(types.size(), QuestDef.OBJECTIVE_TYPES.size(), "every objective type is used by a quest or a job")
 	var unlocked: Array[StringName] = []
 	for quest_id: StringName in ContentDB.quest_ids():
 		unlocked.append_array(ContentDB.quest(quest_id).reward_recipes)
+	for npc_id: StringName in ContentDB.npc_ids():
+		for present: Dictionary in ContentDB.npc(npc_id).presents:
+			unlocked.append_array(NpcDef.present_recipes(present))
 	for recipe_id: StringName in ContentDB.recipe_ids():
 		if not ContentDB.recipe(recipe_id).unlocked:
-			assert_true(unlocked.has(recipe_id), "locked %s is unlocked by some quest" % recipe_id)
+			assert_true(unlocked.has(recipe_id), "locked %s is unlocked by some quest or present" % recipe_id)
 
 
 ## Frozen North loot shop `shop_id` buys -> coins; fails when it sells any of it.
@@ -223,15 +241,22 @@ func _complete_objectives(f: NpcFixture, quest_id: StringName) -> void:
 				f.player.inventory.add(target, count)
 			QuestDef.OBJ_REACH:
 				f.put_player(Quests.reach_rect(f.state, o).position + Vector2i(-1, 0))
+			QuestDef.OBJ_CATCH:
+				for i: int in count:
+					events.append(GameEvent.new(&"fish_caught", {"item_id": target}, 1))
+			QuestDef.OBJ_COOK:
+				events.append(GameEvent.new(&"item_crafted", {"recipe_id": target, "times": count}, 1))
 	QuestSystem.process(f.state, events)
 
 
 func test_every_quest_plays_through_its_givers_dialogue() -> void:
-	var f: NpcFixture = NpcFixture.new(1, true)
+	var f: NpcFixture = NpcFixture.new(1, true, true)
 	f.freeze_npcs()
 	var order: Array[StringName] = HERMIT_CHAIN.duplicate()
 	order.append_array(RANGER_CHAIN)
 	order.append_array(SIDE_QUESTS)
+	order.append_array(ALCHEMIST_CHAIN)
+	order.append_array(FISHER_CHAIN)
 	assert_eq(order.size(), ContentDB.quest_ids().size(), "all of them")
 	for quest_id: StringName in order:
 		var def: QuestDef = ContentDB.quest(quest_id)
@@ -256,5 +281,5 @@ func test_every_quest_plays_through_its_givers_dialogue() -> void:
 		assert_eq(NpcFixture.rejection(events), "", "%s turned in" % quest_id)
 		assert_eq(f.player.dialogue_node, def.complete_node, "%s thanks node" % quest_id)
 		assert_eq(Quests.status(f.player, quest_id), Quests.STATUS_DONE, "%s done" % quest_id)
-	assert_eq(f.player.unlocked_recipes.keys().size(), 3, "every locked recipe unlocked")
+	assert_eq(f.player.unlocked_recipes.keys().size(), 3, "every recipe a quest unlocks")
 	assert_true(f.player.level >= 5, "the quests are worth a few levels (level %d)" % f.player.level)

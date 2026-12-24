@@ -1,0 +1,496 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/dialogue_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist"
+start = &"greet"
+nodes = Array[Dictionary]([{
+"id": &"greet",
+"speaker": &"alchemist",
+"text": "Oh! A person! Don't step there! Or there! Welcome! That one's just a puddle!",
+"variants": [{
+"text": "I made you some potions! I made TEN! Then I made a crater! So here are the ones that are left!",
+"conditions": [{
+"type": &"present",
+"npc": &"alchemist",
+"hearts": 3
+}]
+}, {
+"text": "My favorites! For my favorite! The red ones you drink. The round ones you throw. Never the other way around!",
+"conditions": [{
+"type": &"present",
+"npc": &"alchemist",
+"hearts": 5
+}]
+}, {
+"text": "You KNOCKED! I love knocking! Is it night? Is that why everything's dark? Come, what is it?",
+"conditions": [{
+"type": &"woken",
+"npc": &"alchemist",
+"value": true
+}, {
+"type": &"friendship",
+"npc": &"alchemist",
+"min": 3
+}]
+}, {
+"text": "Shh! Everything's asleep! The powders! The kettle! ME! What's on fire? Is it me?",
+"conditions": [{
+"type": &"woken",
+"npc": &"alchemist",
+"value": true
+}]
+}, {
+"text": "It's YOU! I saved you the best bang! Well, I tried. It went without you. There'll be another!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"alchemist",
+"min": 5
+}]
+}, {
+"text": "You're here! And I still have both hands! What a day!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"alchemist",
+"min": 3
+}]
+}, {
+"text": "Oh, hello again! Careful, the floor's a bit new!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"alchemist",
+"min": 1
+}]
+}],
+"choices": [{
+"text": "Let's trade.",
+"next": &"",
+"actions": [{
+"type": &"open_shop"
+}]
+}, {
+"text": "Here is your sulfur.",
+"next": &"sulfur_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_sulfur",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"alchemist_sulfur"
+}]
+}, {
+"text": "The imps are gone.",
+"next": &"imps_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_imps",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"alchemist_imps"
+}]
+}, {
+"text": "I found the nest.",
+"next": &"nest_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_nest",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"alchemist_nest"
+}]
+}, {
+"text": "The dragon is defeated.",
+"next": &"dragon_done",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_dragon",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_quest",
+"quest": &"alchemist_dragon"
+}]
+}, {
+"text": "About the sulfur...",
+"next": &"sulfur_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_sulfur",
+"state": &"active"
+}]
+}, {
+"text": "About the imps...",
+"next": &"imps_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_imps",
+"state": &"active"
+}]
+}, {
+"text": "About the nest...",
+"next": &"nest_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_nest",
+"state": &"active"
+}]
+}, {
+"text": "About the dragon...",
+"next": &"dragon_progress",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_dragon",
+"state": &"active"
+}]
+}, {
+"text": "What's that smell?",
+"next": &"sulfur_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_sulfur",
+"state": &"available"
+}]
+}, {
+"text": "Why is your door singed?",
+"next": &"imps_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_imps",
+"state": &"available"
+}]
+}, {
+"text": "What made that footprint?",
+"next": &"nest_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_nest",
+"state": &"available"
+}]
+}, {
+"text": "Can the dragon be beaten?",
+"next": &"dragon_offer",
+"conditions": [{
+"type": &"quest",
+"quest": &"alchemist_dragon",
+"state": &"available"
+}]
+}, {
+"text": "How do I stay cool out there?",
+"next": &"heat"
+}, {
+"text": "The small job is done.",
+"next": &"job_done",
+"conditions": [{
+"type": &"job",
+"npc": &"alchemist",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_job"
+}]
+}, {
+"text": "About that small job...",
+"next": &"job_progress",
+"conditions": [{
+"type": &"job",
+"npc": &"alchemist",
+"state": &"active"
+}]
+}, {
+"text": "Any small job today?",
+"next": &"job_offer",
+"conditions": [{
+"type": &"job",
+"npc": &"alchemist",
+"state": &"available"
+}]
+}, {
+"text": "How are you?",
+"next": &"chat"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"heat",
+"speaker": &"alchemist",
+"text": "Heat makes you hungry, twice as fast, but only while the sun's up! Go at dusk! Or wear a cooling charm! Or run about shrieking, that's what I do!",
+"choices": [{
+"text": "Good to know.",
+"next": &"greet"
+}]
+}, {
+"id": &"sulfur_offer",
+"speaker": &"alchemist",
+"text": "Sulfur! I need sulfur! It's yellow, it stinks, it's perfect! Break the vents out in the ash and bring me five. Hold your breath! Or don't, it's lovely!",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"alchemist_sulfur"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"sulfur_progress",
+"speaker": &"alchemist",
+"text": "Yellow vents, smoke coming out, smell of old eggs! Five lumps! Eat before you go, the heat makes you hungry!",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"sulfur_done",
+"speaker": &"alchemist",
+"text": "Oh, it's STILL WARM! Here, have some bombs! Throw them AWAY from you! That's the main thing!",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"imps_offer",
+"speaker": &"alchemist",
+"text": "Imps! Fiery little pests! They blink about and throw fire, and they took my good ladle! Get four of them, please! I'd go myself, but they know my face!",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"alchemist_imps"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"imps_progress",
+"speaker": &"alchemist",
+"text": "They vanish when you come close, and pop up beside you! Wait for the pop, THEN swing! Four, please!",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"imps_done",
+"speaker": &"alchemist",
+"text": "No ladle? Well. It's the thought. Take these! Next time you're on fire, you'll be much less on fire!",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"nest_offer",
+"speaker": &"alchemist",
+"text": "THAT is my question too! Something huge sleeps {dragon_nest_dir} of here. Find its nest, count the teeth and come back! Don't count out loud!",
+"variants": [{
+"text": "The dragon's already GONE? Then go and look at its nest for me, {dragon_nest_dir} of here! I want to know if it kept things! Shiny things! Notes!",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}]
+}],
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"alchemist_nest"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"nest_progress",
+"speaker": &"alchemist",
+"text": "The nest is {dragon_nest_dir} of here, deep in the wastes! The burnt trees all lean away from it! So would I!",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"nest_done",
+"speaker": &"alchemist",
+"text": "It's REAL? I only said dragon as a guess! Take this charm! It keeps you cool, inside and out! Mostly out!",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"dragon_offer",
+"speaker": &"alchemist",
+"text": "Somebody has to, before it wakes up properly! When it breathes, go sideways! When it flies, watch the shadows, not the sky! And... come back, please?",
+"variants": [{
+"text": "Wait. You beat it BEFORE I asked? I had a whole speech! Fine, sit down, I'll act surprised, and then you'll get your reward!",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}]
+}],
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"start_quest",
+"quest": &"alchemist_dragon"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"dragon_progress",
+"speaker": &"alchemist",
+"text": "Breath: go sideways! Shadow: get out of it! Landing: jump back! I wrote it all on my hand, see? Oh. It's burned off.",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}]
+}, {
+"id": &"dragon_done",
+"speaker": &"alchemist",
+"text": "You DID it! A whole DRAGON! I've got goosebumps AND burns! Take my staff, I only ever singed myself with it!",
+"choices": [{
+"text": "Thank you.",
+"next": &"greet"
+}]
+}, {
+"id": &"chat",
+"speaker": &"alchemist",
+"text": "Singed! But in a good way! Do you know how many colours there are? I found two new ones, and one of them bites!",
+"variants": [{
+"text": "It's so QUIET without the dragon! I keep saying 'hush' to nobody! Want to see something bubble?",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}, {
+"type": &"day_mod",
+"every": 2,
+"is": 0
+}]
+}, {
+"text": "I wrote you a formula! It's you, but in letters! It came out as soup, but such a FRIENDLY soup!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"alchemist",
+"min": 5
+}]
+}, {
+"text": "Wonderful! Only two explosions today, and one was on purpose! You should have seen the hat! There was a hat!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"alchemist",
+"min": 3
+}]
+}, {
+"text": "The Fisher sent me a bucket of pufferfish. For soup, he said! They're so round! I've named them all Gerald!",
+"conditions": [{
+"type": &"npc_found",
+"npc": &"fisher"
+}, {
+"type": &"day_mod",
+"every": 3,
+"is": 1
+}]
+}, {
+"text": "Busy! I'm teaching water to burn. It's stubborn, but so am I, and only one of us evaporates!",
+"conditions": [{
+"type": &"friendship",
+"npc": &"alchemist",
+"min": 1
+}]
+}],
+"choices": [{
+"text": "One more thing...",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"job_offer",
+"speaker": &"alchemist",
+"text": "{job_offer}",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"take_job"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"job_progress",
+"speaker": &"alchemist",
+"text": "{job_progress} ({job_count})",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}, {
+"text": "I can't do it. Sorry.",
+"next": &"",
+"actions": [{
+"type": &"drop_job"
+}]
+}]
+}, {
+"id": &"job_done",
+"speaker": &"alchemist",
+"text": "{job_done}",
+"choices": [{
+"text": "Any time.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_liked",
+"speaker": &"alchemist",
+"text": "OH! Oh, this one FIZZES! Did you know it fizzes? You didn't! Now we both do!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_okay",
+"speaker": &"alchemist",
+"text": "For me? Let's see what it does! If it does nothing, that's also a result!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_disliked",
+"speaker": &"alchemist",
+"text": "Hm! It's not poisonous, not explosive, not even smelly. I don't know what to do with it!",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}])

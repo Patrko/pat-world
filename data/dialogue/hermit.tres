@@ -10,6 +10,60 @@ nodes = Array[Dictionary]([{
 "id": &"greet",
 "speaker": &"hermit",
 "text": "Oh! A visitor. Not many find their way out here.",
+"variants": [{
+"text": "I made too much of something, and I've decided it was for you. Take it before I get sentimental.",
+"conditions": [{
+"type": &"present",
+"npc": &"hermit",
+"hearts": 3
+}]
+}, {
+"text": "I sewed this from the leftover pelts. It took all winter. It should fit, unless you've grown wiser.",
+"conditions": [{
+"type": &"present",
+"npc": &"hermit",
+"hearts": 5
+}]
+}, {
+"text": "Oh, it's you. Come in, mind the owl. No, wait, it's night. Talk here, then.",
+"conditions": [{
+"type": &"woken",
+"npc": &"hermit",
+"value": true
+}, {
+"type": &"friendship",
+"npc": &"hermit",
+"min": 3
+}]
+}, {
+"text": "It is the middle of the night. I hope that's a very good reason, or a very good pie.",
+"conditions": [{
+"type": &"woken",
+"npc": &"hermit",
+"value": true
+}]
+}, {
+"text": "There you are. The kettle heard you coming and started without me.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"hermit",
+"min": 5
+}]
+}, {
+"text": "Ah. Good. I was about to talk to the tree again.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"hermit",
+"min": 3
+}]
+}, {
+"text": "Back again? People will think I have friends.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"hermit",
+"min": 1
+}]
+}],
 "choices": [{
 "text": "Here is your wood.",
 "next": &"firewood_done",
@@ -208,6 +262,36 @@ nodes = Array[Dictionary]([{
 "type": &"boss_defeated",
 "boss": &"forest_troll"
 }]
+}, {
+"text": "The small job is done.",
+"next": &"job_done",
+"conditions": [{
+"type": &"job",
+"npc": &"hermit",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_job"
+}]
+}, {
+"text": "About that small job...",
+"next": &"job_progress",
+"conditions": [{
+"type": &"job",
+"npc": &"hermit",
+"state": &"active"
+}]
+}, {
+"text": "Any small job today?",
+"next": &"job_offer",
+"conditions": [{
+"type": &"job",
+"npc": &"hermit",
+"state": &"available"
+}]
+}, {
+"text": "How are you?",
+"next": &"chat"
 }, {
 "text": "Goodbye.",
 "next": &""
@@ -436,5 +520,142 @@ nodes = Array[Dictionary]([{
 "choices": [{
 "text": "Thank you.",
 "next": &"greet"
+}]
+}, {
+"id": &"chat",
+"speaker": &"hermit",
+"text": "Can't complain. I did try it once, but there was nobody to listen, so I stopped.",
+"variants": [{
+"text": "I hear you put out a dragon. In my day we just moved house.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}, {
+"type": &"day_mod",
+"every": 2,
+"is": 0
+}]
+}, {
+"text": "Fine, now that you're here. I've started cooking for two again. Don't read anything into it. It's only soup.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"hermit",
+"min": 5
+}]
+}, {
+"text": "Better. I walked to the old lair and sat where the troll used to sleep. Good view, actually. I may put a bench there.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"hermit",
+"min": 3
+}, {
+"type": &"boss_defeated",
+"boss": &"forest_troll",
+"value": true
+}]
+}, {
+"text": "The roof leaks, the door sticks and an owl has opinions about me. So, very well, thank you.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"hermit",
+"min": 3
+}]
+}, {
+"text": "The Farmer once sent me a cake by goblin. What arrived was a goblin. Still, a kind thought.",
+"conditions": [{
+"type": &"npc_found",
+"npc": &"farmer"
+}, {
+"type": &"day_mod",
+"every": 3,
+"is": 1
+}]
+}, {
+"text": "Quieter, since you learned to knock. I appreciate a person who learns.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"hermit",
+"min": 1
+}]
+}],
+"choices": [{
+"text": "One more thing...",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"job_offer",
+"speaker": &"hermit",
+"text": "{job_offer}",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"take_job"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"job_progress",
+"speaker": &"hermit",
+"text": "{job_progress} ({job_count})",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}, {
+"text": "I can't do it. Sorry.",
+"next": &"",
+"actions": [{
+"type": &"drop_job"
+}]
+}]
+}, {
+"id": &"job_done",
+"speaker": &"hermit",
+"text": "{job_done}",
+"choices": [{
+"text": "Any time.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_liked",
+"speaker": &"hermit",
+"text": "For me? I'll put it on the shelf. I'll build a shelf.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_okay",
+"speaker": &"hermit",
+"text": "Thank you. I'm sure I'll think of what it's for.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_disliked",
+"speaker": &"hermit",
+"text": "Ah. How... yes. I'll put it outside, where it can be itself.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
 }]
 }])

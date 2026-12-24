@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"trader_pelts"
+giver = &"trader"
+title = "Winter Is a Market"
+text = "Two wolf pelts! I have already sold them! I merely need to have them! You see my difficulty!"
+progress_text = "Two wolf pelts! Hurry! The customer believes I am holding them right now!"
+done_text = "You have rescued my honor! What there is of it!"
+objective = {
+"type": &"deliver",
+"target": &"wolf_pelt",
+"count": 2
+}
+reward_coins = 18
+reward_xp = 35

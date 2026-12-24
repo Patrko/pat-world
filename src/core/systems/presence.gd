@@ -78,7 +78,7 @@ static func enter(state: GameState, player_id: int, p_name: String) -> Array[Gam
 	return events
 
 
-## Takes player `player_id` out of the world: its dialogue closes, the shield drops, a
+## Takes player `player_id` out of the world: its dialogue and shop close, the shield drops, a
 ## forced motion stops, it gets out of bed, and a fainted player respawns first (with the
 ## usual losses, so leaving does not save the items). The rest of the character waits in
 ## away_players. Returns the events, last `player_left` {name}. Changes state.
@@ -89,6 +89,8 @@ static func leave(state: GameState, player_id: int) -> Array[GameEvent]:
 		return events
 	if player.dialogue_npc != 0:
 		events.append(Npcs.close_dialogue(player))
+	if player.trading_npc != 0:
+		events.append(Trading.close(player))
 	if player.fainted or player.hp <= 0:
 		events.append(SurvivalSystem.respawn(state, player))
 	Motion.stop(player)

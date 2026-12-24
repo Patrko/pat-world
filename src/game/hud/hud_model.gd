@@ -23,6 +23,7 @@ const VERB_OPEN: String = "Open"
 const VERB_CLOSE: String = "Close"
 const VERB_SLEEP: String = "Sleep"
 const VERB_TALK: String = "Talk"
+const VERB_KNOCK: String = "Knock"
 
 ## Where the interaction prompt sits relative to its target (prompt_side()): above it
 ## (pointer under the prompt), below it (pointer over it) or to its right (pointer at
@@ -86,15 +87,20 @@ static func interaction_verb(target: Dictionary, door_open: bool = false) -> Str
 			return structure_verb(ContentDB.structure(id), door_open)
 		Interaction.KIND_NPC:
 			return VERB_TALK
+		Interaction.KIND_DWELLING:
+			return VERB_KNOCK if SerialUtil.to_bool(target.get("knock"), false) else ""
 	return ""
 
 
 ## True when the target's corner brackets (TargetOutline, SPEC 9.2) show on an
 ## Interaction.target() result: on everything E acts on, not on nothing nor on an NPC
-## dwelling (task 22: E does nothing there, so no brackets, like no prompt).
+## dwelling (task 22: E does nothing there, so no brackets, like no prompt), but for its
+## door while the NPC is inside (E knocks).
 static func shows_outline(target: Dictionary) -> bool:
 	var kind: StringName = SerialUtil.to_string_name(target.get("kind", Interaction.KIND_NONE))
-	return kind != Interaction.KIND_NONE and kind != Interaction.KIND_DWELLING
+	if kind == Interaction.KIND_DWELLING:
+		return SerialUtil.to_bool(target.get("knock"), false)
+	return kind != Interaction.KIND_NONE
 
 
 ## True when the interaction prompt may show for `player`: not while fainted, nor while

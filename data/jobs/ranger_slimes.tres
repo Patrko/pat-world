@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_slimes"
+giver = &"ranger"
+title = "Slippery Path"
+text = "Ice slimes on my path. Three. I slipped. Nobody saw. Get rid of them."
+progress_text = "Three ice slimes. Watch your step."
+done_text = "Path's clear. You never heard about the slipping."
+objective = {
+"type": &"kill",
+"target": &"ice_slime",
+"count": 3
+}
+reward_coins = 12
+reward_xp = 35

@@ -10,3 +10,50 @@ sheet = &"ranger"
 home_dwelling = &"ranger"
 dialogue = &"ranger"
 shop = &""
+work_spots = Array[Dictionary]([{
+"offset": Vector2i(-4, 1),
+"facing": Vector2i(-1, 0),
+"act": &"watch"
+}, {
+"offset": Vector2i(4, 1),
+"facing": Vector2i(1, 0),
+"act": &"watch"
+}, {
+"offset": Vector2i(0, 3),
+"facing": Vector2i(0, 1),
+"act": &"fletch"
+}])
+schedule = Array[Dictionary]([{
+"hour": 6,
+"do": &"work",
+"spots": [0, 1]
+}, {
+"hour": 11,
+"do": &"work",
+"spots": [2]
+}, {
+"hour": 14,
+"do": &"work",
+"spots": [1, 0]
+}, {
+"hour": 20,
+"do": &"door"
+}, {
+"hour": 22,
+"do": &"inside"
+}])
+likes = Array[StringName]([&"hot_stew", &"arrow", &"frost_pelt", &"leather", &"lantern"])
+dislikes = Array[StringName]([&"pumpkin", &"slime_gel", &"copper_ore"])
+presents = Array[Dictionary]([{
+"hearts": 3,
+"items": {
+&"arrow": 30,
+&"hot_stew": 2
+}
+}, {
+"hearts": 5,
+"items": {
+&"frost_bar": 4,
+&"lantern": 1
+}
+}])

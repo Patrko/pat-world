@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"farmer_chicken"
+giver = &"farmer"
+title = "A New Friend"
+text = "Everyone needs a chicken. Hold out some wheat seeds, go slowly, and make one your friend. Then tell me its name."
+progress_text = "Wheat seeds, a slow hand and a kind voice. They like being told they're clever."
+done_text = "What a good name! It suits a chicken. Or it will."
+objective = {
+"type": &"tame",
+"target": &"chicken",
+"count": 1
+}
+reward_coins = 15
+reward_xp = 45
+reward_items = Dictionary[StringName, int]({
+&"wheat_seeds": 4
+})

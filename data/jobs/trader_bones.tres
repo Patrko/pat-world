@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"trader_bones"
+giver = &"trader"
+title = "Relics"
+text = "Five bones! For, ah, relics! Very old, very holy relics! By tomorrow!"
+progress_text = "Five bones! Skeletons have plenty, and they never use them well!"
+done_text = "Marvelous! Saint... somebody! He will be so pleased!"
+objective = {
+"type": &"deliver",
+"target": &"bone",
+"count": 5
+}
+reward_coins = 15
+reward_xp = 30

@@ -19,7 +19,8 @@ static func examples() -> Array[Command]:
 			EquipCommand.new(2), UnequipCommand.new(&"weapon"), TalkCommand.new(123456), DialogueChoiceCommand.new(77, &"start", 2),
 			CloseDialogueCommand.new(), TrackQuestCommand.new(&""), TradeCommand.new(77, 3, 12, false),
 			BuildCommand.new(&"stone_wall", Vector2i(12, 40)), RepairStructureCommand.new(Vector2i(9, 9)),
-			DigSandCommand.new(Vector2i(9, 9))]
+			DigSandCommand.new(Vector2i(9, 9)),
+			CloseShopCommand.new(), GiveGiftCommand.new(77, 5), KnockCommand.new(Vector2i(31, 8))]
 	for cmd: Command in out:
 		cmd.player_id = 2
 	return out

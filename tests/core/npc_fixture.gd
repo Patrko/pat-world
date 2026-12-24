@@ -3,6 +3,7 @@ extends RefCounted
 ## A 48 x 48 grass world with the three dwellings, a lair, the NPCs at their doors
 ## (Npcs.create_all) and player 1 standing one tile south of the Hermit (in talk reach).
 ## `north` adds what version 2 maps have more: the Ranger's cabin and the ice cave.
+## `south` adds the homes of the Alchemist and the Fisher and the dragon's nest.
 ## Enemy spawning is off. For NPC, dialogue, quest, trade and trader tests.
 
 const HERMIT_RECT: Rect2i = Rect2i(10, 6, 3, 3) # door tile (11, 9)
@@ -11,6 +12,9 @@ const FARMER_RECT: Rect2i = Rect2i(10, 30, 3, 3) # door tile (11, 33)
 const LAIR_RECT: Rect2i = Rect2i(36, 36, 2, 2)
 const RANGER_RECT: Rect2i = Rect2i(30, 20, 3, 3) # door tile (31, 23)
 const ICE_CAVE_RECT: Rect2i = Rect2i(44, 3, 2, 2)
+const ALCHEMIST_RECT: Rect2i = Rect2i(20, 38, 3, 3) # door tile (21, 41)
+const FISHER_RECT: Rect2i = Rect2i(30, 30, 3, 3) # door tile (31, 33)
+const DRAGON_NEST_RECT: Rect2i = Rect2i(44, 44, 2, 2)
 const SPAWN_TILE: Vector2i = Vector2i(24, 24)
 ## The player's start tile: one south of the Hermit's door tile.
 const PLAYER_TILE: Vector2i = Vector2i(11, 10)
@@ -20,7 +24,7 @@ var sim: Simulation
 var player: PlayerState
 
 
-func _init(rng_seed: int = 1, north: bool = false) -> void:
+func _init(rng_seed: int = 1, north: bool = false, south: bool = false) -> void:
 	state = MapFixture.grass_state(48, 48, rng_seed)
 	var map: WorldMap = state.world.map
 	map.dwellings[&"hermit"] = HERMIT_RECT
@@ -30,6 +34,13 @@ func _init(rng_seed: int = 1, north: bool = false) -> void:
 	if north:
 		map.dwellings[WorldGen.NPC_RANGER] = RANGER_RECT
 		map.lairs[WorldGen.LAIR_ICE_CAVE] = ICE_CAVE_RECT
+	if south:
+		map.dwellings[&"alchemist"] = ALCHEMIST_RECT
+		map.dwellings[&"fisher"] = FISHER_RECT
+		if WorldGen.LAIR_IDS.has(QuestDef.REACH_DRAGON_NEST):
+			map.lairs[QuestDef.REACH_DRAGON_NEST] = DRAGON_NEST_RECT
+		else: # Until world generation knows this lair.
+			map.dwellings[QuestDef.REACH_DRAGON_NEST] = DRAGON_NEST_RECT
 	map.spawn_tile = SPAWN_TILE
 	player = MapFixture.add_player(state, feet(PLAYER_TILE), 1, feet(SPAWN_TILE))
 	player.facing = Vector2i.UP

@@ -71,6 +71,24 @@ func _make_player() -> PlayerState:
 	p.unlocked_recipes[&"health_potion"] = true
 	p.dialogue_npc = 42
 	p.dialogue_node = &"wolves_offer"
+	p.trading_npc = 7
+	p.last_bark_tick = 1234
+	var bond: NpcBond = NpcBond.new()
+	bond.friendship = 63
+	bond.met = true
+	bond.gift_day = 2
+	bond.trade_day = 3
+	bond.trade_points = 2
+	bond.presents = 3
+	bond.present_now = 3
+	bond.job_id = &"smith_coal"
+	bond.job_day = 3
+	bond.job_progress = 4
+	bond.job_done = &"smith_stone"
+	bond.wave_tick = 1200
+	bond.near = true
+	bond.recent_barks = [&"ring", &"best"]
+	p.bonds[&"smith"] = bond
 	return p
 
 
@@ -197,6 +215,10 @@ func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
 	assert_eq(a.dialogue_npc, b.dialogue_npc, "dialogue_npc")
 	assert_eq(a.dialogue_node, b.dialogue_node, "dialogue_node")
 	assert_eq(typeof(a.dialogue_node), TYPE_STRING_NAME, "dialogue_node type")
+	assert_eq([a.trading_npc, a.last_bark_tick], [b.trading_npc, b.last_bark_tick], "trading_npc, last_bark_tick")
+	assert_eq(a.bonds.keys(), b.bonds.keys(), "bonds")
+	for npc_id: StringName in b.bonds:
+		assert_eq(a.bonds[npc_id].to_dict(), b.bonds[npc_id].to_dict(), "bond with %s" % npc_id)
 	for key: String in ["last_move_tick", "faint_ticks_left", "stamina_regen_delay_ticks", "starvation_ticks",
 			"hp_regen_ticks", "action_cooldown_ticks", "invulnerable_ticks", "dodge_cooldown_ticks",
 			"forced_ticks_left"]:
@@ -376,6 +398,9 @@ func test_game_state_round_trip() -> void:
 	var hermit: NpcState = NpcState.new(&"hermit")
 	hermit.entity_id = 7
 	hermit.home_tile = Vector2i(160, 48)
+	hermit.inside = true
+	hermit.job_id = &"hermit_roof"
+	hermit.job_day = 3
 	state.npcs[&"hermit"] = hermit
 	var trader: NpcState = NpcState.new(&"trader")
 	trader.schedule_day = 3
@@ -427,6 +452,7 @@ func test_game_state_round_trip() -> void:
 		var b: NpcState = state.npcs[npc_id]
 		assert_eq([a.def_id, a.entity_id, a.home_tile, a.schedule_day], [b.def_id, b.entity_id, b.home_tile,
 				b.schedule_day], "npc state %s" % npc_id)
+		assert_eq([a.inside, a.job_id, a.job_day], [b.inside, b.job_id, b.job_day], "npc life %s" % npc_id)
 		assert_eq(typeof(a.def_id), TYPE_STRING_NAME, "npc def id type")
 	# Whole-state check: a second save is identical to the first.
 	assert_eq(restored.to_dict(), state.to_dict(), "to_dict identical after round trip")

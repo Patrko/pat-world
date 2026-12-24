@@ -3,10 +3,13 @@ extends System
 ## NPCs on the map, every tick (SPEC 4.11). Randomness only from the RNG stream
 ## RNG_STREAM (`npc`).
 ##
-## 1. Dialogues: a player whose dialogue NPC is gone or farther than
-##    Npcs.DIALOGUE_RANGE_PX, or who fainted, leaves it: `dialogue_closed` {npc}.
-## 2. Wandering, per NPC in ascending entity id: while a player talks to it, it stands
-##    still facing the (lowest id) player. Otherwise it waits (KEY_WAIT ticks), then
+## 1. Dialogues and shops: a player whose dialogue NPC is gone or farther than
+##    Npcs.DIALOGUE_RANGE_PX, or who fainted, leaves it: `dialogue_closed` {npc}. The
+##    same for an open shop: `shop_closed` {npc}.
+## 2. Every NPC, in ascending entity id: a dwelling NPC lives its day (NpcLife). One
+##    without a schedule (the trader) runs from enemies (NpcLife.flee) and wanders:
+##    while a player talks to it or trades with it, it stands still facing the (lowest
+##    id) player. Otherwise it waits (KEY_WAIT ticks), then
 ##    picks a goal: a random tile within NpcDef.wander_radius_tiles of its home tile
 ##    (each axis) whose box is free (one draw for x, one for y; a blocked pick waits
 ##    RETRY_TICKS); then walks there at NpcDef.wander_speed_px per tick with
@@ -15,7 +18,9 @@ extends System
 ##    current position and the goal, so it never leaves the box of home +- radius.
 ##    EntityState.velocity holds the last step, facing its main direction.
 ## 3. Found: every player within Npcs.FOUND_RADIUS_TILES of an NPC finds it
-##    (Npcs.mark_found: `npc_found` once).
+##    (Npcs.mark_found: `npc_found` once), or of the door of one who is inside.
+## 4. Remarks and waves for players who come near (Barks), the jobs of a new day
+##    (Jobs.draw_daily), and NPCs coming out of their houses (NpcLife.tick_inside).
 ##
 ## Wander memory lives in EntityState.ai (JSON-native values): KEY_WAIT (ticks),
 ## KEY_GOAL ([x, y] pixels; absent = no goal).
@@ -35,36 +40,67 @@ func tick(state: GameState) -> Array[GameEvent]:
 	player_ids.sort()
 	for player_id: int in player_ids:
 		var player: PlayerState = state.players[player_id]
-		if player.dialogue_npc == 0:
-			continue
-		var npc: EntityState = Npcs.npc_entity(state, player.dialogue_npc)
-		if npc == null or player.fainted or not Npcs.in_dialogue_range(player, npc):
+		if player.dialogue_npc != 0 and _is_away(state, player, player.dialogue_npc):
 			events.append(Npcs.close_dialogue(player))
+		if player.trading_npc != 0 and _is_away(state, player, player.trading_npc):
+			events.append(Trading.close(player))
+	Jobs.draw_daily(state)
+	events.append_array(NpcLife.tick_inside(state))
+	events.append_array(_find_inside(state, player_ids))
 	var npcs: Array[EntityState] = Npcs.all(state)
 	if npcs.is_empty():
 		return events
 	var rng: RandomNumberGenerator = state.rng.stream(RNG_STREAM)
-	for npc: EntityState in npcs:
-		wander(state, npc, rng)
-		var radius: float = Npcs.FOUND_RADIUS_TILES * float(WorldMap.TILE_SIZE)
+	var radius: float = Npcs.FOUND_RADIUS_TILES * float(WorldMap.TILE_SIZE)
+	for i: int in npcs.size():
+		var npc: EntityState = npcs[i]
+		var def: NpcDef = Npcs.def_of(npc)
+		if def != null and not def.schedule.is_empty():
+			events.append_array(NpcLife.live(state, npc, def, i, rng))
+		else:
+			if def != null and Npcs.engaged_with(state, npc.id).is_empty():
+				events.append_array(NpcLife.watch(state, npc, i))
+			wander(state, npc, rng, i)
 		for player_id: int in player_ids:
 			var player: PlayerState = state.players[player_id]
 			if not player.found_npcs.has(npc.def_id) and Npcs.distance(player.position, npc) <= radius:
 				events.append_array(Npcs.mark_found(state, player, npc))
+	events.append_array(Barks.tick(state, Npcs.all(state), player_ids))
 	return events
 
 
-## Rule 2 for one NPC. Changes state.
-static func wander(state: GameState, npc: EntityState, rng: RandomNumberGenerator) -> void:
+## True when `player` cannot go on talking to or trading with entity `npc_entity_id`.
+static func _is_away(state: GameState, player: PlayerState, npc_entity_id: int) -> bool:
+	var npc: EntityState = Npcs.npc_entity(state, npc_entity_id)
+	return npc == null or player.fainted or not Npcs.in_dialogue_range(player, npc)
+
+
+## Rule 3 for the NPCs inside their houses.
+static func _find_inside(state: GameState, player_ids: Array[int]) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	var radius: float = Npcs.FOUND_RADIUS_TILES * float(WorldMap.TILE_SIZE)
+	for npc_id: StringName in ContentDB.npc_ids():
+		var npc: NpcState = state.npcs.get(npc_id, null)
+		if npc == null or not npc.inside:
+			continue
+		var door: Vector2 = WorldMap.tile_to_world(npc.home_tile)
+		for player_id: int in player_ids:
+			var player: PlayerState = state.players[player_id]
+			if Interaction.feet_center(player.position).distance_to(door) <= radius:
+				events.append_array(Npcs.mark_found_inside(player, npc))
+	return events
+
+
+## Rule 2 for one NPC without a schedule, number `index` on the map. Changes state.
+static func wander(state: GameState, npc: EntityState, rng: RandomNumberGenerator, index: int = 0) -> void:
 	npc.velocity = Vector2.ZERO
-	var talkers: Array[int] = Npcs.talking_to(state, npc.id)
-	if not talkers.is_empty():
+	if NpcLife.attend(state, npc):
 		npc.ai.erase(KEY_GOAL)
-		npc.facing = facing_toward(state.players[talkers[0]].position - npc.position, npc.facing)
 		return
 	var def: NpcDef = Npcs.def_of(npc)
-	if def == null or def.wander_radius_tiles <= 0:
+	if def == null or NpcLife.flee(state, npc, def, index) or NpcLife.look(state, npc) or def.wander_radius_tiles <= 0:
 		return
+	npc.ai_state = NpcLife.STATE_REST
 	var wait: int = SerialUtil.to_int(npc.ai.get(KEY_WAIT), 0)
 	if wait > 0:
 		npc.ai[KEY_WAIT] = float(wait - 1)
@@ -85,6 +121,7 @@ static func wander(state: GameState, npc: EntityState, rng: RandomNumberGenerato
 	npc.velocity = moved - npc.position
 	npc.position = moved
 	if npc.velocity != Vector2.ZERO:
+		npc.ai_state = NpcLife.STATE_WALK
 		npc.facing = facing_toward(npc.velocity, npc.facing)
 	if moved.is_equal_approx(target) or npc.velocity == Vector2.ZERO:
 		npc.ai.erase(KEY_GOAL)

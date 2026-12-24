@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist_nest"
+giver = &"alchemist"
+title = "The Big Footprint"
+description = "Find the dragon's nest in the Ember Wastes."
+prerequisites = Array[StringName]([&"alchemist_imps"])
+objectives = Array[Dictionary]([{
+"type": &"reach",
+"target": &"dragon_nest",
+"count": 1,
+"radius": 6
+}])
+reward_xp = 200
+reward_items = Dictionary[StringName, int]({
+&"cooling_charm": 1,
+&"coin": 40
+})
+offer_node = &"nest_offer"
+progress_node = &"nest_progress"
+complete_node = &"nest_done"

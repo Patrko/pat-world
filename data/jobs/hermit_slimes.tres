@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hermit_slimes"
+giver = &"hermit"
+title = "The Slime Choir"
+text = "Three slimes moved in behind my woodpile. They hum. Could you end the concert?"
+progress_text = "They're round, wet and musical. Any three will do."
+done_text = "Silence. You have no idea how loud damp can be."
+objective = {
+"type": &"kill",
+"target": &"slime",
+"count": 3
+}
+reward_coins = 8
+reward_xp = 30

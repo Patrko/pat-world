@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/quest_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"alchemist_imps"
+giver = &"alchemist"
+title = "Imps and a Ladle"
+description = "Chase off 4 ember imps."
+prerequisites = Array[StringName]([&"alchemist_sulfur"])
+objectives = Array[Dictionary]([{
+"type": &"kill",
+"target": &"ember_imp",
+"count": 4
+}])
+reward_xp = 160
+reward_items = Dictionary[StringName, int]({
+&"fire_potion": 2,
+&"health_potion": 2,
+&"coin": 30
+})
+offer_node = &"imps_offer"
+progress_node = &"imps_progress"
+complete_node = &"imps_done"

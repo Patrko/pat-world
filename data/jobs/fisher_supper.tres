@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fisher_supper"
+giver = &"fisher"
+title = "Supper"
+text = "Catch three fish today. No reason. It's just a good number of fish."
+progress_text = "Three. Fishing's mostly sitting, so sit well."
+done_text = "Three it is. I'd say well done, but the fish did half of it."
+objective = {
+"type": &"catch",
+"target": &"raw_fish",
+"count": 3
+}
+reward_coins = 12
+reward_xp = 35

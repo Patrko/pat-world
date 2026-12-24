@@ -9,6 +9,9 @@ extends Resource
 ## (0 = the NPC does not sell it), `sell` = coins the player gets for one (0 = the NPC
 ## does not buy it). Stock is unlimited.
 
+## The game's money, also what quests and jobs pay with.
+const MONEY: StringName = &"coin"
+
 ## Unique id; also the file name (data/shops/<id>.tres).
 @export var id: StringName = &""
 ## Item id paid and received.

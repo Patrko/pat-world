@@ -151,7 +151,7 @@ func test_chain_from_start_to_finish_through_commands() -> void:
 	for quest_id: StringName in CHAIN:
 		assert_eq(_status(quest_id), Quests.STATUS_DONE, quest_id)
 	f.talk(&"ranger")
-	assert_eq(f.offered_texts(), ["How do I stay warm?", "Is there anything worth finding?", "Goodbye."] as Array[String],
+	assert_eq(f.offered_texts(), ["How do I stay warm?", "Is there anything worth finding?", "How are you?", "Goodbye."] as Array[String],
 			"nothing left to ask")
 
 

@@ -60,7 +60,10 @@ static func contents(state: GameState, tile: Vector2i) -> Dictionary:
 			return _result(tile, KIND_NODE, node_id)
 		for npc: StringName in map.dwellings:
 			if map.dwellings[npc].has_point(tile):
-				return _result(tile, KIND_DWELLING, npc)
+				var house: Dictionary = _result(tile, KIND_DWELLING, npc)
+				if not NpcLife.inside_at(state, tile).is_empty():
+					house["knock"] = true
+				return house
 	return _result(tile, KIND_NONE, &"")
 
 

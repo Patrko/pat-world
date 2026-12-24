@@ -20,7 +20,8 @@ extends CanvasLayer
 ## consumed, so the controller never sees them). Esc, or another panel replacing it,
 ## ends the conversation with a CloseDialogueCommand (PanelRules.ends_dialogue()).
 ## shop_opened opens the trade window for that NPC; it closes by itself when the NPC is
-## gone or out of trade range (PanelRules.shop_should_close()).
+## gone or out of trade range (PanelRules.shop_should_close()). However it closes, a
+## CloseShopCommand tells the NPC that the trade is over (PanelRules.ends_trade()).
 ## In the character panel, Q / R (`skill_1` / `skill_2`) assign the picked or hovered
 ## skill to that slot (consumed only then).
 ##
@@ -433,6 +434,10 @@ func _set_open(panel: StringName) -> void:
 		var leave: CloseDialogueCommand = CloseDialogueCommand.new()
 		leave.player_id = player_id
 		_send(leave)
+	if PanelRules.ends_trade(current_state(), player_id, _open, panel):
+		var close_shop: CloseShopCommand = CloseShopCommand.new()
+		close_shop.player_id = player_id
+		_send(close_shop)
 	_cancel_drag()
 	_hovered = null
 	character_panel.reset_input()

@@ -164,6 +164,7 @@ static func turn_in(state: GameState, player_id: int, quest_id: StringName) -> A
 	var events: Array[GameEvent] = [GameEvent.new(&"quest_completed",
 			{"quest": quest_id, "xp": def.reward_xp, "items": items, "recipes": recipes}, player_id)]
 	events.append_array(Progression.add_xp(state, player_id, def.reward_xp, XP_SOURCE))
+	events.append_array(Friendship.add(player, def.giver, Friendship.QUEST_POINTS, "quest"))
 	var gained: Dictionary = {}
 	for item_id: StringName in def.reward_items:
 		Building.give_or_drop(state, player, item_id, def.reward_items[item_id], player.position)

@@ -74,7 +74,7 @@ func test_conditions() -> void:
 
 func test_greeting_offers_only_what_applies() -> void:
 	f.run(TalkCommand.new(f.npc(&"hermit").id))
-	assert_eq(f.offered_texts(), ["Do you need a hand?", "Goodbye."] as Array[String], "first meeting")
+	assert_eq(f.offered_texts(), ["Do you need a hand?", "How are you?", "Goodbye."] as Array[String], "first meeting")
 	var current: Dictionary = Dialogue.current(f.state, 1)
 	assert_eq([current["npc_id"], current["node"], current["speaker"]], [&"hermit", &"greet", &"hermit"])
 	f.player.found_npcs[&"smith"] = true
@@ -96,10 +96,10 @@ func test_offer_accept_and_turn_in_through_choices() -> void:
 	assert_eq(NpcFixture.of_type(events, &"dialogue_closed").size(), 1, "no next node: closed")
 	assert_eq(Quests.status(f.player, &"hermit_firewood"), Quests.STATUS_ACTIVE)
 	f.run(TalkCommand.new(hermit.id))
-	assert_eq(f.offered_texts(), ["About the firewood...", "Goodbye."] as Array[String], "active")
+	assert_eq(f.offered_texts(), ["About the firewood...", "How are you?", "Goodbye."] as Array[String], "active")
 	f.player.inventory.add(&"wood", 10)
 	f.step()
-	assert_eq(f.offered_texts(), ["Here is your wood.", "Goodbye."] as Array[String], "ready (no longer just active)")
+	assert_eq(f.offered_texts(), ["Here is your wood.", "How are you?", "Goodbye."] as Array[String], "ready (no longer just active)")
 	events = f.choose("Here is your wood.")
 	assert_eq(NpcFixture.rejection(events), "")
 	assert_eq(NpcFixture.of_type(events, &"quest_completed").size(), 1, "turned in")

@@ -11,10 +11,63 @@ nodes = Array[Dictionary]([{
 "speaker": &"ranger",
 "text": "I watched you come across the snow. You walk loud.",
 "variants": [{
+"text": "Fletched these. Thirty. Straight ones. The stew's from this morning. Go on.",
+"conditions": [{
+"type": &"present",
+"npc": &"ranger",
+"hearts": 3
+}]
+}, {
+"text": "Found the ore. Smelted it. For you. And a lantern, so I can see it's you coming back.",
+"conditions": [{
+"type": &"present",
+"npc": &"ranger",
+"hearts": 5
+}]
+}, {
+"text": "Heard you at the gate. Knew the step. What's wrong?",
+"conditions": [{
+"type": &"woken",
+"npc": &"ranger",
+"value": true
+}, {
+"type": &"friendship",
+"npc": &"ranger",
+"min": 3
+}]
+}, {
+"text": "Night. You knocked. You're lucky I asked before I shot.",
+"conditions": [{
+"type": &"woken",
+"npc": &"ranger",
+"value": true
+}]
+}, {
+"text": "You're back. Whole. Good. Sit.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 5
+}]
+}, {
+"text": "Heard you a mile off. Didn't mind.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 3
+}]
+}, {
 "text": "Quiet out there. I might even sleep tonight. Don't tell anyone.",
 "conditions": [{
 "type": &"boss_defeated",
 "boss": &"yeti"
+}]
+}, {
+"text": "You. Still loud. Still alive.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 1
 }]
 }],
 "choices": [{
@@ -163,6 +216,36 @@ nodes = Array[Dictionary]([{
 }, {
 "text": "Is there anything worth finding?",
 "next": &"crystals"
+}, {
+"text": "The small job is done.",
+"next": &"job_done",
+"conditions": [{
+"type": &"job",
+"npc": &"ranger",
+"state": &"ready_to_turn_in"
+}],
+"actions": [{
+"type": &"turn_in_job"
+}]
+}, {
+"text": "About that small job...",
+"next": &"job_progress",
+"conditions": [{
+"type": &"job",
+"npc": &"ranger",
+"state": &"active"
+}]
+}, {
+"text": "Any small job today?",
+"next": &"job_offer",
+"conditions": [{
+"type": &"job",
+"npc": &"ranger",
+"state": &"available"
+}]
+}, {
+"text": "How are you?",
+"next": &"chat"
 }, {
 "text": "Goodbye.",
 "next": &""
@@ -367,5 +450,142 @@ nodes = Array[Dictionary]([{
 "choices": [{
 "text": "Thank you.",
 "next": &"greet"
+}]
+}, {
+"id": &"chat",
+"speaker": &"ranger",
+"text": "Still here. Still watching. You?",
+"variants": [{
+"text": "Dragon's gone. Saw the smoke stop. Didn't need to ask who.",
+"conditions": [{
+"type": &"boss_defeated",
+"boss": &"dragon",
+"value": true
+}, {
+"type": &"day_mod",
+"every": 2,
+"is": 0
+}]
+}, {
+"text": "Good. Better with company. That's a long speech for me. Don't get used to it.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 5
+}]
+}, {
+"text": "Sleeping more. Two hours, then three. The cave stays empty. You did that.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 3
+}, {
+"type": &"boss_defeated",
+"boss": &"yeti",
+"value": true
+}]
+}, {
+"text": "Fine. I know your step now. Heavy left foot. I don't reach for the bow anymore.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 3
+}]
+}, {
+"text": "The Farmer keeps sending me onions. I bought them once. Once. I have so many onions.",
+"conditions": [{
+"type": &"npc_found",
+"npc": &"farmer"
+}, {
+"type": &"day_mod",
+"every": 3,
+"is": 1
+}]
+}, {
+"text": "Fine. Cold. Same thing.",
+"conditions": [{
+"type": &"friendship",
+"npc": &"ranger",
+"min": 1
+}]
+}],
+"choices": [{
+"text": "One more thing...",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"job_offer",
+"speaker": &"ranger",
+"text": "{job_offer}",
+"choices": [{
+"text": "I'll do it.",
+"next": &"",
+"actions": [{
+"type": &"take_job"
+}]
+}, {
+"text": "Maybe later.",
+"next": &"greet"
+}]
+}, {
+"id": &"job_progress",
+"speaker": &"ranger",
+"text": "{job_progress} ({job_count})",
+"choices": [{
+"text": "I'm on it.",
+"next": &""
+}, {
+"text": "I can't do it. Sorry.",
+"next": &"",
+"actions": [{
+"type": &"drop_job"
+}]
+}]
+}, {
+"id": &"job_done",
+"speaker": &"ranger",
+"text": "{job_done}",
+"choices": [{
+"text": "Any time.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_liked",
+"speaker": &"ranger",
+"text": "Useful. You think ahead. I like that.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_okay",
+"speaker": &"ranger",
+"text": "You didn't have to. Thanks.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
+}]
+}, {
+"id": &"gift_disliked",
+"speaker": &"ranger",
+"text": "No. But you walked far with it. So, thanks. Take a different one next time.",
+"choices": [{
+"text": "You're welcome.",
+"next": &"greet"
+}, {
+"text": "Goodbye.",
+"next": &""
 }]
 }])

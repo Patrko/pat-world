@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ranger_fire"
+giver = &"ranger"
+title = "A Fire Out There"
+text = "Build a campfire somewhere out in the cold. Leave it burning. Someone might need it."
+progress_text = "One campfire. Anywhere it's far to the next one."
+done_text = "Good. That's how people live up here."
+objective = {
+"type": &"build",
+"target": &"campfire",
+"count": 1
+}
+reward_coins = 10
+reward_xp = 30
+reward_items = Dictionary[StringName, int]({
+&"wood": 5
+})

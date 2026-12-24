@@ -304,7 +304,7 @@ func test_missing_optional_keys_get_defaults() -> void:
 	assert_eq([state.tick, state.clock.day, state.clock.hour()], [0, 1, 7], "new-game clock")
 	if assert_true(state.players.has(1), "player 1 added"):
 		assert_eq(state.players[1].position, WorldMap.tile_to_world(state.world.map.spawn_tile), "at the spawn")
-	assert_eq(state.npcs.size(), ContentDB.npc_ids().size(), "NPCs of a new game")
+	assert_eq(state.npcs.size(), state.world.map.dwellings.size() + 1, "NPCs of a new game: who has a home, and the trader")
 	assert_eq([result.info.world_name, result.info.created_unix, result.info.saved_unix], ["", 0, 0])
 	# A save that has NPC bookkeeping (even none) keeps it as it is.
 	var empty_npcs: SaveFormat.LoadResult = SaveFormat.from_dict({"world": {"seed": SerialUtil.int64_to_hex(5)},

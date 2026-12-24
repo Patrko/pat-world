@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JobDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/job_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"farmer_goblins"
+giver = &"farmer"
+title = "Light Fingers"
+text = "Two goblins have been measuring my cart. MEASURING it! Would you have a word with them?"
+progress_text = "Two goblins, dear. Firmly. Mind the spears."
+done_text = "And they left the cart! Bless you. Have a carrot. Have two."
+objective = {
+"type": &"kill",
+"target": &"goblin",
+"count": 2
+}
+reward_coins = 14
+reward_xp = 40

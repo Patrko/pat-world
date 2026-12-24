@@ -46,7 +46,7 @@ static func view(state: GameState, player_id: int, npc_entity_id: int) -> Dictio
 
 
 ## One column row: {entry (index in ShopDef.entries), item_id, name, icon, price (per
-## item), have (count held), buy: bool, buttons: [{count, enabled, reason}] (COUNTS
+## item; what this player pays, cheaper for friends), have (count held), buy: bool, buttons: [{count, enabled, reason}] (COUNTS
 ## order)}.
 static func row(state: GameState, player_id: int, npc_entity_id: int, shop: ShopDef, entry_index: int,
 		buy: bool) -> Dictionary:
@@ -61,7 +61,8 @@ static func row(state: GameState, player_id: int, npc_entity_id: int, shop: Shop
 		"item_id": item_id,
 		"name": ItemInfo.name_of(item_id),
 		"icon": ItemInfo.icon_of(item_id),
-		"price": ShopDef.buy_price(entry) if buy else ShopDef.sell_price(entry),
+		"price": Trading.buy_price_for(state, state.players[player_id], npc_entity_id, entry) if buy \
+				else ShopDef.sell_price(entry),
 		"have": state.players[player_id].inventory.count_of(item_id),
 		"buy": buy,
 		"buttons": buttons,
