@@ -259,6 +259,38 @@ func test_v3_shaped_save_loads() -> void:
 	assert_eq(result.info.world_name, "Test World")
 
 
+## A save in the shape of format 4 (version 1.0.0) keeps its world and everything in it.
+func test_v4_shaped_save_loads() -> void:
+	var state: GameState = GameState.new()
+	state.world = WorldState.new(42)
+	state.world.gen_version = WorldGen.VERSION_FROZEN_NORTH
+	state.world.regenerate_map()
+	state.rng = RngService.new(42)
+	var player: PlayerState = PlayerState.new(1)
+	player.position = WorldMap.tile_to_world(state.world.map.spawn_tile)
+	player.spawn_point = player.position
+	player.inventory.add(&"frost_bar", 7)
+	state.players[1] = player
+	state.world.defeated_bosses[&"yeti"] = true
+	Npcs.create_all(state)
+	var sim: Simulation = Simulation.new(state)
+	for i: int in 30:
+		sim.step()
+	var error: Array[String] = []
+	var v4: Dictionary = SaveFormat.parse(SaveFormat.encode(state, _info()), error)
+	v4["version"] = 4
+	assert_true((v4["world"] as Dictionary).erase("burning_ground"), "burning_ground is new")
+	for key: String in ["players", "entities"]:
+		for entry: Dictionary in (v4[key] as Dictionary).values():
+			assert_true(entry.erase("effects"), "effects are new")
+	var result: SaveFormat.LoadResult = SaveFormat.from_dict(v4)
+	if not assert_true(result.ok(), result.error):
+		return
+	assert_eq(_state_text(result.state), _state_text(state), "same state as saved")
+	assert_eq(result.state.world.map.gen_version, WorldGen.VERSION_FROZEN_NORTH, "still the old map")
+	assert_true(result.state.world.map.lair_rect(WorldGen.LAIR_DRAGON_NEST).size == Vector2i.ZERO, "no wastes in it")
+
+
 func test_unknown_gen_version_is_refused() -> void:
 	var d: Dictionary = GameState.create(1).to_dict()
 	for version: int in [0, WorldGen.CURRENT_VERSION + 1]:

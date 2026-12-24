@@ -86,7 +86,8 @@ func _move(direction: Vector2, sprint: bool) -> MoveCommand:
 	return MoveCommand.new(to, Combat.cardinal(direction), sprint)
 
 
-## The direction that gets out of danger soonest.
+## The direction that gets out of danger soonest; of equal ones the one that stays nearest to
+## the middle of the arena (running off lets the dragon go home and rest).
 func _escape() -> Vector2:
 	var best: Vector2 = Vector2.DOWN
 	var best_score: float = INF
@@ -97,7 +98,7 @@ func _escape() -> Vector2:
 		for distance: int in range(4, 96, 4):
 			at = Collision.move_and_slide(f.state, at, dir * 4.0, Collision.PLAYER_BOX)
 			if _is_safe(at - Vector2(0.0, Collision.PLAYER_BOX.y * 0.5), 1000):
-				score = float(distance)
+				score = float(distance) + at.distance_to(EnemyAI.home_of(dragon)) * 0.1
 				break
 		if score < best_score:
 			best_score = score
