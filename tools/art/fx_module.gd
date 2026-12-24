@@ -57,7 +57,7 @@ func blob(cv: Canvas, cx: float, cy: float, r: float, names: PackedStringArray, 
 		for x: int in range(floori(cx) - reach, floori(cx) + reach + 1):
 			var v: Vector2 = Vector2(float(x) + 0.5 - cx, float(y) + 0.5 - cy)
 			var a: float = v.angle()
-			var edge: float = r * (1.0 + rough * (sin(a * 5.0 + a1) + 0.6 * sin(a * 9.0 + a2)))
+			var edge: float = r * (1.0 + rough * (0.6 * sin(a * 3.0 + a1) + 0.7 * sin(a * 7.0 + a2) + 0.45 * sin(a * 12.0 + a1 * 2.0)))
 			var d: float = v.length() / maxf(edge, 0.5)
 			if d >= 1.0:
 				continue

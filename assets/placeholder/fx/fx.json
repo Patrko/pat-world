@@ -157,6 +157,28 @@
       "image": "fx/crossbow_bolt.png",
       "loop": false
     },
+    "dragon_shadow": {
+      "anchor": [
+        24,
+        16
+      ],
+      "cell": [
+        48,
+        32
+      ],
+      "fps": 0.0,
+      "frame_names": [
+        "small_a",
+        "small_b",
+        "middle_a",
+        "middle_b",
+        "large_a",
+        "large_b"
+      ],
+      "frames": 6,
+      "image": "fx/dragon_shadow.png",
+      "loop": false
+    },
     "elite_burning": {
       "anchor": [
         20,

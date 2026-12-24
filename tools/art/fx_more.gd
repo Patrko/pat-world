@@ -18,5 +18,8 @@ func build() -> void:
 		files.append_array(part.get("files") as Array[ArtFile])
 		errors.append_array(part.get("errors") as Array[String])
 		table.merge(part.get("table") as Dictionary)
+	# Drawn by dragon.gd next to the body it belongs to.
+	table["dragon_shadow"] = {"image": "fx/dragon_shadow.png", "cell": [48, 32], "frames": 6, "anchor": [24, 16], "loop": false, "fps": 0.0,
+			"frame_names": ["small_a", "small_b", "middle_a", "middle_b", "large_a", "large_b"]}
 	add_json("fx/fx.json", {"fx": table},
 			"numbers of the effect strips of version 2.0: cell and anchor in px, frames, fps (0 = the frame is a direction or a choice, not an animation), loop, frame_names, directions, radius (px the art covers)")
