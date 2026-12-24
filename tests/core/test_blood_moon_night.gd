@@ -61,6 +61,12 @@ func _house(home: Vector2i) -> void:
 	_put(&"workbench", home + Vector2i(1, -2))
 
 
+## Four spike traps, one in front of each side of the house.
+func _traps(home: Vector2i) -> void:
+	for tile: Vector2i in [Vector2i(0, 4), Vector2i(4, 0), Vector2i(-4, 0), Vector2i(0, -4)]:
+		_put(&"spike_trap", home + tile)
+
+
 ## The player stands in the house and hits what comes near; eats when hurt.
 func _defend(home: Vector2i) -> void:
 	var feet: Vector2 = Interaction.feet_center(_player.position)
@@ -124,8 +130,7 @@ func test_a_wooden_house_with_traps_and_an_iron_sword() -> void:
 	for world_seed: int in SEEDS:
 		var home: Vector2i = _start(world_seed)
 		_house(home)
-		for tile: Vector2i in [Vector2i(0, 4), Vector2i(4, 0), Vector2i(-4, 0), Vector2i(0, -4)]:
-			_put(&"spike_trap", home + tile)
+		_traps(home)
 		_player.inventory.set_slot(0, ItemStack.new(&"iron_sword", 1))
 		_player.inventory.set_slot(1, ItemStack.new(&"bandage", 6))
 		var night: Dictionary = _run_night(home)
@@ -146,3 +151,27 @@ func test_without_preparation() -> void:
 		print("    blood moon, unprepared, seed %d: %s" % [world_seed, night])
 		assert_true(night["least_hp"] < 80, "seed %d: it hurts" % world_seed)
 		assert_true(night["built"] >= 0.5, "seed %d: at least half of the base stands" % world_seed)
+
+
+func test_hiding_with_traps_and_a_wooden_sword() -> void:
+	for world_seed: int in SEEDS:
+		var home: Vector2i = _start(world_seed)
+		_house(home)
+		_traps(home)
+		_player.inventory.set_slot(0, ItemStack.new(&"wooden_sword", 1))
+		_player.inventory.set_slot(1, ItemStack.new(&"bandage", 6))
+		var night: Dictionary = _run_night(home)
+		print("    blood moon, traps and a wooden sword, seed %d: %s" % [world_seed, night])
+		assert_true(night["chest"], "seed %d" % world_seed)
+
+
+func test_fighting_outside_with_iron_gear() -> void:
+	for world_seed: int in SEEDS:
+		var home: Vector2i = _start(world_seed)
+		_player.inventory.set_slot(0, ItemStack.new(&"iron_sword", 1))
+		_player.inventory.set_slot(1, ItemStack.new(&"bandage", 6))
+		_player.equipment[&"armor"] = &"iron_armor"
+		_player.equipment[&"shield"] = &"iron_shield"
+		var night: Dictionary = _run_night(home)
+		print("    blood moon, iron gear in the open, seed %d: %s" % [world_seed, night])
+		assert_true(night["chest"], "seed %d" % world_seed)

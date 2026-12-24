@@ -42,7 +42,8 @@ const SMASH_FACTOR: float = 0.35
 const SMASH_REACH_PX: float = 5.0
 const STALL_CHECK_TICKS: int = 40
 const NEARER_PX: float = 10.0
-const PLAN_TICKS: int = 120
+## Not 3 x STALL_CHECK_TICKS: the turns of _check_way() would always be the same one.
+const PLAN_TICKS: int = 80
 ## This near to its goal it looks for an open door or a hole before it breaks a wall.
 const HOLE_RADIUS_PX: float = 12.0 * 16.0
 const HOLE_PLAN_TICKS: int = 300
