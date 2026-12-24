@@ -641,6 +641,7 @@ func _new_sprite() -> Sprite2D:
 ## bottom edge.
 func _place_on_tile(sprite: Sprite2D, texture: Texture2D, tile: Vector2i, walkable: bool,
 		cell: Vector2i = Vector2i.ZERO) -> void:
+	sprite.scale = Vector2.ONE
 	sprite.texture = texture
 	var size: Vector2i = cell if cell != Vector2i.ZERO else Vector2i(texture.get_size())
 	var center_x: int = tile.x * TILE + HALF_TILE

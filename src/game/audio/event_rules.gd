@@ -53,6 +53,7 @@ const AT_POSITION: Dictionary[StringName, StringName] = {
 	&"enemy_blinked": SoundBank.IMP_BLINK,
 	&"enemy_split": SoundBank.FIRE_HOP,
 	&"animal_born": SoundBank.ANIMAL_HEARTS,
+	&"boomerang_turned": SoundBank.BOOMERANG_TURN,
 }
 ## What happens to data.entity_id, heard where it stands.
 const AT_ENTITY: Dictionary[StringName, StringName] = {
@@ -69,7 +70,7 @@ const FOR_ALL: Dictionary[StringName, StringName] = {
 }
 ## Events EventSounds handles one by one.
 const SPECIAL: Array[StringName] = [
-	&"attack_swung", &"projectile_spawned", &"projectile_removed", &"grapple_used", &"shadow_stepped", &"skill_marked",
+	&"attack_swung", &"projectile_spawned", &"projectile_removed", &"grapple_used", &"shadow_stepped", &"skill_marked", &"charges_changed",
 	&"explosion", &"danger_area", &"strike_landed", &"turret_fired", &"structure_damaged", &"structure_destroyed",
 	&"player_teleported", &"effect_started", &"egg_warm", &"fishing_ended", &"animal_hit", &"animal_killed", &"animal_collected",
 	&"animal_looked", &"pet_following", &"pet_attacked", &"pet_hit", &"pet_fell", &"pet_got_up", &"mounted", &"dismounted",
@@ -79,8 +80,6 @@ const SPECIAL: Array[StringName] = [
 
 const DRAGON: StringName = &"dragon"
 const CAMPFIRE_STATION: StringName = &"campfire"
-## Reason of a rejected attack: the staff is empty (SpecialWeapons.check()).
-const NO_CHARGE: String = "needs a mana crystal"
 const POTION_TAG: StringName = &"potion"
 ## Food that is drunk.
 const DRINKS: Array[StringName] = [&"milk"]
@@ -91,7 +90,7 @@ const _STYLES: Dictionary[StringName, StringName] = {
 	ItemDef.STYLE_LIGHTNING: SoundBank.STAFF_LIGHTNING,
 	ItemDef.STYLE_BOLT: SoundBank.CROSSBOW,
 	ItemDef.STYLE_GRAPPLE: SoundBank.GRAPPLE_SHOT,
-	ItemDef.STYLE_BOMB: SoundBank.SWING,
+	ItemDef.STYLE_BOMB: SoundBank.THROW,
 	ItemDef.STYLE_BOOMERANG: SoundBank.SWING,
 	ItemDef.STYLE_SLAM: SoundBank.SWING,
 	ItemDef.STYLE_STAR: SoundBank.SWING,

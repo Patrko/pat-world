@@ -9,7 +9,8 @@ func _init() -> void:
 			_potion_start, _potion_end, _catch_fire, _freeze, _poisoned, _stunned,
 			_fire_hop, _imp_throw, _imp_blink, _scorpion_sting, _golem_smash, _golem_quake, _wraith_touch,
 			_dragon_roar, _dragon_growl, _dragon_claw, _dragon_tail, _dragon_breath, _dragon_takeoff, _dragon_wing,
-			_dragon_land, _dragon_death, _boomerang, _bomb_fuse, _whirlwind]
+			_dragon_land, _dragon_death, _boomerang, _bomb_fuse, _whirlwind,
+			_throw, _bomb_land, _boomerang_turn, _staff_reload, _giant_step]
 
 
 # --- Blasts and weapons ---
@@ -70,6 +71,49 @@ func _boomerang_catch() -> AudioFile:
 	_thump(s, b, 0.0, 310.0, 190.0, 0.04, 0.8, 1300.0, 0.5)
 	s.tone(b, 0, 0.004, 720.0, _voice(Synth.TRIANGLE, 0.001, 0.025), 0.3, 560.0)
 	return _done("boomerang_catch", s, b, SOFT, "the boomerang is caught", 2800.0, 0.03)
+
+
+## Heavier and rounder than the swing of a sword.
+func _throw() -> AudioFile:
+	var s: Synth = Synth.new(761)
+	var b: Synth.Bus = Synth.bus(0.36)
+	s.noise(b, 0, 0.12, 380.0, 950.0, 0.9, _env(0.05, 0.14, 0.1), 0.9)
+	s.tone(b, 0, 0.1, 120.0, _voice(Synth.SINE, 0.03, 0.12, 0.08), 0.35, 210.0)
+	return _done("throw", s, b, SOFT, "a bomb is thrown", 2000.0, 0.05)
+
+
+func _bomb_land() -> AudioFile:
+	var s: Synth = Synth.new(762)
+	var b: Synth.Bus = Synth.bus(0.4)
+	_thump(s, b, 0.0, 190.0, 80.0, 0.07, 1.0, 700.0, 0.45)
+	_thump(s, b, 0.15, 230.0, 110.0, 0.05, 0.45, 800.0, 0.3)
+	return _done("bomb_land", s, b, SOFT, "a bomb lands and lies there", 1800.0, 0.05)
+
+
+func _boomerang_turn() -> AudioFile:
+	var s: Synth = Synth.new(763)
+	var b: Synth.Bus = Synth.bus(0.3)
+	s.noise(b, 0, 0.09, 1500.0, 700.0, 1.4, _env(0.04, 0.09, 0.05), 0.8)
+	s.noise(b, Synth.samples(0.1), 0.07, 800.0, 1700.0, 1.4, _env(0.04, 0.08, 0.05), 0.7)
+	return _done("boomerang_turn", s, b, STEP * 1.3, "the boomerang turns round", 2600.0, 0.05)
+
+
+## A crystal slides into the staff and starts to hum.
+func _staff_reload() -> AudioFile:
+	var s: Synth = Synth.new(764)
+	var b: Synth.Bus = Synth.bus(0.6)
+	_clang(s, b, 0.0, 1150.0, 0.05, 0.4)
+	s.tone(b, Synth.samples(0.06), 0.1, s.freq("E5"), _voice(Synth.TRIANGLE, 0.02, 0.2, 0.16), 0.45, s.freq("B5"))
+	s.tone(b, Synth.samples(0.14), 0.05, s.freq("E6"), _voice(Synth.SINE, 0.01, 0.2, 0.12), 0.2)
+	return _done("staff_reload", s, b, SOFT * 0.8, "a new mana crystal goes into the staff", 3000.0, 0.1)
+
+
+func _giant_step() -> AudioFile:
+	var s: Synth = Synth.new(765)
+	var b: Synth.Bus = Synth.bus(0.5)
+	_thump(s, b, 0.0, 105.0, 42.0, 0.13, 1.2, 420.0, 0.5)
+	s.rumble(b, 0, 0.05, 700.0, 180.0, _env(0.005, 0.16, 0.12), 0.5)
+	return _done("giant_step", s, b, SOFT * 1.1, "a giant puts a foot down", 1400.0, 0.08)
 
 
 func _slam() -> AudioFile:

@@ -46,6 +46,7 @@ extends Node2D
 ## (AnimalsView tells where the horse stood, note_mount_from()). While fishing the player
 ## faces the water. Digging out a stump or sapling, throwing and pulling in a line and
 ## digging up a treasure swing like gathering.
+## Potions, skills and the weapon in the hand: PowerLook (`power`, updated by WeaponFx).
 
 ## A foot came down at `feet` (the drawn position), for the footstep sound.
 signal stepped(feet: Vector2)
@@ -93,6 +94,8 @@ var shadow: DropShadow = null
 var visual: AnimatedCharacter = null
 var sleep_bubble: SleepBubble = null
 var ride: MountRig = null
+## What strong effects change on the body (giant, invisible, ...).
+var power: PowerLook = null
 
 ## Facing held while a swing plays (zero = none).
 var _held_facing: Vector2i = Vector2i.ZERO
@@ -123,6 +126,8 @@ func _init() -> void:
 	ride = MountRig.new(self, visual, shadow)
 	sleep_bubble = SleepBubble.new()
 	add_child(sleep_bubble)
+	power = PowerLook.new(self)
+	power.attach()
 
 
 func _ready() -> void:
@@ -176,7 +181,7 @@ func set_sheet(id: StringName) -> void:
 ## Pixels from the feet up to the top of the head as drawn (on a horse too): where names,
 ## bubbles and texts go.
 func head_height() -> int:
-	return visual.art_height() - int(visual.position.y)
+	return int(float(visual.art_height()) * visual.scale.y) - int(visual.position.y)
 
 
 ## The horse this player gets on was drawn at `feet` (world px).
@@ -215,6 +220,11 @@ func start_trail(seconds: float) -> void:
 	_trail_seconds_left = seconds
 	_trail_last = position
 	_spawn_ghost()
+
+
+## The player is somewhere else at once (shadow step). The own one: his controller does it.
+func jump_to(_feet: Vector2) -> void:
+	pass
 
 
 ## True while the fainted look (hurt pose, fade) is shown.
@@ -295,6 +305,7 @@ func _update_steps() -> void:
 	var frame: int = ride.mount.walk_frame() if ride.is_riding() else visual.walk_frame()
 	if FootstepRules.lands(_walk_frame, frame):
 		stepped.emit(position)
+		power.steps += 1
 	_walk_frame = frame
 
 
@@ -338,8 +349,9 @@ func _spawn_ghost() -> void:
 	ghost.centered = false
 	ghost.offset = visual.frame_offset()
 	ghost.position = position
+	ghost.scale = visual.scale
 	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ghost.modulate = Color(1.0, 1.0, 1.0, TRAIL_ALPHA)
+	ghost.modulate = Color(1.0, 1.0, 1.0, TRAIL_ALPHA * (0.3 if power.is_hidden_look else 1.0))
 	parent.add_child(ghost)
 	if ghost.is_inside_tree():
 		var tween: Tween = ghost.create_tween()

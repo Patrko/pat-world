@@ -4,6 +4,10 @@ extends TestCase
 ## way the game needs it (music loops exactly and is compressed, effects do not loop).
 
 const AudioCheck := preload("res://tools/audio/audio_check.gd")
+const AudioModule := preload("res://tools/audio/audio_module.gd")
+const AudioFile := preload("res://tools/audio/audio_file.gd")
+const Synth := preload("res://tools/audio/synth.gd")
+const Wav := preload("res://tools/audio/wav.gd")
 const ROOT: String = "res://assets/audio/"
 
 
@@ -87,18 +91,15 @@ func test_music_loops_without_a_seam() -> void:
 				% [track, error / maxf(power, 0.000001)])
 
 
-## The generator makes the same samples as the files hold, whenever it runs: some sounds of
+## The generator makes the same bytes as the files hold, whenever it runs: three sounds of
 ## every module are made again.
 func test_the_generator_repeats_itself() -> void:
-	for module: String in ["effects", "effects_life", "effects_build", "effects_fight", "effects_world"]:
-		var maker: Object = (load("res://tools/audio/%s.gd" % module) as GDScript).new()
-		var jobs: Array = maker.get("jobs")
-		for i: int in [0, jobs.size() / 2, jobs.size() - 1]:
-			var made: Variant = (jobs[i] as Callable).call()
-			for file: AudioFile in (made if made is Array else [made]):
-				var stored: PackedVector2Array = PackedVector2Array()
-				assert_eq(AudioFile.to_pcm16(file.samples), _stored(ROOT + file.path), "%s/%s" % [module, file.path])
-				stored.clear()
+	for name: String in ["effects", "effects_life", "effects_build", "effects_fight", "effects_world"]:
+		var module: AudioModule = (load("res://tools/audio/%s.gd" % name) as GDScript).new()
+		for i: int in [0, module.jobs.size() / 2, module.jobs.size() - 1]:
+			var made: AudioFile = module.jobs[i].call()
+			assert_true(FileAccess.get_file_as_bytes(ROOT + made.path) == Wav.encode(made.samples, Synth.RATE, made.loop),
+					"%s is the same again" % made.path)
 
 
 static func _mix(stream: AudioStream, from: float, seconds: float) -> PackedVector2Array:

@@ -353,17 +353,20 @@ func _on_world_loaded(_slug: String) -> void:
 
 
 func _on_stepped(feet: Vector2) -> void:
-	_mine(SoundBank.HOOF if _rides(player_id) else _step_effect(feet))
+	_mine(_foot_effect(player_id, feet))
 
 
 func _on_other_stepped(id: int, feet: Vector2) -> void:
-	_at(SoundBank.HOOF if _rides(id) else _step_effect(feet), Interaction.feet_center(feet))
+	_at(_foot_effect(id, feet), Interaction.feet_center(feet))
 
 
-func _rides(id: int) -> bool:
+## The step of player `id`: its own feet, those of its horse, or a giant's.
+func _foot_effect(id: int, feet: Vector2) -> StringName:
 	var state: GameState = _state()
 	var player: PlayerState = state.players.get(id, null) if state != null else null
-	return player != null and player.mount != 0
+	if player != null and player.mount != 0:
+		return SoundBank.HOOF
+	return SoundBank.GIANT_STEP if player != null and Buffs.tramples(player) else _step_effect(feet)
 
 
 ## The footstep on the ground under `feet`; &"" (nothing) without a game.
@@ -546,7 +549,7 @@ func _on_command_sent(cmd: Command) -> void:
 
 ## The player's panel command failed (shown as a toast).
 func _on_command_rejected(id: int, command: StringName, reason: String) -> void:
-	if _is_me(id) and command == &"attack" and reason == EventRules.NO_CHARGE:
+	if _is_me(id) and command == &"attack" and reason == WeaponFx.NO_CHARGE:
 		_mine(SoundBank.NO_CHARGE)
 	elif _is_me(id) and not PanelRules.toast_text(command, reason).is_empty():
 		ui.say(SoundBank.UI_ERROR)

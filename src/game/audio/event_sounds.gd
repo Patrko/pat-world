@@ -56,6 +56,7 @@ var _last_seen: Dictionary[int, Vector2] = {}
 ## Entity id of the thing a loop follows, 0 = none.
 var _boomerang: int = 0
 var _bomb: int = 0
+var _bomb_flies: bool = false
 var _whirler: int = 0
 var _dragon: int = 0
 var _spot_tile: Vector2i = Vector2i(-9999, -9999)
@@ -122,6 +123,11 @@ func _special(e: GameEvent) -> void:
 		&"projectile_removed":
 			if e.data.get("reason") == "caught":
 				_audio._at(SoundBank.BOOMERANG_CATCH, _position(e))
+		&"charges_changed":
+			var staff: ItemDef = ContentDB.item(SerialUtil.to_string_name(e.data.get("item")))
+			# The shot that took a new crystal.
+			if _audio._is_me(e.player_id) and staff != null and _int(e, "loaded") == staff.charge_shots - 1:
+				_after(0.18, SoundBank.STAFF_RELOAD, Vector2.INF)
 		&"grapple_used":
 			_after(0.1, SoundBank.GRAPPLE_PULL, _position(e, "to"))
 		&"shadow_stepped":
@@ -244,6 +250,7 @@ func _on_projectile(e: GameEvent) -> void:
 		_audio._at(SoundBank.STAR_SHOT, _position(e))
 	elif style == ItemDef.STYLE_BOMB:
 		_bomb = _id(e)
+		_bomb_flies = true
 	elif style == ItemDef.STYLE_BOOMERANG:
 		_boomerang = _id(e)
 	if e.data.get("team") != ProjectileSystem.TEAM_PLAYER: # a player's shot sounded with its swing
@@ -386,6 +393,11 @@ func _follow(state: GameState, delta: float) -> void:
 	effects.set_loop(LOOP_LAVA, SoundBank.LAVA, _lava)
 	effects.set_loop(LOOP_VENT, SoundBank.VENT, _vent)
 	effects.set_loop(LOOP_BOOMERANG, SoundBank.BOOMERANG, _entity_at(state, _boomerang))
+	var bomb: EntityState = state.entities.get(_bomb, null)
+	if _bomb_flies and (bomb == null or bomb.velocity.is_zero_approx()):
+		_bomb_flies = false
+		if bomb != null:
+			_audio._at(SoundBank.BOMB_LAND, bomb.position)
 	effects.set_loop(LOOP_FUSE, SoundBank.BOMB_FUSE, _entity_at(state, _bomb))
 	var whirler: PlayerState = state.players.get(_whirler, null)
 	var whirls: bool = whirler != null and SkillSystem.is_whirling(whirler)
