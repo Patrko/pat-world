@@ -1,15 +1,16 @@
 extends "res://tools/art/animals.gd"
 ## The hatchling (chars/baby_dragon, 24x24 cells): the dragon of dragon.gd in baby
-## proportions. The same ember red skin, cream horns that sweep outwards, cream spikes down
-## the back, golden eyes with a slit under a heavy brow, a belly that glows between the front
-## legs, bat wings of dark skin with a glowing edge and a claw at the wrist. It stands on
+## proportions. The same deep ember red skin burnt black at the feet and along the back, cream
+## horns that sweep outwards, cream spikes down the back, golden eyes with a slit under a heavy
+## brow, dark belly plates with glowing cracks between the front legs, bat wings of dark skin
+## with a glowing edge and a claw at the wrist. It stands on
 ## four legs as its parent does; its tail ends in a spade of horn. Big head, short snout,
 ## stubby wings.
 
 const ACTION_LIST: Array[Array] = [["idle", 2], ["fly", 4], ["attack", 3], ["hurt", 1], ["sit", 2]]
 const SKIN: Dictionary[String, String] = {
-	"w": "CREAM", "t": "TAN", "H": "EMBER", "h": "EMBER_MID", "m": "EMBER_LO", "E": "EMBER_DEEP", "o": "EMBER_HI", "O": "EMBER", "b": "EMBER_HI",
-	"B": "EMBER_PALE", "N": "EMBER_DEEP", "e": "INK",
+	"w": "CREAM", "t": "TAN", "H": "EMBER_MID", "h": "EMBER_LO", "m": "EMBER_DARK", "E": "EMBER_DEEP", "o": "EMBER_HI", "O": "EMBER",
+	"N": "EMBER_DEEP", "e": "INK",
 }
 const FRONT_HEAD: PackedStringArray = [
 	"ww............ww",
@@ -39,22 +40,22 @@ const BACK_HEAD: PackedStringArray = [
 	"....mhhwthmm....",
 ]
 const FRONT_BODY: PackedStringArray = [
-	"..HhhbBBbhhm..",
-	".HHhEbBBbEhhm.",
-	".HHhEooooEhhm.",
-	".HhhEbBBbEhhm.",
+	"..HhhEEEEhhm..",
+	".HHhEEEEEEhhm.",
+	".HHhOooooOhhm.",
+	".HhhEmEEmEhhm.",
 	".Hhm.oooo.hhm.",
-	".hhhm....mhhm.",
-	".wwwh....wwwm.",
+	".EmEm....mEmE.",
+	".wwwE....wwwE.",
 ]
 const BACK_BODY: PackedStringArray = [
 	"..HHhhwthhhm..",
-	".HHhhhwthhhhm.",
-	".HhhhhhhhhhmE.",
-	".HhhhhwthhhmE.",
-	".Hhhm.wt.hhhm.",
-	".hhhm....mhhm.",
-	".wwwm....wwwm.",
+	".HEEhhwthhhhm.",
+	".HEEEhhhhEEmE.",
+	".HhEhhwthEEEE.",
+	".Hhhm.wt.hEhm.",
+	".EmEm....mEmE.",
+	".wwwE....wwwE.",
 ]
 const SIDE_HEAD: PackedStringArray = [
 	"...........ww",
@@ -72,13 +73,13 @@ const SIDE_HEAD: PackedStringArray = [
 ]
 const SIDE_BODY: PackedStringArray = [
 	"...hhhhhh.....",
-	"..bhhhhhhhh...",
-	".BBhhhhhhhhhm.",
-	".ooohhhhHhhhhm",
-	".BBbhhhHHhhhhm",
-	"..oHhmoHhhhhhm",
-	"..HHhmooHhhmm.",
-	".wwwhm.wwwhm..",
+	"..EhhhEEhh....",
+	".ooohhhEEEEhm.",
+	".EEEhhhHhEhhhm",
+	".ooohhHHhhhEhm",
+	"..EHhmEHhhhhhm",
+	"..EmEmooEmEmm.",
+	".wwwEm.wwwEm..",
 ]
 ## Tail of the side view from the end of the body, up to its spade.
 const SIDE_TAIL: PackedStringArray = [
@@ -123,16 +124,16 @@ const SIDE_WINGS: Dictionary[String, Array] = {
 ## Curled up asleep, facing left: the wing over its back like a blanket, the tail round it.
 const ASLEEP: PackedStringArray = [
 	".........w..w.....",
-	"......HHHhhhhhw...",
-	"ww...HHhhhhhhhhm..",
-	".wwwtHhEEhEEEhhhm.",
+	"......HHHhEEhhw...",
+	"ww...HHhhhhEEEhm..",
+	".wwwtHhEEhEEEhEhm.",
 	".HHwwthEEEhEEEhhhm",
-	"HHHHhhhoEEhEEEohhm",
-	"HeehhhhmoEoEEohhhm",
+	"HHHHhhhoEEhEEEohEm",
+	"HeehhhhmoEoEEohEEm",
 	"NHHhhhhmhwooowhhmm",
 	"wmhhhhmmhhhhhhhhmm",
 	".mmmmmhhhhmmmmmmm.",
-	"..twwmmmmmmmmmm...",
+	"..twwmmEmmmEmmm...",
 ]
 
 
@@ -226,7 +227,7 @@ func _baby_side(cv: Canvas, p: Dictionary, beat: int) -> void:
 	if p["wing"] != "folded":
 		# The far wing peeks out behind.
 		var far: Canvas = canvas(24, 24)
-		far.stamp(rows, wing_at.x + 2, wing_at.y - 1, legend({"H": "EMBER_LO", "h": "EMBER_LO", "E": "EMBER_DEEP", "o": "EMBER", "w": "TAN"}))
+		far.stamp(rows, wing_at.x + 2, wing_at.y - 1, legend({"H": "EMBER_DARK", "h": "EMBER_DARK", "E": "EMBER_DEEP", "o": "EMBER", "w": "TAN"}))
 		cv.blit_image(far.img, 0, 0)
 	cv.stamp(SIDE_TAIL, 19, 13 + y - beat % 2, lg)
 	cv.stamp(SIDE_BODY, 6, 15 + y, lg)

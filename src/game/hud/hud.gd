@@ -72,8 +72,6 @@ var player_id: int = GameServer.local_player_id
 
 var level_toast: LevelToast = null
 var points_hint: PointsHint = null
-## Potions and other strong effects with the time left.
-var buff_row: BuffRow = null
 ## Shots left in the staffs, over the hotbar.
 var charge_pips: ChargePips = null
 var quest_toast: QuestToast = null
@@ -99,6 +97,13 @@ var building: bool = false:
 var boss_bar: BossBar = null
 var coop_message: CoopMessage = null
 var coop_news: CoopNews = CoopNews.new()
+## The jobs taken (JobsModel.tracker()), under the quest tracker, and their messages, which
+## the quest ping shows when it is free and the player talks to nobody.
+var job_tracker: QuestTracker = null
+## The running buffs and status effects, under the stats.
+var buff_bar: BuffBar = null
+var effect_list: EffectList = EffectList.new()
+var job_news: JobNews = JobNews.new()
 
 var _save_toast_left: float = 0.0
 
@@ -117,8 +122,6 @@ func _ready() -> void:
 	prompt.hide()
 	points_hint = PointsHint.new()
 	add_child(points_hint)
-	buff_row = BuffRow.new()
-	add_child(buff_row)
 	charge_pips = ChargePips.new(hotbar)
 	hotbar.add_child(charge_pips)
 	level_toast = LevelToast.new()
@@ -127,6 +130,17 @@ func _ready() -> void:
 	add_child(quest_toast)
 	quest_ping = QuestPing.new()
 	add_child(quest_ping)
+	job_tracker = QuestTracker.new()
+	job_tracker.name = "JobTracker"
+	add_child(job_tracker)
+	buff_bar = BuffBar.new()
+	add_child(buff_bar)
+	job_news.local_id = player_id
+	GameServer.job_taken.connect(job_news.taken)
+	GameServer.job_dropped.connect(job_news.dropped)
+	GameServer.job_progress.connect(job_news.progress)
+	GameServer.job_ready.connect(job_news.ready)
+	GameServer.job_completed.connect(job_news.completed)
 	save_toast = HudMessage.new()
 	save_toast.name = "SaveToast"
 	save_toast.hide()
@@ -166,6 +180,11 @@ func _exit_tree() -> void:
 		GameServer.world_saved.disconnect(_on_world_saved)
 		GameServer.player_joined.disconnect(coop_news.player_joined)
 		GameServer.player_left.disconnect(coop_news.player_left)
+		GameServer.job_taken.disconnect(job_news.taken)
+		GameServer.job_dropped.disconnect(job_news.dropped)
+		GameServer.job_progress.disconnect(job_news.progress)
+		GameServer.job_ready.disconnect(job_news.ready)
+		GameServer.job_completed.disconnect(job_news.completed)
 		GameServer.friend_code_changed.disconnect(_on_friend_code_changed)
 
 
@@ -178,6 +197,7 @@ func _process(delta: float) -> void:
 	quest_toast.advance(delta)
 	quest_ping.advance(delta)
 	coop_news.advance(delta)
+	job_news.advance(delta)
 	if save_toast.visible:
 		_save_toast_left -= delta
 		if _save_toast_left <= 0.0:
@@ -219,12 +239,16 @@ func _update() -> void:
 	fainted_message.set_text(FAINTED_TEXT)
 	fainted_message.visible = player.fainted
 	points_hint.set_points(player.stat_points)
-	buff_row.set_buffs(Buffs.active(player))
+	buff_bar.show_effects(effect_list.update(state, player))
 	for slot: int in PlayerState.SKILL_SLOT_COUNT:
 		hotbar.skills[slot].set_cooldown(skill_cooldown_fraction(player, slot, GameServer.tick_fraction()))
 	coop_message.show_lines(coop_news.lines(), CoopNews.sleep_line(state), CoopNews.hint(state, player_id))
 	if track_quests:
 		quest_tracker.set_quest(QuestLogModel.tracker_quest(state, player_id))
+		# A window would cut the jobs off; the talk window is below them.
+		job_tracker.set_quest({} if panel_open and player.dialogue_npc == 0 else JobsModel.tracker(state, player_id))
+	if not quest_ping.visible and player.dialogue_npc == 0:
+		quest_ping.ping(job_news.take())
 	_layout()
 	_update_prompt(state, player)
 
@@ -278,11 +302,13 @@ func _layout() -> void:
 	var clock_size: Vector2i = _fit(clock)
 	clock.position = Vector2(screen.x - MARGIN - clock_size.x, MARGIN)
 	var right_bottom: int = MARGIN + clock_size.y
-	if quest_tracker.visible:
-		var quest_size: Vector2i = Vector2i(quest_tracker.get_combined_minimum_size())
+	for tracker: QuestTracker in [quest_tracker, job_tracker]:
+		if not tracker.visible:
+			continue
+		var quest_size: Vector2i = Vector2i(tracker.get_combined_minimum_size())
 		quest_size.x = maxi(quest_size.x, clock_size.x)
-		quest_tracker.size = Vector2(quest_size)
-		quest_tracker.position = Vector2(screen.x - MARGIN - quest_size.x, right_bottom + GAP)
+		tracker.size = Vector2(quest_size)
+		tracker.position = Vector2(screen.x - MARGIN - quest_size.x, right_bottom + GAP)
 		right_bottom += GAP + quest_size.y
 	hotbar.position = Vector2(floori((screen.x - hotbar.items_width()) / 2.0),
 			screen.y - MARGIN - int(hotbar.size.y))
@@ -304,12 +330,15 @@ func _layout() -> void:
 		var message_size: Vector2i = _fit(fainted_message)
 		fainted_message.position = Vector2(floori((screen.x - message_size.x) / 2.0),
 				floori(screen.y / 3.0) - floori(message_size.y / 2.0))
+	var left_bottom: int = MARGIN + int(stats.size.y) + GAP
+	if buff_bar.visible:
+		buff_bar.position = Vector2(MARGIN, left_bottom)
+		left_bottom += int(buff_bar.size.y) + GAP
+	# The tip of an effect lies over the hint's place.
+	points_hint.modulate.a = 0.0 if buff_bar.tip.visible else 1.0
 	if points_hint.visible:
 		_fit(points_hint)
-		points_hint.position = Vector2(MARGIN, MARGIN + int(stats.size.y) + GAP)
-	if buff_row.visible:
-		var above: Control = points_hint if points_hint.visible else stats
-		buff_row.position = Vector2(MARGIN, above.position.y + int(above.size.y) + GAP)
+		points_hint.position = Vector2(MARGIN, left_bottom)
 	if coop_message.visible:
 		var message_size: Vector2i = _fit(coop_message)
 		var top: int = MARGIN
@@ -350,6 +379,16 @@ func _layout_big_toasts(screen: Vector2i, y: int) -> void:
 			top = maxi(top, y - floori(fitted.y / 2.0))
 		toast.position = Vector2(floori((screen.x - fitted.x) / 2.0), top)
 		top += fitted.y + GAP
+
+
+## The places of what shows now, on the screen: bubbles over the world keep clear of them.
+func covered_rects() -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	for control: Control in [stats, buff_bar, clock, quest_tracker, job_tracker, quest_ping, save_toast, points_hint, hotbar,
+			prompt, coop_message, level_toast, quest_toast, fainted_message]:
+		if control.visible:
+			out.append(Rect2i(control.get_rect()))
+	return out
 
 
 ## Sizes `control` to its minimum size (whole pixels) and returns that size.

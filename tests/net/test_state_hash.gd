@@ -35,6 +35,7 @@ func test_a_change_is_noticed_and_named() -> void:
 		[&"nodes", func() -> void: state.world.node_state[state.world.node_state.keys()[0]][WorldState.KEY_STUMP_HITS] = 1],
 		[&"rules", func() -> void: state.world.animal_day += 1],
 		[&"players", func() -> void: state.players[1].buffs[&"luck"] = 5],
+		[&"players", func() -> void: state.players[1].last_ping_tick = state.tick],
 		[&"entities", func() -> void: Animals.all(state)[0].data[Animals.KEY_SADDLED] = true],
 		[&"ground", func() -> void: state.world.eggs[Vector2i(4, 4)] = Pets.make_egg(1, 5)],
 		[&"ground", func() -> void: state.world.planted[Vector2i(4, 5)] = WorldState.make_planted_entry(&"oak_tree", 5, true)],

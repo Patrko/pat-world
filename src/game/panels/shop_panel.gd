@@ -5,11 +5,13 @@ extends GamePanel
 ## (command_requested) when a button is pressed; PanelManager opens it on shop_opened
 ## and closes it when the NPC is gone or out of trade range.
 ##
-## Layout: the NPC's name as the title and the player's coins (coin icon + count) on
-## the right; two columns, Buy and Sell, each a scrolling list (LIST_ROWS rows tall) of
+## Layout: the NPC's portrait, its name as the title with the friendship hearts and what
+## they are worth under it, and the player's coins (coin icon + count) on the right; two
+## columns, Buy and Sell, each a scrolling list (LIST_ROWS rows tall) of
 ## rows: item icon, name (muted in Sell when none is held), in Sell the count held
 ## ("x7", muted), the price per item (coin icon + number; in Buy health red when the
-## coins do not cover one), and the x1 / x5 buttons (ShopModel.COUNTS), disabled when
+## coins do not cover one; for a friend the normal price struck through before it), and the
+## x1 / x5 buttons (ShopModel.COUNTS), disabled when
 ## Trading.check() fails. The muted hint line at the bottom tells what the hovered
 ## button does ("Buy 5 Arrows for 10 coins") or, when it is disabled, why ("Not enough
 ## coins"); disabled buttons carry the reason as their tooltip too.
@@ -21,13 +23,18 @@ const LIST_ROWS: int = 8
 const ROW_HEIGHT: int = 16
 const ROW_GAP: int = 1
 const ICON_SIZE: int = 16
-const NAME_WIDTH: int = 70
+const NAME_WIDTH: int = 86
 const HAVE_WIDTH: int = 18
 const PRICE_WIDTH: int = 18
+## Buy rows: name and struck-through price share the room of the Sell rows' name and count.
+const OLD_PRICE_WIDTH: int = 20
 const COLUMN_GAP: int = 6
 const HINT_IDLE: String = "Hover a button to see the trade"
 
+var portrait: PortraitBox = null
 var title_label: Label = null
+var hearts: HeartsRow = null
+var hearts_label: Label = null
 var coins_label: Label = null
 var hint_label: Label = null
 ## Per column (true = Buy): its rows container.
@@ -69,16 +76,36 @@ func _build_header() -> Control:
 	var header: HBoxContainer = HBoxContainer.new()
 	header.name = "Header"
 	header.mouse_filter = MOUSE_FILTER_IGNORE
-	header.add_theme_constant_override(&"separation", 2)
+	header.add_theme_constant_override(&"separation", COLUMN_GAP)
+	portrait = PortraitBox.new()
+	header.add_child(portrait)
+	var who: VBoxContainer = VBoxContainer.new()
+	who.name = "Who"
+	who.mouse_filter = MOUSE_FILTER_IGNORE
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	who.size_flags_horizontal = SIZE_EXPAND_FILL
+	who.add_theme_constant_override(&"separation", 1)
+	header.add_child(who)
 	title_label = _label("", &"LabelTitle")
 	title_label.name = "Title"
-	title_label.size_flags_horizontal = SIZE_EXPAND_FILL
-	header.add_child(title_label)
-	header.add_child(_label("Coins", &"LabelMuted"))
-	header.add_child(_coin_icon())
+	who.add_child(title_label)
+	hearts = HeartsRow.new()
+	hearts.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	who.add_child(hearts)
+	hearts_label = _label("", &"LabelMuted")
+	hearts_label.name = "HeartsText"
+	who.add_child(hearts_label)
+	var coins: HBoxContainer = HBoxContainer.new()
+	coins.name = "CoinsBox"
+	coins.mouse_filter = MOUSE_FILTER_IGNORE
+	coins.size_flags_vertical = SIZE_SHRINK_BEGIN
+	coins.add_theme_constant_override(&"separation", 2)
+	header.add_child(coins)
+	coins.add_child(_label("Coins", &"LabelMuted"))
+	coins.add_child(_coin_icon())
 	coins_label = _label("0", &"")
 	coins_label.name = "Coins"
-	header.add_child(coins_label)
+	coins.add_child(coins_label)
 	return header
 
 
@@ -136,6 +163,9 @@ func bind(state: GameState) -> void:
 	if shop_view == _view:
 		return
 	_view = shop_view
+	portrait.show_face(SerialUtil.to_string_name(_view.get("npc_id")), SerialUtil.to_string_name(_view.get("mood")))
+	hearts.set_friend(SerialUtil.to_string_name(_view.get("npc_id")), SerialUtil.to_int(_view.get("points"), 0))
+	hearts_label.text = hearts.info()
 	title_label.text = str(_view.get("title", ""))
 	coins_label.text = str(SerialUtil.to_int(_view.get("coins"), 0))
 	var key: Array = []
@@ -149,6 +179,12 @@ func bind(state: GameState) -> void:
 		for shop_row: Dictionary in _view.get("buy" if buy else "sell", []):
 			_update_row(shop_row)
 	_update_hint()
+
+
+## Moves the face and the hearts on by `delta` seconds (every frame).
+func advance(delta: float) -> void:
+	portrait.advance(delta, false)
+	hearts.advance(delta)
 
 
 ## The button of row `row_key` for `count`, or null.
@@ -199,9 +235,10 @@ func _build_row(shop_row: Dictionary) -> Control:
 	icon.texture = UiAssets.item_icon(SerialUtil.to_string_name(shop_row.get("icon")))
 	icon.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(icon)
-	# Buy rows have no held count: their name takes its room, so both columns match.
+	# Buy rows have no held count: a friend's struck-through price and the name take its
+	# room, so both columns match.
 	var buy: bool = shop_row["buy"]
-	var item_name: Label = _cell("", NAME_WIDTH if not buy else NAME_WIDTH + HAVE_WIDTH + 2)
+	var item_name: Label = _cell("", NAME_WIDTH if not buy else NAME_WIDTH + HAVE_WIDTH - OLD_PRICE_WIDTH)
 	item_name.name = "Name"
 	item_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
 	row.add_child(item_name)
@@ -213,6 +250,11 @@ func _build_row(shop_row: Dictionary) -> Control:
 	row.add_child(have)
 	var coin: TextureRect = _coin_icon()
 	row.add_child(coin)
+	var old_price: OldPrice = OldPrice.new()
+	old_price.custom_minimum_size = Vector2(OLD_PRICE_WIDTH, 0)
+	old_price.size_flags_vertical = SIZE_SHRINK_CENTER
+	old_price.visible = buy
+	row.add_child(old_price)
 	var price: Label = _cell("", PRICE_WIDTH)
 	price.name = "Price"
 	row.add_child(price)
@@ -229,7 +271,8 @@ func _build_row(shop_row: Dictionary) -> Control:
 		trade.mouse_exited.connect(_on_button_hover.bind(row_key, count, false))
 		row.add_child(trade)
 		buttons.append(trade)
-	row_widgets[row_key] = {"row": row, "name": item_name, "have": have, "price": price, "buttons": buttons}
+	row_widgets[row_key] = {"row": row, "name": item_name, "have": have, "price": price, "old_price": old_price,
+			"buttons": buttons}
 	return row
 
 
@@ -246,6 +289,8 @@ func _update_row(shop_row: Dictionary) -> void:
 	(widgets["have"] as Label).text = "x%d" % have if have > 0 and not buy else ""
 	var price_label: Label = widgets["price"]
 	price_label.text = str(price)
+	var full: int = SerialUtil.to_int(shop_row.get("full_price"), 0)
+	(widgets["old_price"] as OldPrice).text = str(full) if full > price else ""
 	var short: bool = buy and SerialUtil.to_int(_view.get("coins"), 0) < price
 	price_label.theme_type_variation = &"LabelWarning" if short else &""
 	var buttons: Array = widgets["buttons"]

@@ -1,7 +1,8 @@
 extends "res://tools/art/wastes_creatures.gd"
 ## The dragon, boss of the Ember Wastes (SPEC 11.6): chars/dragon, 48x48 cells. The baby
-## dragon grown up: deep red, a belly like a furnace, cream horns, claws and back spikes,
-## wings whose edges glow, the same flame at the end of its tail. The action names are the
+## dragon grown up: deep ember red with scorched patches on back, wing arms and legs, a belly
+## of dark plates with embers glowing in the cracks between them, cream horns, claws and back
+## spikes, wings whose edges glow, the same spade of horn at the end of its tail. The action names are the
 ## attack ids of its data (claw, tail, breath, shockwave, fireball); each starts with the
 ## wind-up pose. In the air (takeoff, fly, fireball, land) the body stays in the middle of
 ## the cell: lift the sprite in the view and put fx/dragon_shadow under it.
@@ -10,7 +11,7 @@ const SIZE: int = 48
 const DRAGON: Array[Array] = [["idle", 2], ["walk", 4], ["claw", 4], ["tail", 4], ["breath", 4], ["takeoff", 3], ["fly", 4],
 	["fireball", 2], ["land", 3], ["summon", 3], ["hurt", 1], ["death", 4]]
 const ALIASES: Dictionary = {"attack_a": "claw", "attack_b": "tail", "shockwave": "land", "roar": "summon"}
-const SKIN: Dictionary[String, String] = {"w": "CREAM", "t": "TAN", "e": "EMBER_LO", "E": "EMBER_DEEP", "H": "EMBER", "h": "EMBER_MID", "m": "EMBER_LO",
+const SKIN: Dictionary[String, String] = {"w": "CREAM", "t": "TAN", "e": "EMBER_DARK", "E": "EMBER_DEEP", "H": "EMBER_MID", "h": "EMBER_LO", "m": "EMBER_DARK",
 	"l": "EMBER_DEEP", "k": "INK", "y": "GOLD", "Y": "EMBER_PALE", "W": "WHITE", "f": "EMBER_HI", "F": "EMBER_PALE", "o": "EMBER"}
 
 ## Left half of the head seen from the front, 11 px; the right half is its mirror image one
@@ -78,6 +79,25 @@ const HEAD_BACK: PackedStringArray = [
 	".....mmhhtw",
 	"......mmmhw",
 	"........mmt",
+]
+## Spade of the tail, 7x7, pointing up and pointing up and to the left.
+const SPADE_UP: PackedStringArray = [
+	"...#...",
+	"..###..",
+	"..###..",
+	".#####.",
+	"#######",
+	"##.#.##",
+	"...#...",
+]
+const SPADE_UP_LEFT: PackedStringArray = [
+	"##.....",
+	"####...",
+	"#####.#",
+	".#####.",
+	".####..",
+	"..##.#.",
+	"..#...#",
 ]
 ## Rows 15 up of the front head and rows 12 up of the side head with the jaws open.
 const MAW_FRONT: PackedStringArray = [
@@ -219,6 +239,8 @@ func _dragon_frame(dir: int, action: String, f: int) -> Canvas:
 		_:
 			_dragon_back(cv, p)
 	cv.outline(c("INK"))
+	if str(p["tail"]).begins_with("sweep") and not (dir == 3 and p["tail"] == "sweep_a"):
+		_tail_streak(cv, [_tail_front(p["tail"]), _tail_side(p["tail"]), _tail_side(p["tail"]), _tail_back(p["tail"])][dir])
 	if float(p["gone"]) > 0.0:
 		return _to_embers(cv, p["gone"])
 	return cv
@@ -246,10 +268,25 @@ func _to_embers(from: Canvas, part: float) -> Canvas:
 func _limb(cv: Canvas, cx: float, cy: float, rx: float, ry: float, shade: bool = false) -> void:
 	var part: Canvas = canvas(SIZE, SIZE)
 	if shade:
-		lump(part, cx, cy, rx, ry, "EMBER_DEEP", "EMBER_LO", "EMBER_MID")
+		lump(part, cx, cy, rx, ry, "EMBER_DEEP", "EMBER_DARK", "EMBER_LO")
 	else:
-		lump(part, cx, cy, rx, ry, "EMBER_LO", "EMBER_MID", "EMBER")
+		lump(part, cx, cy, rx, ry, "EMBER_DARK", "EMBER_LO", "EMBER_MID")
+	_scorch(part, cx + rx * 0.2, cy - ry * 0.35, rx * 0.5, ry * 0.4)
 	_put(cv, part)
+
+
+## Scorched scales: a ragged patch burnt black-red, laid over what is there already.
+func _scorch(part: Canvas, cx: float, cy: float, rx: float, ry: float) -> void:
+	for y: int in range(floori(cy - ry) - 1, ceili(cy + ry) + 1):
+		for x: int in range(floori(cx - rx) - 1, ceili(cx + rx) + 1):
+			if not part.solid(x, y):
+				continue
+			var v: Vector2 = Vector2((float(x) + 0.5 - cx) / rx, (float(y) + 0.5 - cy) / ry)
+			var edge: float = 0.86 + 0.24 * sin(v.angle() * 5.0 + rx)
+			if v.length() <= edge * 0.72:
+				part.px(x, y, c("EMBER_DEEP"))
+			elif v.length() <= edge and part.get_c(x, y) != c("EMBER_DEEP"):
+				part.px(x, y, c("EMBER_DARK"))
 
 
 func _claws(cv: Canvas, x: int, y: int, count: int = 3) -> void:
@@ -265,10 +302,16 @@ func _leg(cv: Canvas, x0: float, y0: float, x1: float, y1: float, shade: bool) -
 	for i: int in range(steps + 1):
 		var t: float = float(i) / float(steps)
 		var r: float = lerpf(3.4, 2.6, t)
-		part.ellipse(lerpf(x0, x1, t), lerpf(y0, y1 - 2.5, t), r, r, c("EMBER_LO" if shade else "EMBER_MID"))
+		part.ellipse(lerpf(x0, x1, t), lerpf(y0, y1 - 2.5, t), r, r, c("EMBER_DARK" if shade else "EMBER_LO"))
 	if not shade:
-		part.line(int(x0) - 2, int(y0), int(x1) - 2, int(y1) - 4, c("EMBER"))
-	part.ellipse(x1 - 0.5, y1 - 1.4, 3.8, 2.4, c("EMBER_LO" if shade else "EMBER_MID"))
+		part.line(int(x0) - 2, int(y0), int(x1) - 2, int(y1) - 4, c("EMBER_MID"))
+	part.ellipse(x1 - 0.5, y1 - 1.4, 3.8, 2.4, c("EMBER_DARK" if shade else "EMBER_LO"))
+	# Burnt black up to the ankle, with a ragged edge.
+	for y: int in range(int(y1) - 6, int(y1) + 1):
+		for x: int in range(int(x1) - 6, int(x1) + 6):
+			if part.solid(x, y) and y >= int(y1) - 4 - [0, 1, 2, 0, 1][posmod(x - int(x1), 5)]:
+				var lit: bool = not shade and (x <= int(x1) - 2 or not part.solid(x - 1, y - 1))
+				part.px(x, y, c("EMBER_DARK" if lit else "EMBER_DEEP"))
 	_claws(part, int(x1) - 3, int(y1))
 	_put(cv, part)
 
@@ -291,7 +334,7 @@ func _wing(cv: Canvas, s: Vector2, w: Vector2, tips: Array[Vector2], root: Vecto
 			var t: float = float(k) / 4.0
 			edge.append(a.lerp(pull, t).lerp(pull.lerp(b, t), t))
 	var skin: Canvas = canvas(SIZE, SIZE)
-	poly(skin, edge, c("EMBER_LO"))
+	poly(skin, edge, c("EMBER_DARK"))
 	var reach: float = 0.0
 	for tip: Vector2 in tips:
 		reach = maxf(reach, w.distance_to(tip))
@@ -302,17 +345,21 @@ func _wing(cv: Canvas, s: Vector2, w: Vector2, tips: Array[Vector2], root: Vecto
 				continue
 			var at: Vector2 = Vector2(float(x) + 0.5, float(y) + 0.5)
 			var d: float = w.distance_to(at) / reach
-			var col: String = "EMBER_DEEP" if d < (0.62 if shade else 0.5) else "EMBER_LO"
+			var col: String = "EMBER_DEEP" if d < (0.7 if shade else 0.56) else "EMBER_DARK"
 			# Trailing edge: open on the side away from the wrist.
 			var out: Vector2 = at + (at - w).normalized() * 1.3
 			if not skin.solid(floori(out.x), floori(out.y)) and s.distance_to(at) > 6.0:
 				col = "EMBER" if shade else "EMBER_HI"
 			part.px(x, y, c(col))
 	for tip: Vector2 in tips:
-		part.line(floori(w.x), floori(w.y), floori(tip.x), floori(tip.y), c("EMBER_MID" if shade else "EMBER"))
+		part.line(floori(w.x), floori(w.y), floori(tip.x), floori(tip.y), c("EMBER_LO" if shade else "EMBER_MID"))
 		part.px(floori(tip.x), floori(tip.y), c("CREAM"))
-	part.thick_line(floori(s.x), floori(s.y), floori(w.x), floori(w.y), 3, c("EMBER_LO" if shade else "EMBER_MID"))
-	part.line(floori(s.x), floori(s.y), floori(w.x), floori(w.y), c("EMBER_MID" if shade else "EMBER"))
+	part.thick_line(floori(s.x), floori(s.y), floori(w.x), floori(w.y), 3, c("EMBER_DARK" if shade else "EMBER_LO"))
+	part.line(floori(s.x), floori(s.y), floori(w.x), floori(w.y), c("EMBER_LO" if shade else "EMBER_MID"))
+	# The arm is burnt from the elbow up.
+	var elbow: Vector2 = s.lerp(w, 0.52)
+	part.thick_line(floori(elbow.x), floori(elbow.y), floori(w.x), floori(w.y), 3, c("EMBER_DEEP"))
+	part.line(floori(elbow.x), floori(elbow.y), floori(w.x), floori(w.y), c("EMBER_DARK"))
 	_put(cv, part)
 	var claw: Canvas = canvas(SIZE, SIZE)
 	claw.box(floori(w.x), floori(w.y) - 2, floori(w.x) + 1, floori(w.y), c("CREAM"))
@@ -320,8 +367,8 @@ func _wing(cv: Canvas, s: Vector2, w: Vector2, tips: Array[Vector2], root: Vecto
 	_put(cv, claw)
 
 
-## Tail along a Bezier curve, thick at the root, spikes along its upper side, a flame at the end.
-func _dragon_tail(cv: Canvas, pts: Array[Vector2], beat: int = 0) -> void:
+## Tail along a Bezier curve, thick at the root, spikes along its upper side, a spade of horn at the end.
+func _dragon_tail(cv: Canvas, pts: Array[Vector2]) -> void:
 	var part: Canvas = canvas(SIZE, SIZE)
 	var steps: int = 26
 	var spikes: Array[Vector2] = []
@@ -331,34 +378,73 @@ func _dragon_tail(cv: Canvas, pts: Array[Vector2], beat: int = 0) -> void:
 		var r: float = lerpf(3.9, 1.3, t)
 		at.x = clampf(at.x, r + 1.0, float(SIZE) - 1.5 - r)
 		at.y = minf(at.y, float(SIZE) - 1.5 - r)
-		part.ellipse(at.x, at.y, r, r, c("EMBER_MID"))
+		part.ellipse(at.x, at.y, r, r, c("EMBER_LO"))
 		if i % 5 == 2 and i > 4:
 			spikes.append(at + Vector2(0, -r - 0.6))
 	var lit: Canvas = canvas(SIZE, SIZE)
 	for y: int in range(SIZE):
 		for x: int in range(SIZE):
 			if part.solid(x, y):
-				var col: String = "EMBER_MID"
+				var col: String = "EMBER_LO"
 				if not part.solid(x + 1, y + 1) or not part.solid(x, y + 2):
-					col = "EMBER_LO"
+					col = "EMBER_DARK"
 				elif not part.solid(x - 1, y - 1):
-					col = "EMBER"
+					col = "EMBER_MID"
 				lit.px(x, y, c(col))
+	for s: Vector2 in spikes:
+		_scorch(lit, s.x + 0.5, s.y + 1.4, 2.4, 2.4)
 	for s: Vector2 in spikes:
 		lit.px(floori(s.x), floori(s.y), c("CREAM"))
 		lit.px(floori(s.x), floori(s.y) + 1, c("TAN"))
 	_put(cv, lit)
-	var flame: Canvas = canvas(SIZE, SIZE)
-	flame.stamp(PackedStringArray([
-		"...o..",
-		".o.of.",
-		".ofof.",
-		"offFfo",
-		"ofFFfo",
-		".oFfo.",
-		"..oo..",
-	]), clampi(floori(pts[3].x) - 3, 1, SIZE - 7), clampi(floori(pts[3].y) - 5, 1, SIZE - 8), legend(SKIN), beat % 2 == 1)
-	_put(cv, flame)
+	_spade(cv, pts)
+
+
+## The horn at the end of the tail: a spade pointing where the tail points.
+func _spade(cv: Canvas, pts: Array[Vector2]) -> void:
+	var at: Vector2 = pts[3]
+	var turn: int = posmod(roundi((at - pts[2]).angle() / (PI / 4.0)), 8)
+	var slanted: bool = turn % 2 == 1
+	var rows: PackedStringArray = SPADE_UP_LEFT if slanted else SPADE_UP
+	var mask: Canvas = canvas(7, 7)
+	for y: int in range(7):
+		for x: int in range(7):
+			# Turned back to the drawn direction: up (6) or up and to the left (5).
+			var from: Vector2i = Vector2i(x, y)
+			for _n: int in range(posmod(turn - (5 if slanted else 6), 8) / 2):
+				from = Vector2i(from.y, 6 - from.x)
+			if rows[from.y][from.x] == "#":
+				mask.px(x, y, c("CREAM"))
+	var step: Vector2 = Vector2.from_angle(float(turn) * PI / 4.0)
+	var corner: Vector2 = at + step * 2.6 - Vector2(3.0, 3.0)
+	var part: Canvas = canvas(SIZE, SIZE)
+	var ox: int = clampi(roundi(corner.x), 1, SIZE - 8)
+	var oy: int = clampi(roundi(corner.y), 1, SIZE - 9)
+	for y2: int in range(7):
+		for x2: int in range(7):
+			if mask.solid(x2, y2):
+				var shaded: bool = not mask.solid(x2 + 1, y2) or not mask.solid(x2, y2 + 1)
+				part.px(ox + x2, oy + y2, c("TAN" if shaded else "CREAM"))
+	_put(cv, part)
+
+
+## The blow of the tail: a short streak of embers behind the spade, along the way it came.
+func _tail_streak(cv: Canvas, pts: Array[Vector2]) -> void:
+	var steps: int = 40
+	for i: int in range(steps + 1):
+		var k: float = float(i) / float(steps)
+		var t: float = 1.0 - 0.42 * k
+		var at: Vector2 = pts[0].bezier_interpolate(pts[1], pts[2], pts[3], t)
+		var way: Vector2 = pts[0].bezier_derivative(pts[1], pts[2], pts[3], t).normalized()
+		var up: Vector2 = way.orthogonal()
+		if up.y > 0.0:
+			up = -up
+		at += up * lerpf(5.6, 7.4, k)
+		var thick: int = 1 if k > 0.45 else 2
+		if k > 0.75 and i % 4 > 1:
+			continue
+		for j: int in range(thick):
+			cv.px(floori(at.x), floori(at.y) - j, c("EMBER_PALE" if k < 0.2 else ("EMBER_HI" if k < 0.5 else "EMBER")))
 
 
 ## Head made of a left half (front and back view): the right half is mirrored, darker.
@@ -366,16 +452,16 @@ func _half_head(rows: PackedStringArray, x: int, y: int) -> Canvas:
 	var head: Canvas = canvas(SIZE, SIZE)
 	head.stamp(rows, x, y, legend(SKIN))
 	var dark: Dictionary[String, String] = SKIN.duplicate()
-	dark["H"] = "EMBER_MID"
+	dark["H"] = "EMBER_LO"
 	dark["w"] = "CREAM"
-	dark["m"] = "EMBER_LO"
+	dark["m"] = "EMBER_DARK"
 	dark["e"] = "EMBER_DEEP"
 	head.stamp(rows, x + 11, y, legend(dark), true)
 	# The far cheek falls into shade.
 	for row: int in range(7, rows.size()):
 		for col: int in range(18, 22):
-			if head.solid(x + col, y + row) and head.get_c(x + col, y + row) == c("EMBER_MID"):
-				head.px(x + col, y + row, c("EMBER_LO"))
+			if head.solid(x + col, y + row) and head.get_c(x + col, y + row) == c("EMBER_LO"):
+				head.px(x + col, y + row, c("EMBER_DARK"))
 	return head
 
 
@@ -421,23 +507,31 @@ func _head(cv: Canvas, view: int, x: int, y: int, p: Dictionary) -> void:
 	_put(cv, head)
 
 
-## Glowing plates of the belly, rows y0..y1 around `cx`, `half` px wide on each side.
+## The belly, rows y0..y1 around `cx`, `half` px wide on each side: dark plates that overlap
+## like roof tiles, embers glowing in the bent cracks between them. `hot`: the fire shows
+## through.
 func _belly(cv: Canvas, cx: int, y0: int, y1: int, half: int, hot: bool) -> void:
 	for y: int in range(y0, y1 + 1):
 		var t: float = float(y - y0) / float(maxi(y1 - y0, 1))
 		var w: int = roundi(float(half) * (0.62 + 0.38 * sin(PI * clampf(t * 1.1, 0.0, 1.0))))
-		var seam: bool = (y - y0) % 4 == 3
 		for x: int in range(cx - w, cx + w):
-			var col: String = "EMBER_HI"
-			if hot:
-				col = "EMBER_PALE" if x > cx - w and x < cx + w - 2 else "EMBER_HI"
-			elif x < cx + 1 and x > cx - w:
-				col = "EMBER_PALE" if (y - y0) % 4 == 0 else "EMBER_HI"
-			if x >= cx + w - 1:
-				col = "EMBER_WARM"
-			if seam:
-				col = "EMBER_HI" if hot else "EMBER"
-			cv.px(x, y, c(col))
+			var out: int = cx - 1 - x if x < cx else x - cx
+			@warning_ignore("integer_division")
+			var row: int = y - y0 + (out + 1) / 3
+			# A plate here and there is split down to its middle.
+			@warning_ignore("integer_division")
+			var split: bool = x == cx + [-3, 2, -1, 3][posmod(row / 4, 4)] and row % 4 == 0
+			var crack: bool = row % 4 == 3 or split
+			cv.px(x, y, c(_plate(crack, out < w - 2, row % 4 == 0, hot)))
+
+
+## Colour of a pixel of the belly plates: in a crack, near the middle, on a plate's lit edge.
+func _plate(crack: bool, middle: bool, lit: bool, hot: bool) -> String:
+	if hot:
+		return ("EMBER_PALE" if middle else "EMBER_HI") if crack else ("EMBER_WARM" if middle else "EMBER")
+	if crack:
+		return "EMBER_HI" if middle else "EMBER"
+	return "EMBER_DARK" if lit else "EMBER_DEEP"
 
 
 # --- Views -------------------------------------------------------------------------
@@ -506,7 +600,7 @@ func _dragon_front(cv: Canvas, p: Dictionary) -> void:
 	var step: int = p["legs"]
 	var sweeping: bool = tail.begins_with("sweep")
 	if not sweeping:
-		_dragon_tail(cv, _tail_front(tail), int(by))
+		_dragon_tail(cv, _tail_front(tail))
 	_wings_front(cv, p["wing"], by)
 	var sole: float = 46.0
 	if air:
@@ -520,9 +614,9 @@ func _dragon_front(cv: Canvas, p: Dictionary) -> void:
 		_leg(cv, 36.0, 41.0, 37.5, sole - float(maxi(0, step)) * 0.5, true)
 	var trunk: Canvas = canvas(SIZE, SIZE)
 	if flat:
-		lump(trunk, 24.0, 37.0, 12.0, 7.4, "EMBER_LO", "EMBER_MID", "EMBER")
+		lump(trunk, 24.0, 37.0, 12.0, 7.4, "EMBER_DARK", "EMBER_LO", "EMBER_MID")
 	else:
-		lump(trunk, 24.0, 31.0 + by, 10.4, 10.6, "EMBER_LO", "EMBER_MID", "EMBER")
+		lump(trunk, 24.0, 31.0 + by, 10.4, 10.6, "EMBER_DARK", "EMBER_LO", "EMBER_MID")
 		_belly(trunk, 24, int(27 + by), mini(int(41 + by), 44), 7, hot)
 	_put(cv, trunk)
 	if not flat:
@@ -545,7 +639,10 @@ func _dragon_front(cv: Canvas, p: Dictionary) -> void:
 					_leg(cv, 15.5 - wide, 33.0 + by, 15.5 - wide, sole - float(maxi(0, step)), false)
 					_leg(cv, 32.5 + wide, 33.0 + by, 32.5 + wide, sole - float(maxi(0, -step)), true)
 	if sweeping:
-		_dragon_tail(cv, _tail_front(tail), 1)
+		_dragon_tail(cv, _tail_front(tail))
+	else:
+		# Its tip curls round before the wing.
+		_spade(cv, _tail_front(tail))
 	_head(cv, 0, 13 + int(p["hx"]) / 2, mini(3 + int(p["hy"]), 25), p)
 	match arms:
 		"raise":
@@ -561,10 +658,10 @@ func _big_claw(cv: Canvas, from: Vector2, to: Vector2, aim: Vector2, shade: bool
 	var arm: Canvas = canvas(SIZE, SIZE)
 	for i: int in range(7):
 		var at: Vector2 = from.lerp(to, float(i) / 6.0)
-		arm.ellipse(at.x, at.y, 3.2, 3.2, c("EMBER_LO" if shade else "EMBER_MID"))
+		arm.ellipse(at.x, at.y, 3.2, 3.2, c("EMBER_DARK" if shade else "EMBER_LO"))
 	_put(cv, arm)
 	var paw: Canvas = canvas(SIZE, SIZE)
-	lump(paw, to.x, to.y, 4.6, 4.4, "EMBER_LO", "EMBER_MID", "EMBER")
+	lump(paw, to.x, to.y, 4.6, 4.4, "EMBER_DARK", "EMBER_LO", "EMBER_MID")
 	var way: Vector2 = aim.normalized()
 	var side: Vector2 = way.orthogonal()
 	for s: int in [-1, 0, 1]:
@@ -637,7 +734,7 @@ func _dragon_side(cv: Canvas, p: Dictionary) -> void:
 	var sole: float = 46.0
 	_wing_at(cv, wing, by, Vector2(-5, -1), true)
 	if not sweeping:
-		_dragon_tail(cv, _tail_side(tail), int(by))
+		_dragon_tail(cv, _tail_side(tail))
 	# Far legs.
 	if air:
 		_leg(cv, 31.0, 34.0 + by, 36.0, 42.0 + by, true)
@@ -648,15 +745,15 @@ func _dragon_side(cv: Canvas, p: Dictionary) -> void:
 	# Trunk, then the neck rising to the head.
 	var trunk: Canvas = canvas(SIZE, SIZE)
 	if flat:
-		lump(trunk, 28.0, 38.0, 12.0, 7.0, "EMBER_LO", "EMBER_MID", "EMBER")
+		lump(trunk, 28.0, 38.0, 12.0, 7.0, "EMBER_DARK", "EMBER_LO", "EMBER_MID")
 	elif air:
-		lump(trunk, 28.0, 31.0 + by, 12.4, 7.0, "EMBER_LO", "EMBER_MID", "EMBER")
+		lump(trunk, 28.0, 31.0 + by, 12.4, 7.0, "EMBER_DARK", "EMBER_LO", "EMBER_MID")
 	else:
-		lump(trunk, 28.0, 33.0 + by, 11.0, 8.2, "EMBER_LO", "EMBER_MID", "EMBER")
+		lump(trunk, 28.0, 33.0 + by, 11.0, 8.2, "EMBER_DARK", "EMBER_LO", "EMBER_MID")
 		for x: int in range(18, 33):
 			for y: int in range(int(37 + by), int(42 + by)):
 				if trunk.solid(x, y):
-					trunk.px(x, y, c("EMBER_HI" if hot else ("EMBER" if x % 4 == 3 else "EMBER_WARM")))
+					trunk.px(x, y, c(_plate(x % 5 == 3 or y == int(37 + by), y > int(37 + by), y == int(38 + by), hot)))
 	_put(cv, trunk)
 	var head_at: Vector2 = Vector2(1.0 + hx, minf((8.0 if air else 4.0) + float(p["hy"]), 28.0))
 	var throat: Vector2 = head_at + Vector2(14.0, 12.0)
@@ -670,7 +767,7 @@ func _dragon_side(cv: Canvas, p: Dictionary) -> void:
 		var t: float = float(i) / 8.0
 		var at: Vector2 = chest.bezier_interpolate(chest + Vector2(-3, -6), throat + Vector2(4, 4), throat, t)
 		var r: float = lerpf(6.4, 4.4, t)
-		neck.ellipse(at.x, at.y, r, r, c("EMBER_MID"))
+		neck.ellipse(at.x, at.y, r, r, c("EMBER_LO"))
 	for y2: int in range(SIZE):
 		var first: int = -1
 		var last: int = -1
@@ -681,12 +778,10 @@ func _dragon_side(cv: Canvas, p: Dictionary) -> void:
 		if first >= 0 and not flat:
 			# Belly plates along the front of the neck, shade along its back.
 			for k: int in range(4):
-				var plate: String = "EMBER_PALE" if hot or (k > 0 and y2 % 4 == 0) else "EMBER_HI"
-				if y2 % 4 == 3:
-					plate = "EMBER_HI" if hot else "EMBER"
-				neck.px(first + k, y2, c(plate))
-			neck.vline(last, y2, y2, c("EMBER_LO"))
-			neck.vline(last - 1, y2, y2, c("EMBER_LO"))
+				var row: int = posmod(y2 - int(by), 4)
+				neck.px(first + k, y2, c(_plate(row == 3, k > 0, row == 0, hot)))
+			neck.vline(last, y2, y2, c("EMBER_DEEP"))
+			neck.vline(last - 1, y2, y2, c("EMBER_DEEP" if posmod(y2 - int(by), 5) < 3 else "EMBER_DARK"))
 	_put(cv, neck)
 	# Spikes along the back of the neck.
 	if not flat:
@@ -711,7 +806,9 @@ func _dragon_side(cv: Canvas, p: Dictionary) -> void:
 			_leg(cv, 21.0, minf(35.0 + by, 41.0), 19.0 - step - (3.0 if arms == "stamp" or flat else 0.0), sole - maxf(0.0, -step) * 0.5, false)
 	_wing_at(cv, wing, by, Vector2.ZERO, false)
 	if sweeping:
-		_dragon_tail(cv, _tail_side(tail), 1)
+		_dragon_tail(cv, _tail_side(tail))
+	else:
+		_spade(cv, _tail_side(tail))
 	_head(cv, 1, floori(head_at.x), floori(head_at.y), p)
 	match arms:
 		"raise":
@@ -772,9 +869,13 @@ func _dragon_back(cv: Canvas, p: Dictionary) -> void:
 		_leg(cv, 30.0, 36.0 + by, 31.0, 43.0 + by, true)
 	var trunk: Canvas = canvas(SIZE, SIZE)
 	if flat:
-		lump(trunk, 24.0, 36.0, 12.0, 8.0, "EMBER_LO", "EMBER_MID", "EMBER")
+		lump(trunk, 24.0, 36.0, 12.0, 8.0, "EMBER_DARK", "EMBER_LO", "EMBER_MID")
 	else:
-		lump(trunk, 24.0, 31.0 + by, 10.4, 10.4, "EMBER_LO", "EMBER_MID", "EMBER")
+		lump(trunk, 24.0, 31.0 + by, 10.4, 10.4, "EMBER_DARK", "EMBER_LO", "EMBER_MID")
+	var back: float = 34.0 if flat else 29.0 + by
+	_scorch(trunk, 19.6, back - 2.0, 3.6, 4.0)
+	_scorch(trunk, 28.6, back + 4.0, 4.0, 3.4)
+	_scorch(trunk, 19.0, back + 7.0, 2.6, 2.4)
 	_put(cv, trunk)
 	if not air:
 		_limb(cv, 14.0, 38.0 + by * 0.5, 5.6, 6.0 - by * 0.2)
@@ -786,7 +887,7 @@ func _dragon_back(cv: Canvas, p: Dictionary) -> void:
 	for i: int in range(4):
 		var sy: int = int(30.0 if flat else 24.0 + by) + i * 3
 		cv.stamp(PackedStringArray([".w.", "wwt"] if i % 2 == 0 else ["wt"]), 22 + i % 2, sy, legend(SKIN))
-	_dragon_tail(cv, _tail_back(tail), int(by))
+	_dragon_tail(cv, _tail_back(tail))
 
 
 # --- Flying shadow -----------------------------------------------------------------
