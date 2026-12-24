@@ -142,15 +142,7 @@ static func in_dialogue_range(player: PlayerState, entity: EntityState) -> bool:
 
 ## NPCs on the map, in ascending entity id.
 static func all(state: GameState) -> Array[EntityState]:
-	var out: Array[EntityState] = []
-	var ids: Array[int] = []
-	ids.assign(state.entities.keys())
-	ids.sort()
-	for entity_id: int in ids:
-		var entity: EntityState = state.entities[entity_id]
-		if entity.kind == EntityState.KIND_NPC:
-			out.append(entity)
-	return out
+	return state.entities_of(EntityState.KIND_NPC)
 
 
 ## The NPC whose feet centre is on `tile` (lowest id), or null.
@@ -187,9 +179,12 @@ static func talking_to(state: GameState, entity_id: int) -> Array[int]:
 
 ## Ids of the players talking to entity `entity_id` or trading with it, ascending.
 static func engaged_with(state: GameState, entity_id: int) -> Array[int]:
-	var out: Array[int] = talking_to(state, entity_id)
-	for player_id: int in Trading.trading_with(state, entity_id):
-		if not out.has(player_id):
+	var out: Array[int] = []
+	if entity_id == 0:
+		return out
+	for player_id: int in state.players:
+		var player: PlayerState = state.players[player_id]
+		if player.dialogue_npc == entity_id or player.trading_npc == entity_id:
 			out.append(player_id)
 	out.sort()
 	return out

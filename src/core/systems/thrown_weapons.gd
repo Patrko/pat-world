@@ -45,9 +45,8 @@ static func style_of(entity: EntityState) -> StringName:
 
 ## The boomerang player `player_id` has in the air, or null. Pure.
 static func boomerang_of(state: GameState, player_id: int) -> EntityState:
-	for entity_id: int in state.entities:
-		var entity: EntityState = state.entities[entity_id]
-		if entity.kind == EntityState.KIND_PROJECTILE and style_of(entity) == ItemDef.STYLE_BOOMERANG \
+	for entity: EntityState in state.entities_of(EntityState.KIND_PROJECTILE):
+		if style_of(entity) == ItemDef.STYLE_BOOMERANG \
 				and ProjectileSystem.owner_of(entity) == player_id:
 			return entity
 	return null

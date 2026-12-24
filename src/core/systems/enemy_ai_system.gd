@@ -83,10 +83,10 @@ func _handles(def: EnemyDef) -> bool:
 	return def.brain.is_empty()
 
 
-## True for the enemies of _handles() this system runs now: raiders belong to RaidSystem while
-## there is a blood moon.
-func _runs(state: GameState, entity: EntityState) -> bool:
-	return not state.world.events.moon_active or not RaidSystem.is_raider(entity)
+## True for the enemies of _handles() this system runs during a blood moon (only asked then):
+## raiders belong to RaidSystem.
+func _runs(_state: GameState, entity: EntityState) -> bool:
+	return not RaidSystem.is_raider(entity)
 
 
 func tick(state: GameState) -> Array[GameEvent]:
@@ -95,21 +95,23 @@ func tick(state: GameState) -> Array[GameEvent]:
 	if enemies.is_empty():
 		return events
 	var rng: RandomNumberGenerator = state.rng.stream(EnemyAI.RNG_STREAM)
+	var moon: bool = state.world.events.moon_active
+	var night: bool = state.clock.is_night()
+	# The kinds this system runs, looked up once per tick; the others are not in it.
 	var defs: Dictionary[StringName, EnemyDef] = {}
+	for def_id: StringName in state.enemy_kinds():
+		var kind: EnemyDef = ContentDB.enemy(def_id)
+		if kind != null and not kind.attacks.is_empty() and _handles(kind):
+			defs[def_id] = kind
 	for enemy: EntityState in enemies:
-		if not state.entities.has(enemy.id):
-			continue
 		var def: EnemyDef = defs.get(enemy.def_id)
-		if def == null:
-			def = Enemies.def_of(enemy)
-			defs[enemy.def_id] = def
-		if def == null or def.attacks.is_empty() or not _handles(def) or not _runs(state, enemy):
+		if def == null or not state.entities.has(enemy.id) or (moon and not _runs(state, enemy)):
 			continue
 		# Time slicing: an idle enemy only acts on its sight-check tick, unless it was just
 		# hit (a hit sets invulnerable_ticks) or is being knocked back.
 		if enemy.ai_state == EnemyAI.STATE_IDLE and (state.tick + enemy.id) % EnemyAI.SIGHT_CHECK_TICKS != 0 \
 				and enemy.invulnerable_ticks <= 0 and enemy.forced_ticks_left <= 0 \
-				and not (def.night_only and not state.clock.is_night()):
+				and (night or not def.night_only):
 			continue
 		_tick_enemy(state, enemy, def, rng, events)
 	return events
@@ -122,7 +124,7 @@ func _tick_enemy(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNum
 	if def.night_only and not state.clock.is_night():
 		events.append(Enemies.despawn(state, e, Enemies.DESPAWN_DAWN))
 		return
-	if StatusEffects.has(e, StatusEffects.STUNNED):
+	if e.effects.has(StatusEffects.STUNNED):
 		e.velocity = Vector2.ZERO
 		return
 	var last_hp: int = EnemyAI.get_int(e, EnemyAI.KEY_LAST_HP, e.hp)
@@ -442,7 +444,10 @@ func _tiles_in_sector(state: GameState, center: Vector2, aim: Vector2, reach: fl
 ## The target player when it is still valid, else null.
 func _target(state: GameState, e: EntityState) -> PlayerState:
 	var player: PlayerState = state.players.get(EnemyAI.target_of(e))
-	return player if EnemyAI.is_valid_target(player) and not Stealth.is_hidden_from(player, Enemies.def_of(e)) else null
+	if not EnemyAI.is_valid_target(player) or (Stealth.is_invisible(player) \
+			and Stealth.is_hidden_from(player, Enemies.def_of(e))):
+		return null
+	return player
 
 
 ## Pixels per tick `e` can walk: its kind's speed and its own power (Elites).

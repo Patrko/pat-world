@@ -41,6 +41,11 @@ var attempts: int = 0
 ## attempt failed (WorldGen then logs an error and returns the best attempt).
 var problems: PackedStringArray = PackedStringArray()
 
+## The tiles of is_solid_footprint(): a cache of `dwellings` and `lairs`, made for this many of
+## them. (A generated map never changes; hand-made test maps get more of them.)
+var _solid: Dictionary[Vector2i, bool] = {}
+var _solid_of: Vector2i = Vector2i(-1, -1)
+
 
 func _init(p_width: int = 0, p_height: int = 0) -> void:
 	width = maxi(p_width, 0)
@@ -106,12 +111,23 @@ func is_footprint(t: Vector2i) -> bool:
 ## True when `t` is in the solid part of a dwelling (dwelling_solid_rect()) or in a lair
 ## footprint: blocks bodies, sight and projectiles.
 func is_solid_footprint(t: Vector2i) -> bool:
-	if is_lair(t):
-		return true
-	for npc: StringName in dwellings:
-		if dwelling_solid_rect(dwellings[npc]).has_point(t):
-			return true
-	return false
+	return solid_footprints().has(t)
+
+
+## Every tile of is_solid_footprint(), as a set. Read-only.
+func solid_footprints() -> Dictionary[Vector2i, bool]:
+	if _solid_of.x != dwellings.size() or _solid_of.y != lairs.size():
+		_solid_of = Vector2i(dwellings.size(), lairs.size())
+		_solid = {}
+		var rects: Array[Rect2i] = []
+		rects.assign(lairs.values())
+		for npc: StringName in dwellings:
+			rects.append(dwelling_solid_rect(dwellings[npc]))
+		for rect: Rect2i in rects:
+			for y: int in range(rect.position.y, rect.end.y):
+				for x: int in range(rect.position.x, rect.end.x):
+					_solid[Vector2i(x, y)] = true
+	return _solid
 
 
 ## The part of dwelling `footprint` that blocks: all of it but the top DWELLING_ROOF_ROWS

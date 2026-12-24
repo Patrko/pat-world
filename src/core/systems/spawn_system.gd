@@ -113,9 +113,8 @@ static func despawn_far(state: GameState) -> Array[GameEvent]:
 static func count_near(state: GameState, pos: Vector2) -> int:
 	var radius: float = CAP_RADIUS_TILES * _TILE
 	var count: int = 0
-	for entity_id: int in state.entities:
-		var e: EntityState = state.entities[entity_id]
-		if e.kind == EntityState.KIND_ENEMY and e.hp > 0 and e.position.distance_to(pos) <= radius:
+	for e: EntityState in state.entities_of(EntityState.KIND_ENEMY):
+		if e.hp > 0 and e.position.distance_to(pos) <= radius:
 			count += 1
 	return count
 

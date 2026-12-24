@@ -108,14 +108,10 @@ func _handles(def: EnemyDef) -> bool:
 
 func tick(state: GameState) -> Array[GameEvent]:
 	# One look per kind: this runs every tick, a dragon is rarely there.
-	var seen: Dictionary[StringName, bool] = {}
-	for entity_id: int in state.entities:
-		var e: EntityState = state.entities[entity_id]
-		if e.kind == EntityState.KIND_ENEMY and not seen.has(e.def_id):
-			seen[e.def_id] = true
-			var def: EnemyDef = Enemies.def_of(e)
-			if def != null and _handles(def):
-				return super.tick(state)
+	for def_id: StringName in state.enemy_kinds():
+		var def: EnemyDef = ContentDB.enemy(def_id)
+		if def != null and _handles(def):
+			return super.tick(state)
 	return [] as Array[GameEvent]
 
 

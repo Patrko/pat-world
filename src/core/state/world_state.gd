@@ -209,7 +209,7 @@ func node_id_at(tile: Vector2i) -> StringName:
 		return SerialUtil.to_string_name(planted[tile].get("node_id"))
 	if map == null or removed_nodes.has(tile):
 		return &""
-	return map.node_at(tile)
+	return map.nodes.get(tile, &"")
 
 
 ## Removes the resource node on `tile` for good (its node_state entry too): it never
@@ -377,7 +377,7 @@ func node_blocks(tile: Vector2i) -> bool:
 	var def: NodeDef = ContentDB.node(id)
 	if def == null:
 		return false
-	if is_node_depleted(tile):
+	if node_state.has(tile) and is_node_depleted(tile):
 		return def.depleted_blocks and not is_trodden(tile)
 	return def.blocks_movement
 

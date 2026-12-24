@@ -134,14 +134,12 @@ static func blocks_projectile(state: GameState, tile: Vector2i) -> bool:
 
 func tick(state: GameState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
-	var ids: Array[int] = []
-	ids.assign(state.entities.keys())
-	ids.sort()
-	for entity_id: int in ids:
-		var entity: EntityState = state.entities.get(entity_id)
-		if entity != null and entity.kind == EntityState.KIND_PROJECTILE and ThrownWeapons.is_thrown(entity):
+	for entity: EntityState in state.entities_of(EntityState.KIND_PROJECTILE):
+		if not state.entities.has(entity.id):
+			continue
+		if ThrownWeapons.is_thrown(entity):
 			events.append_array(ThrownWeapons.advance(state, entity))
-		elif entity != null and entity.kind == EntityState.KIND_PROJECTILE:
+		else:
 			events.append_array(_advance(state, entity))
 	return events
 

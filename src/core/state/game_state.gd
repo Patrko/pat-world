@@ -27,6 +27,9 @@ var next_entity_id: int = 1
 ## Simulation ticks run so far.
 var tick: int = 0
 
+## `entities` sorted and by kind; a cache, never saved.
+var _lists: EntityLists = EntityLists.new()
+
 
 ## Fresh state for a world seed: world and RNG seeded, world map generated, clock at the
 ## new-game time, no players or entities.
@@ -36,6 +39,24 @@ static func create(world_seed: int) -> GameState:
 	s.world.regenerate_map()
 	s.rng = RngService.new(world_seed)
 	return s
+
+
+## Every entity in ascending id. Read-only; stays as it is when entities come and go later.
+func sorted_entities() -> Array[EntityState]:
+	_lists.update(self)
+	return _lists.all()
+
+
+## The entities of `kind` (EntityState.KIND_*) in ascending id; read-only like above.
+func entities_of(kind: StringName) -> Array[EntityState]:
+	_lists.update(self)
+	return _lists.of_kind(kind)
+
+
+## The kinds of enemies on the map (EnemyDef ids), each once; read-only like above.
+func enemy_kinds() -> Array[StringName]:
+	_lists.update(self)
+	return _lists.enemy_ids()
 
 
 ## `world_dict`: the world part when the caller makes it another way (NetSnapshot), else it

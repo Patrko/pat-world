@@ -97,7 +97,7 @@ static func is_light(enemy: EntityState) -> bool:
 
 ## Bodies the hook stops at: living enemies, wild animals and `player`'s own ones nobody rides.
 static func _bodies(state: GameState, player: PlayerState) -> Array[EntityState]:
-	var out: Array[EntityState] = Enemies.living(state)
+	var out: Array[EntityState] = Enemies.living(state).duplicate()
 	for animal: EntityState in Animals.all(state):
 		if animal.hp > 0 and Animals.rider_of(animal) == 0 \
 				and (not Animals.is_tamed(animal) or Animals.owner_of(animal) == player.id):

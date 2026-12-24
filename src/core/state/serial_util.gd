@@ -55,8 +55,10 @@ static func to_bool(value: Variant, fallback: bool = false) -> bool:
 
 
 static func to_string_name(value: Variant, fallback: StringName = &"") -> StringName:
-	if value is String or value is StringName:
-		return StringName(str(value))
+	if value is StringName:
+		return value
+	if value is String:
+		return StringName(value)
 	return fallback
 
 

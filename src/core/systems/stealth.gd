@@ -7,7 +7,7 @@ extends RefCounted
 
 ## True when an enemy of kind `def` cannot see `player`. Pure.
 static func is_hidden_from(player: PlayerState, def: EnemyDef) -> bool:
-	return not sees_hidden(def) and is_invisible(player)
+	return not player.buffs.is_empty() and not sees_hidden(def) and is_invisible(player)
 
 
 ## True for enemies that see invisible players too: the bosses.

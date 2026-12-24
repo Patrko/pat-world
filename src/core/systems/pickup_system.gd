@@ -15,7 +15,8 @@ extends System
 
 func tick(state: GameState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
-	if state.entities.is_empty():
+	var items: Array[EntityState] = state.entities_of(EntityState.KIND_GROUND_ITEM)
+	if items.is_empty():
 		return events
 	var living: Array[PlayerState] = []
 	var player_ids: Array[int] = []
@@ -25,19 +26,13 @@ func tick(state: GameState) -> Array[GameEvent]:
 		var player: PlayerState = state.players[player_id]
 		if not player.fainted and player.hp > 0:
 			living.append(player)
-	var entity_ids: Array[int] = []
-	entity_ids.assign(state.entities.keys())
-	entity_ids.sort()
 	var gained: Dictionary[int, Dictionary] = {}
-	for entity_id: int in entity_ids:
-		var e: EntityState = state.entities[entity_id]
-		if e.kind != EntityState.KIND_GROUND_ITEM:
-			continue
+	for e: EntityState in items:
 		if not e.data.has(GroundItems.KEY_DESPAWN_TICK):
 			e.data[GroundItems.KEY_DESPAWN_TICK] = float(state.tick + GroundItems.DESPAWN_TICKS)
 		var count: int = GroundItems.count_of(e)
 		if count <= 0 or state.tick >= SerialUtil.to_int(e.data[GroundItems.KEY_DESPAWN_TICK], 0):
-			state.entities.erase(entity_id)
+			state.entities.erase(e.id)
 			continue
 		for player: PlayerState in living:
 			if Interaction.feet_center(player.position).distance_to(e.position) > GroundItems.PICKUP_RADIUS_PX:
@@ -49,13 +44,13 @@ func tick(state: GameState) -> Array[GameEvent]:
 				continue
 			if not gained.has(player.id):
 				gained[player.id] = {}
-			var items: Dictionary = gained[player.id]
+			var got: Dictionary = gained[player.id]
 			var key: String = String(e.def_id)
-			items[key] = SerialUtil.to_int(items.get(key), 0) + count - leftover
+			got[key] = SerialUtil.to_int(got.get(key), 0) + count - leftover
 			count = leftover
 			e.data[GroundItems.KEY_COUNT] = float(count)
 			if count == 0:
-				state.entities.erase(entity_id)
+				state.entities.erase(e.id)
 				break
 	for player: PlayerState in living:
 		if gained.has(player.id):

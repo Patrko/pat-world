@@ -312,12 +312,13 @@ static func nearest_player(state: GameState, from: Vector2, radius: float, need_
 	var best_dist: float = INF
 	for player_id: int in state.players:
 		var player: PlayerState = state.players[player_id]
-		if not is_valid_target(player) or (looking != null and Stealth.is_hidden_from(player, looking)):
-			continue
-		var dist: float = from.distance_to(player_center(player))
+		var center: Vector2 = player_center(player)
+		var dist: float = from.distance_to(center)
 		if dist > radius or dist > best_dist or (dist == best_dist and player_id > best.id):
 			continue
-		if need_sight and not has_line_of_sight(state, from, player_center(player)):
+		if not is_valid_target(player) or (looking != null and Stealth.is_hidden_from(player, looking)):
+			continue
+		if need_sight and not has_line_of_sight(state, from, center):
 			continue
 		best = player
 		best_dist = dist
@@ -334,11 +335,12 @@ static func nearest_player(state: GameState, from: Vector2, radius: float, need_
 static func steer(state: GameState, entity: EntityState, direction: Vector2, distance: float,
 		flying: bool, detour: bool = true) -> void:
 	var start: Vector2 = entity.position
-	distance *= StatusEffects.speed_factor(entity)
+	if not entity.effects.is_empty():
+		distance *= StatusEffects.speed_factor(entity)
 	if distance <= 0.0 or direction.length_squared() < 0.000001:
 		entity.velocity = Vector2.ZERO
 		return
-	if EnemyPowers.is_ghost(entity):
+	if entity.kind == EntityState.KIND_ENEMY and EnemyPowers.is_ghost(entity):
 		EnemyPowers.drift(state, entity, direction, distance)
 		return
 	var box: Vector2 = Enemies.box_of(entity)

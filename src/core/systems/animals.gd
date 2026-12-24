@@ -97,17 +97,9 @@ static func def_of(animal: EntityState) -> AnimalDef:
 	return ContentDB.animal(animal.def_id)
 
 
-## Every animal, in ascending entity id (a companion that is down too).
+## Every animal, in ascending entity id (a companion that is down too). Read-only.
 static func all(state: GameState) -> Array[EntityState]:
-	var ids: Array[int] = []
-	for entity_id: int in state.entities:
-		if state.entities[entity_id].kind == EntityState.KIND_ANIMAL:
-			ids.append(entity_id)
-	ids.sort()
-	var out: Array[EntityState] = []
-	for entity_id: int in ids:
-		out.append(state.entities[entity_id])
-	return out
+	return state.entities_of(EntityState.KIND_ANIMAL)
 
 
 ## The animal with entity id `entity_id`, or null.
@@ -121,7 +113,7 @@ static func owner_of(animal: EntityState) -> int:
 
 
 static func is_tamed(animal: EntityState) -> bool:
-	return owner_of(animal) != 0
+	return _int(animal, KEY_OWNER) != 0
 
 
 static func is_baby(animal: EntityState) -> bool:

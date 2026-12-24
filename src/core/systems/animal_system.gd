@@ -92,7 +92,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 		events.append_array(Pets.hatch(state))
 		events.append_array(Animals.breed(state))
 	for animal: EntityState in Animals.all(state):
-		if Animals.rider_of(animal) == 0 and animal.forced_ticks_left <= 0:
+		if animal.forced_ticks_left <= 0 and Animals.rider_of(animal) == 0:
 			_act(state, animal, events)
 	if world.enemy_spawning and (state.tick + 1) % SPAWN_TICKS == 0:
 		events.append_array(despawn_far(state))
@@ -119,7 +119,7 @@ func _new_days(state: GameState) -> Array[GameEvent]:
 # --- Behaviour --------------------------------------------------------------------------
 
 func _act(state: GameState, animal: EntityState, events: Array[GameEvent]) -> void:
-	var def: AnimalDef = Animals.def_of(animal)
+	var def: AnimalDef = ContentDB.animal(animal.def_id)
 	if def == null:
 		return
 	var tamed: bool = Animals.is_tamed(animal)
@@ -282,8 +282,9 @@ static func _runner_near(state: GameState, animal: EntityState) -> PlayerState:
 
 
 static func is_near_player(state: GameState, pos: Vector2, radius_tiles: float) -> bool:
+	var radius: float = radius_tiles * _TILE
 	for player_id: int in state.players:
-		if state.players[player_id].position.distance_to(pos) <= radius_tiles * _TILE:
+		if state.players[player_id].position.distance_to(pos) <= radius:
 			return true
 	return false
 

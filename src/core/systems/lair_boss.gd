@@ -50,6 +50,8 @@ static func is_boss(entity: EntityState) -> bool:
 
 ## The living boss of kind `def_id` on the map, or null.
 static func living_boss(state: GameState, def_id: StringName) -> EntityState:
+	if not state.enemy_kinds().has(def_id):
+		return null
 	for enemy: EntityState in Enemies.living(state):
 		if enemy.def_id == def_id:
 			return enemy
