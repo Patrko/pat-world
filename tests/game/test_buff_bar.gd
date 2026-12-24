@@ -167,6 +167,10 @@ func test_an_effect_explains_itself_only_the_first_time() -> void:
 	later.start("another_1")
 	later.show_effects([_effect(&"burning", 2)])
 	assert_true(later.tip.visible, "new in a new world")
+	later.show_effects([_effect(&"burning", 2), _effect(EffectList.HOT, -1)])
+	later._process(BuffBar.ANNOUNCE_SECONDS + 0.1)
+	later.show_effects([_effect(EffectList.HOT, -1)])
+	assert_false(later.tip.visible, "the heat has a hint of its own")
 	later.free()
 	assert_true(HintStore.load_seen("a world_1").is_empty(), "no hint of the guide")
 

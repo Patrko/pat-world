@@ -4,20 +4,27 @@ extends RefCounted
 ## player does that makes it needless. Static and pure.
 ##
 ## wanted() asks about one hint; first_wanted() gives the first of TEXTS that fits and was
-## not seen yet. DONE_BY says which events of the player settle a hint, shown or not. Texts
-## name keys as KeyNames.fill() wants them.
+## not seen yet. settled_by() says which hints an event of the player settles, shown or not.
+## Texts name keys as KeyNames.fill() wants them.
 
+const MOVE: StringName = &"move"
 const TREE: StringName = &"tree"
+const CRAFT: StringName = &"craft"
+const PLACE: StringName = &"place"
+const TOOLS: StringName = &"tools"
+const HUNGER: StringName = &"hunger"
 const NPC: StringName = &"npc"
 const ANIMAL: StringName = &"animal"
 const STUMP: StringName = &"stump"
 const BUILD: StringName = &"build"
 const NIGHT: StringName = &"night"
 const COOKING: StringName = &"cooking"
+const FARM: StringName = &"farm"
 const SAPLING: StringName = &"sapling"
 const JOBS: StringName = &"jobs"
 const GIFTS: StringName = &"gifts"
 const FISHING: StringName = &"fishing"
+const HOMES: StringName = &"homes"
 const FRIENDS: StringName = &"friends"
 const BLOOD_MOON: StringName = &"blood_moon"
 const FIRE_OUT: StringName = &"fire_out"
@@ -29,16 +36,23 @@ const TEXTS: Dictionary[StringName, String] = {
 	FIRE_OUT: "Rain put this fire out. {interact} lights it again once it is dry. A roof helps.",
 	NIGHT: "Night brings enemies. Stay near light and walls, or sleep in a bed until morning.",
 	HEAT: "The hot ground makes you hungry fast. Wear something cool, or come at night.",
+	MOVE: "Walk with {move_up} {move_left} {move_down} {move_right}. Look around for trees, bushes and animals.",
 	TREE: "Stand at a tree and hold {interact} to chop wood.",
+	CRAFT: "You have wood! Press {crafting} and make a workbench, everything starts with one.",
+	PLACE: "Choose the workbench in the bar below and put it down with {attack}.",
+	TOOLS: "Stand at the workbench and press {crafting}: an axe and a pickaxe come first.",
+	HUNGER: "Hungry? Berries, meat and fish help. Hold food and use {attack} to eat it.",
 	ANIMAL: "An animal! Hunt it for meat or feed it to make a friend.",
 	NPC: "Somebody lives here. Press {interact} to talk.",
 	STUMP: "Dig out the stump with an axe ({interact}), or leave it: the tree grows back.",
 	BUILD: "You have wood! {build_menu} shows what you can build.",
 	COOKING: "Raw food? Stand at a campfire and press {crafting} to cook it.",
+	FARM: "You have seeds! Dig up grass with a hoe, plant them there and water them.",
 	SAPLING: "Hold the sapling and use {attack} on free grass to plant a tree.",
 	JOBS: "Ask people for a small job. It pays coins and makes friends.",
 	GIFTS: "Give people one gift a day. Friends sell for less.",
-	FISHING: "Fish live here! Hold a rod and use {attack} on the water, and again when one bites.",
+	FISHING: "Fish live here! Make a fishing rod, use {attack} on the water, and again when one bites.",
+	HOMES: "A few people live far out on this island. Look for their houses: they help and trade.",
 	FRIENDS: "Friends can play in your world: press {pause} and choose Open to friends.",
 }
 ## Event type -> hints it settles when it is the player's own.
@@ -49,7 +63,8 @@ const DONE_BY: Dictionary[StringName, Array] = {
 	&"animal_tamed": [ANIMAL],
 	&"animal_killed": [ANIMAL],
 	&"stump_removed": [STUMP],
-	&"structure_placed": [BUILD],
+	&"npc_found": [HOMES],
+	&"crop_planted": [FARM],
 	&"slept": [NIGHT],
 	&"sapling_planted": [SAPLING],
 	&"job_taken": [JOBS],
@@ -58,14 +73,23 @@ const DONE_BY: Dictionary[StringName, Array] = {
 	&"blood_moon_survived": [BLOOD_MOON],
 	&"campfire_lit": [FIRE_OUT],
 }
+## Hints about the moment itself: when it is over, so are they.
+const MOMENTS: Array[StringName] = [MOVE, PLACE]
 ## What somebody who comes back to a world after START_DAYS knows already.
-const BASICS: Array[StringName] = [TREE, NPC, ANIMAL, BUILD, NIGHT]
+const BASICS: Array[StringName] = [MOVE, TREE, CRAFT, PLACE, TOOLS, HUNGER, NPC, ANIMAL, BUILD, NIGHT]
 const START_DAYS: int = 4
 
+const WORKBENCH: StringName = &"workbench"
+## Tabs of the build menu whose pieces show that the player knows how to build.
+const BUILT: Array[StringName] = [StructureDef.CATEGORY_WALLS, StructureDef.CATEGORY_FLOORS, StructureDef.CATEGORY_DOORS]
 const TREE_TILES: int = 3
 const NEAR_TILES: float = 4.0
 const FIGHT_TILES: float = 7.0
 const BUILD_WOOD: int = 10
+const CRAFT_WOOD: int = 8
+const HUNGRY_BELOW: float = 50.0
+## The first words are only for a player who still stands at the start, early on day 1.
+const MOVE_UNTIL_HOUR: int = 9
 const FRIENDS_DAY: int = 2
 
 
@@ -91,8 +115,20 @@ static func wanted(state: GameState, player: PlayerState, id: StringName) -> boo
 			return false
 		HEAT:
 			return Heat.is_hot(state, player.id)
+		MOVE:
+			return state.clock.day == ClockState.START_DAY and state.clock.hour() < MOVE_UNTIL_HOUR \
+					and _tiles_to(player, WorldState.tile_center(state.world.map.spawn_tile)) < 1.0
 		TREE:
 			return _node_near(state, player, false)
+		CRAFT:
+			return player.inventory.count_of(&"wood") >= CRAFT_WOOD and not player.inventory.has(WORKBENCH) \
+					and not _has_tool(player) and not _at_workbench(state, player)
+		PLACE:
+			return player.inventory.has(WORKBENCH) and not _has_tool(player)
+		TOOLS:
+			return not _has_tool(player) and _at_workbench(state, player)
+		HUNGER:
+			return player.hunger < HUNGRY_BELOW
 		STUMP:
 			return _node_near(state, player, true)
 		ANIMAL:
@@ -113,23 +149,39 @@ static func wanted(state: GameState, player: PlayerState, id: StringName) -> boo
 			return friend != null and _has_met(player, friend) and Friendship.can_gift_today(state, player, friend.def_id) \
 					and not GiftModel.slots(player).is_empty()
 		BUILD:
-			return player.inventory.count_of(&"wood") >= BUILD_WOOD
+			return player.inventory.count_of(&"wood") >= BUILD_WOOD and _at_workbench(state, player) and _has_tool(player)
 		COOKING:
 			return _has_raw_food(player)
+		FARM:
+			return player.inventory.has(&"wheat_seeds") or player.inventory.has(&"carrot_seeds")
 		SAPLING:
 			return player.inventory.has(&"sapling")
 		FISHING:
 			return _water_near(state, player)
+		HOMES:
+			return player.found_npcs.is_empty() and phase == ClockState.PHASE_DAY and _has_tool(player)
 		FRIENDS:
 			return state.clock.day >= FRIENDS_DAY and phase == ClockState.PHASE_DAY and state.players.size() == 1 \
 					and state.away_players.is_empty()
 	return false
 
 
-## The hints that event `e` of the player settles (DONE_BY); an emptied bush is no tree.
+## The hints that event `e` of the player settles (DONE_BY); an emptied bush is no tree, a
+## workbench made or put down is only the beginning of crafting and building.
 static func settled_by(e: GameEvent) -> Array:
-	if e.type == &"node_depleted" and SerialUtil.to_string_name(e.data.get("depleted_to")) != NodeDef.DEPLETED_STUMP:
-		return []
+	match e.type:
+		&"node_depleted":
+			if SerialUtil.to_string_name(e.data.get("depleted_to")) != NodeDef.DEPLETED_STUMP:
+				return []
+		&"item_crafted":
+			var recipe: RecipeDef = ContentDB.recipe(SerialUtil.to_string_name(e.data.get("recipe_id")))
+			return [CRAFT, TOOLS] if recipe != null and recipe.station == WORKBENCH else [CRAFT]
+		&"structure_placed":
+			var piece: StructureDef = ContentDB.structure(SerialUtil.to_string_name(e.data.get("id")))
+			return [BUILD] if piece != null and piece.category in BUILT else []
+		&"item_used":
+			var eaten: ItemDef = ContentDB.item(SerialUtil.to_string_name(e.data.get("item_id")))
+			return [HUNGER] if eaten != null and eaten.food_value > 0.0 else []
 	return DONE_BY.get(e.type, [])
 
 
@@ -148,6 +200,20 @@ static func _npc_near(state: GameState, player: PlayerState) -> EntityState:
 		if _tiles_to(player, npc.position) <= NEAR_TILES:
 			return npc
 	return null
+
+
+static func _at_workbench(state: GameState, player: PlayerState) -> bool:
+	return Crafting.station_in_range(state, player.position, WORKBENCH)
+
+
+## An axe or a pickaxe of any kind.
+static func _has_tool(player: PlayerState) -> bool:
+	for i: int in player.inventory.slot_count():
+		var stack: ItemStack = player.inventory.get_slot(i)
+		var def: ItemDef = ContentDB.item(stack.item_id) if stack != null else null
+		if def != null and (def.tool_kind == &"axe" or def.tool_kind == &"pickaxe"):
+			return true
+	return false
 
 
 static func _has_met(player: PlayerState, npc: EntityState) -> bool:

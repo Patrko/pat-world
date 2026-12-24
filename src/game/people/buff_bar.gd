@@ -82,7 +82,8 @@ func show_effects(effects: Array[Dictionary]) -> void:
 			continue
 		_known[id] = true
 		HintStore.save_effects(_world, _known)
-		if _started and GameSettings.settings.tutorial_hints:
+		# The hint about the heat says the same.
+		if id != EffectList.HOT and _started and GameSettings.settings.tutorial_hints:
 			_news.append(effect)
 			if _news.size() == 1:
 				_news_left = ANNOUNCE_SECONDS

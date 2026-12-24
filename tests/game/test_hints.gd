@@ -62,7 +62,24 @@ func test_every_hint_has_its_moment() -> void:
 	Animals.spawn(_fx.state, &"chicken", player.position + Vector2(30, 0))
 	assert_true(_wants(HintRules.ANIMAL))
 	player.inventory.set_slot(0, ItemStack.new(&"wood", HintRules.BUILD_WOOD))
+	assert_true(_wants(HintRules.CRAFT))
+	assert_false(_wants(HintRules.BUILD), "tools first")
+	player.inventory.set_slot(5, ItemStack.new(&"workbench", 1))
+	assert_true(_wants(HintRules.PLACE))
+	assert_false(_wants(HintRules.CRAFT))
+	player.inventory.set_slot(5, null)
+	_fx.state.world.structures[Vector2i(25, 25)] = WorldState.make_structure_entry(&"workbench")
+	assert_true(_wants(HintRules.TOOLS))
+	assert_false(_wants(HintRules.HOMES))
+	player.inventory.set_slot(5, ItemStack.new(&"wooden_axe", 1))
+	assert_false(_wants(HintRules.TOOLS))
 	assert_true(_wants(HintRules.BUILD))
+	assert_true(_wants(HintRules.HOMES))
+	player.inventory.set_slot(6, ItemStack.new(&"wheat_seeds", 1))
+	assert_true(_wants(HintRules.FARM))
+	assert_false(_wants(HintRules.HUNGER))
+	player.hunger = 40.0
+	assert_true(_wants(HintRules.HUNGER))
 	assert_false(_wants(HintRules.COOKING))
 	player.inventory.set_slot(1, ItemStack.new(&"raw_meat", 1))
 	assert_true(_wants(HintRules.COOKING))
@@ -101,13 +118,13 @@ func test_one_at_a_time_and_once() -> void:
 	_run(HintGuide.PAUSE - 2.0)
 	assert_eq(_guide.shown, &"", "a pause between two")
 	_run(3.0)
-	assert_eq(_guide.shown, HintRules.BUILD)
+	assert_eq(_guide.shown, HintRules.CRAFT)
 	_guide.close()
 	_run(60.0)
 	assert_eq(_guide.shown, &"", "never again")
 	var again: HintGuide = HintGuide.new()
 	again.start(WORLD, 1)
-	assert_true(again.seen.has(HintRules.TREE) and again.seen.has(HintRules.BUILD), "not after a restart either")
+	assert_true(again.seen.has(HintRules.TREE) and again.seen.has(HintRules.CRAFT), "not after a restart either")
 	again.start("another_2", 1)
 	assert_true(again.seen.is_empty(), "but in another world")
 
@@ -122,6 +139,42 @@ func test_doing_it_closes_it() -> void:
 	assert_eq(_guide.shown, &"")
 	_guide.on_event(_event(&"gift_given"))
 	assert_true(_guide.seen.has(HintRules.GIFTS), "who knows it already needs no hint")
+
+
+func test_what_settles_crafting_and_building() -> void:
+	assert_eq(HintRules.settled_by(_event(&"item_crafted", {"recipe_id": &"workbench"})), [HintRules.CRAFT])
+	assert_eq(HintRules.settled_by(_event(&"item_crafted", {"recipe_id": &"wooden_axe"})), [HintRules.CRAFT, HintRules.TOOLS])
+	assert_eq(HintRules.settled_by(_event(&"structure_placed", {"id": &"workbench"})), [], "not yet a builder")
+	assert_eq(HintRules.settled_by(_event(&"structure_placed", {"id": &"wall"})), [HintRules.BUILD])
+	assert_eq(HintRules.settled_by(_event(&"item_used", {"item_id": &"berries"})), [HintRules.HUNGER])
+	assert_eq(HintRules.settled_by(_event(&"item_used", {"item_id": &"bandage"})), [])
+
+
+func test_the_first_words_end_when_the_player_walks() -> void:
+	_fx.state.clock.tick_in_day = ClockState.ticks_at(7, 0)
+	var spawn: Vector2i = _fx.state.world.map.spawn_tile
+	_fx.put_player(spawn)
+	_run(HintGuide.FIRST_WAIT + 1.0)
+	assert_eq(_guide.shown, HintRules.MOVE)
+	_fx.put_player(spawn + Vector2i(2, 0))
+	_run(0.5)
+	assert_eq(_guide.shown, &"")
+	assert_true(_guide.seen.has(HintRules.MOVE))
+	_guide.start("another_3", 1)
+	_run(20.0)
+	assert_eq(_guide.shown, &"", "nothing for somebody who walks already")
+
+
+func test_a_hint_that_is_cut_off_again_and_again_gives_up() -> void:
+	_fx.state.world.map.nodes[Vector2i(26, 24)] = &"oak_tree"
+	for i: int in HintGuide.TRIES:
+		assert_false(_guide.seen.has(HintRules.TREE))
+		for step: int in 60:
+			if _guide.shown.is_empty():
+				_run(0.5)
+		assert_eq(_guide.shown, HintRules.TREE)
+		_run(1.0, true)
+	assert_true(_guide.seen.has(HintRules.TREE))
 
 
 func test_never_in_a_fight_or_over_a_window() -> void:
