@@ -166,6 +166,22 @@ func _specs() -> Array[Dictionary]:
 				"w": "SKY", "m": "INK", "t": "WATER_DEEP", "T": "BLUE", "a": "WOOD", "b": "SKY",
 				"p": "SNOW", "q": "SNOW_LO", "f": "SNOW"},
 		},
+		{
+			"id": "alchemist", "kind": "npc", "torso": "alchemist", "legs": "robe",
+			"purpose": "Alchemist NPC (tower at the edge of the Ember Wastes): wild pink hair, goggles, lab coat with flasks on the belt",
+			"colors": {"H": "BLUSH", "h": "PINK", "d": "PINK_LO", "s": "SKIN", "S": "SKIN_LO",
+				"G": "GOLD", "L": "GREEN_HI", "l": "GREEN_LO", "u": "UMBER",
+				"t": "TAN", "T": "CREAM", "a": "PINE", "b": "WOOD_LO", "g": "GREEN", "r": "STAR",
+				"p": "CREAM", "q": "TAN", "f": "UMBER"},
+		},
+		{
+			"id": "fisher", "kind": "npc", "torso": "fisher", "legs": "pants",
+			"purpose": "Fisher NPC (hut on a beach): knitted cap with a bobble, white beard, yellow raincoat, striped shirt",
+			"colors": {"H": "BLUE_HI", "h": "BLUE", "d": "WATER_DEEP", "s": "DIRT_HI", "S": "DIRT",
+				"C": "CREAM", "c": "RED", "W": "WHITE", "V": "STONE_HI",
+				"t": "AMBER", "T": "GOLD", "A": "WHITE", "a": "BLUE", "b": "AMBER",
+				"p": "WATER_DEEP", "q": "WATER_DEEP", "f": "UMBER"},
+		},
 	]
 
 
@@ -256,6 +272,106 @@ func _head(id: String, view: String) -> Dictionary:
 				"ohhhhhhhhhhddo",
 				".ohhhhhhhhddo.",
 				"..ohhhhhhddo..",
+			]}
+		"alchemist":
+			match view:
+				"down":
+					return {"top": -2, "rows": [
+						"...o...oo..o..",
+						"..oHo.oHhooHo.",
+						".oHHoHHhhoHho.",
+						"oHHHHHHhhhhhho",
+						"oHGGGHhhhGGGho",
+						"oGLLlGGGGLLlGo",
+						"ohGGGssssGGGdo",
+						"ohssssssssssdo",
+						"oHswesssswesdo",
+						"ohseesssseesdo",
+						"ohhPssssssPhdo",
+						".ohssSmmSssdo.",
+						"..oSSSSSSSSo..",
+					]}
+				"side":
+					return {"top": -2, "rows": [
+						"......oo..oo..",
+						"...oooHhooHho.",
+						"..oHHHHHhhhho.",
+						".oHHHHHhhhhhdo",
+						".oGGGHhhhhhhdo",
+						"oGLLlGuuuuuudo",
+						".oGGGhhhhhhhdo",
+						"osssssshhhhhdo",
+						"osswessShhhhdo",
+						"ssseessShhhhdo",
+						"osssPssSShhddo",
+						".omsssSSShddo.",
+						"..oSSSSSSSSo..",
+					]}
+			return {"top": -2, "rows": [
+				"..o..oo...o...",
+				".oHooHhoooHo..",
+				".oHHoHHhhoHho.",
+				"oHHHHHHhhhhhho",
+				"oHHHhhhhhhhhdo",
+				"ouuuuuuuuuuuuo",
+				"oHhhhhhhhhhhdo",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhhdo",
+				"ohhhhhhhhhhddo",
+				".ohhhdhhdhhdo.",
+				".oSdhhdhhdhSo.",
+				"..oSSSSSSSSo..",
+			]}
+		"fisher":
+			match view:
+				"down":
+					return {"top": -2, "rows": [
+						"......oo......",
+						".....oWWo.....",
+						"...ooHHHHoo...",
+						"..oHHHHhhhho..",
+						".oHhhhhhhhhdo.",
+						".oCcCcCcCcCco.",
+						".ocCcCcCcCcCo.",
+						"osssssssssssso",
+						"osswesssswesso",
+						"osseesssseesso",
+						"oVsPssssssPsVo",
+						".oVWWWmmWWWVo.",
+						"..oVWWWWWWVo..",
+						"....oVWWVo....",
+					]}
+				"side":
+					return {"top": -2, "rows": [
+						"........oo....",
+						".......oWWo...",
+						"....oooHHoo...",
+						"..ooHHHHhhho..",
+						".oHHhhhhhhhdo.",
+						".oCcCcCcCcCco.",
+						".ocCcCcCcCcCo.",
+						"osssssSVVVVVo.",
+						"osswessSVVVVo.",
+						"ssseessSVVVVo.",
+						"osssPssSVVVVo.",
+						".omWWWWWWVVo..",
+						"..oWWWWWVVo...",
+						"...ooVVVoo....",
+					]}
+			return {"top": -2, "rows": [
+				"......oo......",
+				".....oWWo.....",
+				"...ooHHHHoo...",
+				"..oHHHHhhhho..",
+				".oHhhhhhhhhdo.",
+				".oCcCcCcCcCco.",
+				".ocCcCcCcCcCo.",
+				"oSVVVVVVVVVVSo",
+				"oSVVVVVVVVVVSo",
+				"oSVVVVVVVVVVSo",
+				".oVVVVVVVVVVo.",
+				".oSVVSVVSVVSo.",
+				"..oSSSSSSSSo..",
 			]}
 		"smith":
 			match view:
@@ -671,6 +787,20 @@ func _torso(style: String, view: String) -> PackedStringArray:
 				"side":
 					return ["...otTaTTto...", "...otTaTTto...", "...obbbbbbo..."]
 			return ["..otTTTTTTto..", "..otTTTTTTto..", "..obbbbbbbbo.."]
+		"alchemist":
+			match view:
+				"down":
+					return ["..otTaaaaTto..", "..otTTaaTTto..", "..obbgbbrbbo.."]
+				"side":
+					return ["...otTTTTto...", "...otTTTTto...", "...obgbbbbo..."]
+			return ["..otTTTTTTto..", "..otTTTTTTto..", "..obbbbbbbbo.."]
+		"fisher":
+			match view:
+				"down":
+					return ["..otTAAAATto..", "..otTaaaaTto..", "..otTAAAATto.."]
+				"side":
+					return ["...otTTTTto...", "...otTTTTto...", "...otttttto..."]
+			return ["..otTTTTTTto..", "..otTTTTTTto..", "..otttttttto.."]
 		"ribs":
 			match view:
 				"down":
