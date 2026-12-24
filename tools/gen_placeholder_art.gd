@@ -99,6 +99,24 @@ const PALETTE: Dictionary[String, Color] = {
 	"CLOAK_LO": Color("3f5650"), # the Ranger's green-grey cloak
 	"CLOAK": Color("5f7d6e"),
 	"CLOAK_HI": Color("8fae98"),
+	# Version 2.0 (SPEC 11.11): ember, ash and star ramps, dark to light.
+	"EMBER_DEEP": Color("3a1410"),
+	"EMBER_LO": Color("a8281c"),
+	"EMBER": Color("f0501e"),
+	"EMBER_HI": Color("ffb43c"),
+	"EMBER_PALE": Color("fff0a0"),
+	"ASH_LO": Color("2c2a33"),
+	"ASH": Color("4a4652"),
+	"ASH_HI": Color("77707c"),
+	"STAR_LO": Color("5a2ca0"),
+	"STAR": Color("a050ff"),
+	"STAR_HI": Color("ffc8ff"),
+	"ROSE_LO": Color("e0708c"), # pigs, muzzles, udders
+	"ROSE": Color("ffa8b8"),
+	"ROSE_HI": Color("ffd4d8"),
+	"BRICK_LO": Color("8e3230"), # brick walls and floors
+	"BRICK": Color("c4543c"),
+	"BRICK_HI": Color("ec8a60"),
 	# UI.
 	"UI_EDGE": Color("0e0a1c"), # UI outer line, text outline
 	"UI_INK": Color("241a3a"), # UI panel fill
