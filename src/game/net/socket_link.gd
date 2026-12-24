@@ -223,12 +223,13 @@ func poll(_delta: float) -> void:
 		_accept(now)
 	elif not _make.is_null():
 		_poll_client(now)
-	_last_ms = now
 	for i: int in range(_peers.size() - 1 if _make.is_null() else -1, -1, -1):
 		_poll_peer(_peers[i], now)
 		if _peers[i].wire.state == SocketWire.State.CLOSED:
 			_traffic += _peers[i].sent_total
 			_peers.remove_at(i)
+	# Last: the peers' limits fill up by the time since then too.
+	_last_ms = now
 
 
 func next_event() -> NetLink.Event:
