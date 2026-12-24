@@ -21,7 +21,9 @@ func _init(p_state: GameState = null) -> void:
 	# strikes), ProjectileSystem, then EnemyAISystem, all before CooldownSystem so every
 	# hit source (commands and these systems) sees the same invulnerability windows.
 	# DragonSystem is the AI of the dragon; BurningGround and StatusEffects after everything
-	# that can put an effect on somebody. SpawnSystem after the AI: new enemies act from the next tick on.
+	# that can put an effect on somebody. RaidSystem is the AI of a blood moon's raiders; what the
+	# world does by itself (WeatherSystem to Strikes) comes after the fights. SpawnSystem after
+	# the AI: new enemies act from the next tick on.
 	_systems = [
 		SleepSystem.new(),
 		ClockSystem.new(),
@@ -29,14 +31,20 @@ func _init(p_state: GameState = null) -> void:
 		MotionSystem.new(),
 		ProjectileSystem.new(),
 		EnemyAISystem.new(),
+		RaidSystem.new(),
 		DragonSystem.new(),
 		BurningGround.new(),
 		StatusEffects.new(),
 		DefenceSystem.new(),
+		WeatherSystem.new(),
+		BloodMoon.new(),
+		Meteors.new(),
+		Strikes.new(),
 		SpawnSystem.new(),
 		AnimalSystem.new(),
 		FishingSystem.new(),
 		CooldownSystem.new(),
+		KillStreak.new(),
 		BuffSystem.new(),
 		RegrowSystem.new(),
 		FarmingSystem.new(),
@@ -50,9 +58,10 @@ func _init(p_state: GameState = null) -> void:
 ## A new game for `world_seed`: world map generated, player 1 at the centre of the map's
 ## spawn tile with new-character stats, clock at day 1 07:00, the NPCs at their
 ## dwellings (Npcs.create_all), some animals around the start
-## (AnimalSystem.place_start_groups).
-static func new_game(world_seed: int) -> Simulation:
+## (AnimalSystem.place_start_groups). `difficulty`: a Difficulty id.
+static func new_game(world_seed: int, difficulty: StringName = Difficulty.NORMAL) -> Simulation:
 	var s: GameState = GameState.create(world_seed)
+	s.world.events.difficulty = Difficulty.clean(difficulty)
 	var player: PlayerState = PlayerState.new(1)
 	player.spawn_point = WorldMap.tile_to_world(s.world.map.spawn_tile)
 	player.position = player.spawn_point

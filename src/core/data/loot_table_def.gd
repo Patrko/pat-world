@@ -26,7 +26,7 @@ func roll(rng: RandomNumberGenerator, lucky: bool = false) -> Array:
 	var weights: Array[float] = []
 	var total: float = 0.0
 	for entry: Dictionary in entries:
-		var weight: float = SerialUtil.to_float(entry.get("weight"), 0.0)
+		var weight: float = SerialUtil.to_float(entry.get("weight"), 0.0) if NodeDef.is_available(entry) else 0.0
 		if lucky and SerialUtil.to_bool(entry.get("rare"), false):
 			weight *= LUCK_FACTOR
 		weights.append(weight)

@@ -343,12 +343,12 @@ func _autostart_if_pending() -> void:
 ## Starts a new world from `world_seed`, replacing the current game. A non-empty
 ## `world_name` gets its own save slot (a new unique slug) and is saved at once; the
 ## result of that save is returned (and emitted on world_saved). An empty name starts
-## an unsaved game (returns true). Emits world_loaded.
-func new_game(world_name: String, world_seed: int) -> bool:
+## an unsaved game (returns true). Emits world_loaded. `difficulty`: a Difficulty id.
+func new_game(world_name: String, world_seed: int, difficulty: StringName = Difficulty.NORMAL) -> bool:
 	_autostart_pending = false
 	_end_coop()
 	var trimmed: String = world_name.strip_edges()
-	_install(Simulation.new_game(world_seed), "" if trimmed.is_empty() else store.unique_slug(trimmed))
+	_install(Simulation.new_game(world_seed, difficulty), "" if trimmed.is_empty() else store.unique_slug(trimmed))
 	_info = SaveInfo.new()
 	_info.world_name = trimmed
 	_info.created_unix = _now()

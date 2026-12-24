@@ -84,6 +84,8 @@ static func interaction_verb(target: Dictionary, door_open: bool = false) -> Str
 			if crop != null and SerialUtil.to_int(target.get("stage"), 0) >= crop.final_stage():
 				return VERB_HARVEST
 		Interaction.KIND_STRUCTURE:
+			if target.has("verb"):
+				return str(target["verb"])
 			return structure_verb(ContentDB.structure(id), door_open)
 		Interaction.KIND_NPC:
 			return VERB_TALK

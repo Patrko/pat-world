@@ -3,7 +3,7 @@ extends RefCounted
 ## Sleeping in a bed (SPEC 4.3, 4.4), used by InteractCommand on a bed. check() is pure;
 ## apply() changes state.
 ##
-## Allowed at dusk or night only, and only when no hostile entity (EntityState kind
+## Allowed at dusk or night only, not with a blood moon (BloodMoon.keeps_awake), and only when no hostile entity (EntityState kind
 ## enemy) is within ENEMY_RADIUS_TILES tiles of the sleeper. Sleeping:
 ## 1. sets the spawn point to the walkable tile next to the bed (8 neighbours) nearest
 ##    to the sleeper (ties: NEIGHBOURS order); the sleeper's own position when none is
@@ -48,6 +48,8 @@ static func check(state: GameState, player_id: int) -> String:
 	var phase: StringName = state.clock.phase()
 	if phase != ClockState.PHASE_DUSK and phase != ClockState.PHASE_NIGHT:
 		return "can only sleep at night"
+	if BloodMoon.keeps_awake(state):
+		return BloodMoon.NO_SLEEP
 	if enemy_nearby(state, state.players[player_id].position):
 		return "enemies nearby"
 	if state.players[player_id].sleeping:

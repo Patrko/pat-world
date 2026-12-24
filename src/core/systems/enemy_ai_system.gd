@@ -16,6 +16,7 @@ extends System
 ##    unaware enemy (idle, wander, or returning within its leash) that was hit notices
 ##    the nearest player within EnemyAI.HIT_AGGRO_SIGHT_FACTOR x sight, sight or not.
 ##    Unaware enemies look for players (sight radius and line of sight) once every
+##    (sight is shorter in fog, Weather.sight_factor)
 ##    EnemyAI.SIGHT_CHECK_TICKS ticks, on ticks where (tick + entity id) is a multiple
 ##    of it (bounds the line-of-sight work; a hit is noticed at once). Time slicing:
 ##    an idle enemy is not processed at all on its other ticks unless it is
@@ -65,7 +66,9 @@ extends System
 ##
 ## Special kinds: a stunned enemy does nothing (its wind-up waits); a teleporting one
 ## (EnemyDef.blink_tiles) blinks away in a fight (EnemyPowers.try_blink); an enemy with a
-## `brain` belongs to another system (DragonSystem, which extends this one).
+## `brain` belongs to another system (DragonSystem, which extends this one), and so do the
+## raiders of a blood moon (RaidSystem, the same way). What an elite does differently is in
+## Elites; Difficulty changes the attack power.
 ##
 ## Events (global, player_id 0): `enemy_state_changed` {entity_id, state} on every
 ## state change; `enemy_windup` {entity_id, attack_id, ticks} when a wind-up starts;
@@ -78,6 +81,12 @@ const _UNAWARE: Array[StringName] = [EnemyAI.STATE_IDLE, EnemyAI.STATE_WANDER]
 ## True for the enemies this system runs.
 func _handles(def: EnemyDef) -> bool:
 	return def.brain.is_empty()
+
+
+## True for the enemies of _handles() this system runs now: raiders belong to RaidSystem while
+## there is a blood moon.
+func _runs(state: GameState, entity: EntityState) -> bool:
+	return not state.world.events.moon_active or not RaidSystem.is_raider(entity)
 
 
 func tick(state: GameState) -> Array[GameEvent]:
@@ -94,7 +103,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 		if def == null:
 			def = Enemies.def_of(enemy)
 			defs[enemy.def_id] = def
-		if def == null or def.attacks.is_empty() or not _handles(def):
+		if def == null or def.attacks.is_empty() or not _handles(def) or not _runs(state, enemy):
 			continue
 		# Time slicing: an idle enemy only acts on its sight-check tick, unless it was just
 		# hit (a hit sets invulnerable_ticks) or is being knocked back.
@@ -170,7 +179,7 @@ func _wander(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberG
 		return
 	if can_move and _hop_allows_move(e, def):
 		_move(state, e, def, rng, to_goal.normalized(),
-				minf(EnemyAI.step_px(def) * EnemyAI.WANDER_SPEED_FACTOR, to_goal.length()))
+				minf(_step_px(e, def) * EnemyAI.WANDER_SPEED_FACTOR, to_goal.length()))
 
 
 func _notice(state: GameState, e: EntityState, def: EnemyDef, events: Array[GameEvent]) -> void:
@@ -248,12 +257,15 @@ func _return(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberG
 		_start_idle(state, e, rng, events)
 		return
 	if can_move and _hop_allows_move(e, def):
-		_move(state, e, def, rng, to_home.normalized(), minf(EnemyAI.step_px(def), to_home.length()))
+		_move(state, e, def, rng, to_home.normalized(), minf(_step_px(e, def), to_home.length()))
 
 
 func _flee(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGenerator, can_move: bool,
 		events: Array[GameEvent]) -> void:
 	var target: PlayerState = _target(state, e)
+	if Elites.runs_away(e) and Elites.has_escaped(state, e):
+		events.append(Enemies.despawn(state, e, Elites.DESPAWN_ESCAPED))
+		return
 	if target == null:
 		_start_return(state, e, events)
 		return
@@ -263,7 +275,7 @@ func _flee(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGen
 		return
 	var direction: Vector2 = away.normalized() if away.length_squared() > 0.000001 else -Vector2(e.facing)
 	if can_move and _hop_allows_move(e, def):
-		_move(state, e, def, rng, direction, EnemyAI.step_px(def))
+		_move(state, e, def, rng, direction, _step_px(e, def))
 
 
 # --- Transitions ------------------------------------------------------------------------
@@ -309,7 +321,7 @@ func _try_notice(state: GameState, e: EntityState, def: EnemyDef, by_sight: bool
 	var center: Vector2 = Enemies.body_center(e)
 	var seen: PlayerState = null
 	if by_sight:
-		seen = EnemyAI.nearest_player(state, center, def.sight_radius_px, true)
+		seen = EnemyAI.nearest_player(state, center, def.sight_radius_px * Weather.sight_factor(state, center), true)
 	if seen == null and was_hit:
 		seen = EnemyAI.nearest_player(state, center, def.sight_radius_px * EnemyAI.HIT_AGGRO_SIGHT_FACTOR, false)
 	if seen == null:
@@ -359,11 +371,11 @@ func _start_windup(state: GameState, e: EntityState, def: EnemyDef, attack: Dict
 ## The strike at the end of the wind-up (see the class comment).
 func _strike(state: GameState, e: EntityState, def: EnemyDef, events: Array[GameEvent]) -> void:
 	var index: int = _next_attack_index(e, def)
-	var attack: Dictionary = def.attacks[index]
+	var attack: Dictionary = Elites.attack_of(e, def.attacks[index])
 	var attack_id: StringName = EnemyDef.attack_id(attack)
 	EnemyAI.set_num(e, EnemyAI.KEY_WINDUP_LEFT, 0.0)
 	events.append(GameEvent.new(&"enemy_attacked", {"entity_id": e.id, "attack_id": attack_id}))
-	var power: int = maxi(1, roundi(float(def.strength) * EnemyDef.attack_power(attack)))
+	var power: int = Difficulty.power(state, roundi(float(def.strength) * EnemyDef.attack_power(attack)))
 	var center: Vector2 = Enemies.body_center(e)
 	var aim: Vector2 = EnemyAI.aim_of(e)
 	if EnemyDef.attack_kind(attack) == EnemyDef.ATTACK_PROJECTILE:
@@ -388,7 +400,10 @@ func _strike(state: GameState, e: EntityState, def: EnemyDef, events: Array[Game
 			var player_center: Vector2 = EnemyAI.player_center(player)
 			if Combat.sector_hits_circle(center, aim, reach, arc, player_center, Combat.PLAYER_BODY_RADIUS_PX) \
 					and EnemyAI.has_line_of_sight(state, center, player_center):
+				var before: int = events.size()
 				_hit_player(state, player, attack, power, center, events)
+				if Elites.is_elite(e):
+					events.append_array(Elites.after_hit(state, e, player, events.slice(before)))
 		events.append_array(Pets.strike(state, center, aim, reach, arc, power))
 		var fire: int = EnemyDef.attack_fire_ticks(attack)
 		if fire > 0:
@@ -427,8 +442,13 @@ func _target(state: GameState, e: EntityState) -> PlayerState:
 	return player if EnemyAI.is_valid_target(player) else null
 
 
+## Pixels per tick `e` can walk: its kind's speed and its own power (Elites).
+func _step_px(e: EntityState, def: EnemyDef) -> float:
+	return EnemyAI.step_px(def) * Elites.speed_factor(e, def)
+
+
 func _should_flee(e: EntityState, def: EnemyDef) -> bool:
-	return def.flee_below_hp_fraction > 0.0 and float(e.hp) < def.flee_below_hp_fraction * float(Enemies.max_hp(e))
+	return Elites.runs_away(e) or def.flee_below_hp_fraction > 0.0 and float(e.hp) < def.flee_below_hp_fraction * float(Enemies.max_hp(e))
 
 
 func _next_attack_index(e: EntityState, def: EnemyDef) -> int:
@@ -436,7 +456,7 @@ func _next_attack_index(e: EntityState, def: EnemyDef) -> int:
 
 
 func _next_attack(e: EntityState, def: EnemyDef) -> Dictionary:
-	return def.attacks[_next_attack_index(e, def)]
+	return Elites.attack_of(e, def.attacks[_next_attack_index(e, def)])
 
 
 ## Moves toward (or, with a keep band, away from) the target `to_target` (body centre
@@ -446,7 +466,7 @@ func _next_attack(e: EntityState, def: EnemyDef) -> Dictionary:
 func _approach(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGenerator, attack: Dictionary,
 		to_target: Vector2, dist: float, unseen: bool) -> void:
 	var toward: Vector2 = to_target / dist if dist > 0.001 else Vector2(e.facing)
-	var step: float = EnemyAI.step_px(def)
+	var step: float = _step_px(e, def)
 	var direction: Vector2 = Vector2.ZERO
 	var distance: float = 0.0
 	if unseen:
@@ -504,7 +524,7 @@ func _path_step(state: GameState, e: EntityState, def: EnemyDef, attack: Diction
 		e.ai.erase(EnemyAI.KEY_PATH)
 		return false
 	var to_waypoint: Vector2 = SerialUtil.vec2_from(path[0]) - e.position
-	var step: float = minf(EnemyAI.step_px(def), to_waypoint.length())
+	var step: float = minf(_step_px(e, def), to_waypoint.length())
 	var start: Vector2 = e.position
 	EnemyAI.steer(state, e, to_waypoint / to_waypoint.length(), step, flying, false)
 	if e.position.distance_to(start) < step * EnemyAI.STUCK_FRACTION:

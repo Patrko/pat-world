@@ -123,6 +123,9 @@ var fishing_tile: Vector2i = Vector2i.ZERO
 var fishing_wait_ticks: int = 0
 ## While a fish bites: ticks left to press again; 0 = no bite.
 var fishing_bite_ticks: int = 0
+## Kills of the running streak and GameState.tick at which it ends (KillStreak).
+var kill_streak: int = 0
+var kill_streak_until: int = 0
 
 
 func _init(p_id: int = 0) -> void:
@@ -201,6 +204,8 @@ func to_dict() -> Dictionary:
 		"fishing_tile": SerialUtil.vec2i_to(fishing_tile),
 		"fishing_wait_ticks": fishing_wait_ticks,
 		"fishing_bite_ticks": fishing_bite_ticks,
+		"kill_streak": kill_streak,
+		"kill_streak_until": kill_streak_until,
 	}
 
 
@@ -297,6 +302,8 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	p.fishing_tile = SerialUtil.vec2i_from(d.get("fishing_tile"), Vector2i.ZERO)
 	p.fishing_wait_ticks = maxi(SerialUtil.to_int(d.get("fishing_wait_ticks"), 0), 0)
 	p.fishing_bite_ticks = maxi(SerialUtil.to_int(d.get("fishing_bite_ticks"), 0), 0)
+	p.kill_streak = maxi(SerialUtil.to_int(d.get("kill_streak"), 0), 0)
+	p.kill_streak_until = maxi(SerialUtil.to_int(d.get("kill_streak_until"), 0), 0)
 	return p
 
 

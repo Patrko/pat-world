@@ -63,8 +63,10 @@ const WORK_TURRET: StringName = &"turret"
 const WORK_ALARM: StringName = &"alarm"
 ## work_ticks: how long a player waits before the next jump.
 const WORK_TELEPORTER: StringName = &"teleporter"
+## A fire that rain puts out (Campfires).
+const WORK_FIRE: StringName = &"fire"
 const WORKS: Array[StringName] = [&"", WORK_SPRINKLER, WORK_SCARECROW, WORK_HIVE, WORK_TROUGH, WORK_SPIKES,
-		WORK_TURRET, WORK_ALARM, WORK_TELEPORTER]
+		WORK_TURRET, WORK_ALARM, WORK_TELEPORTER, WORK_FIRE]
 
 ## Unique id; also the file name (data/structures/<id>.tres).
 @export var id: StringName = &""

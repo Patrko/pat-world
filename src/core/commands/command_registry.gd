@@ -47,6 +47,7 @@ const _SCRIPTS: Array[GDScript] = [
 	preload("res://src/core/commands/fish_command.gd"),
 	preload("res://src/core/commands/dig_command.gd"),
 	preload("res://src/core/commands/plant_sapling_command.gd"),
+	preload("res://src/core/commands/set_difficulty_command.gd"),
 ]
 
 static var _by_type: Dictionary[StringName, GDScript] = {}

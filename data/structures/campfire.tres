@@ -15,3 +15,4 @@ material = &"stone"
 max_hp = 160
 repair_item = &"stone"
 warms = true
+work = &"fire"

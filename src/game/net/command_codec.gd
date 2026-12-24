@@ -42,6 +42,7 @@ const CLIENT_TYPES: Array[StringName] = [
 	&"build", &"repair_structure", &"dig_sand",
 	&"close_shop", &"give_gift", &"knock",
 	&"animal", &"dismount", &"fish", &"dig", &"plant_sapling",
+	&"set_difficulty",
 ]
 
 ## The commands only the host puts into its frames.
@@ -93,6 +94,7 @@ const SCHEMAS: Dictionary[StringName, Array] = {
 	&"fish": [["tile", Kind.TILE]],
 	&"dig": [["tile", Kind.TILE]],
 	&"plant_sapling": [["tile", Kind.TILE]],
+	&"set_difficulty": [["difficulty", Kind.ID]],
 }
 
 

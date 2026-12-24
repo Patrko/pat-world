@@ -23,7 +23,7 @@ extends System
 ## `player_hit` / `enemy_hit` like a hit, with `effect` added to the data, and can kill: the
 ## player who caused the effect gets the XP.
 ##
-## Applying an effect again keeps the longer time. is_immune(): enemies by EnemyDef.immune,
+## Applying an effect again keeps the longer time. is_immune(): enemies by EnemyDef.immune (and Elites),
 ## players by the ItemDef.resists of what they wear.
 ##
 ## Events: `effect_started` {effect, ticks, entity_id} and `effect_ended` {effect,
@@ -139,6 +139,8 @@ static func is_immune(target: RefCounted, effect: StringName) -> bool:
 				return true
 		return false
 	var entity: EntityState = target
+	if Elites.is_immune(entity, effect):
+		return true
 	var def: EnemyDef = ContentDB.enemy(entity.def_id) if entity.kind == EntityState.KIND_ENEMY else null
 	return def != null and def.immune.has(effect)
 

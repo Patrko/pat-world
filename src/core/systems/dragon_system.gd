@@ -175,7 +175,7 @@ func _scale_to_players(state: GameState, e: EntityState, def: EnemyDef) -> void:
 	if count <= SerialUtil.to_int(e.data.get(KEY_PLAYERS), 1):
 		return
 	var old_max: int = Enemies.max_hp(e)
-	var new_max: int = roundi(float(def.hp) * (1.0 + HP_PER_PLAYER * float(count - 1)))
+	var new_max: int = roundi(float(Difficulty.hp(state, def.hp)) * (1.0 + HP_PER_PLAYER * float(count - 1)))
 	e.data[KEY_PLAYERS] = float(count)
 	e.data[Enemies.KEY_MAX_HP] = float(new_max)
 	e.hp = ceili(float(e.hp) * float(new_max) / float(old_max))
@@ -353,7 +353,7 @@ func _players_near(state: GameState, e: EntityState) -> Array[PlayerState]:
 ## what comes from above.
 func _hit_circle(state: GameState, def: EnemyDef, attack: Dictionary, center: Vector2,
 		events: Array[GameEvent]) -> void:
-	var power: int = maxi(1, roundi(float(def.strength) * EnemyDef.attack_power(attack)))
+	var power: int = Difficulty.power(state, roundi(float(def.strength) * EnemyDef.attack_power(attack)))
 	var ids: Array[int] = []
 	ids.assign(state.players.keys())
 	ids.sort()
