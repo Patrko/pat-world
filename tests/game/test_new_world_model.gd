@@ -65,7 +65,7 @@ func test_seed_text() -> void:
 func test_panel_create_uses_the_parsed_seed() -> void:
 	var panel: NewWorldPanel = NewWorldPanel.new()
 	var created: Array = []
-	panel.create_requested.connect(func(n: String, s: int) -> void: created.append([n, s]))
+	panel.create_requested.connect(func(n: String, s: int, d: StringName) -> void: created.append([n, s, d]))
 	panel.open(_worlds(["World 1"] as Array[String]), 555)
 	assert_eq(panel.name_field.text, "World 2", "pre-filled with the default")
 	assert_eq(panel.seed_label.text, "Seed 555 (random)")
@@ -82,5 +82,12 @@ func test_panel_create_uses_the_parsed_seed() -> void:
 	panel.name_field.text = " Island "
 	panel.name_field.text_changed.emit(" Island ")
 	panel.create_button.pressed.emit()
-	assert_eq(created, [["Island", 99]])
+	assert_eq(created, [["Island", 99, Difficulty.NORMAL]])
+	assert_eq(panel.difficulty_button.text, "Normal")
+	panel.difficulty_button.pressed.emit()
+	assert_eq([panel.difficulty_button.text, panel.difficulty_label.text], ["Hard", Difficulty.text(Difficulty.HARD)])
+	panel.create_button.pressed.emit()
+	assert_eq(created[1][2], Difficulty.HARD)
+	panel.open(_worlds([] as Array[String]), 5)
+	assert_eq(panel.difficulty(), Difficulty.NORMAL, "from the start again")
 	panel.free()

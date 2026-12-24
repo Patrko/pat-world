@@ -31,7 +31,7 @@ static func station_in_range(state: GameState, player_position: Vector2, station
 	var feet: Vector2 = Interaction.feet_center(player_position)
 	for tile: Vector2i in state.world.structures_near(feet, STATION_RANGE_PX):
 		var def: StructureDef = state.world.structure_def_at(tile)
-		if def != null and def.station == station:
+		if def != null and def.station == station and not Campfires.is_out(state.world, tile):
 			return true
 	return false
 

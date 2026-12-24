@@ -12,7 +12,8 @@ extends Command
 ##   {tile, item_id, count}, then `items_gained` (source "structure") and
 ##   `inventory_changed`; what does not fit lands on the tile;
 ## - teleporter: jumps to its partner (Teleporters: `player_teleported`); with a hammer in
-##   hand it gets the next free colour instead: `teleporter_linked` {tile, link} (global).
+##   hand it gets the next free colour instead: `teleporter_linked` {tile, link} (global);
+## - a campfire the rain put out: lights it again (Campfires.relight).
 ##
 ## Rejected when: the player is unknown, fainted or at 0 HP; the tile is out of reach;
 ## there is no structure on it or it has no interaction; closing a door while a body
@@ -42,6 +43,8 @@ func validate(state: GameState) -> String:
 	if not Gathering.in_reach(player.position, tile):
 		return "out of reach"
 	var def: StructureDef = state.world.structure_def_at(tile)
+	if Campfires.is_out(state.world, tile):
+		return Campfires.check_relight(state, player, tile)
 	if def == null or def.interact == StructureDef.INTERACT_NONE:
 		return "nothing to interact with"
 	match def.interact:
@@ -61,6 +64,8 @@ func validate(state: GameState) -> String:
 
 func apply(state: GameState) -> Array[GameEvent]:
 	var def: StructureDef = state.world.structure_def_at(tile)
+	if Campfires.is_out(state.world, tile):
+		return Campfires.relight(state, state.players[player_id], tile)
 	match def.interact:
 		StructureDef.INTERACT_DOOR:
 			var open: bool = not state.world.is_door_open(tile)

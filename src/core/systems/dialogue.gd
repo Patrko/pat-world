@@ -96,7 +96,7 @@ static func _mood_met(state: GameState, player: PlayerState, cond: Dictionary) -
 		DialogueDef.CONDITION_TIME:
 			return _hour_in(state.clock.hour(), SerialUtil.to_int(cond.get("from"), 0), SerialUtil.to_int(cond.get("to"), 24))
 		DialogueDef.CONDITION_SKY:
-			return Npcs.sky_of(state) == SerialUtil.to_string_name(cond.get("is"))
+			return Npcs.sky_of(state, player) == SerialUtil.to_string_name(cond.get("is"))
 		DialogueDef.CONDITION_BLOOD_MOON:
 			var nights: int = Npcs.blood_moon_in(state)
 			return nights >= 0 and nights <= SerialUtil.to_int(cond.get("within"), 0)

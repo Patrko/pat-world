@@ -31,7 +31,15 @@ extends TestCase
 ## old hash 79467ff4f2694b33 comes out again).
 ## Re-pinned for marked places (SPEC 11.10): only the new PlayerState.last_ping_tick changed it
 ## (with that key removed the hash 058d6470965b07eb comes out again).
-const FIGHT_HASH: String = "11e78277f963d9a0"
+## Re-pinned for the world events: the third kill is part of a streak now (KillStreak: twice
+## the slime's 5 XP, its events), and there are new keys (WorldState "events", PlayerState
+## "kill_streak", "kill_streak_until"). With the streak off and the keys removed the hash
+## 11e78277f963d9a0 comes out again.
+const FIGHT_HASH: String = "461014b83f10ab02"
+
+
+## The third kill (the slime) counts double.
+const KILL_STREAK_XP: int = 5
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].
@@ -95,7 +103,7 @@ func test_scripted_fight_is_fixed() -> void:
 	for entry: Array in a[1]:
 		if entry[1] == "enemy_killed":
 			kills += 1
-	var expected_xp: int = 0
+	var expected_xp: int = KILL_STREAK_XP
 	for id: int in ids:
 		if not state.entities.has(id):
 			expected_xp += ContentDB.enemy(a[4][id]).xp
@@ -103,13 +111,13 @@ func test_scripted_fight_is_fixed() -> void:
 			player.inventory.count_of(&"arrow"), _hash(a)])
 	assert_eq(kills, 4 - ids.filter(func(id: int) -> bool: return state.entities.has(id)).size(),
 			"one enemy_killed per dead enemy")
-	assert_eq(player.xp, expected_xp, "XP = sum of the dead enemies' xp")
+	assert_eq(player.xp, expected_xp, "XP = sum of the dead enemies' xp and the streak")
 	var types: Dictionary = {}
 	for entry: Array in a[1]:
 		types[entry[1]] = true
 	for t: String in ["enemy_windup", "enemy_attacked", "player_hit", "enemy_state_changed"]:
 		assert_true(types.has(t), "the AI fought back: %s" % t)
-	assert_eq([kills, player.xp, player.hp, player.inventory.count_of(&"arrow")], [3, 29, 97, 0], "fixed result")
+	assert_eq([kills, player.xp, player.hp, player.inventory.count_of(&"arrow")], [3, 34, 97, 0], "fixed result")
 	assert_eq(_hash(a), FIGHT_HASH, "pinned fight result")
 	var other: Array = _run_fight(77)
 	assert_ne(_hash(other), _hash(a), "another seed rolls differently")

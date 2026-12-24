@@ -35,7 +35,9 @@ const KEY_READY: String = "ready_tick"
 ## Days a beehive has worked on its next honey, and the honey in it.
 const KEY_DAYS: String = "days"
 const KEY_STOCK: String = "stock"
-const INT_KEYS: Array[String] = [KEY_HP, KEY_OWNER, KEY_LINK, KEY_READY, KEY_DAYS, KEY_STOCK]
+## 1 while a campfire is out (Campfires).
+const KEY_OUT: String = "out"
+const INT_KEYS: Array[String] = [KEY_HP, KEY_OWNER, KEY_LINK, KEY_READY, KEY_DAYS, KEY_STOCK, KEY_OUT]
 
 ## Tile coordinate -> object-layer structure (StructureDef with layer object), see
 ## make_structure_entry(): {"id": StringName} plus "open": bool for doors and
@@ -90,6 +92,8 @@ var planted: Dictionary[Vector2i, Dictionary] = {}
 var eggs: Dictionary[Vector2i, Dictionary] = {}
 ## Last ClockState.day AnimalSystem processed; -1 = not yet.
 var animal_day: int = -1
+## Weather, blood moon, meteors and difficulty.
+var events: WorldEvents = WorldEvents.new()
 ## Generated base layer for `seed`, `gen_version`, `width` and `height`. Cached, not serialized: null
 ## until regenerate_map() runs. GameState.create() and GameState.from_dict() call it,
 ## so every game state has its map; WorldState.from_dict() alone does not.
@@ -144,6 +148,7 @@ func frozen_copy() -> WorldState:
 	out.planted = planted.duplicate(true)
 	out.eggs = eggs.duplicate(true)
 	out.animal_day = animal_day
+	out.events = events.copy()
 	return out
 
 
@@ -337,7 +342,7 @@ func light_sources() -> Array:
 	var out: Array = []
 	for tile: Vector2i in _sorted_tiles(structures.keys()):
 		var def: StructureDef = structure_def_at(tile)
-		if def != null and def.light_radius_tiles > 0:
+		if def != null and def.light_radius_tiles > 0 and not Campfires.is_out(self, tile):
 			out.append({"tile": tile, "radius_tiles": def.light_radius_tiles})
 	return out
 
@@ -402,6 +407,7 @@ func to_dict() -> Dictionary:
 		"planted": _planted_to_dict(planted),
 		"eggs": _eggs_to_dict(eggs),
 		"animal_day": animal_day,
+		"events": events.to_dict(),
 	}
 
 
@@ -427,6 +433,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 	_planted_from_dict(SerialUtil.to_dict(d.get("planted")), w.planted)
 	_eggs_from_dict(SerialUtil.to_dict(d.get("eggs")), w.eggs)
 	w.animal_day = maxi(SerialUtil.to_int(d.get("animal_day"), -1), -1)
+	w.events = WorldEvents.from_dict(SerialUtil.to_dict(d.get("events")))
 	return w
 
 

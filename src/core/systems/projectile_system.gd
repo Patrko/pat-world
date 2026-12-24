@@ -195,6 +195,7 @@ func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
 						p - dir * SOURCE_BEHIND_PX, state.rng.stream(Combat.RNG_STREAM))
 				events.append_array(hit)
 				events.append_array(_effect_of_hit(state, entity, player, hit, 0))
+				events.append_array(Elites.after_hit(state, state.entities.get(owner_of(entity), null), player, hit))
 				events.append(_remove(state, entity, "hit"))
 				return events
 	entity.position = start + dir * travel

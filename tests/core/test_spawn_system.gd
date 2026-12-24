@@ -49,7 +49,9 @@ func test_spawns_off_screen_in_the_distance_band() -> void:
 		assert_true(d >= SpawnSystem.MIN_DISTANCE_TILES and d <= SpawnSystem.MAX_DISTANCE_TILES + 2.9,
 				"distance %s tiles" % d)
 		assert_eq(e.def_id, &"slime", "ring 0 grass by day: slimes")
-		assert_eq(e.position, LairBoss.feet_on_tile(_tile_of(e), Enemies.box_of(e)), "centred on its tile")
+		# A giant (Elites) has grown where it stood.
+		var box: Vector2 = Enemies.box_for_radius(ContentDB.enemy(e.def_id).body_radius_px)
+		assert_eq(e.position, LairBoss.feet_on_tile(_tile_of(e), box), "centred on its tile")
 		assert_true(EnemyAI.has_ai(e), "AI memory from the start")
 		assert_eq(EnemyAI.home_of(e), e.position, "home where it spawned")
 

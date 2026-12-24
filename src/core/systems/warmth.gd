@@ -5,7 +5,8 @@ extends RefCounted
 ## A player is cold while its feet are on snow (Terrain.SNOW) and nothing keeps it warm:
 ## - clothing: the ItemDef.warmth of its equipped items adds up to WARMTH_NEEDED or more;
 ## - fire: a campfire (a structure whose station is &"campfire") or a brazier (warms) whose tile centre is
-##   within CAMPFIRE_RADIUS_TILES tiles of its feet centre. Campfires always burn.
+##   within CAMPFIRE_RADIUS_TILES tiles of its feet centre. A campfire that rain
+##   put out (Campfires) warms nobody.
 ## While cold, SurvivalSystem drains hunger COLD_HUNGER_MULTIPLIER times as fast (on top of
 ## the sprint multiplier) and regenerates stamina at COLD_STAMINA_REGEN_FACTOR (on top of
 ## the low-hunger factor). A fainted player is never cold.
@@ -51,6 +52,7 @@ static func is_near_campfire(state: GameState, pos: Vector2) -> bool:
 			var tile: Vector2i = Vector2i(x, y)
 			var def: StructureDef = state.world.structure_def_at(tile)
 			if def != null and (def.warms or def.station == RecipeDef.STATION_CAMPFIRE) \
+					and not Campfires.is_out(state.world, tile) \
 					and WorldState.tile_center(tile).distance_to(pos) <= radius:
 				return true
 	return false

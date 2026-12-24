@@ -10,7 +10,8 @@ extends RefCounted
 ## - Remark: `npc_bark` {npc (entity id), npc_id, bark_id} for the player, at most one per
 ##   COOLDOWN_TICKS and player over all NPCs. A line fits when its conditions hold; one with
 ##   conditions weighs CONDITION_WEIGHT times as much as one without, and the last
-##   REMEMBERED ones of this NPC are left out while others fit.
+##   REMEMBERED ones of this NPC are left out while others fit. A warning of a blood moon
+##   goes before everything else until it was said.
 ## - Wave: `npc_emote` "wave" for a player the NPC has talked to before, at most once per
 ##   WAVE_COOLDOWN_TICKS; the NPC stops and looks at the player for LOOK_TICKS.
 
@@ -85,6 +86,9 @@ static func pick(state: GameState, player: PlayerState, bond: NpcBond, npc_id: S
 		return not bond.recent_barks.has(BarkDef.line_id(line)))
 	if not fresh.is_empty():
 		fitting = fresh
+		var warnings: Array[Dictionary] = fresh.filter(_is_warning)
+		if not warnings.is_empty():
+			fitting = warnings
 	var total: int = 0
 	for line: Dictionary in fitting:
 		total += _weight(line)
@@ -96,6 +100,14 @@ static func pick(state: GameState, player: PlayerState, bond: NpcBond, npc_id: S
 		if roll < 0:
 			return BarkDef.line_id(line)
 	return &""
+
+
+## A line about a blood moon that is coming.
+static func _is_warning(line: Dictionary) -> bool:
+	for condition: Dictionary in DialogueDef.conditions_of(line):
+		if DialogueDef.type_of(condition) == DialogueDef.CONDITION_BLOOD_MOON:
+			return true
+	return false
 
 
 static func _weight(line: Dictionary) -> int:

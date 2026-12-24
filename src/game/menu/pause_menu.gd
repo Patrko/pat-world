@@ -12,6 +12,8 @@ extends CanvasLayer
 ## dev game), Settings (the shared SettingsPanel), "Save and quit to menu" ("Quit to
 ## menu" for an unsaved game), Quit game, and a status line: the result of Save
 ## ("Saved" / "Save failed: <reason>").
+## "Difficulty: Normal" goes to the next one (SPEC 11.7); SetDifficultyCommand is sent when
+## the menu closes. A client does not have it.
 ## Co-op (task 27b), by GameServer.role: "Open to friends" (offline) or "Friends" (the
 ## FriendsPanel; host, client) sits between Save and Settings. While the world is open to
 ## friends or a friend's, it runs on behind the menu: the title is "Menu" with a muted line
@@ -48,11 +50,14 @@ const ACTION_RESUME: StringName = &"resume"
 const ACTION_SAVE: StringName = &"save"
 const ACTION_FRIENDS: StringName = &"friends"
 const ACTION_SETTINGS: StringName = &"settings"
+const ACTION_DIFFICULTY: StringName = &"difficulty"
 const ACTION_QUIT_TO_MENU: StringName = &"quit_to_menu"
 const ACTION_QUIT_GAME: StringName = &"quit_game"
-const ACTIONS: Array[StringName] = [ACTION_RESUME, ACTION_SAVE, ACTION_FRIENDS, ACTION_SETTINGS, ACTION_QUIT_TO_MENU,
-		ACTION_QUIT_GAME]
+const ACTIONS: Array[StringName] = [ACTION_RESUME, ACTION_SAVE, ACTION_FRIENDS, ACTION_SETTINGS, ACTION_DIFFICULTY,
+		ACTION_QUIT_TO_MENU, ACTION_QUIT_GAME]
 const SAVED_TEXT: String = "Saved"
+## Under the menu while another difficulty is chosen: it is sent when the menu closes.
+const DIFFICULTY_TEXT: String = "Starts when you play on"
 const UNSAVED_TEXT: String = "Unsaved game"
 const AGAIN_TEXT: String = "Press again to quit without saving."
 
@@ -80,6 +85,8 @@ var last_action: StringName = &""
 ## The quit action armed by a failed save (pressing it again quits unsaved).
 var _armed: StringName = &""
 var _leaving: bool = false
+## The difficulty chosen in this menu.
+var _difficulty: StringName = Difficulty.NORMAL
 ## What to do when the open question is answered with yes, and the control that asked.
 var _on_yes: Callable = Callable()
 var _asked_from: Control = null
@@ -178,6 +185,7 @@ func pause() -> void:
 	if panel_manager != null:
 		panel_manager.suspended = true
 	_armed = &""
+	_difficulty = _world_difficulty()
 	root.visible = true
 	_refresh_buttons()
 	_set_status("", false)
@@ -190,6 +198,8 @@ func resume() -> void:
 	var game: Node = _server()
 	if game != null:
 		game.set(&"paused", false)
+		if is_open() and _difficulty != _world_difficulty() and _role() != GameServer.ROLE_CLIENT:
+			game.call(&"submit", SetDifficultyCommand.new(_difficulty))
 	if panel_manager != null:
 		panel_manager.suspended = false
 	root.visible = false
@@ -260,6 +270,10 @@ func handle_action(action: StringName) -> void:
 			show_screen(SCREEN_FRIENDS)
 		ACTION_SETTINGS:
 			show_screen(SCREEN_SETTINGS)
+		ACTION_DIFFICULTY:
+			_difficulty = Difficulty.next(_difficulty)
+			_refresh_buttons()
+			_set_status("" if _difficulty == _world_difficulty() else DIFFICULTY_TEXT, false)
 		ACTION_QUIT_TO_MENU, ACTION_QUIT_GAME:
 			_quit(action)
 	last_action = action
@@ -289,6 +303,13 @@ func _server() -> Node:
 	if server != null:
 		return server
 	return GameServer if is_instance_valid(GameServer) else null
+
+
+## The difficulty of the running world.
+func _world_difficulty() -> StringName:
+	var game: Node = _server()
+	var state: GameState = null if game == null else game.get(&"state") as GameState
+	return Difficulty.NORMAL if state == null else Difficulty.of(state)
 
 
 func _role() -> StringName:
@@ -341,6 +362,8 @@ func _refresh_buttons() -> void:
 	running_label.visible = running
 	world_label.visible = role != GameServer.ROLE_CLIENT
 	buttons[ACTION_SAVE].visible = PauseRules.can_save(role)
+	buttons[ACTION_DIFFICULTY].visible = role != GameServer.ROLE_CLIENT
+	buttons[ACTION_DIFFICULTY].text = "Difficulty: %s" % Difficulty.title(_difficulty)
 	buttons[ACTION_FRIENDS].text = PauseRules.friends_text(role)
 	var game: Node = _server()
 	var world_name: String = "" if game == null else str(game.get(&"current_world_name"))

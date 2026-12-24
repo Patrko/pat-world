@@ -674,6 +674,8 @@ func go_to_station(station: StringName) -> bool:
 ## Crafts `recipe_id` `times` times at its station. True on success.
 func craft(recipe_id: StringName, times: int = 1) -> bool:
 	var recipe: RecipeDef = ContentDB.recipe(recipe_id)
+	if recipe != null and recipe.station == RecipeDef.STATION_CAMPFIRE:
+		light_campfires()
 	if recipe == null or not go_to_station(recipe.station):
 		return false
 	var reason: String = Crafting.check(state, PLAYER_ID, recipe_id, times)
@@ -681,6 +683,13 @@ func craft(recipe_id: StringName, times: int = 1) -> bool:
 		problem("craft %s x%d: %s" % [recipe_id, times, reason])
 		return false
 	return act(CraftCommand.new(recipe_id, times))
+
+
+## Lights the campfires again that the rain put out (one that still gets wet stays out).
+func light_campfires() -> void:
+	for tile: Vector2i in state.world.working_structures(StructureDef.WORK_FIRE):
+		if Campfires.is_out(state.world, tile) and not Weather.is_rained_on(state, tile) and hold(&"wood"):
+			interact(tile)
 
 
 ## Places held `item_id` on `tile`. True on success.

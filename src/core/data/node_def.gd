@@ -43,6 +43,8 @@ const DROP_KEYS: Array[String] = ["item_id", "min", "max", "chance"]
 @export var stump_drops: Array[Dictionary] = []
 ## In-game days from depletion to regrowth.
 @export var regrow_days: float = 1.0
+## Gathered once: nothing is left of it and it never grows back (a meteor rock).
+@export var single_use: bool = false
 
 ## Terrain ids of `biomes`; filled by ContentDB when it loads the definition.
 var biome_ids: Array[int] = []
