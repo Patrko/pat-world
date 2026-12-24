@@ -212,6 +212,7 @@ func _price(state: GameState, player: PlayerState, panels: PanelManager) -> void
 	await _wait_panel(panels, PanelRules.DIALOGUE)
 	_key(KEY_SPACE)
 	await _frames(1)
+	print("DBG ", player.dialogue_node, " ", player.dialogue_npc, " ", panels.dialogue_box.view())
 	await _pick(panels.dialogue_box, "Show me your wares.")
 	if not await _wait_panel(panels, PanelRules.SHOP):
 		_check(false, "the trade window opens")

@@ -70,7 +70,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"ping") or _panels.open_panel() != PanelRules.NONE:
 		return
-	var cmd: PingCommand = ping_at(get_viewport().get_mouse_position())
+	var mouse: InputEventMouse = event as InputEventMouse
+	var cmd: PingCommand = ping_at(mouse.position if mouse != null else get_viewport().get_mouse_position())
 	if cmd != null:
 		GameServer.submit(cmd)
 		get_viewport().set_input_as_handled()
