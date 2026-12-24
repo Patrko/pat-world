@@ -52,6 +52,7 @@ var combat_views: CombatViews = null
 var build_preview: BuildPreview = null
 var feedback: WorldFeedback = null
 var npcs_view: NpcsView = null
+var people: PeopleOverlay = null
 var animals_view: AnimalsView = null
 var fishing_view: FishingView = null
 var eggs_view: EggsView = null
@@ -147,6 +148,10 @@ func _ready() -> void:
 	add_child(panels)
 	panels.panel_changed.connect(_on_panel_changed)
 	npcs_view.reveal_probe = _dialogue_revealing
+	# SPEC 11.8: the people's bubbles and sleeping houses.
+	people = PeopleOverlay.new()
+	people.setup(world_view, npcs_view, hud, panels)
+	add_child(people)
 	# Task 14: world feedback animation (pooled effects; reacts to events only).
 	feedback = WorldFeedback.new()
 	feedback.setup(world_view, player_view, ground_items, combat_views.numbers, panels, camera)
@@ -165,6 +170,7 @@ func _ready() -> void:
 	pause_menu.panel_manager = panels
 	add_child(pause_menu)
 	pause_menu.pause_changed.connect(_on_pause_changed)
+	people.hints.pause_menu = pause_menu
 	# After the pause menu: while building it takes the keys first.
 	build_mode = BuildMode.new()
 	build_mode.setup(world_view, controller)
@@ -377,6 +383,7 @@ func _on_resynced(_tick: int, _part: StringName) -> void:
 	combat_views.projectiles.resync()
 	animals_view.resync(state)
 	npcs_view.resync(state)
+	people.resync()
 	ground_items.resync(state)
 	others.resync()
 	build_mode.resync()

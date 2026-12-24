@@ -152,10 +152,11 @@ func test_panel_lists_details_and_tracks() -> void:
 	var sent: Array[Command] = []
 	panel.command_requested.connect(func(cmd: Command) -> void: sent.append(cmd))
 	panel.bind(_fx.state)
-	# 3 active, the "Completed" heading, 2 completed.
-	assert_eq(panel.list.item_count, 6)
-	assert_eq(panel.list.get_item_text(3), QuestLogPanel.COMPLETED_HEADING)
-	assert_false(panel.list.is_item_selectable(3), "the heading is not a quest")
+	# 3 active, "Jobs today" with none, the "Completed" heading, 2 completed.
+	assert_eq(panel.list.item_count, 8)
+	assert_eq(panel.list.get_item_text(3), JobsModel.HEADING)
+	assert_eq(panel.list.get_item_text(5), QuestLogPanel.COMPLETED_HEADING)
+	assert_false(panel.list.is_item_selectable(5), "the heading is not a quest")
 	assert_eq(panel.list.get_item_icon(0), QuestLogPanel.READY_ICON, "ready marker")
 	assert_eq(panel.selected, &"smith_ore", "first active selected")
 	assert_eq(panel.return_label.text, "Return to Smith")

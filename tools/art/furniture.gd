@@ -1111,8 +1111,8 @@ func _moon_chest(f: int) -> Canvas:
 
 func _dragon_egg() -> void:
 	# The dragon's own colours: its red scales, speckles that glow like its belly.
-	var egg: Dictionary[String, Color] = legend({"4": "EMBER_HI", "5": "EMBER_LO", "6": "EMBER_MID", "7": "EMBER"})
-	var shell: Dictionary[String, Color] = legend({"4": "EMBER_DEEP", "5": "EMBER_LO", "6": "EMBER_MID", "7": "EMBER"})
+	var egg: Dictionary[String, Color] = legend({"4": "EMBER_HI", "5": "EMBER_DARK", "6": "EMBER_LO", "7": "EMBER_MID"})
+	var shell: Dictionary[String, Color] = legend({"4": "EMBER_DEEP", "5": "EMBER_DARK", "6": "EMBER_LO", "7": "EMBER_MID"})
 	var frames: Array[Canvas] = []
 	for f: int in range(5):
 		var cv: Canvas = canvas(16, 20)

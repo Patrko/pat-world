@@ -32,6 +32,8 @@ var reveal_probe: Callable = Callable()
 var _views: Dictionary[int, NpcView] = {}
 ## Entity ids whose next created view plays the arrival.
 var _arriving: Dictionary[int, bool] = {}
+## Entity id -> pixels it steps down from its door when its view is created.
+var _coming_out: Dictionary[int, int] = {}
 var _synced_tick: int = -1
 
 
@@ -43,12 +45,18 @@ func _init() -> void:
 func _ready() -> void:
 	GameServer.trader_arrived.connect(on_trader_arrived)
 	GameServer.trader_left.connect(on_trader_left)
+	GameServer.npc_went_inside.connect(on_went_inside)
+	GameServer.npc_came_out.connect(on_came_out)
+	GameServer.npc_knocked.connect(on_knocked)
 
 
 func _exit_tree() -> void:
 	if GameServer.trader_arrived.is_connected(on_trader_arrived):
 		GameServer.trader_arrived.disconnect(on_trader_arrived)
 		GameServer.trader_left.disconnect(on_trader_left)
+		GameServer.npc_went_inside.disconnect(on_went_inside)
+		GameServer.npc_came_out.disconnect(on_came_out)
+		GameServer.npc_knocked.disconnect(on_knocked)
 
 
 ## NPC entity ids of `state`, ascending.
@@ -87,11 +95,14 @@ func sync(state: GameState) -> void:
 			_views[id] = view
 			if _arriving.has(id):
 				view.arrive()
+			elif _coming_out.has(id):
+				view.come_out(_coming_out[id])
 		else:
 			view.push_state(entity, state.tick)
 		view.set_bubble(NpcRules.bubble_for(state, player_id, entity))
 		view.set_dialogue(player != null and player.dialogue_npc == id)
 	_arriving.clear()
+	_coming_out.clear()
 
 
 ## The state is another object now (a co-op resync): as EnemiesView.resync().
@@ -123,6 +134,11 @@ func count() -> int:
 	return _views.size()
 
 
+## Entity ids with a view (no ghosts).
+func view_ids() -> Array[int]:
+	return _views.keys()
+
+
 ## The view of NPC entity `entity_id`, or null.
 func view_of(entity_id: int) -> NpcView:
 	return _views.get(entity_id, null)
@@ -143,6 +159,25 @@ func on_trader_left(entity_id: int) -> void:
 		return
 	_views.erase(entity_id)
 	view.leave()
+
+
+## An NPC went into its house: its view takes a step to the door and fades (SPEC 11.8).
+func on_went_inside(_npc_id: StringName, entity_id: int, _position: Vector2) -> void:
+	_coming_out.erase(entity_id)
+	var view: NpcView = _views.get(entity_id, null)
+	if view == null:
+		return
+	_views.erase(entity_id)
+	view.go_inside()
+
+
+func on_came_out(_npc_id: StringName, entity_id: int, _position: Vector2) -> void:
+	_coming_out[entity_id] = NpcView.DOOR_STEP_PX
+
+
+## After a knock it stands in the doorway: it appears there without a step.
+func on_knocked(_player_id: int, _npc_id: StringName, entity_id: int, _tile: Vector2i) -> void:
+	_coming_out[entity_id] = 0
 
 
 func _fx_parent() -> Node:

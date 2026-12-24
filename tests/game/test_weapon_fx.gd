@@ -358,19 +358,13 @@ func test_an_empty_staff_shakes_its_slot_and_puts_it_back() -> void:
 	assert_false(pips.is_shaking())
 
 
-func test_the_row_of_buffs() -> void:
-	assert_eq(BuffRow.time_text(20 * 125), "2:05")
-	assert_eq(BuffRow.time_text(20 * 42 - 5), "42")
-	assert_eq(BuffRow.time_text(1), "1")
-	var row: BuffRow = BuffRow.new()
-	_nodes.append(row)
-	_player.buffs = {&"speed": 900, &"giant": 60, &"luck": 400}
-	row.set_buffs(Buffs.active(_player))
-	assert_eq(row.count(), 3)
-	assert_eq(row.entry(0), [&"buff_giant", "3", true], "what ends first comes first, and warns")
-	assert_eq(row.entry(2), [&"buff_speed", "45", false])
-	row.set_buffs([] as Array[Dictionary])
-	assert_false(row.visible)
+func test_the_bar_of_effects_shows_the_new_potions() -> void:
+	_player.buffs = {&"fire_proof": 900, &"invisible": 400, &"giant": 60}
+	var shown: Array[Dictionary] = EffectList.new().update(_state, _player)
+	assert_eq(shown.size(), 3)
+	for effect: Dictionary in shown:
+		assert_eq((effect["icon"] as AtlasTexture).region, UiAssets.effect_icon(effect["id"]).region, str(effect["id"]))
+		assert_true(effect["seconds"] > 0 and effect["good"])
 
 
 func test_every_buff_has_an_icon_and_a_colour() -> void:

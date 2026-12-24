@@ -34,6 +34,55 @@ func test_every_line_fits() -> void:
 				_lines(longest, DialogueBox.TEXT_WIDTH), most, longest])
 
 
+## The name with the hearts and the longest thing they can tell (SPEC 11.8).
+func test_every_name_fits_beside_its_hearts() -> void:
+	var font: Font = TextWrap.theme_font()
+	for npc_id: StringName in ContentDB.npc_ids():
+		for points: int in [0, 60, 100]:
+			var width: float = float(HeartsRow.row_width() + 2 * DialogueBox.HEAD_GAP)
+			for text: String in [ContentDB.npc(npc_id).display_name, FriendInfo.text(npc_id, points)]:
+				width += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextWrap.theme_font_size()).x
+			assert_true(width <= DialogueBox.TEXT_WIDTH, "%s with %d points: %d px" % [npc_id, points, width])
+
+
+## The whole window with the most lines, a choice on every number key and "Give a gift" (or
+## its strip) stays on the screen, below the message about it, and as wide as it is.
+func test_the_highest_window_fits_the_screen() -> void:
+	for npc_id: StringName in ContentDB.npc_ids():
+		var height: int = _window_height(npc_id, MAX_LINES, DialogueModel.MAX_KEYS)
+		assert_true(height <= 270 - PanelRules.DIALOGUE_BOTTOM - 40, "%s: %d px high" % [npc_id, height])
+
+
+func _window_height(npc_id: StringName, lines: int, choice_count: int) -> int:
+	var box: DialogueBox = DialogueBox.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(box)
+	var choices: Array[Dictionary] = []
+	for i: int in choice_count:
+		choices.append({"text": "Can you teach me to fish?", "number": i + 1, "index": i})
+	var words: PackedStringArray = []
+	words.resize(maxi(lines, 1))
+	words.fill("A line of words.")
+	box._view = {"speaker": ContentDB.npc(npc_id).display_name, "speaker_id": npc_id, "npc_id": npc_id,
+			"mood": Portraits.NEUTRAL, "points": 100, "text": "\n".join(words), "choices": choices,
+			"gift": {"shown": true, "enabled": false, "reason": GiftModel.GIVEN_TODAY}}
+	box._rebuild()
+	box.hearts.tell()
+	var size: Vector2 = box.get_combined_minimum_size()
+	# Outside a running tree the rows still count the margins of a whole panel.
+	size.y -= (choice_count + 1) * box.gift_row.get_combined_minimum_size().y
+	size.y += (choice_count + 1) * (box.gift_row.get_node(^"Line") as Control).get_combined_minimum_size().y
+	assert_eq(int(size.x), DialogueBox.WIDTH, "%s: as wide as ever" % npc_id)
+	var player: PlayerState = PlayerState.new(1)
+	for i: int in player.inventory.slot_count():
+		player.inventory.set_slot(i, ItemStack.new(&"berries", 20))
+	box.gift_strip.start(player)
+	var strip: Vector2 = box.gift_strip.get_combined_minimum_size()
+	assert_true(int(strip.x) <= DialogueBox.TEXT_WIDTH, "the strip fits: %d" % int(strip.x))
+	assert_true(strip.y <= (choice_count + 1) * 9.0, "no higher than the choices")
+	box.free()
+	return int(size.y)
+
+
 ## What the job nodes show in place of their tokens (Jobs.fill_text).
 func test_every_job_text_fits() -> void:
 	for job_id: StringName in ContentDB.job_ids():

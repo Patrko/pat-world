@@ -61,6 +61,7 @@
 - `src/core/commands/{spend_stat_point,equip,unequip}_command.gd` — spend a stat point; equip from an inventory slot (swap back); unequip to the first empty slot (`equipment_changed`)
 - `src/core/commands/{talk,dialogue_choice,close_dialogue,track_quest,trade}_command.gd` — story commands (talk to an NPC, pick a dialogue choice, close, track a quest, buy/sell)
 - `src/core/commands/{close_shop,give_gift,knock}_command.gd` — NPC life commands (trade window closed, gift from an inventory slot, knock on a house door)
+- `src/core/commands/drop_job_command.gd` / `ping_command.gd` — `DropJobCommand(npc_id)`: gives a small job up from the quest log; `PingCommand(tile)`: marks a place for everybody (within 40 tiles, one a second), event `pinged`
 - `src/core/commands/craft_command.gd` — `CraftCommand(recipe_id, times)`: atomic craft; `item_crafted`
 - `src/core/commands/{till,plant,water,harvest}_command.gd` — farming: hoe → tilled soil, seed → crop, watering can water/refill, harvest mature crop
 - `src/core/commands/move_command.gd` — `MoveCommand`: client's per-tick feet position + facing + sprint; validates speed (`max_step`), cardinal facing, stamina, collision; on rejection emits `position_corrected`
@@ -228,6 +229,17 @@
 - `src/game/hud/quest_toast.gd` / `quest_ping.gd` — "Quest complete!" toast with rewards; quiet progress note under the tracker
 - `src/game/npcs/npcs_view.gd` / `npc_view.gd` — `NpcsView` diffs NPC entities into `NpcView`s in entities_root: interpolated, walk/idle (desynced breathing), faces the player and loops `talk` while dialogue text reveals, bubble, name label, trader arrive fade-in / leave ghost
 - `src/game/npcs/npc_rules.gd` — `NpcRules`: bubble ("!" offer / "?" turn-in), label distance with hysteresis and fade, idle phase, talk rule, trader fades
+- `src/game/people/people_overlay.gd` — `PeopleOverlay`: the one hook in `main.gd` for the people and the player's news in the world: bubbles, sleeping houses, hints, pings (sends PingCommand)
+- `src/game/people/portraits.gd` / `portrait_mood.gd` / `portrait_box.gd` — `Portraits` (sheet, moods), `PortraitMood` (which face fits: talk, night, gift, job), `PortraitBox` (framed 32×32 face, mouth and blink)
+- `src/game/people/friend_info.gd` / `hearts_row.gd` / `old_price.gd` — hearts and discount as words; five half hearts that fill one after the other; struck-through price
+- `src/game/people/gift_model.gd` / `gift_strip.gd` — what can be given and why not; the strip of the player's things in the talk window (keys 1-8, More)
+- `src/game/people/jobs_model.gd` / `job_news.gd` — `JobsModel` ("Jobs today" of the quest log, HUD rows), `JobNews` (short messages, one per job and not per item)
+- `src/game/people/people_bubbles.gd` / `bubble_layout.gd` / `speech_bubble.gd` / `emote_bubble.gd` — remarks and emotes over NPCs: wrap, time by length, on the screen, never over each other or the HUD
+- `src/game/people/sleeping_houses.gd` — "z z" at the door of a house whose NPC sleeps
+- `src/game/people/effect_list.gd` / `buff_bar.gd` — `EffectList` (buffs, status effects, heat → {icon, name, text, fraction, seconds, good}), `BuffBar` under the stat bars: shrinking ring, blink in the last 10 s, tip
+- `src/game/people/ping_board.gd` / `ping_overlay.gd` / `ping_art.gd` — marked places for 5 s, one per player: ring and pin in the world, arrow at the screen edge
+- `src/game/people/map_extras.gd` — `MapExtras`: map markers of treasures, own pet and horse, teleporters and pings
+- `src/game/people/hint_rules.gd` / `hint_guide.gd` / `hint_store.gd` / `hint_view.gd` — tutorial hints: texts, moments and what settles one; one at a time and once; seen ones in `user://hints.cfg` per world; the panel over the hotbar (Esc closes)
 - `src/game/npcs/npc_bubble.gd` / `npc_name_label.gd` — code-drawn "!"/"?" bubble and outlined name label
 - `src/game/animals/animals_view.gd` / `animal_view.gd` — `AnimalsView`: one `AnimalView` per animal entity (interpolated, asleep off-screen), events → hits, hearts, puffs, attacks; `bounds_of()`, `view_of()`
 - `src/game/animals/animal_looks.gd` — `AnimalLooks`: pure: sheet, pose and mark of an animal, dragon egg frames and shaking
@@ -274,6 +286,8 @@
 - `src/game/dev/feedback_demo.gd` + `feedback_demo.tscn` / `feedback_demo_dawn.tscn` / `feedback_bench.tscn` — task 14: scripted sequence of every effect (`task14_*` captures), dawn crop ripple, 10-campfire FPS bench (windowed)
 - `src/game/dev/story_preview.gd` + `story_{dialogue,shop,questlog,map,tracker}.tscn` — task 19a screenshot scenes
 - `src/game/dev/story_input_check.gd/.tscn` — headless check: talk, choose, accept, shop, buy, J, M via pushed input
+- `src/game/dev/people_input_check.gd/.tscn` — headless check: remark, portrait, hearts, gift, job taken/ready/handed in/given up, friend price, ping, hint via pushed input
+- `src/game/dev/people_shots.gd/.tscn` — all `people_*` screenshots (`tools/godot.sh --path . --resolution 960x540 res://src/game/dev/people_shots.tscn -- --out=<folder> [--only=<part>]`)
 - `src/game/dev/npc_demo.gd` + `npc_demo.tscn` — task 19b NPC scene; `-- --shots` saves `task19b_*`
 - `src/game/dev/animals_demo.gd` + `animals_demo{,_riding,_fishing,_growth,_play,_bench}.tscn` — herd, riders, fishers, eggs and saplings staged (`animals_*` screenshots), real commands (play), frame times with 48 animals (bench)
 - `src/game/dev/menu_input_check.gd/.tscn` — headless check: menu → settings screen by keys and mouse → new world → camera zooms (aim, map edge) → Esc/pause/save → quit to menu → delete broken save → load (tick/position match, no leaked connections)
@@ -376,7 +390,7 @@
 - `tests/net/test_{command_codec,net_protocol,peer_input,state_hash,resync_copy}.gd` — codec, fuzz, snapshot, validation, prediction, jitter buffer, hash, swapping in a new copy
 - `tests/update/` — updater: rules, installer with a crash after every step; `test_update_flow` runs `run_update_flow.gd` (`update_flow_cases.gd`) in its own process against `release_server.gd` on 127.0.0.1 (`LocalUpdateSource` exists only here)
 - `tests/core/test_ranger_playthrough.gd` — `PlaythroughBot` plays the Ranger chain in a real version 2 world (`PLAYTHROUGH_SEED`, `PLAYTHROUGH_TRACE=1`)
-- `tests/game/test_dialogue_fit.gd` — every dialogue line at most 4 lines in the dialogue box, every choice on one line
+- `tests/game/test_dialogue_fit.gd` — every dialogue line at most 4 lines in the dialogue box, every choice on one line, the highest window and the gift strip on the screen, names beside the hearts
 - `tests/core/test_{npcs,trader,dialogue,quests,trading}.gd`, `data/test_story_content.gd` — task 18 rules and content
 - `tests/core/test_{npc_life,npc_trading,friendship,jobs,barks}.gd`, `data/test_npc_life_content.gd` — NPC life (SPEC 11.8)
 - `tests/core/save_fixture.gd` / `test_save_load.gd` — populated seed-42 game; save → load → 2000-tick determinism, migration, refusal, defaults, dropped content, exact floats
@@ -412,6 +426,9 @@
 - `tests/game/test_build_menu_panel.gd`, `test_build_mode.gd` — build menu model and keys; build mode: lines, rate, reasons, co-op waiting, leaving (as a real client: `coop_scene_cases.gd`)
 - `tests/game/test_structure_feedback.gd` — health bars, chips, collapse, teleport and explosion effects, lamp looks, prompts, container panel sizes
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
+- `tests/game/test_{people,people_jobs,people_bubbles,buff_bar,ping_view,hints}.gd` — portraits, hearts, gifts, prices; jobs; bubbles; buff bar; pings and map extras; tutorial hints
+- `tests/core/test_ping.gd` — PingCommand and DropJobCommand
+- `tests/net/test_people_coop.gd` — a mark reaches every player; two players talk at the same time with own hearts
 - `tests/game/test_npcs_view.gd` — task 19b: view sync, bubble rule, label fade, talk loop, trader ghost
 - `tests/game/test_animals_view.gd` / `test_mount_rig.gd` / `test_fishing_view.gd` / `test_planted_trees.gd` — animals, riders, fishing, saplings and stumps on the map
 - `tests/game/test_{world_list_model,new_world_model,settings,pause}.gd` — menu models, settings round trip, pause / Esc rules

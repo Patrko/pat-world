@@ -261,7 +261,7 @@ fields and files side by side; nobody reformats or reorders shared files.
 - [x] **38. Art, part 2** · game-design · after 36 · Ember Wastes, enemies, dragon, effects.
 - [x] **39a. Animal views** · game-animation · after 31, 36 · animals, pets, riding, fishing, stumps, saplings.
 - [x] **39b. Building views and menu** · game-design · after 32, 36 · build menu, build mode, roofs, damage, working pieces.
-- [ ] **40. New screens** · game-design · after 31, 34, 36 · talk window, hearts, gifts, jobs, remark bubbles, emotes, buffs, hints, ping.
+- [x] **40. New screens** · game-design · after 31, 34, 36 · talk window, hearts, gifts, jobs, remark bubbles, emotes, buffs, hints, ping.
 - [ ] **41a. Views: weapons, potions, skills** · game-animation · after 37, 38.
 - [ ] **41b. Views: wastes, dragon, status effects** · game-animation · after 38.
 - [ ] **41c. Views: weather, blood moon, meteors, elites, streak** · game-animation · after 37, 38.
