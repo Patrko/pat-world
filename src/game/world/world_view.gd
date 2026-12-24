@@ -79,6 +79,7 @@ const STUMP_ART: Dictionary = {
 	&"oak_tree": ART + "nodes/stump_oak.png",
 	&"pine_tree": ART + "nodes/stump_pine.png",
 	&"snowy_pine": ART + "nodes/stump_snowy_pine.png",
+	&"charred_tree": ART + "nodes/stump_charred.png",
 }
 ## Node id -> its own sprite once picked, instead of DEPLETED_ART's.
 const PICKED_ART: Dictionary = {
