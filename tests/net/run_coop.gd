@@ -149,8 +149,11 @@ func _start_friend(player_name: String, delay: float, jitter: float, loss: float
 ## for 300 ms (0 = never).
 func _start_code_friend(player_name: String, delay: float, jitter: float, stall_every: float, options: Array) -> void:
 	var host_port: int = 0
-	for line: String in FileAccess.get_file_as_string(_file("Host", "txt")).split("\n", false):
-		host_port = int(line.substr(2)) if line.begins_with("P ") else host_port
+	var end: int = Time.get_ticks_msec() + 10000
+	while host_port == 0 and Time.get_ticks_msec() < end:
+		OS.delay_msec(50)
+		for line: String in FileAccess.get_file_as_string(_file("Host", "txt")).split("\n", false):
+			host_port = int(line.substr(2)) if line.begins_with("P ") else host_port
 	var relay: TcpRelay = TcpRelay.new()
 	relay.delay_ms = delay
 	relay.jitter_ms = jitter

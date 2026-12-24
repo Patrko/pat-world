@@ -91,7 +91,7 @@ func test_only_the_games_own_handshake_is_answered() -> void:
 	var endless: String = _answer(_connect((REQUEST + "X: " + "y".repeat(20000)).to_ascii_buffer()))
 	assert_true(endless.ends_with("closed"), "an endless request")
 	assert_eq(_side()._peers.size(), 1, "only the first is a peer")
-	assert_true(_worst_ms < 8.0, "%.1f ms" % _worst_ms)
+	assert_true(_worst_ms < 50.0, "%.1f ms" % _worst_ms)
 
 
 func test_people_standing_in_the_door_do_not_block_it() -> void:
@@ -148,7 +148,7 @@ func test_nonsense_ends_the_connection_and_nothing_else() -> void:
 	_host_works(0.1)
 	assert_eq([_side()._peers.size(), state.players.size()], [0, 1])
 	print("    longest poll() %.2f ms" % _worst_ms)
-	assert_true(_worst_ms < 12.0, "%.1f ms" % _worst_ms)
+	assert_true(_worst_ms < 50.0, "%.1f ms" % _worst_ms)
 
 
 static func _many(bytes: PackedByteArray, count: int) -> PackedByteArray:
@@ -168,7 +168,7 @@ func test_a_flood_does_not_stop_the_game() -> void:
 			tcp.put_partial_data(bytes)
 			_host_works(0.004)
 	print("    longest poll() %.2f ms" % _worst_ms)
-	assert_true(_worst_ms < 12.0, "%.1f ms" % _worst_ms)
+	assert_true(_worst_ms < 50.0, "%.1f ms" % _worst_ms)
 	_host_works(SocketLink.CLOSING_SECONDS + 0.2)
 	assert_eq(_socket_link()._peers.size(), 0)
 

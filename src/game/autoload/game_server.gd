@@ -279,6 +279,8 @@ var token_path: String = NetIdentity.DEFAULT_PATH
 var host_address: String = "*"
 ## An opened world gets a friend code. Off without a screen, so no test ever goes to the internet.
 var make_friend_codes: bool = DisplayServer.get_name() != "headless"
+## What makes them: () -> TunnelProcess. Tests give one that stays on this computer.
+var new_tunnel: Callable = func() -> TunnelProcess: return TunnelProcess.new()
 ## The way to the world behind a friend code: (code) -> NetLink. Tests lead it to this computer.
 var code_link: Callable = SocketLink.to_code
 ## Why the last load_world() failed ("" after a successful one).
@@ -522,7 +524,7 @@ func host_open(port: int = NetProtocol.DEFAULT_PORT, player_name: String = "",
 	host.noted.connect(func(text: String) -> void: print_verbose("Co-op: " + text))
 	host.roster_changed.connect(players_changed.emit)
 	if make_friend_codes and host.socket_port() > 0:
-		host.tunnel = TunnelProcess.new()
+		host.tunnel = new_tunnel.call()
 		host.tunnel.changed.connect(friend_code_changed.emit)
 		host.tunnel.start(host.socket_port())
 	_host = host

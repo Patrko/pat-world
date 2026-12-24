@@ -78,6 +78,13 @@ var _next_check: int = 0
 var _doubts: int = 0
 
 
+func _notification(what: int) -> void:
+	# The thread works on this object.
+	if what == NOTIFICATION_PREDELETE and _thread != null:
+		_ask_to_quit()
+		_thread.wait_to_finish()
+
+
 ## Starts making a code for the listener on 127.0.0.1:`port`.
 func start(port: int) -> void:
 	if _thread != null:
@@ -108,11 +115,13 @@ func poll() -> void:
 	var failure: StringName = _failure
 	_mutex.unlock()
 	var now: int = Time.get_ticks_msec()
-	if not failure.is_empty():
+	if not failure.is_empty() or name.is_empty() or not registered:
 		_check = null
+		_next_check = 0
+		_doubts = 0
+	if not failure.is_empty():
 		_set_state(State.FAILED, "", failure)
 	elif name.is_empty() or not registered:
-		_check = null
 		if state != State.MAKING:
 			_making_since = now
 		_set_state(State.MAKING)
@@ -136,11 +145,7 @@ func retry() -> void:
 
 ## Ends the program; is_stopped() says when it is done.
 func stop() -> void:
-	_mutex.lock()
-	_quit = true
-	if _pid > 0:
-		OS.kill(_pid)
-	_mutex.unlock()
+	_ask_to_quit()
 	_check = null
 	_set_state(State.STOPPED)
 
@@ -158,6 +163,14 @@ func stop_and_wait() -> void:
 	if _thread != null:
 		_thread.wait_to_finish()
 		_thread = null
+
+
+func _ask_to_quit() -> void:
+	_mutex.lock()
+	_quit = true
+	if _pid > 0:
+		OS.kill(_pid)
+	_mutex.unlock()
 
 
 func _set_state(new_state: State, new_code: String = "", new_problem: StringName = &"") -> void:

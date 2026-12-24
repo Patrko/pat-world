@@ -63,7 +63,8 @@ func clean_up() -> int:
 	var notes: String = folder.path_join(NOTES)
 	var found: Array[Dictionary] = []
 	for name: String in DirAccess.get_files_at(notes) if DirAccess.dir_exists_absolute(notes) else PackedStringArray():
-		var note: Variant = JSON.parse_string(FileAccess.get_file_as_string(notes.path_join(name)))
+		var json: JSON = JSON.new()
+		var note: Variant = json.data if json.parse(FileAccess.get_file_as_string(notes.path_join(name))) == OK else null
 		if note is Dictionary and _is_note(note):
 			found.append(note)
 			note["file"] = notes.path_join(name)
@@ -81,7 +82,7 @@ func clean_up() -> int:
 		var game: Array = processes.get(int(note["game"]), [])
 		if not game.is_empty() and game[0] <= int(note["to"]) + TIME_SLACK_MS:
 			continue
-		if is_same(note, processes.get(int(note["pid"]), [])):
+		if is_about(note, processes.get(int(note["pid"]), [])):
 			OS.kill(int(note["pid"]))
 			ended += 1
 		DirAccess.remove_absolute(str(note["file"]))
@@ -96,7 +97,7 @@ static func _is_note(note: Dictionary) -> bool:
 
 
 ## True when `process` ([start in unix ms, program file]) is the one the note is about.
-static func is_same(note: Dictionary, process: Array) -> bool:
+static func is_about(note: Dictionary, process: Array) -> bool:
 	return process.size() == 2 and process[0] >= int(note["from"]) - TIME_SLACK_MS \
 			and process[0] <= int(note["to"]) + TIME_SLACK_MS \
 			and str(process[1]).replace("\\", "/").to_lower() == str(note["program"]).replace("\\", "/").to_lower()
