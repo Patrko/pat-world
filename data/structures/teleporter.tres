@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"teleporter"
+item_id = &"teleporter"
+light_radius_tiles = 2
+interact = &"teleporter"
+category = &"furniture"
+sort_order = 190
+material = &"iron"
+max_hp = 500
+repair_item = &"iron_bar"
+work = &"teleporter"
+work_ticks = 600

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"brick"
+display_name = "Brick"
+icon = &"brick"
+max_stack = 99
+category = &"resource"
+tags = Array[StringName]([&"resource"])

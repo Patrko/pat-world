@@ -110,6 +110,16 @@ func test_a_flood_of_commands_is_cut() -> void:
 	assert_eq(_tick().size(), PeerInput.MAX_ACTIONS_PER_TICK)
 
 
+func test_building_a_long_line() -> void:
+	_ann.inventory.add(&"stone", 99)
+	for i: int in 20:
+		_input.add_command(i + 1, BuildCommand.new(&"gravel_path", Vector2i(9 + i % 7, 9 + floori(i / 7.0))))
+	assert_eq(_tick().size(), BuildCommand.MAX_PER_TICK)
+	assert_eq(_tick().size(), BuildCommand.MAX_PER_TICK)
+	assert_eq(_tick().size(), 4, "none is lost")
+	assert_eq(_c.state.world.floors.size(), 20)
+
+
 func test_a_slightly_early_swing_waits() -> void:
 	_ann.action_cooldown_ticks = 3
 	_input.add_command(1, AttackCommand.new(Vector2.RIGHT))

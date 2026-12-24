@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"alarm_bell"
+item_id = &"alarm_bell"
+blocks = true
+category = &"defence"
+sort_order = 20
+material = &"iron"
+max_hp = 500
+repair_item = &"iron_bar"
+work = &"alarm"
+work_radius_tiles = 12.0
+work_ticks = 1200

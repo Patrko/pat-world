@@ -94,6 +94,10 @@ static func _clean_world(world: WorldState, events: Array[GameEvent]) -> void:
 		if ContentDB.structure(world.floors[tile]) == null:
 			_warn(events, "structure", world.floors[tile], "floor at %s" % SerialUtil.vec2i_key(tile))
 			world.floors.erase(tile)
+	for tile: Vector2i in world.roofs.keys():
+		if ContentDB.structure(world.roofs[tile]) == null:
+			_warn(events, "structure", world.roofs[tile], "roof at %s" % SerialUtil.vec2i_key(tile))
+			world.roofs.erase(tile)
 	for tile: Vector2i in world.crops.keys():
 		var crop_id: StringName = SerialUtil.to_string_name(world.crops[tile].get("crop_id"))
 		if ContentDB.crop(crop_id) == null:

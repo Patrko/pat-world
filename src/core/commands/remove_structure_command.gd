@@ -1,12 +1,12 @@
 class_name RemoveStructureCommand
 extends Command
-## Picks up the structure on `tile` with the held hammer (SPEC 4.7): the object if
-## there is one, else the floor.
+## Picks up the structure on `tile` with the held hammer (SPEC 4.7, 11.5): the roof if there
+## is one, else the object, else the floor (Structures.top_layer()).
 ##
 ## Rejected when: the player is unknown, fainted or at 0 HP; the held item is not a
 ## hammer; the tile is out of reach; there is no structure or floor on it.
 ##
-## Applied: removes the object (or the floor); its item (StructureDef.item_id) goes
+## Applied: removes it (Structures.take_away(): what a wall held up falls too); its item (StructureDef.item_id) goes
 ## into the inventory, or onto the tile as a ground item when it does not fit; a
 ## chest's contents drop on the tile as ground items (each stack keeps its data). Always
 ## allowed, also for a closed door with a body inside its tile (doors never trap).
@@ -35,29 +35,17 @@ func validate(state: GameState) -> String:
 		return "needs a hammer"
 	if not Gathering.in_reach(player.position, tile):
 		return "out of reach"
-	if not state.world.has_structure_or_floor(tile):
+	if not state.world.has_anything_built(tile):
 		return "nothing to remove"
 	return ""
 
 
 func apply(state: GameState) -> Array[GameEvent]:
-	var events: Array[GameEvent] = []
 	var player: PlayerState = state.players[player_id]
-	var world: WorldState = state.world
 	var drop_position: Vector2 = WorldMap.tile_to_world(tile)
-	var id: StringName
-	if world.structures.has(tile):
-		id = world.structure_id_at(tile)
-		var container: Inventory = world.container_at(tile)
-		world.structures.erase(tile)
-		if container != null:
-			for stack: ItemStack in container.slots:
-				if stack != null and stack.count > 0:
-					GroundItems.spawn(state, stack.item_id, stack.count, drop_position, 0, stack.data)
-	else:
-		id = world.floor_at(tile)
-		world.floors.erase(tile)
-	events.append(GameEvent.new(&"structure_removed", {"tile": tile, "id": id}, player_id))
+	var layer: StringName = Structures.top_layer(state.world, tile)
+	var id: StringName = Structures.id_on_layer(state.world, tile, layer)
+	var events: Array[GameEvent] = Structures.take_away(state, tile, layer, player_id)
 	var def: StructureDef = ContentDB.structure(id)
 	if def != null and ContentDB.item(def.item_id) != null:
 		var gained: int = Building.give_or_drop(state, player, def.item_id, 1, drop_position)

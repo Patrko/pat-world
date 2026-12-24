@@ -15,7 +15,8 @@ extends Command
 ## from the feet centre ("too far"); a slot is out of range; source and target are the
 ## same slot; the source slot is empty; `count` is 0, below -1 or above the stack; a
 ## partial count onto a full stack ("target full") or onto another item or a stack
-## with data ("target occupied").
+## with data ("target occupied"); an item (also one that comes back in a swap) the container
+## does not take, like anything but arrows in a ballista ("does not go in there").
 ##
 ## Emits `inventory_changed` when the player's inventory is involved and
 ## `container_changed` {tile} (global) for each chest involved.
@@ -63,7 +64,11 @@ func validate(state: GameState) -> String:
 		return "slot empty"
 	if count == 0 or count < -1 or count > a.count:
 		return "bad count"
+	if not _accepts(state, to_container, a):
+		return "does not go in there"
 	if _moves_whole_stack(a):
+		if _swaps(a, target.get_slot(to_slot)) and not _accepts(state, from_container, target.get_slot(to_slot)):
+			return "does not go in there"
 		return ""
 	var b: ItemStack = target.get_slot(to_slot)
 	if b == null:
@@ -115,6 +120,21 @@ func _merge(source: Inventory, a: ItemStack, b: ItemStack, amount: int) -> void:
 	a.count -= put
 	if a.count <= 0:
 		source.set_slot(from_slot, null)
+
+
+## True when moving all of `a` onto `b` swaps the two (see apply()).
+static func _swaps(a: ItemStack, b: ItemStack) -> bool:
+	return b != null and not (b.item_id == a.item_id and a.can_merge() and b.can_merge()
+			and b.count < Inventory.max_stack_of(b.item_id))
+
+
+## True when `stack` may lie in `container` (StructureDef.accepts; a player takes anything).
+static func _accepts(state: GameState, container: Variant, stack: ItemStack) -> bool:
+	if not container is Vector2i:
+		return true
+	var tile: Vector2i = container
+	var def: StructureDef = state.world.structure_def_at(tile)
+	return def == null or def.accepts(ContentDB.item(stack.item_id))
 
 
 func _moves_whole_stack(a: ItemStack) -> bool:

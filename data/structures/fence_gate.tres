@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"fence_gate"
+item_id = &"fence_gate"
+blocks = true
+connect_group = &"fence"
+interact = &"door"
+category = &"doors"
+sort_order = 20
+material = &"wood"
+max_hp = 60
+repair_item = &"wood"

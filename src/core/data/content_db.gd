@@ -514,6 +514,9 @@ static func _load_structures(db: ContentDB, dir: String, items_dir: String) -> v
 			elif item.placeable != def.id:
 				db.errors.append("%s: item \"%s\" places \"%s\", not \"%s\"" % [path, def.item_id,
 						item.placeable, def.id])
+		for used: StringName in [def.repair_item, def.work_item]:
+			if not used.is_empty() and not db.items.has(used):
+				db.errors.append("%s: unknown item \"%s\"" % [path, used])
 		if db.structures.has(def.id):
 			db.errors.append("%s: duplicate structure id \"%s\"" % [path, def.id])
 			continue

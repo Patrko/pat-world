@@ -56,7 +56,7 @@ static func repeats_on_hold(cmd: Command) -> bool:
 ## True for commands that use the shared action cooldown (only one per tick).
 static func uses_action_cooldown(cmd: Command) -> bool:
 	return cmd is AttackCommand or cmd is GatherCommand or cmd is HarvestCommand or cmd is TillCommand \
-			or cmd is PlantCommand or cmd is WaterCommand
+			or cmd is PlantCommand or cmd is WaterCommand or cmd is RepairStructureCommand or cmd is DigSandCommand
 
 
 ## True when `player` can act at all (not fainted, HP left).

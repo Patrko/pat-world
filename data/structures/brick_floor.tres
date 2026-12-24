@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"brick_floor"
+item_id = &"brick_floor"
+layer = &"floor"
+category = &"floors"
+sort_order = 40
+material = &"brick"
+max_hp = 260
+repair_item = &"brick"

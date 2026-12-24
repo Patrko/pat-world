@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"star_lamp"
+item_id = &"star_lamp"
+light_radius_tiles = 9
+category = &"light"
+sort_order = 70
+material = &"iron"
+max_hp = 500
+repair_item = &"iron_bar"

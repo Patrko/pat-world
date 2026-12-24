@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"iron_door"
+item_id = &"iron_door"
+blocks = true
+connect_group = &"wall"
+interact = &"door"
+category = &"doors"
+sort_order = 40
+material = &"iron"
+max_hp = 500
+repair_item = &"iron_bar"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"honey"
+display_name = "Honey"
+icon = &"honey"
+max_stack = 20
+category = &"food"
+tags = Array[StringName]([&"food"])
+food_value = 15.0
+heal_value = 5
+use_ticks = 10

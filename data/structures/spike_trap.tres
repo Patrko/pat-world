@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"spike_trap"
+item_id = &"spike_trap"
+category = &"defence"
+sort_order = 10
+material = &"wood"
+max_hp = 60
+repair_item = &"wood"
+work = &"spikes"
+work_power = 16
+work_ticks = 20

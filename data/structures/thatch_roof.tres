@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"thatch_roof"
+item_id = &"thatch_roof"
+layer = &"roof"
+category = &"walls"
+sort_order = 90
+material = &"wood"
+max_hp = 60
+repair_item = &"wood"

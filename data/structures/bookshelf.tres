@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"bookshelf"
+item_id = &"bookshelf"
+blocks = true
+category = &"furniture"
+sort_order = 100
+material = &"wood"
+max_hp = 60
+repair_item = &"wood"

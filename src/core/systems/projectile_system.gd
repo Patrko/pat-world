@@ -7,7 +7,10 @@ extends System
 ##   "owner": float          player id (team player) or entity id (team enemy) that fired it;
 ##   "power": float          attack power of the hit;
 ##   "crit_chance": float    crit chance of the hit (player team);
-##   "range_left": float     pixels it may still fly.
+##   "range_left": float     pixels it may still fly;
+##   "flies_over": bool      (only turret shots) nothing on the map stops it;
+##   "blast_radius": float   (only bombs) it hits nobody on its way but explodes where it
+##                           ends (Blast, player team), whatever ended it.
 ## Numbers are floats (whole values for owner/power), as they come back from a JSON save.
 ##
 ## Each tick, in ascending entity id, a projectile flies min(speed, range_left) pixels,
@@ -35,6 +38,8 @@ const KEY_OWNER: String = "owner"
 const KEY_POWER: String = "power"
 const KEY_CRIT_CHANCE: String = "crit_chance"
 const KEY_RANGE_LEFT: String = "range_left"
+const KEY_FLIES_OVER: String = "flies_over"
+const KEY_BLAST_RADIUS: String = "blast_radius"
 
 const SUBSTEP_PX: float = 2.0
 const PROJECTILE_RADIUS_PX: float = 1.0
@@ -119,19 +124,22 @@ func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
 	var speed: float = entity.velocity.length()
 	var range_left: float = range_left_of(entity)
 	if not is_finite(speed) or speed <= 0.0 or not is_finite(range_left) or range_left <= 0.0:
-		events.append(_remove(state, entity, "range"))
+		events.append_array(_end(state, entity, "range"))
 		return events
 	var dir: Vector2 = entity.velocity / speed
 	var travel: float = minf(speed, range_left)
 	var steps: int = maxi(1, ceili(travel / SUBSTEP_PX))
 	var start: Vector2 = entity.position
 	var team: StringName = team_of(entity)
+	var flies_over: bool = SerialUtil.to_bool(entity.data.get(KEY_FLIES_OVER), false)
 	for i: int in range(0, steps + 1):
 		var p: Vector2 = start + dir * (travel * float(i) / float(steps))
-		if blocks_projectile(state, WorldMap.world_to_tile(p)):
+		if not flies_over and blocks_projectile(state, WorldMap.world_to_tile(p)):
 			entity.position = p
-			events.append(_remove(state, entity, "blocked"))
+			events.append_array(_end(state, entity, "blocked"))
 			return events
+		if entity.data.has(KEY_BLAST_RADIUS):
+			continue
 		if team == TEAM_PLAYER:
 			var enemy: EntityState = _enemy_at(state, p)
 			if enemy != null:
@@ -153,7 +161,16 @@ func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
 	range_left -= travel
 	entity.data[KEY_RANGE_LEFT] = range_left
 	if range_left <= 0.000001:
-		events.append(_remove(state, entity, "range"))
+		events.append_array(_end(state, entity, "range"))
+	return events
+
+
+## Removes `entity`; one with a blast radius explodes where it is.
+func _end(state: GameState, entity: EntityState, reason: String) -> Array[GameEvent]:
+	var events: Array[GameEvent] = [_remove(state, entity, reason)]
+	var radius: float = SerialUtil.to_float(entity.data.get(KEY_BLAST_RADIUS), 0.0)
+	if is_finite(radius) and radius > 0.0:
+		events.append_array(Blast.explode(state, owner_of(entity), entity.position, radius, power_of(entity)))
 	return events
 
 

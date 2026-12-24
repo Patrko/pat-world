@@ -11,8 +11,8 @@ extends Command
 ##
 ## Applied: takes one item from the selected hotbar slot; a fully depleted node
 ## (depleted_to "none") on the tile is removed for good; adds the floor
-## (WorldState.floors) or the object (WorldState.structures, make_structure_entry():
-## doors start closed, chests empty). Emits `structure_placed` {tile, id} and
+## (WorldState.floors), the roof (WorldState.roofs) or the object (WorldState.structures,
+## make_structure_entry(): doors start closed, chests empty). Emits `structure_placed` {tile, id} and
 ## `inventory_changed`.
 
 const TYPE: StringName = &"place_structure"
@@ -36,15 +36,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var player: PlayerState = state.players[player_id]
 	var def: StructureDef = Building.held_structure(player)
 	player.inventory.take(player.hotbar_index, 1)
-	var world: WorldState = state.world
-	if not world.node_id_at(tile).is_empty():
-		world.remove_node(tile)
-	if def.is_floor():
-		world.floors[tile] = def.id
-	else:
-		world.structures[tile] = WorldState.make_structure_entry(def.id)
 	return [
-		GameEvent.new(&"structure_placed", {"tile": tile, "id": def.id}, player_id),
+		Structures.place(state, def, tile, player_id),
 		GameEvent.new(&"inventory_changed", {}, player_id),
 	]
 

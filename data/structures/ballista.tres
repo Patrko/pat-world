@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"ballista"
+item_id = &"ballista"
+blocks = true
+container_slots = 4
+interact = &"chest"
+category = &"defence"
+sort_order = 30
+material = &"wood"
+max_hp = 60
+repair_item = &"wood"
+container_accepts = Array[StringName]([&"arrow"])
+work = &"turret"
+work_radius_tiles = 8.0
+work_power = 16
+work_ticks = 30
+work_item = &"arrow"

@@ -6,7 +6,7 @@ extends RefCounted
 ## Save format version written by to_dict(). Bump when the format changes and add a
 ## migration step in SaveMigrations (from_dict() runs it). The save file itself is
 ## SaveFormat's: this dict plus an envelope (world name, timestamps, play time).
-const VERSION: int = 4
+const VERSION: int = 5
 ## The player the world belongs to: the one of a single-player game and the host of a
 ## co-op one.
 const OWNER_ID: int = 1

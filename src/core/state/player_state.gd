@@ -100,6 +100,9 @@ var sleeping: bool = false
 ## The bed's tile while `sleeping`.
 var bed_tile: Vector2i = Vector2i.ZERO
 
+## Ticks until a teleporter can be used again (Teleporters); decremented by CooldownSystem.
+var teleport_cooldown_ticks: int = 0
+
 
 func _init(p_id: int = 0) -> void:
 	id = p_id
@@ -160,6 +163,7 @@ func to_dict() -> Dictionary:
 		"dialogue_node": String(dialogue_node),
 		"sleeping": sleeping,
 		"bed_tile": SerialUtil.vec2i_to(bed_tile),
+		"teleport_cooldown_ticks": teleport_cooldown_ticks,
 	}
 
 
@@ -236,6 +240,7 @@ static func from_dict(d: Dictionary) -> PlayerState:
 		p.dialogue_node = &""
 	p.sleeping = SerialUtil.to_bool(d.get("sleeping"), false)
 	p.bed_tile = SerialUtil.vec2i_from(d.get("bed_tile"), Vector2i.ZERO)
+	p.teleport_cooldown_ticks = maxi(SerialUtil.to_int(d.get("teleport_cooldown_ticks"), 0), 0)
 	return p
 
 

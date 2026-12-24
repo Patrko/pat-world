@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/structure_def.gd" id="1_struct"]
+
+[resource]
+script = ExtResource("1_struct")
+id = &"scarecrow"
+item_id = &"scarecrow"
+blocks = true
+category = &"farm"
+sort_order = 10
+material = &"wood"
+max_hp = 60
+repair_item = &"wood"
+work = &"scarecrow"
+work_radius_tiles = 4.0
