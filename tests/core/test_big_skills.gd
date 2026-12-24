@@ -106,3 +106,14 @@ func test_running_skills_are_in_the_save() -> void:
 	SurvivalSystem.faint(f.player)
 	f.steps(1)
 	assert_true(f.player.skill_ticks.is_empty(), "fainting ends them")
+
+
+func test_leaving_ends_them() -> void:
+	f.enemy(&"lava_golem", f.center() + Vector2(50, 0))
+	_use(&"meteor_strike", Vector2.RIGHT, 50)
+	_use(&"whirlwind")
+	var events: Array[GameEvent] = Presence.leave(f.state, 1)
+	assert_eq(CombatFixture.of_type(events, &"skill_ended").size(), 2, "whoever draws them hears it")
+	Presence.enter(f.state, 1, "Ann")
+	assert_eq([f.player.skill_ticks.size(), f.player.skill_targets.size()], [0, 0])
+	assert_eq(CombatFixture.of_type(f.steps(60), &"skill_struck").size(), 0, "no meteor falls when it comes back")
