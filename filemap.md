@@ -68,6 +68,7 @@
 - `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
 - `src/core/systems/survival_system.gd` — `SurvivalSystem`: hunger/starvation/HP regen/stamina, `spend_stamina()`, faint → drop ~half the stacks as ground items → respawn after 60 ticks; tuning constants at top
+- `src/core/systems/heat.gd` — `Heat`: hot by day on ash and basalt without cooling, `is_hot(state, player_id)`
 - `src/core/systems/warmth.gd` — `Warmth`: cold on snow, `is_cold(state, player_id)` (clothing warmth or a campfire within 4 tiles), constants
 - `src/core/systems/presence.gd` — `Presence`: co-op names, player ids, enter/leave, `away_players`, `free_spot`
 - `src/core/systems/sleep_system.gd` — `SleepSystem`: players waiting in bed; skips the night when all living players sleep
@@ -108,6 +109,10 @@
 - `src/core/systems/combat.gd` — `Combat`: weapons/fists, sector-vs-circle hit test, `roll_damage` (stream `combat`), crits, `hit_enemy`, `kill_enemy` (loot stream `loot`, XP via `Progression.add_xp`), equipped weapon when the held item is not a weapon/tool, `damage_player`, block/shield rules, `fire`, `skill_strike`; tuning constants
 - `src/core/systems/motion.gd` — `Motion`: forced motion (dodge/lunge dash, knockback); pure `step_forced`/`step_forced_entity`/`predict_dodge` for client prediction
 - `src/core/systems/motion_system.gd` — `MotionSystem`: steps forced motion of players then enemies; lunge strike when its dash ends
+- `src/core/systems/status_effects.gd` — `StatusEffects`: burning, poisoned, frozen, stunned, wet on players and entities: `apply`, `has`, `ticks_left`, `clear`, `speed_factor`, `damage_factor`, `from_hit`
+- `src/core/systems/burning_ground.gd` — `BurningGround`: tiles that burn until a tick (`ignite`, `is_burning`)
+- `src/core/systems/enemy_powers.gd` — `EnemyPowers`: slimes that split, imps that teleport, wraiths that drift through walls
+- `src/core/systems/dragon_system.gd` — `DragonSystem`: the dragon's phases, attacks, flight, helpers, health per player (`phase_of`, `is_airborne`; event `danger_area`)
 - `src/core/systems/projectile_system.gd` — `ProjectileSystem`: `spawn`, teams player/enemy, flight in 2 px substeps, wall/hit/range removal
 - `src/core/systems/enemies.gd` — `Enemies`: `spawn(state, def_id, pos)`, `despawn`, `is_flying`, collision box from radius, `body_center`, `living`
 - `src/core/systems/enemy_ai.gd` — `EnemyAI`: AI memory keys and states (view-readable `ai.state/target/attack_id/windup_left/aim` via `state_of`/`target_of`/`attack_id_of`/`windup_left_of`/`aim_of`), line of sight, `nearest_player`, `steer`; `plan_path` (bounded BFS around obstacles when in range without sight or stalled)
@@ -138,10 +143,12 @@
 - `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: structure/crop (+stage)/node/npc/dwelling/none, id}` in front of the feet
 - `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers; override-only `TILLED_DRY`/`TILLED_WET` (`COUNT` = generated ids, `ALL_COUNT` = all)
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
+- `src/core/worldgen/ember_wastes.gd` — `EmberWastes` (version 3): ash/basalt/lava on the south border, its nodes, the alchemist and fisher dwellings, the dragon nest and its arena (`arena_rect`, `arena_floor`, `in_arena`)
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings (bottom 3×2 solid, roof row walkable: `is_solid_footprint`), `lairs` by id, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h, version)`: island → land mass → spawn → snow (version 2) → rings → nodes → dwellings → lairs; what a released version generates must never change; retries; tuning constants at top
 - `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, BuildPreview, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay, WorldFeedback (task 14), `ground_items.animate` per frame, NpcsView in entities_root
 - `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: ground, 7 dual-grid transition layers, ground overrides (tilled soil), `Floors` layer, y-sorted `Entities` (nodes, dwellings, lair, structures, crops; add character views to `entities_root`); `build_world(world)` draws a WorldState (removed nodes skipped); `apply_event(e)` redraws only changed tiles; `node_sprite`/`structure_sprite`/`crop_sprite`
+- `src/game/world/wastes_ground.gd` — `WastesGround`: flat stand-in colours over ash, basalt and lava until their tiles are drawn
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights` and picked by stable hash, `patterns` = large seamless blocks picked by world position, used by rocky ground and snow)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/structure_looks.gd` — `StructureLooks`: structure id → sheet, frames, kind (autotile / door run+open / flame loop / still); `apply()` places a sprite bottom-centre; floor TileSet
@@ -314,6 +321,7 @@
 - `tests/core/combat_fixture.gd` — `CombatFixture`: grass map, player facing right, enemy/hold/step helpers, AI helpers (`put_player`, `with_ai`, `engage`, `steps_until_state`)
 - `tests/core/test_{combat,player_defense,skills_and_bow,combat_fight}.gd` — task 15a rules; the scripted fight pins a hash
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
+- `tests/core/test_status_effects.gd`, `test_wastes_enemies.gd`, `test_dragon.gd` — effects, burning ground, heat; the wastes' special enemies; the dragon, with fights played by `dragon_fighter.gd` (`DragonFighter`)
 - `tests/core/test_warmth.gd`, `test_frozen_north.gd` — cold rule; Frozen North data and rules
 - `tests/core/test_progression.gd` — task 17a rules (curve, cap, skill unlock/auto-assign, stat points, equip/unequip, equipped weapon, XP sources)
 - `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs; `NpcFixture.new(seed, true)` adds the Ranger and the ice cave
@@ -336,7 +344,8 @@
 - `tests/core/test_build_mode.gd`, `test_working_structures.gd`, `data/test_building_content.gd` — SPEC 11.5: build mode, roofs, health, rooms, saving / defences, farm pieces, teleporters / content
 - `tests/core/test_{animals,pets_and_riding,food_and_fishing,stumps}.gd`, `data/test_wildlife_data.gd` — animals, taming, pets, riding, buffs, fishing, treasure, stumps and saplings; `test_first_day_meal.gd` — bot hunts, cooks and eats on day 1
 - `tests/core/test_{crafting,farming,held_item_actions}.gd` — tasks 11 and 13 rules
-- `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash as before the data migration
+- `tests/core/worldgen/test_ember_wastes.gd` — the wastes, their dwellings, nest and arena over 24 seeds
+- `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash the same per version
 - `tests/fixtures/content/` — broken ContentDB fixtures (items, nodes, recipes, crops, structures, enemies, skills, ammo, story)
 - `tests/fixtures/saves/` — real save format 2 files for the migration tests
 - `tests/core/map_fixture.gd` — `MapFixture`: small hand-made maps for movement/survival/interaction tests

@@ -252,7 +252,7 @@ fields and files side by side; nobody reformats or reorders shared files.
 - [x] **30. Auto-update** · savvy-careful · SPEC 11.2.
 - [x] **31. Animals, pets, riding, fishing** · game-core · SPEC 11.3 rules, 11.4 saplings and stumps.
 - [x] **32. Building** · game-core · SPEC 11.5 rules: BuildCommand, health, traps, stations, roofs.
-- [ ] **33. Ember Wastes and status effects** · game-core · SPEC 11.6 rules, 11.7 status effects.
+- [x] **33. Ember Wastes and status effects** · game-core · SPEC 11.6 rules, 11.7 status effects.
 - [x] **34. NPC life** · game-core · SPEC 11.8 rules and content.
 - [x] **35. Settings and controls** · game-design · SPEC 11.9, 11.10.
 - [x] **36. Art, part 1** · game-design · every new item, structure, animal, portrait.

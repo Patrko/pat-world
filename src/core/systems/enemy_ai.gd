@@ -326,13 +326,18 @@ static func nearest_player(state: GameState, from: Vector2, radius: float, need_
 ## Collision.move_and_slide and its box (flying rules when `flying`), sliding along walls.
 ## When that moves less than STUCK_FRACTION of the step it tries the two perpendicular
 ## directions (the side that last worked first) and keeps the one that moves for
-## DETOUR_TICKS ticks (not with `detour` false: then it only slides). Sets position,
+## DETOUR_TICKS ticks (not with `detour` false: then it only slides). A frozen enemy takes
+## shorter steps (StatusEffects), a ghost goes through things (EnemyPowers.drift). Sets position,
 ## velocity (the displacement) and facing. Changes state.
 static func steer(state: GameState, entity: EntityState, direction: Vector2, distance: float,
 		flying: bool, detour: bool = true) -> void:
 	var start: Vector2 = entity.position
+	distance *= StatusEffects.speed_factor(entity)
 	if distance <= 0.0 or direction.length_squared() < 0.000001:
 		entity.velocity = Vector2.ZERO
+		return
+	if EnemyPowers.is_ghost(entity):
+		EnemyPowers.drift(state, entity, direction, distance)
 		return
 	var box: Vector2 = Enemies.box_of(entity)
 	var want: Vector2 = direction

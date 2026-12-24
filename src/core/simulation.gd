@@ -20,7 +20,8 @@ func _init(p_state: GameState = null) -> void:
 	# Fixed order. Add new systems here. Combat: MotionSystem (forced motion, lunge
 	# strikes), ProjectileSystem, then EnemyAISystem, all before CooldownSystem so every
 	# hit source (commands and these systems) sees the same invulnerability windows.
-	# SpawnSystem after the AI: new enemies act from the next tick on.
+	# DragonSystem is the AI of the dragon; BurningGround and StatusEffects after everything
+	# that can put an effect on somebody. SpawnSystem after the AI: new enemies act from the next tick on.
 	_systems = [
 		SleepSystem.new(),
 		ClockSystem.new(),
@@ -28,6 +29,9 @@ func _init(p_state: GameState = null) -> void:
 		MotionSystem.new(),
 		ProjectileSystem.new(),
 		EnemyAISystem.new(),
+		DragonSystem.new(),
+		BurningGround.new(),
+		StatusEffects.new(),
 		DefenceSystem.new(),
 		SpawnSystem.new(),
 		AnimalSystem.new(),
@@ -95,7 +99,9 @@ func step() -> Array[GameEvent]:
 	var commands: Array[Command] = _queue
 	_queue = []
 	for cmd: Command in commands:
-		var reason: String = cmd.validate(state)
+		var reason: String = StatusEffects.block_reason(state, cmd.player_id, cmd.type_name())
+		if reason.is_empty():
+			reason = cmd.validate(state)
 		if reason.is_empty():
 			var in_bed: bool = _is_sleeping(cmd.player_id)
 			events.append_array(cmd.apply(state))

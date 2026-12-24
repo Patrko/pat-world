@@ -224,10 +224,10 @@ func _shot_center(shot: String) -> Vector2:
 		"base":
 			if _base_origin.x >= 0:
 				return (Vector2(_base_origin) + Vector2(8.0, 3.0)) * WorldMap.TILE_SIZE
-		"hermit", "smith", "farmer", "ranger":
+		"hermit", "smith", "farmer", "ranger", "alchemist", "fisher":
 			if _map.dwellings.has(StringName(shot)):
 				return WorldGen.rect_center(_map.dwellings[StringName(shot)]).round() * WorldMap.TILE_SIZE
-		"lair", "ice_cave":
+		"lair", "ice_cave", "dragon_nest":
 			if _map.lairs.has(StringName(shot)):
 				return WorldGen.rect_center(_map.lairs[StringName(shot)]).round() * WorldMap.TILE_SIZE
 		"coast", "deep_coast", "dirt", "forest_rocky":

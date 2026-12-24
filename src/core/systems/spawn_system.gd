@@ -34,7 +34,7 @@ extends System
 ## Safe zones (decision for a safe-ish start): no spawns within SPAWN_POINT_SAFE_TILES
 ## of the world spawn tile or of any player's spawn point (bed), within
 ## FIRST_DAY_SAFE_TILES of the world spawn tile during day 1 (until the first 05:00),
-## or within DWELLING_CLEARANCE_TILES of an NPC dwelling or the lair (keeps NPCs safe
+## or within DWELLING_CLEARANCE_TILES of an NPC dwelling, a lair or the dragon's arena (keeps NPCs safe
 ## and the boss arena clear). Enemies may still walk into them.
 
 const RNG_STREAM: StringName = &"spawn"
@@ -227,6 +227,8 @@ static func in_safe_zone(state: GameState, tile: Vector2i) -> bool:
 	var footprints: Array[Rect2i] = []
 	footprints.assign(map.dwellings.values())
 	footprints.append_array(map.lairs.values())
+	if map.lairs.has(WorldGen.LAIR_DRAGON_NEST):
+		footprints.append(EmberWastes.arena_rect(map.lairs[WorldGen.LAIR_DRAGON_NEST]))
 	for rect: Rect2i in footprints:
 		if _tile_distance_to_rect(tile, rect) < DWELLING_CLEARANCE_TILES:
 			return true

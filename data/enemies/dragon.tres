@@ -1,0 +1,91 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"dragon"
+display_name = "Dragon"
+sprite = &"dragon"
+hp = 2600
+strength = 60
+defense = 14
+agility = 8
+speed = 68.0
+sight_radius_px = 208.0
+body_radius_px = 14.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 130.0,
+"cooldown_ticks": 26,
+"id": &"claw",
+"kind": &"melee",
+"power": 1.0,
+"range_px": 42.0,
+"windup_ticks": 18
+}, {
+"arc_degrees": 360.0,
+"cooldown_ticks": 30,
+"id": &"tail",
+"kind": &"melee",
+"power": 0.8,
+"range_px": 50.0,
+"windup_ticks": 22
+}, {
+"arc_degrees": 50.0,
+"cooldown_ticks": 34,
+"effect": &"burning",
+"effect_ticks": 60,
+"fire_ticks": 100,
+"id": &"breath",
+"kind": &"melee",
+"power": 0.7,
+"range_px": 100.0,
+"windup_ticks": 24
+}, {
+"arc_degrees": 360.0,
+"cooldown_ticks": 40,
+"id": &"shockwave",
+"kind": &"melee",
+"power": 1.1,
+"range_px": 60.0,
+"windup_ticks": 28
+}, {
+"arc_degrees": 360.0,
+"cooldown_ticks": 1,
+"effect": &"burning",
+"effect_ticks": 60,
+"fire_ticks": 80,
+"id": &"fireball",
+"kind": &"melee",
+"power": 0.7,
+"range_px": 22.0,
+"windup_ticks": 24
+}])
+xp = 1200
+loot = Array[Dictionary]([{
+"item_id": &"dragon_scale",
+"max": 18,
+"min": 14
+}, {
+"item_id": &"dragon_heart",
+"max": 1,
+"min": 1
+}, {
+"item_id": &"dragon_egg",
+"max": 1,
+"min": 1
+}, {
+"item_id": &"obsidian",
+"max": 8,
+"min": 4
+}, {
+"item_id": &"coin",
+"max": 120,
+"min": 80
+}])
+biomes = Array[StringName]([])
+lair = &"dragon_nest"
+immune = Array[StringName]([&"burning", &"stunned"])
+heavy = true
+brain = &"dragon"
+summons = &"ember_imp"

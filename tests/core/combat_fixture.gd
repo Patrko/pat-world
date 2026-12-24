@@ -37,6 +37,14 @@ func hold(item_id: StringName, count: int = 1) -> void:
 	player.hotbar_index = 0
 
 
+## The state after saving it as JSON and loading it again (with the same map).
+func reloaded() -> GameState:
+	var map: WorldMap = state.world.map
+	map.world_seed = state.world.seed
+	map.gen_version = state.world.gen_version
+	return GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict(), "", false, true)), map)
+
+
 ## Submits `cmd` (if any) and runs one step; returns its events.
 func step(cmd: Command = null) -> Array[GameEvent]:
 	if cmd != null:
