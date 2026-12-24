@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"lightning_staff"
+display_name = "Lightning Staff"
+icon = &"lightning_staff"
+category = &"weapon"
+tags = Array[StringName]([&"weapon", &"magic"])
+damage = 18
+reach_px = 104.0
+swing_cooldown_ticks = 16
+stamina_cost = 2.0
+attack_style = &"lightning"
+charge_item = &"mana_crystal"
+charge_shots = 8
+spread_degrees = 50.0
+chain_targets = 3
+chain_range_px = 56.0

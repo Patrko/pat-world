@@ -24,6 +24,12 @@ extends RefCounted
 ##   dodge's first step); later ticks follow the rule above.
 ## Both are exact as long as `predicted` equals player.position when the motion starts.
 
+## The pull of a grapple hook (Grapple; forced_skill PULL) goes over water, lava and
+## everything else in a straight line to a landing place that was checked before. It is
+## never left half way: whatever ends or replaces it first puts the player there (stop()).
+
+## Marks a pull in PlayerState.forced_skill; not a skill.
+const PULL: StringName = &"grapple"
 ## Ticks of a dash (dodge and lunge).
 const DASH_TICKS: int = 4
 ## Dodge dash length in pixels.
@@ -59,7 +65,14 @@ static func knockback_motion(direction: Vector2) -> Vector2:
 static func step_forced(state: GameState, player: PlayerState) -> Vector2:
 	if player.forced_ticks_left <= 0:
 		return player.position
-	return Collision.move_and_slide(state, player.position, player.forced_motion, Collision.PLAYER_BOX)
+	return forced_step_from(state, player, player.position)
+
+
+## One forced step of `player` from `from` (co-op clients predict several). Pure.
+static func forced_step_from(state: GameState, player: PlayerState, from: Vector2) -> Vector2:
+	if player.forced_skill == PULL:
+		return from + player.forced_motion
+	return Collision.move_and_slide(state, from, player.forced_motion, Collision.PLAYER_BOX)
 
 
 ## The feet position of `entity` after this tick's forced step (see step_forced). Pure.
@@ -84,6 +97,7 @@ static func start(player: PlayerState, motion: Vector2, ticks: int, skill: Strin
 	if motion == Vector2.ZERO or ticks <= 0:
 		stop(player)
 		return
+	stop(player)
 	player.forced_motion = motion
 	player.forced_ticks_left = ticks
 	player.forced_skill = skill
@@ -92,6 +106,8 @@ static func start(player: PlayerState, motion: Vector2, ticks: int, skill: Strin
 
 ## Ends the player's forced motion (and drops a pending lunge hit). Changes state.
 static func stop(player: PlayerState) -> void:
+	if player.forced_skill == PULL:
+		player.position += player.forced_motion * float(player.forced_ticks_left)
 	player.forced_motion = Vector2.ZERO
 	player.forced_ticks_left = 0
 	player.forced_skill = &""

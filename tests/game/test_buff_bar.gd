@@ -52,6 +52,11 @@ func test_ring_of_a_loaded_buff_knows_how_long_food_lasts() -> void:
 
 
 func test_every_status_effect_has_words_and_a_picture() -> void:
+	for item_id: StringName in ContentDB.item_ids():
+		var id: StringName = ContentDB.item(item_id).buff
+		if not id.is_empty():
+			assert_not_null(UiAssets.effect_icon(ContentDB.buff(id).icon), "picture of %s" % id)
+			assert_false(ContentDB.buff(id).description.is_empty(), "words for %s" % id)
 	for id: StringName in EffectList.STATUS:
 		assert_not_null(UiAssets.effect_icon(id), id)
 		assert_true(String(EffectList.STATUS[id][1]).ends_with("."))

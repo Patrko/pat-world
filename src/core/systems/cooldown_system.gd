@@ -16,6 +16,8 @@ func tick(state: GameState) -> Array[GameEvent]:
 			player.dodge_cooldown_ticks -= 1
 		if player.invulnerable_ticks > 0:
 			player.invulnerable_ticks -= 1
+		if player.sure_crit_ticks > 0:
+			player.sure_crit_ticks -= 1
 		if player.teleport_cooldown_ticks > 0:
 			player.teleport_cooldown_ticks -= 1
 		if not player.skill_cooldowns.is_empty():

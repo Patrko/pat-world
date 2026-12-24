@@ -24,7 +24,7 @@ extends System
 ## player who caused the effect gets the XP.
 ##
 ## Applying an effect again keeps the longer time. is_immune(): enemies by EnemyDef.immune,
-## players by the ItemDef.resists of what they wear.
+## players by the ItemDef.resists of what they wear, and to fire by a potion (Buffs).
 ##
 ## Events: `effect_started` {effect, ticks, entity_id} and `effect_ended` {effect,
 ## entity_id}; the event's player_id is the player that has the effect (entity_id 0), or 0
@@ -50,6 +50,9 @@ const POISON_DAMAGE_ENTITY: int = 3
 const FROZEN_SPEED_FACTOR: float = 0.5
 const FIRE_SPREAD_PX: float = 24.0
 const FIRE_SPREAD_TICKS: int = 60
+
+## Longest a boss (EnemyDef.lair) stays stunned.
+const BOSS_STUN_TICKS: int = 8
 
 ## Kinds of damage damage_factor() knows.
 const DAMAGE_HAMMER: StringName = &"hammer"
@@ -82,7 +85,7 @@ static func apply(target: RefCounted, effect: StringName, ticks: int, by: int = 
 		events.append_array(clear(target, FROZEN))
 	var effects: Dictionary[StringName, Vector2i] = effects_of(target)
 	var old: Vector2i = effects.get(effect, Vector2i.ZERO)
-	var left: int = mini(ticks, MAX_TICKS)
+	var left: int = mini(ticks, BOSS_STUN_TICKS if effect == STUNNED and _is_boss(target) else MAX_TICKS)
 	effects[effect] = Vector2i(maxi(old.x, left), by if by != 0 else old.y)
 	if old.x <= 0:
 		events.append(_event(&"effect_started", target, {"effect": effect, "ticks": left}))
@@ -133,6 +136,8 @@ static func damage_factor(target: RefCounted, kind: StringName) -> float:
 static func is_immune(target: RefCounted, effect: StringName) -> bool:
 	if target is PlayerState:
 		var player: PlayerState = target
+		if effect == BURNING and Buffs.is_fire_proof(player):
+			return true
 		for slot: StringName in player.equipment:
 			var item: ItemDef = ContentDB.item(player.equipment[slot])
 			if item != null and item.equip_slot == slot and item.resists.has(effect):
@@ -278,6 +283,14 @@ static func from_dict(saved: Dictionary) -> Dictionary[StringName, Vector2i]:
 		if entry.x > 0:
 			out[id] = Vector2i(mini(entry.x, MAX_TICKS), maxi(entry.y, 0))
 	return out
+
+
+static func _is_boss(target: RefCounted) -> bool:
+	if target is PlayerState:
+		return false
+	var entity: EntityState = target
+	var def: EnemyDef = ContentDB.enemy(entity.def_id) if entity.kind == EntityState.KIND_ENEMY else null
+	return def != null and def.lair_boss
 
 
 static func _is_alive(target: RefCounted) -> bool:

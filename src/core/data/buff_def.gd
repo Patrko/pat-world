@@ -18,6 +18,14 @@ extends Resource
 @export var crit_chance: float = 0.0
 ## Better drops and catches (Buffs.is_lucky).
 @export var luck: bool = false
+## Melee reach is multiplied by this.
+@export var reach_factor: float = 1.0
+## Cannot burn, does not feel the heat, and dragon fire does half the damage.
+@export var fire_proof: bool = false
+## Enemies do not notice the player (bosses do); ends with the first attack (Stealth).
+@export var invisible: bool = false
+## Walks stumps, bushes and flowers down (TrampleSystem).
+@export var tramples: bool = false
 
 
 func validate() -> PackedStringArray:
@@ -29,6 +37,8 @@ func validate() -> PackedStringArray:
 		out.append("speed_factor %s outside (0, 2]" % str(speed_factor))
 	if not is_finite(damage_factor) or damage_factor <= 0.0:
 		out.append("damage_factor must be > 0")
+	if not is_finite(reach_factor) or reach_factor <= 0.0:
+		out.append("reach_factor must be > 0")
 	if regen_interval_ticks < 0:
 		out.append("regen_interval_ticks %d < 0" % regen_interval_ticks)
 	if not is_finite(crit_chance) or crit_chance < 0.0 or crit_chance > 1.0:

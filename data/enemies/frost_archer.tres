@@ -43,6 +43,11 @@ loot = Array[Dictionary]([{
 "item_id": &"frost_crystal",
 "max": 1,
 "min": 1
+}, {
+"chance": 0.25,
+"item_id": &"mana_crystal",
+"max": 1,
+"min": 1
 }])
 biomes = Array[StringName]([&"snow"])
 night_only = true

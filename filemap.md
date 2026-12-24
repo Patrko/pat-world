@@ -102,7 +102,7 @@
 - `src/core/systems/shelter.gd` — `Shelter.is_sheltered(state, tile)`: a roof overhead or inside a room of walls
 - `src/core/systems/structure_system.gd` — `StructureSystem`: at dawn sprinklers water and beehives fill (`WorldState.structure_day`)
 - `src/core/systems/defence_system.gd` — `DefenceSystem`: spike traps, ballista/cannon, alarm bell
-- `src/core/systems/blast.gd` — `Blast.explode()`: explosion that hurts enemies
+- `src/core/systems/blast.gd` — `Blast`: `explode` (cannon, enemies only), `burst` (fireball, meteor), `bomb` (nodes and the thrower too); event `explosion`
 - `src/core/systems/troughs.gd` — `Troughs.take_food()` / `has_food()`: animals eating from a feeding trough
 - `src/core/systems/teleporters.gd` — `Teleporters`: colours (links), partner, arrival spot, jump
 - `src/core/systems/sleep.gd` — `Sleep`: bed rules (dusk/night, no enemy within 10 tiles), spawn point next to the bed, clock skip to 06:00 with events once
@@ -126,8 +126,14 @@
 - `src/core/systems/fishing.gd` / `fishing_system.gd` — `Fishing`: cast, bite, pull, `is_raining` hook; the system runs the waiting and the bite window
 - `src/core/systems/treasure.gd` — `Treasure`: maps with a target tile, `pick_tile`, `dig`, `marks(player)` for the map panel
 - `src/core/systems/stumps.gd` — `Stumps`: digging out stumps, saplings and planted trees
+- `src/core/systems/special_weapons.gd` — `SpecialWeapons`: weapons with an `ItemDef.attack_style`: `check`, `attack`, staff charges
+- `src/core/systems/thrown_weapons.gd` — `ThrownWeapons`: flight of bombs, fireballs, shards, bolts, boomerangs, stars
+- `src/core/systems/grapple.gd` — `Grapple`: the hook, `plan` (pure, also for prediction) and `use`
+- `src/core/systems/skill_system.gd`, `shadow_step.gd` — `SkillSystem` (whirlwind, meteor strike), `ShadowStep`
+- `src/core/systems/stealth.gd` — `Stealth`: who does not see an invisible player
+- `src/core/systems/trample_system.gd`, `node_breaking.gd` — `TrampleSystem` (giant potion), `NodeBreaking` (nodes broken by bombs and giants)
 - `src/core/systems/lair_boss.gd` — `LairBoss`: each lair's boss (`EnemyDef.lair`: troll at `lair`, yeti at `ice_cave`) spawns once near it, `on_killed` → `WorldState.defeated_bosses` + `boss_defeated` event
-- `src/core/systems/progression.gd` — `Progression`: XP curve `5*(L²+L+2)` to cap 20, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
+- `src/core/systems/progression.gd` — `Progression`: XP curve `10*(L²+L+2)` to cap 30, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
 - `src/core/systems/npcs.gd` / `npc_system.gd` — `Npcs`: create/spawn/despawn, `place_missing` (new game, and version 2 worlds older than an NPC), lookups, talk reach, found flag; `NpcSystem`: wandering (stream `npc`), dialogue auto-close, found-by-distance
 - `src/core/systems/npc_life.gd` / `npc_paths.gd` — `NpcLife`: day schedule, work spots, inside at night, knocking, running from enemies; `NpcPaths`: search over the tiles around a house
 - `src/core/systems/friendship.gd` — `Friendship`: hearts, gifts, presents at 3 and 5 hearts, friend prices
@@ -365,6 +371,9 @@
 - `tests/core/test_{combat,player_defense,skills_and_bow,combat_fight}.gd` — task 15a rules; the scripted fight pins a hash
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
 - `tests/core/test_status_effects.gd`, `test_wastes_enemies.gd`, `test_dragon.gd` — effects, burning ground, heat; the wastes' special enemies; the dragon, with fights played by `dragon_fighter.gd` (`DragonFighter`)
+- `tests/core/test_weapons.gd`, `test_potions.gd`, `test_big_skills.gd`, `test_weapon_balance.gd` — special weapons, potions, level 12-18 skills; damage table and bot fights
+- `tests/core/data/test_shop_loops.gd`, `test_recipes_reachable.gd` — no endless money; every recipe can be made
+- `tests/net/test_coop_weapons.gd` — a client uses every special weapon
 - `tests/core/test_warmth.gd`, `test_frozen_north.gd` — cold rule; Frozen North data and rules
 - `tests/core/test_progression.gd` — task 17a rules (curve, cap, skill unlock/auto-assign, stat points, equip/unequip, equipped weapon, XP sources)
 - `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs; `NpcFixture.new(seed, true)` adds the Ranger and the ice cave
@@ -382,7 +391,6 @@
 - `tests/game/test_dialogue_fit.gd` — every dialogue line at most 4 lines in the dialogue box, every choice on one line, the highest window and the gift strip on the screen, names beside the hearts
 - `tests/core/test_{npcs,trader,dialogue,quests,trading}.gd`, `data/test_story_content.gd` — task 18 rules and content
 - `tests/core/test_{npc_life,npc_trading,friendship,jobs,barks}.gd`, `data/test_npc_life_content.gd` — NPC life (SPEC 11.8)
-- `tests/run_tests_pending.gd` — TEMPORARY: the test runner with stand-ins for SPEC 11 ids that are not in `data/` yet; delete after the 2.0 merge
 - `tests/core/save_fixture.gd` / `test_save_load.gd` — populated seed-42 game; save → load → 2000-tick determinism, migration, refusal, defaults, dropped content, exact floats
 - `tests/core/playthrough_bot.gd` / `test_playthrough.gd` — `PlaythroughBot`: scripted commands-only player (A* paths, gather/craft/build/fight/talk, reflexes, timeline); SPEC 7 playthrough on seed 42 + troll balance probes (`PLAYTHROUGH_PROBES=1`, `PLAYTHROUGH_TRACE=1`)
 - `tests/core/test_base_building.gd`, `test_sleep.gd` — task 12 rules

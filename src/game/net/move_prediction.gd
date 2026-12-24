@@ -75,7 +75,7 @@ func reconcile(state: GameState, player: PlayerState, p_acked_seq: int) -> void:
 	_stamina = player.stamina
 	var forced: int = player.forced_ticks_left
 	for i: int in forced:
-		from = Collision.move_and_slide(state, from, player.forced_motion, Collision.PLAYER_BOX)
+		from = Motion.forced_step_from(state, player, from)
 	if not player.fainted:
 		for i: int in range(mini(forced, _moves.size()), _moves.size()):
 			from = _walk(state, player, from, _moves[i])

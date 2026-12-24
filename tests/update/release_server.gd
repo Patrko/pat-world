@@ -169,7 +169,8 @@ func _send_head(peer: StreamPeerTCP, status: String, headers: Array[String]) -> 
 
 func _read_request(peer: StreamPeerTCP) -> String:
 	var text: String = ""
-	var until: int = Time.get_ticks_msec() + 3000
+	# Patient: the first frame of a Godot on a busy computer takes seconds.
+	var until: int = Time.get_ticks_msec() + 15000
 	while not text.contains("\r\n\r\n") and Time.get_ticks_msec() < until and not _stop:
 		peer.poll()
 		if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
