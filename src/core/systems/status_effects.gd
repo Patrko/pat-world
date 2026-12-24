@@ -290,7 +290,7 @@ static func _is_boss(target: RefCounted) -> bool:
 		return false
 	var entity: EntityState = target
 	var def: EnemyDef = ContentDB.enemy(entity.def_id) if entity.kind == EntityState.KIND_ENEMY else null
-	return def != null and def.is_boss()
+	return def != null and def.lair_boss
 
 
 static func _is_alive(target: RefCounted) -> bool:

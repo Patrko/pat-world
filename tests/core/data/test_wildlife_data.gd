@@ -6,7 +6,7 @@ extends TestCase
 func test_everything_of_the_design_is_there() -> void:
 	assert_eq(ContentDB.animal_ids(), [&"baby_dragon", &"chicken", &"cow", &"deer", &"horse", &"penguin", &"pig",
 			&"rabbit", &"sheep", &"wolf"])
-	assert_eq(ContentDB.buff_ids(), [&"luck", &"regen", &"speed", &"strength"])
+	assert_eq(ContentDB.buff_ids(), [&"fire_proof", &"giant", &"invisible", &"luck", &"regen", &"speed", &"strength"])
 	assert_not_null(ContentDB.loot_table(&"fishing"))
 	assert_not_null(ContentDB.loot_table(&"treasure"))
 	var foods: Dictionary[StringName, StringName] = {&"chicken": &"wheat_seeds", &"pig": &"carrot", &"cow": &"wheat",

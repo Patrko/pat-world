@@ -373,7 +373,8 @@ func test_value_validation() -> void:
 const ENEMY_IDS: Array[StringName] = [&"ash_wraith", &"cave_bat", &"dragon", &"ember_imp", &"fire_slime",
 		&"forest_troll", &"frost_archer", &"frost_wolf", &"goblin", &"ice_slime", &"lava_golem", &"scorpion",
 		&"skeleton", &"slime", &"wolf", &"yeti"]
-const SKILL_IDS: Array[StringName] = [&"lunge", &"power_strike", &"second_wind", &"spin_slash"]
+const SKILL_IDS: Array[StringName] = [&"lunge", &"meteor_strike", &"power_strike", &"second_wind",
+		&"shadow_step", &"spin_slash", &"whirlwind"]
 
 
 func test_enemies_and_skills_load() -> void:

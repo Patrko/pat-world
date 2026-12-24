@@ -25,5 +25,8 @@ func tick(state: GameState) -> Array[GameEvent]:
 			var node: NodeDef = ContentDB.node(node_id)
 			if node != null and node.tool_kind.is_empty():
 				events.append_array(NodeBreaking.break_node(state, player_id, tile, ItemDef.TIER_NONE))
+				# Trodden flat: no longer in the way (WorldState.is_trodden).
+				if node.depleted_blocks and state.world.is_node_depleted(tile):
+					state.world.node_state[tile][WorldState.KEY_STUMP_HITS] = 1
 			events.append_array(NodeBreaking.break_stump(state, player_id, tile))
 	return events

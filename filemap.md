@@ -337,7 +337,6 @@
 - `tests/game/test_dialogue_fit.gd` — every dialogue line at most 4 lines in the dialogue box, every choice on one line
 - `tests/core/test_{npcs,trader,dialogue,quests,trading}.gd`, `data/test_story_content.gd` — task 18 rules and content
 - `tests/core/test_{npc_life,npc_trading,friendship,jobs,barks}.gd`, `data/test_npc_life_content.gd` — NPC life (SPEC 11.8)
-- `tests/run_tests_pending.gd` — TEMPORARY: the test runner with stand-ins for SPEC 11 ids that are not in `data/` yet; delete after the 2.0 merge
 - `tests/core/save_fixture.gd` / `test_save_load.gd` — populated seed-42 game; save → load → 2000-tick determinism, migration, refusal, defaults, dropped content, exact floats
 - `tests/core/playthrough_bot.gd` / `test_playthrough.gd` — `PlaythroughBot`: scripted commands-only player (A* paths, gather/craft/build/fight/talk, reflexes, timeline); SPEC 7 playthrough on seed 42 + troll balance probes (`PLAYTHROUGH_PROBES=1`, `PLAYTHROUGH_TRACE=1`)
 - `tests/core/test_base_building.gd`, `test_sleep.gd` — task 12 rules

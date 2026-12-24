@@ -12,7 +12,7 @@ static func is_hidden_from(player: PlayerState, def: EnemyDef) -> bool:
 
 ## True for enemies that see invisible players too: the bosses.
 static func sees_hidden(def: EnemyDef) -> bool:
-	return def != null and not def.lair.is_empty()
+	return def != null and def.lair_boss
 
 
 static func is_invisible(player: PlayerState) -> bool:

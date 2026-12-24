@@ -13,13 +13,15 @@ const LUCK_EXTRA_ROLL: float = 0.35
 
 
 ## Gives `player` buff `id` for `ticks` ticks (a running one is refreshed, never made
-## shorter). Returns `buff_started` {buff, ticks}. Changes state.
+## shorter). A fire_proof one puts the player out. Returns `buff_started` {buff, ticks}. Changes state.
 static func give(player: PlayerState, id: StringName, ticks: int) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	if ContentDB.buff(id) == null or ticks <= 0:
 		return events
 	player.buffs[id] = maxi(ticks_left(player, id), ticks)
 	events.append(GameEvent.new(&"buff_started", {"buff": id, "ticks": player.buffs[id]}, player.id))
+	if ContentDB.buff(id).fire_proof:
+		events.append_array(StatusEffects.clear(player, StatusEffects.BURNING))
 	return events
 
 
