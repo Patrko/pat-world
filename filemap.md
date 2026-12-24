@@ -33,6 +33,7 @@
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex); `json_safe`/`from_json_safe` for exact floats in JSON text
 - `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`; `away_players` (friends not in the world), `OWNER_ID`
 - `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), `enemy_spawning`, `gen_version` (worldgen rules of this world), `defeated_bosses` (`is_boss_defeated(id)`), typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
+- `src/core/state/world_events.gd` — `WorldEvents` (`WorldState.events`): difficulty, weather, blood moon, waves, meteors, marked `strikes`
 - `src/core/state/structure_index.gd` — `StructureIndex`: tiles of the working structures per `StructureDef.work`, row by row (a cache; `WorldState.working_structures()`)
 - `src/core/state/npc_state.gd` — `NpcState`: per-NPC entity id, home tile, trader schedule day
 - `src/core/state/npc_bond.gd` — `NpcBond`: per player and NPC (`PlayerState.bonds`): friendship points, gift day, presents given, daily job, wave and remark memory
@@ -66,6 +67,7 @@
 - `src/core/commands/{till,plant,water,harvest}_command.gd` — farming: hoe → tilled soil, seed → crop, watering can water/refill, harvest mature crop
 - `src/core/commands/move_command.gd` — `MoveCommand`: client's per-tick feet position + facing + sprint; validates speed (`max_step`), cardinal facing, stamina, collision; on rejection emits `position_corrected`
 - `src/core/commands/{animal,dismount,fish,dig,plant_sapling}_command.gd` — `AnimalCommand(entity_id, action)` (E on an animal: `Animals.ACTION_*`), `DismountCommand`, `FishCommand(tile)` (cast, again to pull in), `DigCommand(tile)` (treasure, with a hoe), `PlantSaplingCommand(tile)`
+- `src/core/commands/set_difficulty_command.gd` — `SetDifficultyCommand(difficulty)`: owner of the world only
 - `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
 - `src/core/systems/survival_system.gd` — `SurvivalSystem`: hunger/starvation/HP regen/stamina, `spend_stamina()`, faint → drop ~half the stacks as ground items → respawn after 60 ticks; tuning constants at top
@@ -119,6 +121,12 @@
 - `src/core/systems/enemy_ai.gd` — `EnemyAI`: AI memory keys and states (view-readable `ai.state/target/attack_id/windup_left/aim` via `state_of`/`target_of`/`attack_id_of`/`windup_left_of`/`aim_of`), line of sight, `nearest_player`, `steer`; `plan_path` (bounded BFS around obstacles when in range without sight or stalled)
 - `src/core/systems/enemy_ai_system.gd` — `EnemyAISystem`: per-enemy state machine (idle/wander/notice/chase/windup/attack/cooldown/return/flee), melee arc + projectile strikes, pack alert, skeletons crumble at dawn; stream `ai`
 - `src/core/systems/spawn_system.gd` — `SpawnSystem`: spawn budget (day 6 / night 10 within 25 tiles), 14–20 tile band, biome/ring weights, packs, safe zones, closed rooms, despawn beyond 32 tiles; stream `spawn`; runs the boss check
+- `src/core/systems/weather.gd`, `weather_system.gd` — `Weather`: ids, `at(state, position)` (rain, snow or ash by land), `is_rained_on`, `is_sheltered`, `sight_factor`; `WeatherSystem`: changes, wet bodies, watered fields, lightning; stream `weather`
+- `src/core/systems/campfires.gd` — `Campfires`: fires the rain put out (`is_out`), lighting them again with wood
+- `src/core/systems/strikes.gd` — `Strikes`: what lands in a marked circle (lightning, meteor, blast): `mark`, `danger_area`, `strike_landed`, split trees
+- `src/core/systems/blood_moon.gd`, `raid_system.gd` — `BloodMoon`: when (`nights_until`), waves, cap, smoke at dawn, moon chests; `RaidSystem`: AI of the raiders of a wave (march, break what blocks); stream `blood_moon`
+- `src/core/systems/meteors.gd` — `Meteors`: showers at night, where they may fall, `meteor_rock`; stream `meteors`
+- `src/core/systems/elites.gd`, `kill_streak.gd`, `difficulty.gd` — `Elites`: seven powers (`power_of`, `title`), stream `elites`; `KillStreak`: XP multiplier; `Difficulty`: numbers per difficulty
 - `src/core/systems/animals.gd` — `Animals`: data keys, spawn, hunting (`strike`/`hurt`/`kill`), feeding and taming, products, breeding, babies, `process_day`, what E does (`in_front`, `action_for`, `verb_of`, `check`)
 - `src/core/systems/animal_system.gd` — `AnimalSystem`: wander/eat/flee/follow food, spawning by day (cap 8), despawning, start groups of a new world; stream `animals`
 - `src/core/systems/pets.gd` / `riding.gd` — `Pets`: wolf and baby dragon (follow, fight, fall, taming a weak wolf), dragon eggs; `Riding`: mount, dismount, horse follows its rider, `SPEED_FACTOR`
@@ -313,7 +321,7 @@
 - `src/game/menu/main_menu_panel.gd` — `MainMenuPanel`: Continue (+ caption), New World, Load World, Settings, Quit as MenuItemButtons, no box; Join Game
 - `src/game/menu/menu_backdrop.gd` — `MenuBackdrop`: hand-built night camp scene (WorldView, characters, NightTint, lights, embers)
 - `src/game/menu/menu_ui.gd` — `MenuUi`: label/button/box builders, whole-pixel placement, DIM_COLOR
-- `src/game/menu/new_world_panel.gd`, `new_world_model.gd` — name (unique default "World N", errors), seed (empty = rolled, number, text hash)
+- `src/game/menu/new_world_panel.gd`, `new_world_model.gd` — name (unique default "World N", errors), seed (empty = rolled, number, text hash), difficulty
 - `src/game/menu/load_world_panel.gd`, `world_row.gd`, `world_list_model.gd` — saved worlds list (newest first, broken saves with error), Load/Delete/Back, Continue row
 - `src/game/menu/confirm_dialog.gd` — `ConfirmDialog`: dimmed yes/no question (Cancel focused)
 - `src/game/menu/menu_item_button.gd` — `MenuItemButton`: title/pause menu item (cream outlined; focused = small panel, gold text, gold arrows; hover focuses it)
@@ -328,7 +336,7 @@
 - `src/game/ui/key_names.gd`, `key_label.gd` — `KeyNames`: name of the key an action has now (`of`, `prompt`, `short`, `fill("Press {interact}")`) / `KeyLabel`: label with {action} marks that follows the settings; never write a key letter in a text
 - `src/game/ui/access_options.gd` — `AccessOptions`: colour-blind markers, reduce flashing (`allows_flashing()`), big messages (`show_message()`), read by the views
 - `src/game/ui/brightness.gdshader` — full-screen brightness of the settings
-- `src/game/menu/pause_menu.gd`, `pause_rules.gd` — `PauseMenu` CanvasLayer (layer 7): Resume, Save, Settings, Save and quit to menu, Quit game; `PauseRules` Esc rules; MenuItemButtons in its panel; host and client entries
+- `src/game/menu/pause_menu.gd`, `pause_rules.gd` — `PauseMenu` CanvasLayer (layer 7): Resume, Save, Settings, Difficulty, Save and quit to menu, Quit game; `PauseRules` Esc rules; MenuItemButtons in its panel; host and client entries
 - `src/game/ui/panel_gallery.gd/.tscn` — panels in sample states (keys 1-4, 4 = character)
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
 - `src/game/dev/art_preview.gd`, `art_preview_{base,animals,people}.tscn` — the 2.0 art staged with the real lookups, incl. a mounted player (screenshot targets)
@@ -342,7 +350,7 @@
 - `data/barks/<npc>.tres`, `data/jobs/<npc>_<job>.tres` — remarks and daily jobs of the NPCs
 - `data/recipes/` — `RecipeDef` .tres (id = output item id)
 - `data/crops/` — `CropDef` .tres (wheat, carrot, berry_bush)
-- `data/animals/`, `data/buffs/`, `data/loot/` — `AnimalDef`, `BuffDef`, `LootTableDef` .tres (loot: fishing, treasure)
+- `data/animals/`, `data/buffs/`, `data/loot/` — `AnimalDef`, `BuffDef`, `LootTableDef` .tres (loot: fishing, treasure, moon_chest)
 - `assets/placeholder/` — generated placeholder art (never hand-edit; rerun the generator); `manifest.json` lists every file with size, frames and purpose; `_contact_sheet.png` previews everything
 - `assets/placeholder/terrain/` — `terrain.png` atlas (256×560) + `terrain.json`; row 0 base tiles (and grass variants), rows 1–5 dual-grid transition sets, rows 6–7 animated `deep_over_shallow` (one row per frame), row 8 more base variants (rare by `variant_weights`), rows 9–20 the 16×12-tile rocky ground pattern (`patterns`, each repeat below shifted 8 tiles), row 21 `snow_over_grass`, row 22 snow base tiles, rows 23–34 the 16×12-tile snow pattern; lower-material areas transparent (mask TL=1 TR=2 BL=4 BR=8)
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (oak 32×37, pine 24×34, bottom-centre on their tile, canopy overhangs; others 16×16) with baked shadows, crop growth strips (4 stages)
@@ -373,6 +381,7 @@
 - `tests/core/test_{combat,player_defense,skills_and_bow,combat_fight}.gd` — task 15a rules; the scripted fight pins a hash
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
 - `tests/core/test_status_effects.gd`, `test_wastes_enemies.gd`, `test_dragon.gd` — effects, burning ground, heat; the wastes' special enemies; the dragon, with fights played by `dragon_fighter.gd` (`DragonFighter`)
+- `tests/core/test_{weather,meteors,elites,difficulty,blood_moon}.gd` — world events (elites: kill streaks too; difficulty: what NPCs know too); `test_blood_moon_night.gd` — whole nights with a bot on 3 seeds; `test_raid_perf.gd` — 40 raiders bench
 - `tests/core/test_weapons.gd`, `test_potions.gd`, `test_big_skills.gd`, `test_weapon_balance.gd` — special weapons, potions, level 12-18 skills; damage table and bot fights
 - `tests/core/data/test_shop_loops.gd`, `test_recipes_reachable.gd` — no endless money; every recipe can be made
 - `tests/net/test_coop_weapons.gd` — a client uses every special weapon

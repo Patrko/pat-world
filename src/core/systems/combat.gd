@@ -419,12 +419,18 @@ static func hit_enemy(state: GameState, attacker_id: int, enemy: EntityState, po
 ## (`xp_gained` {amount, source: "kill"}, level-ups, skill unlocks) when a player got
 ## XP, then for the lair boss `boss_defeated` (LairBoss.on_killed), then the small ones a
 ## splitting slime leaves (EnemyPowers.split). A minor enemy (Enemies.is_minor) drops nothing
-## and gives less XP. Changes state.
+## and gives less XP; an elite drops more, gives more and may leave a blast (Elites). A kill
+## soon after the last one gives more XP (KillStreak). Changes state.
 static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var def: EnemyDef = Enemies.def_of(enemy)
 	var xp: int = def.xp if def != null else 0
 	var dropped: Array[int] = []
+	if Elites.is_elite(enemy):
+		xp *= Elites.XP_FACTOR
+	var streak: Array[GameEvent] = KillStreak.on_kill(state, killer_id)
+	if not streak.is_empty():
+		xp *= KillStreak.multiplier(state.players[killer_id].kill_streak)
 	if Enemies.is_minor(enemy):
 		xp = roundi(float(xp) * Enemies.MINOR_XP_FACTOR)
 	elif def != null:
@@ -433,12 +439,16 @@ static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> 
 			var item_id: StringName = drop[0]
 			var count: int = drop[1]
 			dropped.append(GroundItems.spawn(state, item_id, count, enemy.position).id)
+		if Elites.is_elite(enemy):
+			dropped.append_array(Elites.drop_extra(state, enemy, def.loot, killer_id))
 	enemy.hp = 0
 	state.entities.erase(enemy.id)
 	events.append(GameEvent.new(&"enemy_killed", {
-		"entity_id": enemy.id, "def_id": enemy.def_id, "killer": killer_id, "xp": xp,
+		"entity_id": enemy.id, "def_id": enemy.def_id, "killer": killer_id, "xp": Difficulty.xp(state, xp),
 		"position": enemy.position, "loot": dropped,
 	}, killer_id))
+	events.append_array(streak)
+	events.append_array(Elites.on_killed(state, enemy, def, killer_id))
 	events.append_array(Progression.add_xp(state, killer_id, xp, Progression.SOURCE_KILL))
 	events.append_array(LairBoss.on_killed(state, enemy))
 	if def != null and def.split_count > 0 and not Enemies.is_minor(enemy):

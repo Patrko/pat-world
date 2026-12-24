@@ -6,8 +6,6 @@ extends TestCase
 
 func test_every_recipe_can_be_made() -> void:
 	var got: Dictionary[StringName, bool] = {}
-	# Falls with the meteors (SPEC 11, sky events).
-	got[&"star_shard"] = true
 	# Dug at the beach; the farmer's seeds (gift and shop).
 	got[DigSandCommand.SAND_ITEM] = true
 	got[&"pumpkin_seeds"] = true
@@ -17,6 +15,9 @@ func test_every_recipe_can_be_made() -> void:
 		_add_drops(ContentDB.animal(animal_id).loot, got)
 		got[ContentDB.animal(animal_id).product] = true
 	for file: String in DirAccess.get_files_at("res://data/loot"):
+		# The reward of a blood moon is extra: star shards come out of the meteor rocks.
+		if file.begins_with("moon_chest"):
+			continue
 		var table: LootTableDef = load("res://data/loot/" + file.trim_suffix(".remap"))
 		_add_drops(table.always, got)
 		_add_drops(table.entries, got)
@@ -46,6 +47,7 @@ func test_every_recipe_can_be_made() -> void:
 			missing.append("%s needs %s" % [recipe_id,
 					recipe.inputs.keys().filter(func(id: StringName) -> bool: return not got.has(id))])
 	assert_eq(missing, [] as Array[String])
+	assert_true(got.has(&"star_shard"), "from a meteor rock, with a pickaxe that can be made")
 
 
 func _add_drops(drops: Array[Dictionary], got: Dictionary[StringName, bool]) -> void:

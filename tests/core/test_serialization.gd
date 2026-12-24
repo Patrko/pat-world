@@ -148,6 +148,24 @@ func _make_world() -> WorldState:
 	w.planted[Vector2i(8, 8)] = WorldState.make_planted_entry(&"oak_tree", 77, true)
 	w.eggs[Vector2i(10, 11)] = Pets.make_egg(3, 4567)
 	w.animal_day = 17
+	w.events.difficulty = Difficulty.HARD
+	w.events.weather = Weather.STORM
+	w.events.weather_until = 123456
+	w.events.lightning_tick = 77
+	w.events.moon_day = 9
+	w.events.moon_active = true
+	w.events.wave = 3
+	w.events.wave_tick = 1234
+	w.events.wave_left = 4
+	w.events.wave_tries = 11
+	w.events.wave_angle = 1.2345678901234567
+	w.events.fallen.assign([2, 5])
+	w.events.meteor_rolled_day = 8
+	w.events.meteors_left = 2
+	w.events.meteor_tick = 999
+	w.events.strikes.append(WorldEvents.make_strike(Strikes.METEOR, Vector2(12.25, 99.5), 36.0, 1000, 32, 1))
+	w.structures[Vector2i(14, 11)] = WorldState.make_structure_entry(&"campfire")
+	w.structures[Vector2i(14, 11)][WorldState.KEY_OUT] = 1
 	return w
 
 
@@ -299,6 +317,8 @@ func _assert_world_eq(a: WorldState, b: WorldState) -> void:
 	assert_eq(a.tilled_idle_days, b.tilled_idle_days, "tilled_idle_days")
 	assert_eq(a.farm_day, b.farm_day, "farm_day")
 	assert_eq(a.animal_day, b.animal_day, "animal_day")
+	assert_eq(a.events.to_dict(), b.events.to_dict(), "world events")
+	assert_eq(a.events.strikes, b.events.strikes, "strikes, with the same types")
 	assert_eq(a.planted, b.planted, "planted")
 	assert_eq(a.eggs, b.eggs, "eggs")
 	assert_eq(a.enemy_spawning, b.enemy_spawning, "enemy_spawning")

@@ -16,7 +16,7 @@ extends Command
 ## (`node_depleted` {tile, node_id, depleted_to}), then `items_gained`
 ## {items: {item_id: count}, source: "gather"} and `inventory_changed` when anything
 ## went into the inventory, then Progression.GATHER_XP XP (Progression.add_xp:
-## `xp_gained` {amount, source: "gather"}, level-ups).
+## `xp_gained` {amount, source: "gather"}, level-ups). A NodeDef.single_use node is gone for good.
 ##
 ## A tool with ItemDef.mine_row > 1 (star pickaxe) also hits the nodes of its kind behind that
 ## tile, in a row away from the player, all with one swing.
@@ -101,6 +101,8 @@ func _hit_node(state: GameState, player: PlayerState, at: Vector2i, node_id: Str
 		return events
 	var regrow_tick: int = state.clock.total_ticks() + roundi(node.regrow_days * ClockState.TICKS_PER_DAY)
 	state.world.node_state[at] = WorldState.make_node_entry(hits_taken, true, regrow_tick)
+	if node.single_use:
+		state.world.remove_node(at)
 	var gained: Dictionary = {}
 	var drop_position: Vector2 = WorldMap.tile_to_world(at)
 	for drop: Array in Buffs.roll_drops(player, node.drops, state.rng.stream(Gathering.RNG_STREAM)):

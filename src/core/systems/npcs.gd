@@ -231,25 +231,26 @@ static func emote_event(entity: EntityState, emote: StringName, player_id: int =
 	return GameEvent.new(&"npc_emote", {"entity_id": entity.id, "npc_id": entity.def_id, "emote": emote}, player_id)
 
 
-# What the NPCs know about things that other systems own. Each returns "nothing special"
-# until that system exists; the callers (NpcLife, the conditions of dialogue and remarks)
-# need no change then.
+# What the NPCs know about things that other systems own, for NpcLife and the conditions of
+# dialogue and remarks.
 
-## True while people stay under their roof (rain, storm).
-static func is_bad_weather(_state: GameState) -> bool:
-	return false
+## True while people stay under their roof (rain and storm, whatever falls where they live).
+static func is_bad_weather(state: GameState) -> bool:
+	return Weather.is_rainy(state)
 
 
-## Weather id (rain, storm, fog, snow, ash); &"" = clear.
-static func sky_of(_state: GameState) -> StringName:
-	return &""
+## Weather id (rain, storm, fog, snow, ash) where `player` is, null = of the whole world;
+## &"" = clear.
+static func sky_of(state: GameState, player: PlayerState = null) -> StringName:
+	var now: StringName = state.world.events.weather if player == null else Weather.at(state, player.position)
+	return &"" if now == Weather.CLEAR else now
 
 
 ## Nights until the next blood moon (0 = tonight); -1 = not known.
-static func blood_moon_in(_state: GameState) -> int:
-	return -1
+static func blood_moon_in(state: GameState) -> int:
+	return BloodMoon.nights_until(state)
 
 
 ## True when `player` has a pet with it.
-static func has_pet(_state: GameState, _player: PlayerState) -> bool:
-	return false
+static func has_pet(state: GameState, player: PlayerState) -> bool:
+	return Pets.following(state, player.id) != null

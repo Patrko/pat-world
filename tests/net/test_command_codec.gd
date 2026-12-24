@@ -23,7 +23,8 @@ static func examples() -> Array[Command]:
 			CloseShopCommand.new(), GiveGiftCommand.new(77, 5), KnockCommand.new(Vector2i(31, 8)),
 			AnimalCommand.new(4321, &"collect"), DismountCommand.new(), FishCommand.new(Vector2i(4, 200)),
 			DigCommand.new(Vector2i(7, 8)), PlantSaplingCommand.new(Vector2i(255, 255)),
-			PingCommand.new(Vector2i(12, 200)), DropJobCommand.new(&"smith")]
+			PingCommand.new(Vector2i(12, 200)), DropJobCommand.new(&"smith"),
+			SetDifficultyCommand.new(Difficulty.HARD)]
 	for cmd: Command in out:
 		cmd.player_id = 2
 	return out

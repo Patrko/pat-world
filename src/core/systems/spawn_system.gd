@@ -35,7 +35,10 @@ extends System
 ## of the world spawn tile or of any player's spawn point (bed), within
 ## FIRST_DAY_SAFE_TILES of the world spawn tile during day 1 (until the first 05:00),
 ## or within DWELLING_CLEARANCE_TILES of an NPC dwelling, a lair or the dragon's arena (keeps NPCs safe
-## and the boss arena clear). Enemies may still walk into them.
+## and the boss arena clear). Enemies may still walk into them. During a blood moon spawn points
+## are not safe.
+##
+## A new enemy may be an elite (Elites.roll).
 
 const RNG_STREAM: StringName = &"spawn"
 
@@ -80,10 +83,10 @@ func tick(state: GameState) -> Array[GameEvent]:
 	return events
 
 
-## `enemy_spawned` {entity_id, def_id, position, pack} (global).
+## `enemy_spawned` {entity_id, def_id, position, pack, elite (Elites.IDS or &"")} (global).
 static func spawned_event(entity: EntityState) -> GameEvent:
 	return GameEvent.new(&"enemy_spawned", {"entity_id": entity.id, "def_id": entity.def_id,
-			"position": entity.position, "pack": EnemyAI.pack_of(entity)})
+			"position": entity.position, "pack": EnemyAI.pack_of(entity), "elite": Elites.power_of(entity)})
 
 
 ## Rule 1 of the class comment. Changes state.
@@ -117,15 +120,20 @@ static func count_near(state: GameState, pos: Vector2) -> int:
 	return count
 
 
-## The enemy cap around a player now.
+## The enemy cap around a player now: Difficulty.cap, twice as many during a blood moon.
 static func cap(state: GameState) -> int:
-	return NIGHT_CAP if state.clock.is_night() else DAY_CAP
+	var normal: int = NIGHT_CAP if state.clock.is_night() else DAY_CAP
+	if state.world.events.moon_active:
+		normal *= BloodMoon.CAP_FACTOR
+	return Difficulty.cap(state, normal)
 
 
 ## One spawn attempt around `player` (rule 2 of the class comment). Changes state.
 static func attempt(state: GameState, player: PlayerState, rng: RandomNumberGenerator) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var room: int = cap(state) - count_near(state, player.position)
+	if state.world.events.moon_active:
+		room = mini(room, BloodMoon.max_living(state) - Enemies.living(state).size())
 	if room <= 0:
 		return events
 	var angle: float = rng.randf() * TAU
@@ -156,15 +164,17 @@ static func attempt(state: GameState, player: PlayerState, rng: RandomNumberGene
 		if enemy == null:
 			continue
 		EnemyAI.init_ai(enemy, pos, pack, rng, state.tick)
+		Elites.roll(state, enemy)
 		events.append(spawned_event(enemy))
 	return events
 
 
 ## The kind to spawn on `tile`, picked by weight (see the class comment); null when no
-## kind can spawn there. Draws one number from `rng` when there is a candidate.
-static func pick_def(state: GameState, tile: Vector2i, rng: RandomNumberGenerator) -> EnemyDef:
+## kind can spawn there. `farther` rings are added to the ring (a blood moon's waves). Draws one
+## number from `rng` when there is a candidate.
+static func pick_def(state: GameState, tile: Vector2i, rng: RandomNumberGenerator, farther: int = 0) -> EnemyDef:
 	var terrain: int = state.world.terrain_at(tile)
-	var ring: int = state.world.map.ring_at(tile)
+	var ring: int = mini(state.world.map.ring_at(tile) + farther, EnemyDef.RING_COUNT - 1)
 	var night: bool = state.clock.is_night()
 	var candidates: Array[EnemyDef] = []
 	var weights: Array[float] = []
@@ -219,10 +229,11 @@ static func in_safe_zone(state: GameState, tile: Vector2i) -> bool:
 	var spawn_safe: float = SPAWN_POINT_SAFE_TILES
 	if state.clock.day == ClockState.START_DAY:
 		spawn_safe = maxf(spawn_safe, FIRST_DAY_SAFE_TILES)
-	if center.distance_to(spawn) < spawn_safe * _TILE:
+	var moon: bool = state.world.events.moon_active
+	if not moon and center.distance_to(spawn) < spawn_safe * _TILE:
 		return true
 	for player_id: int in state.players:
-		if state.players[player_id].spawn_point.distance_to(center) < SPAWN_POINT_SAFE_TILES * _TILE:
+		if not moon and state.players[player_id].spawn_point.distance_to(center) < SPAWN_POINT_SAFE_TILES * _TILE:
 			return true
 	var footprints: Array[Rect2i] = []
 	footprints.assign(map.dwellings.values())

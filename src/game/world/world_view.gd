@@ -69,6 +69,7 @@ const NODE_ART: Dictionary = {
 	&"sulfur_vent": ART + "nodes/sulfur_vent.png",
 	&"fire_flower": ART + "nodes/fire_flower.png",
 	&"cactus": ART + "nodes/cactus.png",
+	&"meteor_rock": ART + "nodes/meteor_rock.png",
 }
 ## Depleted node visual -> sprite.
 const DEPLETED_ART: Dictionary = {

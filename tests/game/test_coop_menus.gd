@@ -78,7 +78,7 @@ func test_items_alone_and_open() -> void:
 	_coop.host.call("host_close")
 	_coop.pump(2)
 	var panel: FriendsPanel = _open_menu(_coop.host)
-	assert_eq(_items(), ["Resume", "Save", "Open to friends", "Settings", "Quit to menu", "Quit game"] as Array[String])
+	assert_eq(_items(), ["Resume", "Save", "Open to friends", "Settings", "Difficulty: Normal", "Quit to menu", "Quit game"] as Array[String])
 	assert_eq(_menu.title_label.text, "Paused")
 	assert_false(_menu.running_label.visible, "alone the world stands still")
 	_menu.handle_action(PauseMenu.ACTION_FRIENDS)
@@ -91,7 +91,7 @@ func test_items_alone_and_open() -> void:
 
 func test_items_of_a_host() -> void:
 	_open_menu(_coop.host)
-	assert_eq(_items(), ["Resume", "Save", "Friends", "Settings", "Quit to menu", "Quit game"] as Array[String])
+	assert_eq(_items(), ["Resume", "Save", "Friends", "Settings", "Difficulty: Normal", "Quit to menu", "Quit game"] as Array[String])
 	assert_eq(_menu.title_label.text, "Menu")
 	assert_true(_menu.running_label.visible)
 	var tick: int = CoopFixture.state_of(_coop.host).tick

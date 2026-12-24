@@ -184,6 +184,27 @@ func case_an_update_from_the_offer_to_the_next_start() -> void:
 	assert_eq(told, [], "told once")
 
 
+## A game that needs longer to start than a check may take still asks: only the time since the
+## question counts.
+func case_a_slow_start_does_not_use_up_the_time() -> void:
+	var service: UpdateService = _service()
+	service.checker.timeout_seconds = 5.0
+	OS.delay_msec(5500)
+	_added(service)
+	await _offered(service)
+
+
+func case_a_silent_server_is_left_after_a_while() -> void:
+	_server.set_mode(ReleaseServer.SILENT)
+	var service: UpdateService = _service()
+	service.checker.timeout_seconds = 1.0
+	_added(service)
+	assert_true(service.checker.is_checking(), "asks")
+	await _until(func() -> bool: return not service.checker.is_checking(), "the end of the check")
+	assert_eq([service.state, service.available], [UpdateService.IDLE, null], "quiet")
+	assert_true(service.store.is_check_due(int(Time.get_unix_time_from_system())), "nobody answered: it does not count")
+
+
 func case_a_kept_answer_is_used_without_asking() -> void:
 	var service: UpdateService = _added(_service())
 	await _offered(service)
