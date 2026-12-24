@@ -192,9 +192,10 @@ static func crack_texture(size: int, kind: int) -> Texture2D:
 	rng.seed = 31 + kind
 	var radius: float = float(size - 2)
 	var flat: Vector2 = Vector2(1.0, 0.7)
+	# None straight down: below a body it would look like a leg.
 	var rays: int = 7
 	for i: int in rays:
-		var angle: float = TAU * (float(i) + rng.randf_range(-0.3, 0.3)) / float(rays)
+		var angle: float = TAU * (float(i) + 0.25 + rng.randf_range(-0.2, 0.2)) / float(rays)
 		var end: Vector2 = Vector2.from_angle(angle) * radius * rng.randf_range(0.6, 1.0) * flat
 		var way: Array[Vector2i] = BoltShape.bent(Vector2.from_angle(angle) * radius * 0.25 * flat, end, rng, 3.0)
 		var fork: Vector2i = way[way.size() >> 1]

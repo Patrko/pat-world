@@ -192,8 +192,11 @@ func _trail(_delta: float) -> void:
 			for i: int in 2:
 				fx.twinkle(at + back * 6.0 + fx.scatter(4.0), 0.4 + 0.1 * float(i), i == 0)
 		ItemDef.STYLE_BOLT:
-			fx.air.streak(at + back * 26.0, at + back * 7.0, Color("fff6e0", 0.75), 1.0, 0.1)
-			fx.air.streak(at + back * 19.0 + Vector2(0, 1), at + back * 7.0 + Vector2(0, 1), Color("b8c8e0", 0.75), 1.0, 0.08)
+			# Never longer than the way flown: not behind the shooter.
+			var tail: float = minf(26.0, start.distance_to(view.position))
+			if tail > 12.0:
+				fx.air.streak(at + back * tail, at + back * 7.0, Color("fff6e0", 0.75), 1.0, 0.1)
+				fx.air.streak(at + back * (tail - 5.0) + Vector2(0, 1), at + back * 7.0 + Vector2(0, 1), Color("b8c8e0", 0.75), 1.0, 0.08)
 		ItemDef.STYLE_BOOMERANG:
 			var sheet: FxSheet = FxSheet.of(&"boomerang")
 			var ghost: FxCanvas.Item = fx.air.decal(&"boomerang", view.sprite.frame, at, 0.16, 0.0)
