@@ -406,7 +406,8 @@ func test_enemies_and_skills_load() -> void:
 	var shapes: Dictionary = {}
 	for id: StringName in SKILL_IDS:
 		shapes[id] = ContentDB.skill(id).shape
-	assert_eq(shapes, {&"lunge": &"dash", &"power_strike": &"arc", &"second_wind": &"heal", &"spin_slash": &"circle"})
+	assert_eq(shapes, {&"lunge": &"dash", &"power_strike": &"arc", &"second_wind": &"heal", &"spin_slash": &"circle",
+			&"whirlwind": &"whirl", &"meteor_strike": &"meteor", &"shadow_step": &"shadow"})
 	assert_eq(ContentDB.item(&"bow").ammo_item, &"arrow")
 	assert_true(ContentDB.item(&"iron_shield").block_fraction > ContentDB.item(&"wooden_shield").block_fraction)
 	assert_null(ContentDB.enemy(&"no_such_enemy"))
