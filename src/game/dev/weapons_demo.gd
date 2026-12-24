@@ -439,8 +439,8 @@ func _bench_frame() -> void:
 		var sum: float = 0.0
 		for cost: float in _costs:
 			sum += cost
-		print("weapons_demo bench: WeaponFx update + drawing mean %.2f ms, 95%% %.2f ms, worst %.2f ms, %d records now" % [
-				sum / _costs.size(), _costs[int(_costs.size() * 0.95)], _costs[-1], fx.active_count()])
+		print("weapons_demo bench: WeaponFx update + drawing mean %.2f ms, median %.2f ms, 95%% %.2f ms, worst %.2f ms, %d records now" % [
+				sum / _costs.size(), _costs[_costs.size() >> 1], _costs[int(_costs.size() * 0.95)], _costs[-1], fx.active_count()])
 		_bench = false
 		get_tree().quit()
 		return
@@ -452,8 +452,8 @@ func _bench_frame() -> void:
 			player.buffs[buff] = 100
 		if id == 3:
 			player.buffs[&"giant"] = 100
-		if _frames % 14 == id * 2:
-			player.hotbar_index = (floori(_frames / 14.0) + id) % 9
+		if _frames % 24 == id * 4 % 24:
+			player.hotbar_index = (floori(_frames / 24.0) + id) % 9
 			player.action_cooldown_ticks = 0
 			player.inventory.set_slot(player.hotbar_index, ItemStack.new(BAG[player.hotbar_index], 1))
 			var cmd: AttackCommand = AttackCommand.new(Vector2.from_angle(float(_frames * id)), 60)

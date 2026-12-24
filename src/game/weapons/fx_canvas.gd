@@ -56,6 +56,7 @@ class Item:
 
 
 static var _cracks: Dictionary[Vector2i, Texture2D] = {}
+static var _rings: Dictionary[Vector2i, Texture2D] = {}
 static var _dashes: Dictionary[Vector3i, PackedVector2Array] = {}
 
 ## All records; those that live or wait, and those to take.
@@ -317,11 +318,27 @@ static func draw_ring(canvas: CanvasItem, at: Vector2, radius: float, color: Col
 	if radius < 1.0:
 		return
 	if gaps <= 0:
-		canvas.draw_arc(at, radius, 0.0, TAU, maxi(16, int(radius * 1.5)), color, width, false)
+		var picture: Texture2D = ring_texture(int(radius), int(width))
+		canvas.draw_texture(picture, at - (picture.get_size() * 0.5).floor(), color)
 		return
 	canvas.draw_set_transform(at)
 	canvas.draw_multiline(_dashes_of(int(radius), gaps, turn), color, width, false)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## A white circle line of `radius` px, `width` px thick inwards; made once per size.
+static func ring_texture(radius: int, width: int) -> Texture2D:
+	var key: Vector2i = Vector2i(radius, width)
+	if _rings.has(key):
+		return _rings[key]
+	var picture: Image = Image.create_empty(radius * 2 + 1, radius * 2 + 1, false, Image.FORMAT_RGBA8)
+	var middle: Vector2i = Vector2i(radius, radius)
+	for line: int in mini(maxi(width, 1), radius):
+		var steps: int = maxi((radius - line) * 9, 8)
+		for i: int in steps:
+			picture.set_pixelv(middle + Vector2i((Vector2.from_angle(TAU * float(i) / float(steps)) * float(radius - line)).round()), Color.WHITE)
+	_rings[key] = ImageTexture.create_from_image(picture)
+	return _rings[key]
 
 
 ## The dashes of a ring as pairs of points; kept, for the few radii and TURNS positions.

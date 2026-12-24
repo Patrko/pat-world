@@ -12,6 +12,8 @@ const BAD: Color = Color("8c9cc8") # STONE
 const INK: Color = Color("1a1230")
 const DOT_EVERY: int = 6
 const DOTS_PER_SECOND: float = 14.0
+## Seconds a plan holds at least: making one looks at every body around.
+const PLAN_SECONDS: float = 0.08
 ## Drawn this far above the ground, like the rope.
 const LIFT: Vector2 = Vector2(0, -5)
 
@@ -20,6 +22,7 @@ var from: Vector2 = Vector2.ZERO
 var to: Vector2 = Vector2.ZERO
 var _time: float = 0.0
 var _key: Array = []
+var _age: float = 0.0
 
 
 func _init() -> void:
@@ -50,8 +53,10 @@ func update(state: GameState, player: PlayerState, feet: Vector2, drawn: Vector2
 		visible = false
 		return
 	var key: Array = [state.tick, feet, aim]
-	if key != _key:
+	_age += delta
+	if plan == null or (key != _key and _age >= PLAN_SECONDS):
 		_key = key
+		_age = 0.0
 		var reach: float = Combat.weapon_of(player).reach_px
 		plan = Grapple.plan(state, player, feet, aim, reach)
 		var end: Vector2 = Interaction.feet_center(feet) + aim * reach

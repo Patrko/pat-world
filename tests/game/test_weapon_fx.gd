@@ -325,7 +325,7 @@ func test_the_preview_shows_what_the_hook_would_do() -> void:
 	var tree: Vector2 = WorldState.tile_center(Vector2i(17, 8))
 	_fx.preview.update(_state, _player, FEET, FEET, tree + FEET - center, STEP)
 	assert_true(_fx.preview.visible and _fx.preview.is_good(), "a tree holds: %s" % _fx.preview.plan.reason)
-	_fx.preview.update(_state, _player, FEET, FEET, FEET + Vector2(-60, 0), STEP)
+	_fx.preview.update(_state, _player, FEET, FEET, FEET + Vector2(-60, 0), GrapplePreview.PLAN_SECONDS)
 	assert_true(_fx.preview.visible)
 	assert_false(_fx.preview.is_good(), "nothing there")
 	_hold(&"star_sword")

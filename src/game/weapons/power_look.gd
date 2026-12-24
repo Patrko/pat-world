@@ -74,6 +74,7 @@ var _aim: Vector2 = Vector2.RIGHT
 var _pull_left: float = 0.0
 var _pull_scale: Vector2 = Vector2.ONE
 var _drew: bool = false
+var _drawn: Array = []
 
 
 func _init(p_view: PlayerView) -> void:
@@ -120,9 +121,14 @@ func update(delta: float, player: PlayerState) -> void:
 	var draws: bool = is_strong or has_sure_crit or _combo_left > 0.0
 	# The combo and the glint show over a big enemy too; the glowing hands do not.
 	z_index = 1 if (_combo_left > 0.0 or has_sure_crit) and not is_strong else 0
+	# Drawn again only when a picture of it changes.
+	var now: Array = [draws, int(_time * 7.0) % 4 if is_strong else -1, int(_time * 10.0) % 8 if has_sure_crit else -1,
+			combo if _combo_left > 0.0 else -1, _combo_left > COMBO_SECONDS - 0.15, view.visual.get_facing(), _aim, is_whirling, is_giant, is_hidden_look]
 	if draws or _drew:
 		_drew = draws
-		queue_redraw()
+		if now != _drawn:
+			_drawn = now
+			queue_redraw()
 
 
 ## Which effects show depends only on which buffs there are: looked up when those change.
