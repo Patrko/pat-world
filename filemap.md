@@ -251,6 +251,7 @@
 - `src/game/combat/projectiles_view.gd` / `projectile_view.gd` — interpolated arrows/spears, nearest of 8 direction frames
 - `src/game/combat/damage_numbers.gd` — `DamageNumbers`: floating damage/crit/XP text, non-overlapping stacking; every text outlined in UI_EDGE
 - `src/game/combat/arc_flash.gd` / `fx_strip.gd` — code-drawn swing arcs and rings / one-shot fx sprite strips (hit_spark, death_poof, dust_puff)
+- `src/game/combat/fx_sheet.gd` — FxSheet: any effect of `fx/fx.json` (cell, frames, anchor, loop, fps, radius, frame names) or an older 16x16 strip; shared by every effect view, `frame_at()` for loops, `apply_to()` a sprite
 - `src/game/combat/telegraph.gd` / `telegraphs.gd` — `Telegraph`: ground telegraph of one enemy wind-up (arc / circle / aim line, `progress_at` = (ticks − windup_left + tick_fraction)/ticks), unshaded; `Telegraphs`: one per enemy on `enemy_windup`/`enemy_attacked`, ground layer under `entities_root`
 - `src/game/combat/boss_bar.gd` — `BossBar` CanvasLayer: lair boss name + 120×4 HP bar top centre with damage trail; shown while engaged or damaged within 20 tiles
 - `src/game/combat/enemy_marker.gd` / `crumble_fx.gd` — "!" pop on notice, sweat drop on flee / skeleton bone chips at dawn
@@ -417,6 +418,7 @@
 - `tests/game/test_{settings_panel,settings_effects,key_bindings}.gd` — settings screen, what the settings do in the views, keys and their names
 - `tests/game/test_art_v2.gd` — every id of SPEC 11 has its icon, sheet, marker or portrait, and sheets fit their lookups
 - `tests/game/test_art_wastes.gd` — Ember Wastes ground, nodes, creatures and dragon; `fx/fx.json` against its pictures; warning fill tiles, status and elite looks in two sizes
+- `tests/game/test_fx_sheet.gd` — FxSheet and FxStrip: every effect of the table, older strips, loops, anchors
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve; prompt placement off bracket bounds
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
