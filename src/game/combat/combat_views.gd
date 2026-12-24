@@ -191,7 +191,7 @@ func _on_player_hit(player_id: int, _damage: int, _hp_left: int, _source: Vector
 func _on_xp_gained(player_id: int, amount: int, _source: String) -> void:
 	if not _is_me(player_id) or amount <= 0 or numbers == null:
 		return
-	var head: float = float(player_view.visual.art_height()) if player_view.visual != null else 16.0
+	var head: float = float(player_view.head_height()) if player_view.visual != null else 16.0
 	numbers.add_xp(amount, player_view.position - Vector2(0, head + 2.0))
 
 
