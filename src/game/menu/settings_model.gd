@@ -8,6 +8,7 @@ extends RefCounted
 ##   [audio]   master_volume, music_volume, effects_volume = 0.0 .. 1.0
 ##   [coop]    name, address = the last used name and address of a friend's world (task
 ##             27b; "" = none yet, or a value that cannot be one)
+##   [updates] check_for_updates (SPEC 11.2)
 ## Loading never fails: a missing file gives the defaults; a missing or malformed value
 ## keeps its default (so a file from before the music has the default music and effects
 ## volume), an unknown window mode is windowed, a volume is clamped to 0..1 and snapped
@@ -32,6 +33,7 @@ const DEFAULT_EFFECTS_VOLUME: float = 0.8
 const SECTION_DISPLAY: String = "display"
 const SECTION_AUDIO: String = "audio"
 const SECTION_COOP: String = "coop"
+const SECTION_UPDATES: String = "updates"
 const ADDRESS_MAX_LENGTH: int = 80
 ## What an address may contain: a host name, IPv4, IPv6 in brackets, a port.
 const ADDRESS_CHARACTERS: String = "abcdefghijklmnopqrstuvwxyz0123456789.-_:[]%"
@@ -47,6 +49,8 @@ var show_fps: bool = false
 ## Co-op: the own player name and the last address joined (class comment).
 var coop_name: String = ""
 var coop_address: String = ""
+## Ask for a newer version of the game in the main menu.
+var check_for_updates: bool = true
 
 
 ## The settings as a ConfigFile (class comment).
@@ -60,6 +64,7 @@ func to_config() -> ConfigFile:
 	cfg.set_value(SECTION_AUDIO, "effects_volume", effects_volume)
 	cfg.set_value(SECTION_COOP, "name", coop_name)
 	cfg.set_value(SECTION_COOP, "address", coop_address)
+	cfg.set_value(SECTION_UPDATES, "check_for_updates", check_for_updates)
 	return cfg
 
 
@@ -76,6 +81,7 @@ static func from_config(cfg: ConfigFile) -> SettingsModel:
 	out.effects_volume = _volume(cfg, "effects_volume", DEFAULT_EFFECTS_VOLUME)
 	out.coop_name = valid_name(_text(cfg, "name"))
 	out.coop_address = valid_address(_text(cfg, "address"))
+	out.check_for_updates = _bool(cfg.get_value(SECTION_UPDATES, "check_for_updates", true), true)
 	return out
 
 
@@ -102,6 +108,7 @@ func copy() -> SettingsModel:
 	out.show_fps = show_fps
 	out.coop_name = coop_name
 	out.coop_address = coop_address
+	out.check_for_updates = check_for_updates
 	return out
 
 
@@ -110,7 +117,8 @@ func equals(other: SettingsModel) -> bool:
 			and is_equal_approx(master_volume, other.master_volume) \
 			and is_equal_approx(music_volume, other.music_volume) \
 			and is_equal_approx(effects_volume, other.effects_volume) and show_fps == other.show_fps \
-			and coop_name == other.coop_name and coop_address == other.coop_address
+			and coop_name == other.coop_name and coop_address == other.coop_address \
+			and check_for_updates == other.check_for_updates
 
 
 ## The window mode after `mode` in WINDOW_MODES (wrapping); WINDOWED for an unknown one.

@@ -16,6 +16,7 @@ extends Node
 ##   panel; `joined` -> the game (the world is only shown when it is complete); Cancel ->
 ##   GameServer.leave();
 ## - settings: SettingsPanel (GameSettings).
+## Over all of them UpdateMenu shows the version of the game and everything about updates.
 ## Esc (`pause`, or ui_cancel) answers the confirm dialog with no, else goes back to
 ## the main screen (a running join is cancelled first). Each screen focuses its first
 ## control, so the keyboard works too.
@@ -55,6 +56,7 @@ var load_panel: LoadWorldPanel = null
 var join_panel: JoinPanel = null
 var settings_panel: SettingsPanel = null
 var confirm: ConfirmDialog = null
+var updates: UpdateMenu = null
 ## Warning under the main screen (a failed Continue, a lost connection).
 var status: HudMessage = null
 ## SaveStore.list_worlds() at the last refresh, and its rows.
@@ -135,6 +137,8 @@ func _ready() -> void:
 	confirm.confirmed.connect(_on_delete_confirmed)
 	confirm.cancelled.connect(_on_delete_cancelled)
 	root.add_child(confirm)
+	updates = UpdateMenu.new(self)
+	root.add_child(updates)
 	refresh_worlds()
 	show_screen(SCREEN_MAIN)
 	if not _notice.is_empty():
