@@ -262,7 +262,9 @@ fields and files side by side; nobody reformats or reorders shared files.
 - [x] **39a. Animal views** · game-animation · after 31, 36 · animals, pets, riding, fishing, stumps, saplings.
 - [x] **39b. Building views and menu** · game-design · after 32, 36 · build menu, build mode, roofs, damage, working pieces.
 - [ ] **40. New screens** · game-design · after 31, 34, 36 · talk window, hearts, gifts, jobs, remark bubbles, emotes, buffs, hints, ping.
-- [ ] **41. Views: wastes and events** · game-animation · after 37, 38.
+- [ ] **41a. Views: weapons, potions, skills** · game-animation · after 37, 38.
+- [ ] **41b. Views: wastes, dragon, status effects** · game-animation · after 38.
+- [ ] **41c. Views: weather, blood moon, meteors, elites, streak** · game-animation · after 37, 38.
 - [ ] **42. Sound, part 2** · game-animation · after 37.
 - [ ] **43. Integration** · savvy-heavy · after all: old saves, co-op, soak, balance bot, performance.
 
