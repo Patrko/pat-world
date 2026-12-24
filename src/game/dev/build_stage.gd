@@ -147,15 +147,30 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _staged or _main == null:
+	if _main == null:
+		return
+	var panels: PanelManager = _main.get("panels") as PanelManager
+	if shot == "mode":
+		_stage_mode(panels)
+	if _staged:
 		return
 	_staged = true
-	var panels: PanelManager = _main.get("panels") as PanelManager
 	if shot == "menu":
 		panels.open(PanelRules.BUILD)
 		panels.build_panel.open_tab(tab)
 		if not piece.is_empty():
 			panels.build_panel.select(piece)
+
+
+## Build mode with the pointer on `point_at`.
+func _stage_mode(panels: PanelManager) -> void:
+	var mode: BuildMode = _main.get("build_mode") as BuildMode
+	if not mode.is_active():
+		mode.start(piece)
+	var at: Vector2 = Vector2((_origin + stand + point_at) * WorldMap.TILE_SIZE) + Vector2(9, 9)
+	var pointer: Vector2 = (get_viewport().get_canvas_transform() * at).round()
+	mode.stage_pointer(pointer)
+	panels.stage_mouse(pointer)
 
 
 ## A corner near the spawn whose AREA is on the map and holds no dwelling or lair.
