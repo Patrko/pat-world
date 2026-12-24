@@ -77,6 +77,10 @@ func test_every_hint_has_its_moment() -> void:
 	assert_true(_wants(HintRules.HOMES))
 	player.inventory.set_slot(6, ItemStack.new(&"wheat_seeds", 1))
 	assert_true(_wants(HintRules.FARM))
+	assert_false(_wants(HintRules.HAMMER))
+	for x: int in HintRules.HAMMER_PIECES:
+		_fx.state.world.structures[Vector2i(22 + x, 26)] = WorldState.make_structure_entry(&"wall")
+	assert_true(_wants(HintRules.HAMMER))
 	assert_false(_wants(HintRules.HUNGER))
 	player.hunger = 40.0
 	assert_true(_wants(HintRules.HUNGER))

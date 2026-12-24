@@ -19,6 +19,7 @@ const STUMP: StringName = &"stump"
 const BUILD: StringName = &"build"
 const NIGHT: StringName = &"night"
 const COOKING: StringName = &"cooking"
+const HAMMER: StringName = &"hammer"
 const FARM: StringName = &"farm"
 const SAPLING: StringName = &"sapling"
 const JOBS: StringName = &"jobs"
@@ -46,8 +47,9 @@ const TEXTS: Dictionary[StringName, String] = {
 	NPC: "Somebody lives here. Press {interact} to talk.",
 	STUMP: "Dig out the stump with an axe ({interact}), or leave it: the tree grows back.",
 	BUILD: "You have wood! {build_menu} shows what you can build.",
+	HAMMER: "{secondary} with a hammer takes a building down, or repairs it.",
 	COOKING: "Raw food? Stand at a campfire and press {crafting} to cook it.",
-	FARM: "You have seeds! Dig up grass with a hoe, plant them there and water them.",
+	FARM: "You have seeds! Make a hoe, dig up grass with it, plant them there and water them.",
 	SAPLING: "Hold the sapling and use {attack} on free grass to plant a tree.",
 	JOBS: "Ask people for a small job. It pays coins and makes friends.",
 	GIFTS: "Give people one gift a day. Friends sell for less.",
@@ -64,6 +66,8 @@ const DONE_BY: Dictionary[StringName, Array] = {
 	&"animal_killed": [ANIMAL],
 	&"stump_removed": [STUMP],
 	&"npc_found": [HOMES],
+	&"structure_removed": [HAMMER],
+	&"structure_repaired": [HAMMER],
 	&"crop_planted": [FARM],
 	&"slept": [NIGHT],
 	&"sapling_planted": [SAPLING],
@@ -86,6 +90,7 @@ const TREE_TILES: int = 3
 const NEAR_TILES: float = 4.0
 const FIGHT_TILES: float = 7.0
 const BUILD_WOOD: int = 10
+const HAMMER_PIECES: int = 4
 const CRAFT_WOOD: int = 8
 const HUNGRY_BELOW: float = 50.0
 ## The first words are only for a player who still stands at the start, early on day 1.
@@ -150,10 +155,12 @@ static func wanted(state: GameState, player: PlayerState, id: StringName) -> boo
 					and not GiftModel.slots(player).is_empty()
 		BUILD:
 			return player.inventory.count_of(&"wood") >= BUILD_WOOD and _at_workbench(state, player) and _has_tool(player)
+		HAMMER:
+			return _pieces_near(state, player) >= HAMMER_PIECES
 		COOKING:
 			return _has_raw_food(player)
 		FARM:
-			return player.inventory.has(&"wheat_seeds") or player.inventory.has(&"carrot_seeds")
+			return _has_tool(player) and (player.inventory.has(&"wheat_seeds") or player.inventory.has(&"carrot_seeds"))
 		SAPLING:
 			return player.inventory.has(&"sapling")
 		FISHING:
@@ -200,6 +207,18 @@ static func _npc_near(state: GameState, player: PlayerState) -> EntityState:
 		if _tiles_to(player, npc.position) <= NEAR_TILES:
 			return npc
 	return null
+
+
+## Walls, floors and doors that players built close by.
+static func _pieces_near(state: GameState, player: PlayerState) -> int:
+	var count: int = 0
+	var middle: Vector2i = WorldMap.world_to_tile(Interaction.feet_center(player.position))
+	for y: int in range(-TREE_TILES, TREE_TILES + 1):
+		for x: int in range(-TREE_TILES, TREE_TILES + 1):
+			var def: StructureDef = state.world.structure_def_at(middle + Vector2i(x, y))
+			if def != null and def.category in BUILT:
+				count += 1
+	return count
 
 
 static func _at_workbench(state: GameState, player: PlayerState) -> bool:

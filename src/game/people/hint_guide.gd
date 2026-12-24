@@ -6,10 +6,12 @@ extends RefCounted
 ##
 ## A hint goes away after its time, when the player does what it says (on_event) and with Esc
 ## (close). It counts as seen when it was there for SEEN_SECONDS; one that a fight or a window
-## cut off earlier comes back, up to TRIES times in all.
+## cut off earlier comes back, up to TRIES times in all. After one the player followed the
+## next may come soon (DONE_PAUSE).
 
 const FIRST_WAIT: float = 4.0
 const PAUSE: float = 12.0
+const DONE_PAUSE: float = 4.0
 const CHECK_EVERY: float = 0.5
 const SHOW_SECONDS: float = 14.0
 const SEEN_SECONDS: float = 4.0
@@ -44,8 +46,11 @@ func start(world: String, day: int) -> void:
 func advance(delta: float, state: GameState, player: PlayerState, blocked: bool) -> void:
 	if not shown.is_empty():
 		_age += delta
-		if _age >= SHOW_SECONDS or shown in HintRules.MOMENTS and not HintRules.wanted(state, player, shown):
+		if _age >= SHOW_SECONDS:
 			_settle(shown)
+		elif shown in HintRules.MOMENTS and not HintRules.wanted(state, player, shown):
+			_settle(shown)
+			_wait = DONE_PAUSE
 		elif blocked or HintRules.is_busy(state, player):
 			_cut_off[shown] = _cut_off.get(shown, 0) + 1
 			if _age >= SEEN_SECONDS or _cut_off[shown] >= TRIES:
@@ -68,7 +73,10 @@ func advance(delta: float, state: GameState, player: PlayerState, blocked: bool)
 func on_event(e: GameEvent) -> void:
 	for id: StringName in HintRules.settled_by(e):
 		if not seen.has(id):
+			var followed: bool = shown == id
 			_settle(id)
+			if followed:
+				_wait = DONE_PAUSE
 
 
 ## Esc: read and understood.

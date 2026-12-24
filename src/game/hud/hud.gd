@@ -297,7 +297,10 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var side: StringName = HudModel.prompt_side(facing, clear_above)
 	prompt.position = Vector2(pos)
 	prompt.set_pointer(side, HudModel.prompt_pointer(bounds, pos, prompt_size, side))
-	prompt.show()
+	# A toast says something new and goes soon; the prompt waits for it.
+	var prompt_rect: Rect2 = Rect2(prompt.position, Vector2(prompt_size))
+	prompt.visible = not [level_toast, quest_toast].any(func(toast: Control) -> bool:
+		return toast.visible and toast.get_rect().intersects(prompt_rect))
 
 
 func _layout() -> void:

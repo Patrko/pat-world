@@ -1,12 +1,11 @@
 # Pat World
 
-A pixel art survival game: gather, craft, build a base, fight, farm, do quests and explore,
-alone or with up to 3 friends.
+A pixel art survival game: gather, craft, build a base, tame animals, farm, fight and explore an
+island, alone or with up to 3 friends.
 
 ## [⬇️ Click here to download Pat World for Windows](https://github.com/Patrko/pat-world/releases/latest/download/PatWorld.exe)
 
-It is one file (about 114 MB). There is nothing to install. The game updates itself: when a new
-version is out, the main menu offers it.
+It is one file (about 114 MB). There is nothing to install.
 
 1. Click the link above and wait for **PatWorld.exe** to download.
 2. Open your **Downloads** folder and double-click **PatWorld.exe**.
@@ -17,6 +16,35 @@ If your browser says the file is not commonly downloaded, choose **Keep**.
 
 ![The main menu](docs/readme/menu.png)
 ![A new world](docs/readme/world.png)
+
+## Updates
+
+When a new version is out, the main menu offers it. Click it and the game updates itself.
+
+**You still have version 1.0.0?** That one can't update itself. Download the game once more with the
+link above and use the new file from now on. After that, updates come by themselves.
+
+## New in 2.0
+
+- **Play with a friend anywhere.** Send a code, no shared Wi-Fi needed.
+- **Animals.** Hunt them for meat, or feed them: chickens, cows, sheep, pigs, a horse to ride, a wolf
+  or a penguin that comes along.
+- **A build menu** with more than 50 things: roofs, windows, paths, lamps, cannons, a teleporter and more.
+- **Blood moons.** Every few nights the monsters come for your base. Build walls and traps before that.
+- **The Ember Wastes** in the south, with lava, new monsters and a dragon.
+- **Weather, meteors and elite monsters,** and new weapons: bombs, magic staffs, a boomerang, a grappling hook.
+- **People with a life of their own.** They work, go home at night, like presents, have small jobs for
+  you and stand still while you trade. Two new ones: the Alchemist and the Fisher.
+- **Fishing, potions, treasure maps,** and tree stumps you can dig out.
+- **New settings:** your own keys, bigger text, camera zoom, less flashing and more.
+
+## Your first day
+
+The game gives you tips as you go. The short version:
+
+1. Hold **E** at trees and grass for wood and fiber.
+2. Press **C** and make a workbench. Stand next to it and make an axe and a pickaxe.
+3. Press **B** and build a small house before the first night, with a bed in it.
 
 ## Play with friends
 
@@ -56,17 +84,21 @@ and press **Try again**.
 | W A S D | Move |
 | Mouse | Aim |
 | Left click or Space | Attack, use the held item, place |
-| Right click | Block with a shield |
-| E | Interact, gather |
+| Right click | Block with a shield, take down a building with a hammer in hand |
+| E | Gather, open, talk, feed and ride animals |
 | Shift | Hold to sprint, tap to dodge |
 | Q, R | Skills |
-| 1 to 8 | Choose an item |
+| 1 to 8, mouse wheel | Choose an item |
 | Tab | Inventory |
+| B | Build menu |
 | C | Crafting |
 | K | Character |
 | J | Quests |
 | M | Map |
+| Middle mouse button | Mark a place for your friends |
 | Esc | Pause, close |
+
+You can change every key in **Settings**, **Controls**.
 
 ## For developers
 
