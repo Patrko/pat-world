@@ -149,6 +149,7 @@ func _ready() -> void:
 	pause_menu.panel_manager = panels
 	add_child(pause_menu)
 	pause_menu.pause_changed.connect(_on_pause_changed)
+	people.hints.pause_menu = pause_menu
 	# Task 25: music and sound effects.
 	audio = AudioDirector.new()
 	audio.setup(player_view, panels, pause_menu, combat_views.boss_bar)

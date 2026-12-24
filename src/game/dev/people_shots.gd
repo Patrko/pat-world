@@ -78,6 +78,7 @@ func _run() -> void:
 	await _night()
 	await _buffs()
 	await _pings()
+	await _hints()
 	get_tree().quit()
 
 
@@ -333,6 +334,30 @@ func _pings() -> void:
 	await _ticks(3)
 	await _shot("map")
 	_panels.close()
+
+
+# --- Hints --------------------------------------------------------------------------------
+
+func _hints() -> void:
+	if not _wanted("hint"):
+		return
+	var hints: HintView = (_main.get("people") as PeopleOverlay).hints
+	HintStore.path = "user://_people_shots_hints.cfg"
+	hints.set_process(false)
+	Animals.spawn(_state, &"chicken", _player.position + Vector2(30, 12))
+	await _ticks(3)
+	hints.show_hint(HintRules.ANIMAL, 1.0)
+	await _shot("hint")
+	hints.show_hint(HintRules.NIGHT, 1.0)
+	await _shot("hint_long")
+	var settings: SettingsModel = SettingsModel.new()
+	settings.big_messages = true
+	GameSettings.update(settings)
+	hints.show_hint(HintRules.FISHING, 1.0)
+	await _shot("hint_big")
+	GameSettings.update(SettingsModel.new())
+	hints.show_hint(&"", 0.0)
+	hints.set_process(true)
 
 
 # --- Helpers ------------------------------------------------------------------------------

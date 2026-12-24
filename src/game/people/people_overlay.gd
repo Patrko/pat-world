@@ -1,8 +1,8 @@
 class_name PeopleOverlay
 extends Node
 ## Everything task "people on screen" adds to the running game, so that Main has one hook for
-## it: the NPCs' bubbles, the sleeping houses and the places players point at (the `ping`
-## action sends a PingCommand; the event `pinged` marks the place for everybody). View only.
+## it: the NPCs' bubbles, the sleeping houses, the tutorial hints and the places players point
+## at (the `ping` action sends a PingCommand; the event `pinged` marks the place for everybody). View only.
 ## Main builds it with setup() after its views, the HUD and the panels, and calls resync()
 ## after a co-op resync.
 
@@ -13,6 +13,7 @@ var bubbles: PeopleBubbles = null
 var houses: SleepingHouses = null
 var ping_board: PingBoard = PingBoard.new()
 var ping_view: PingOverlay = null
+var hints: HintView = null
 
 var _hud: Hud = null
 var _panels: PanelManager = null
@@ -40,6 +41,11 @@ func setup(world_view: WorldView, npcs_view: NpcsView, hud: Hud, panels: PanelMa
 	ping_view = PingOverlay.new()
 	layer.add_child(ping_view)
 	panels.map_panel.pings = ping_board
+	hints = HintView.new()
+	hints.hud = hud
+	hints.panels = panels
+	add_child(hints)
+	bubbles.hints = hints
 
 
 func _ready() -> void:

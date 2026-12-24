@@ -17,6 +17,7 @@ var player_id: int = GameServer.local_player_id
 var npcs_view: NpcsView = null
 ## Rects on the screen that bubbles keep clear of (null = none).
 var hud: Hud = null
+var hints: HintView = null
 
 var _speech: Dictionary[int, SpeechBubble] = {}
 var _emotes: Dictionary[int, EmoteBubble] = {}
@@ -45,6 +46,8 @@ func _process(delta: float) -> void:
 	var taken: Array[Rect2i] = []
 	if hud != null:
 		taken = hud.covered_rects()
+	if hints != null and hints.covered_rect().has_area():
+		taken.append(hints.covered_rect())
 	update_bubbles(delta, Vector2i(get_viewport().get_visible_rect().size), taken, get_viewport().get_canvas_transform())
 
 
