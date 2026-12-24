@@ -6,6 +6,7 @@ extends "res://tools/art/art_module.gd"
 
 const StructureArt := preload("res://tools/art/structures.gd")
 
+const ItemsMore := preload("res://tools/art/items_more.gd")
 const COLS: int = 8
 const CLEAR_PX: Color = Color(0, 0, 0, 0)
 
@@ -283,6 +284,11 @@ func build() -> void:
 		["ice_boulder", _ice_boulder_icon()],
 	])
 	for e: String in st.errors:
+		errors.append(e)
+	# Version 2.0 (items_more.gd) goes last, so the older icons keep their cells.
+	var more: ItemsMore = ItemsMore.new(pal)
+	icons.append_array(more.icons({"sword": SWORD, "axe": AXE, "pickaxe": PICKAXE}))
+	for e: String in more.errors:
 		errors.append(e)
 	var rows: int = ceili(float(icons.size()) / float(COLS))
 	var atlas: Canvas = canvas(COLS * 16, rows * 16)

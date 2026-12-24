@@ -24,7 +24,19 @@ const KEYS: Dictionary[String, String] = {
 }
 const DIRS_DOC: String = "direction = E, SE, S, SW, W, NW, N, NE"
 
+## Structures whose own sprite is their item icon; the frame it shows (0 if not listed) and
+## the rows it is cut to (the lowest 16 if not listed).
+const ICON_IDS: PackedStringArray = ["table", "chair", "flower_pot", "barrel", "trophy_troll", "trophy_yeti", "trophy_dragon", "scarecrow", "sprinkler", "beehive",
+	"feeding_trough", "spike_trap", "brazier", "cauldron", "moon_chest"]
+const ICON_FRAMES: Dictionary[String, int] = {"beehive": 1, "sprinkler": 1, "feeding_trough": 1, "spike_trap": 1, "brazier": 1, "cauldron": 1}
+const ICON_CUTS: Dictionary[String, Vector2i] = {
+	"trophy_troll": Vector2i(1, 14), "trophy_yeti": Vector2i(1, 14), "trophy_dragon": Vector2i(1, 14), "scarecrow": Vector2i(0, 14),
+	"brazier": Vector2i(3, 18), "cauldron": Vector2i(3, 18), "moon_chest": Vector2i(3, 18),
+}
+
 var _st: StructureArt = null
+var _icon_only: bool = false
+var _first: Dictionary[String, Canvas] = {}
 var _lg: Dictionary[String, Color] = {}
 
 
@@ -49,7 +61,25 @@ func _add(id: String, frames: Array[Canvas], purpose: String, names: Array = [],
 	if not names.is_empty():
 		meta["frame_names"] = names
 	meta.merge(extra)
+	if _icon_only:
+		_first[id] = frames[mini(ICON_FRAMES.get(id, 0), frames.size() - 1)]
+		return
 	add_png("structures/%s.png" % id, strip(frames), meta)
+
+
+## The frame of every sheet that also makes a good item icon (items_more.gd), by structure id.
+func icon_frames() -> Dictionary[String, Canvas]:
+	_icon_only = true
+	build()
+	_icon_only = false
+	var out: Dictionary[String, Canvas] = {}
+	for id: String in ICON_IDS:
+		out[id] = _first[id]
+	return out
+
+
+func teleporter_icon() -> Canvas:
+	return _teleporter(GATES["purple"], 0)
 
 
 ## Rows of letters on a w x h canvas at (ox, oy), outlined.
@@ -170,7 +200,7 @@ func _furniture() -> void:
 		".....sSSm.....",
 		"....sWSSSm....",
 		"....SSSSSm....",
-		"....SmmmmmM...".replace("M", "."),
+		"....Smmmmm....",
 		"....S#u#u#....",
 		"....SSu#um....",
 		".....mu.u.....",
@@ -187,8 +217,8 @@ func _furniture() -> void:
 		"....SmSmSmd...",
 		"......wl......",
 		"......wl......",
-		"...HwwwllluU..".replace("U", "."),
-		"..HwwllllluuU.".replace("U", "."),
+		"...Hwwwlllu...",
+		"..Hwwllllluu..",
 	]), 6.0)], "armour stand with a suit of iron")
 	_trophies()
 
@@ -349,12 +379,12 @@ func _trophies() -> void:
 		cv.stamp(PackedStringArray([
 			"..HHHHHHHHHw..",
 			"..wwwwwwwwwl..",
-			"...HwwwwwwlQ..".replace("Q", "."),
+			"...Hwwwwwwl...",
 			"...HwGGGGwl...",
 			"...HwaaaAwl...",
 			"...Hwwwwwwl...",
 			"..HHHHHHHHHw..",
-			".HwwwwwwwwwwlQ".replace("Q", "."),
+			".Hwwwwwwwwwwl.",
 			".llllllllllll.",
 		]), 1, 13, _lg)
 		cv.outline(c("INK"))
@@ -368,7 +398,7 @@ func _farm() -> void:
 		".....YzzZ.......",
 		"....YzzzzZ......",
 		"....zzzzzZ......",
-		"....eeeeee......".replace("e", "r"),
+		"....rrrrrr......",
 		".YzzzzzzzzzZZ...",
 		"..ZTppppppTZ....",
 		"...p#pp#ppT.....",
@@ -382,7 +412,7 @@ func _farm() -> void:
 		"....rrerRrre....",
 		"....rRrrerre....",
 		"....rrerrRre....",
-		"....llGlluul....".replace("l", "u"),
+		"....uuGuuuuu....",
 		"....zYzzzYzZ....",
 		"....z.zwlzZz....",
 		"......Hwl.......",
@@ -407,11 +437,11 @@ func _farm() -> void:
 		"..Hl...TT...lu.d",
 		"..Hl...T....lu..",
 		"..Hl..mSSd..lu..",
-		"..Hl..HwwluKlu..".replace("K", "."),
-		"..Hl..HwwluKlu..".replace("K", "."),
+		"..Hl..Hwwlu.lu..",
+		"..Hl..Hwwlu.lu..",
 		".SHlKBllluBBlus.",
 		"sSnnbbKbbbKbnnmd",
-		"SssnnnnnnnnnnmmD".replace("D", "d"),
+		"Sssnnnnnnnnnnmmd",
 		"SssssSSSSmmmmmmd",
 		"mssmdssmmdsmmmdd",
 		"dddddddddddddddk",
@@ -505,7 +535,7 @@ func _defence() -> void:
 		"Hwwwwwwwwwwwwl",
 		"Hwwwwwwwwwwwwl",
 		"H###wwwwww###l",
-		"HlllwwwwwwllLl".replace("L", "l"),
+		"Hlllwwwwwwllll",
 		"Hwwwwwwwwwwwwl",
 		"Hwwww###wwwwwl",
 		"Hwwwwlllwwwwwl",
@@ -565,7 +595,7 @@ func _ballista(d: int, shot: bool) -> Canvas:
 		"...wwwwww...",
 		".wwwwwwwwll.",
 		"lwwwwwwwwllu",
-		".llllllllluu".replace("uu", "u."),
+		".lllllllllu.",
 		"...lllluu...",
 		"..wwllluuu..",
 		".wwlllluuuu.",
@@ -610,7 +640,7 @@ func _cannon(d: int, shot: bool) -> Canvas:
 		"..wwHHHHHHwwww..",
 		".wHHHwwwwwwwwll.",
 		".lwwwwwwwwwwlll.",
-		"..llllllllllluX.".replace("X", "."),
+		"..lllllllllllu..",
 		"....uuuuuuuu....",
 	]), 4, 14, _lg)
 	for wx: int in [2, 15]:
@@ -838,7 +868,7 @@ func _star_lamp(f: int) -> Canvas:
 	var star: Canvas = canvas(16, 24)
 	star.stamp(PackedStringArray([
 		".....3......",
-		"....333.....".replace("333", "3W3"),
+		"....3W3.....",
 		"....3W32....",
 		"33333W322222",
 		".3WWWW33222.",
@@ -972,7 +1002,7 @@ func _moon_chest(f: int) -> Canvas:
 	if f < 2:
 		cv.stamp(PackedStringArray([
 			"..VVVVVVVVVV..",
-			".VvvvvvvvvvviX".replace("X", "."),
+			".Vvvvvvvvvvvi.",
 			"sVvvvvvvvvvviS",
 			"SvvvvYYYvvvviS",
 			"SvvvYYvvvvvviS",
@@ -998,7 +1028,7 @@ func _moon_chest(f: int) -> Canvas:
 			"S32GGaG3KbK32m",
 			"SsSSSSssSSSSSm",
 			"SviiiiGaiiiiim",
-			"SviiiiiiiiiiiM".replace("M", "m"),
+			"Sviiiiiiiiiiim",
 			"mviiiiiiiiiiid",
 			"mviiiiiiiiiiid",
 			"mSmmmmmmmmmmdd",
