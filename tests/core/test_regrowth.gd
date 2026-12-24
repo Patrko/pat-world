@@ -32,7 +32,7 @@ func _deplete(node_id: StringName) -> int:
 		_player.action_cooldown_ticks = 0
 		_player.stamina = _player.max_stamina
 		var cmd: GatherCommand = GatherCommand.new(NODE_TILE)
-		if not cmd.validate(_state).is_empty():
+		if not cmd.validate(_state).is_empty() or _state.world.is_node_depleted(NODE_TILE):
 			break
 		cmd.apply(_state)
 	assert_true(_state.world.is_node_depleted(NODE_TILE), "%s depleted" % node_id)

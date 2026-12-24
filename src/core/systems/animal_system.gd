@@ -195,15 +195,13 @@ static func _rest(state: GameState, animal: EntityState) -> void:
 			+ state.rng.stream(Animals.RNG_STREAM).randi_range(IDLE_MIN_TICKS, IDLE_MAX_TICKS)))
 
 
-## It stands and eats for a moment, and a wild one trusts players for a while. Changes
-## state.
+## It stands and eats for a moment. Changes state.
 static func start_eating(state: GameState, animal: EntityState) -> void:
 	if animal.ai_state == STATE_DOWN:
 		return
 	animal.velocity = Vector2.ZERO
 	animal.ai_state = STATE_EAT
 	EnemyAI.set_num(animal, KEY_UNTIL, float(state.tick + EAT_TICKS))
-	EnemyAI.set_num(animal, KEY_CALM_UNTIL, float(state.tick + CALM_TICKS))
 
 
 ## Makes `animal` run away from `from` for `ticks` ticks (not tamed ones). Changes state.

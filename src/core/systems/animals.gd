@@ -341,6 +341,9 @@ static func feed(state: GameState, animal: EntityState, feeder: int = 0) -> Arra
 		return events
 	if feeder == 0:
 		return events
+	# It trusts players for a while.
+	AnimalSystem.calm_down(animal)
+	EnemyAI.set_num(animal, AnimalSystem.KEY_CALM_UNTIL, float(state.tick + AnimalSystem.CALM_TICKS))
 	var feedings: int = _int(animal, KEY_FEEDINGS) + 1
 	animal.data[KEY_FEEDINGS] = float(feedings)
 	events.append(_fed_event(animal, feeder))

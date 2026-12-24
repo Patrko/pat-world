@@ -3,6 +3,11 @@ extends TestCase
 ## them, and rejects broken content (fixtures in tests/fixtures/content/).
 
 const ITEM_IDS: Array[StringName] = [
+	&"raw_chicken", &"raw_pork", &"raw_beef", &"raw_mutton", &"raw_venison", &"raw_fish", &"raw_salmon",
+	&"pufferfish", &"egg", &"milk", &"truffle", &"roast_chicken", &"pork_chop", &"mutton_chop", &"steak",
+	&"venison_steak", &"cooked_fish", &"fried_egg", &"omelette", &"fish_stew", &"cake", &"feather", &"wool",
+	&"golden_fish", &"bucket", &"saddle", &"fishing_rod", &"treasure_map", &"dragon_egg", &"sapling",
+	&"feather_arrow",
 	&"wood", &"stone", &"fiber", &"berries", &"clay", &"coal", &"copper_ore", &"iron_ore", &"copper_bar",
 	&"iron_bar", &"raw_meat", &"cooked_meat", &"wheat", &"carrot", &"bread", &"wheat_seeds", &"carrot_seeds",
 	&"berry_seeds", &"bandage", &"health_potion", &"arrow", &"bow", &"wooden_sword", &"stone_sword",
@@ -23,7 +28,7 @@ const NODE_IDS: Array[StringName] = [
 ]
 const CROP_IDS: Array[StringName] = [&"berry_bush", &"carrot", &"pumpkin", &"wheat"]
 const STRUCTURE_IDS: Array[StringName] = [
-	&"bed", &"campfire", &"chest", &"door", &"fence", &"floor", &"furnace", &"lantern", &"torch", &"wall",
+	&"bed", &"campfire", &"chest", &"door", &"dragon_egg", &"fence", &"floor", &"furnace", &"lantern", &"torch", &"wall",
 	&"workbench",
 ]
 const FIXTURES: String = "res://tests/fixtures/content"
@@ -43,7 +48,7 @@ func test_data_folder_loads_without_errors() -> void:
 	assert_eq(db.structures.size(), STRUCTURE_IDS.size(), "structure count")
 	assert_eq(db.items.size(), ITEM_IDS.size(), "item count")
 	assert_eq(db.nodes.size(), NODE_IDS.size(), "node count")
-	assert_eq(db.recipes.size(), 50, "recipe count")
+	assert_eq(db.recipes.size(), 67, "recipe count")
 	assert_eq(db.crops.size(), CROP_IDS.size(), "crop count")
 
 
@@ -56,7 +61,7 @@ func test_recipes() -> void:
 		for input: StringName in recipe.inputs:
 			assert_not_null(ContentDB.item(input), "%s input %s exists" % [id, input])
 		stations[recipe.station] = SerialUtil.to_int(stations.get(recipe.station), 0) + 1
-	assert_eq(stations, {&"hand": 4, &"workbench": 36, &"campfire": 7, &"furnace": 3}, "recipes per station")
+	assert_eq(stations, {&"hand": 4, &"workbench": 41, &"campfire": 19, &"furnace": 3}, "recipes per station")
 	var workbench: RecipeDef = ContentDB.recipe(&"workbench")
 	assert_eq([workbench.station, workbench.inputs, workbench.output, workbench.output_count],
 			[&"hand", {&"wood": 8}, &"workbench", 1])
@@ -125,7 +130,7 @@ func test_structures() -> void:
 			interacts[id] = def.interact
 		if not def.connect_group.is_empty():
 			groups[id] = def.connect_group
-	assert_eq(lights, {&"campfire": 5, &"lantern": 6, &"torch": 4, &"furnace": 2})
+	assert_eq(lights, {&"dragon_egg": 2, &"campfire": 5, &"lantern": 6, &"torch": 4, &"furnace": 2})
 	assert_eq(stations, {&"workbench": &"workbench", &"campfire": &"campfire", &"furnace": &"furnace"})
 	assert_eq(interacts, {&"chest": &"chest", &"door": &"door", &"bed": &"bed"})
 	assert_eq(groups, {&"door": &"wall", &"fence": &"fence", &"wall": &"wall"})

@@ -259,6 +259,43 @@ func test_v3_shaped_save_loads() -> void:
 	assert_eq(result.info.world_name, "Test World")
 
 
+func test_v4_shaped_save_loads() -> void:
+	var sim: Simulation = Simulation.new_game(7)
+	for entity: EntityState in Animals.all(sim.state):
+		sim.state.entities.erase(entity.id)
+	for i: int in 30:
+		sim.step()
+	var error: Array[String] = []
+	var v4: Dictionary = SaveFormat.parse(SaveFormat.encode(sim.state, _info()), error)
+	v4["version"] = 4
+	for key: String in ["planted", "eggs", "animal_day"]:
+		(v4["world"] as Dictionary).erase(key)
+	for player: Dictionary in (v4["players"] as Dictionary).values():
+		for key: String in ["buffs", "mount", "fishing", "fishing_tile", "fishing_wait_ticks", "fishing_bite_ticks"]:
+			assert_true(player.has(key), "%s is new" % key)
+			player.erase(key)
+	var result: SaveFormat.LoadResult = SaveFormat.from_dict(v4)
+	if not assert_true(result.ok(), result.error):
+		return
+	assert_eq(result.state.world.animal_day, -1, "days count from now on")
+	result.state.world.animal_day = sim.state.world.animal_day
+	assert_eq(_state_text(result.state), _state_text(sim.state), "same state as saved")
+
+
+func test_unknown_animals_and_trees_are_dropped() -> void:
+	var state: GameState = MapFixture.grass_state(10, 10)
+	var player: PlayerState = MapFixture.add_player(state, Vector2(50, 50))
+	var kept: EntityState = Animals.spawn(state, &"cow", Vector2(60, 60), 1)
+	Animals.spawn(state, &"cow", Vector2(80, 60), 1).def_id = &"unicorn"
+	state.world.plant_node(Vector2i(2, 2), &"oak_tree", 0, 9)
+	state.world.plant_node(Vector2i(3, 2), &"money_tree", 0, 9)
+	player.buffs = {&"luck": 5, &"wings": 5}
+	assert_eq(SaveSanitizer.drop_unknown_content(state).size(), 2)
+	assert_eq(Animals.all(state), [kept])
+	assert_eq([state.world.planted.keys(), state.world.node_state.keys()], [[Vector2i(2, 2)], [Vector2i(2, 2)]])
+	assert_eq(player.buffs.keys(), [&"luck"])
+
+
 func test_unknown_gen_version_is_refused() -> void:
 	var d: Dictionary = GameState.create(1).to_dict()
 	for version: int in [0, WorldGen.CURRENT_VERSION + 1]:
