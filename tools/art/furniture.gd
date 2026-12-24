@@ -22,6 +22,8 @@ const KEYS: Dictionary[String, String] = {
 	"4": "EMBER_DEEP", "5": "EMBER_LO", "6": "EMBER", "7": "EMBER_HI", "8": "EMBER_PALE",
 	"9": "ICE", "0": "SNOW_LO", "#": "INK",
 }
+## The dragon's colours (dragon.gd) in place of the KEYS of the same letters: things made of it.
+const DRAGON_KEYS: Dictionary[String, String] = {"4": "EMBER_DEEP", "5": "EMBER_DARK", "6": "EMBER_LO", "7": "EMBER_MID", "8": "EMBER", "9": "EMBER_HI"}
 const DIRS_DOC: String = "direction = E, SE, S, SW, W, NW, N, NE"
 
 ## Structures whose own sprite is their item icon; the frame it shows (0 if not listed) and
@@ -361,23 +363,26 @@ func _trophies() -> void:
 			"...0909990....",
 		]],
 		"trophy_dragon": ["ember dragon", [
-			"CC..........TT",
-			"CCT........TT.",
-			".CCT.6776.TT..",
-			"..CT666655TT..",
-			"...76666655...",
-			"..7#86666855..",
-			"..76#6666#55..",
-			"..7666666655..",
-			"...76666655...",
-			"...74777645...",
-			"...6C5555C5...",
-			"....655555....",
+			"CC..........CT",
+			"CCT........CCT",
+			".CCT..CT..CCT.",
+			"..CCT7CT6CCT..",
+			"..4776666554..",
+			"..47##66##54..",
+			"...7G#66#G5...",
+			"...77666665...",
+			"...76466465...",
+			"...C4C44C4C...",
+			"...55555555...",
+			"....444444....",
 		]],
 	}
 	for id: String in busts:
 		var cv: Canvas = canvas(16, 24)
-		cv.stamp(PackedStringArray(busts[id][1]), 1, 1, _lg)
+		var lg: Dictionary[String, Color] = _lg.duplicate()
+		if id == "trophy_dragon":
+			lg.merge(legend(DRAGON_KEYS), true)
+		cv.stamp(PackedStringArray(busts[id][1]), 1, 1, lg)
 		cv.stamp(PackedStringArray([
 			"..HHHHHHHHHw..",
 			"..wwwwwwwwwl..",
