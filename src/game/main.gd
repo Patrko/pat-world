@@ -55,6 +55,8 @@ var hud: Hud = null
 var light_layer: LightLayer = null
 ## Building with the pieces of the build menu (SPEC 11.5).
 var build_mode: BuildMode = null
+## Damage, repair and work of the built pieces.
+var structure_feedback: StructureFeedback = null
 ## Milliseconds the last resync took here.
 var resync_msec: float = 0.0
 
@@ -141,6 +143,9 @@ func _ready() -> void:
 	feedback.setup(world_view, player_view, ground_items, combat_views.numbers, panels, camera)
 	feedback.others = others
 	add_child(feedback)
+	structure_feedback = StructureFeedback.new()
+	structure_feedback.setup(feedback, combat_views.shake)
+	add_child(structure_feedback)
 	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
 	pause_menu = PauseMenu.new()
 	pause_menu.panel_manager = panels
@@ -212,7 +217,7 @@ func _update_views(delta: float = 0.0) -> void:
 	var target: Dictionary = Interaction.target_at(state, controller.player_id, controller.target_tile()) if is_client \
 			else Interaction.target(state, controller.player_id)
 	build_mode.update_view(state, delta)
-	if not HudModel.shows_outline(target) or preview == BuildPreview.MODE_REMOVE or in_bed or build_mode.is_active():
+	if not HudModel.shows_outline(target) or preview in BuildPreview.OUTLINES or in_bed or build_mode.is_active():
 		target_outline.hide()
 	else:
 		# Task 23c: corner brackets around the target's sprite (a whole tree, an NPC).
@@ -322,6 +327,7 @@ func _on_resynced(_tick: int, _part: StringName) -> void:
 	ground_items.resync(state)
 	others.resync()
 	build_mode.resync()
+	structure_feedback.resync(state.world)
 	panels.rebind()
 	hud.rebind()
 	resync_msec = float(Time.get_ticks_usec() - start) / 1000.0

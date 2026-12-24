@@ -28,6 +28,8 @@ const DIRECTIONS: int = 8
 const AIM_REST: int = 2
 ## The bell's frames while it swings.
 const RING_FRAMES: Array[int] = [1, 0, 2, 0]
+## Their light: SKY, a leaf green, RED and STAR of the palette, in the order of the art.
+const LINK_COLORS: Array[Color] = [Color("6fd0ff"), Color("5de05a"), Color("ff4d4d"), Color("a050ff")]
 const TELEPORTER_COLORS: int = 4
 const TELEPORTER_FRAMES: int = 5
 const TORCH_LOOP: int = 3
@@ -110,6 +112,11 @@ static func teleporter_frame(link: int, linked: bool, step: int) -> int:
 	if not linked:
 		return color * TELEPORTER_FRAMES
 	return color * TELEPORTER_FRAMES + 1 + posmod(step, TELEPORTER_FRAMES - 1)
+
+
+## The colour the pad on `tile` shines in (light, sparks), as its art has it.
+static func link_color(world: WorldState, tile: Vector2i) -> Color:
+	return LINK_COLORS[teleporter_color(Teleporters.link_of(world, tile))]
 
 
 static func teleporter_color(link: int) -> int:

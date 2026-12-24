@@ -26,6 +26,10 @@ class Strip:
 	var parts: Array[Array] = []
 	var eaves: Array[Rect2] = []
 
+	func _init() -> void:
+		# The lamps in the house do not shine through its roof.
+		light_mask = 0
+
 	func _draw() -> void:
 		for part: Array in parts:
 			var texture: Texture2D = part[0]

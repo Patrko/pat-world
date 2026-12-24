@@ -68,6 +68,18 @@ const LOOKS: Dictionary = {
 		"glow_alpha": 0.6, "glow_tiles": 2.0, "flicker": false, "offset": Vector2(8, 10)},
 	&"lantern": {"color": Color(1.0, 0.5, 0.25), "energy": 0.5, "glow": Color(1.0, 0.54, 0.14),
 		"glow_alpha": 0.7, "glow_tiles": 4.0, "flicker": false, "offset": Vector2(8, 9)},
+	&"wall_torch": {"color": Color(1.0, 0.42, 0.22), "energy": 0.45, "glow": Color(1.0, 0.48, 0.03),
+		"glow_alpha": 0.64, "glow_tiles": 2.5, "flicker": true, "offset": Vector2(8, 4)},
+	&"brazier": {"color": Color(1.0, 0.4, 0.2), "energy": 0.5, "glow": Color(1.0, 0.47, 0.02),
+		"glow_alpha": 0.64, "glow_tiles": 3.25, "flicker": true, "offset": Vector2(8, 8)},
+	&"street_lamp": {"color": Color(1.0, 0.55, 0.28), "energy": 0.5, "glow": Color(1.0, 0.6, 0.2),
+		"glow_alpha": 0.66, "glow_tiles": 4.0, "flicker": false, "offset": Vector2(8, 9)},
+	&"star_lamp": {"color": Color(0.72, 0.5, 1.0), "energy": 0.55, "glow": Color(0.62, 0.42, 0.95),
+		"glow_alpha": 0.6, "glow_tiles": 5.0, "flicker": false, "offset": Vector2(8, 9)},
+	&"cauldron": {"color": Color(1.0, 0.42, 0.22), "energy": 0.4, "glow": Color(1.0, 0.47, 0.02),
+		"glow_alpha": 0.6, "glow_tiles": 1.5, "flicker": true, "offset": Vector2(8, 13)},
+	&"teleporter": {"color": Color(0.44, 0.82, 1.0), "energy": 0.4, "glow": Color(0.44, 0.82, 1.0),
+		"glow_alpha": 0.5, "glow_tiles": 1.5, "flicker": false, "offset": Vector2(8, 9)},
 }
 ## For a light source id missing from LOOKS.
 const DEFAULT_LOOK: Dictionary = {"color": Color(1.0, 0.42, 0.22), "energy": 0.45, "glow": Color(1.0, 0.48, 0.03),
@@ -148,12 +160,14 @@ func _ready() -> void:
 		build(state.world)
 	GameServer.structure_placed.connect(_on_structure_changed)
 	GameServer.structure_removed.connect(_on_structure_changed)
+	GameServer.event.connect(_on_event)
 
 
 func _exit_tree() -> void:
 	if GameServer.structure_placed.is_connected(_on_structure_changed):
 		GameServer.structure_placed.disconnect(_on_structure_changed)
 		GameServer.structure_removed.disconnect(_on_structure_changed)
+		GameServer.event.disconnect(_on_event)
 
 
 func _process(delta: float) -> void:
@@ -172,6 +186,7 @@ func build(world: WorldState) -> void:
 		var tile: Vector2i = source["tile"]
 		var radius: int = source["radius_tiles"]
 		_add(tile, world.structure_id_at(tile), radius)
+		_tint(world, tile)
 
 
 ## Makes the light on `tile` match `world` (added, removed or changed).
@@ -180,6 +195,7 @@ func refresh_tile(world: WorldState, tile: Vector2i) -> void:
 	_remove(tile)
 	if def != null and def.light_radius_tiles > 0:
 		_add(tile, def.id, def.light_radius_tiles)
+		_tint(world, tile)
 		_apply(_entries[tile], _darkness, _time)
 
 
@@ -352,6 +368,15 @@ func _add(tile: Vector2i, id: StringName, radius_tiles: int) -> void:
 	_entries[tile] = entry
 
 
+## A teleporter glows in the colour of its pad.
+func _tint(world: WorldState, tile: Vector2i) -> void:
+	if world.structure_id_at(tile) != &"teleporter":
+		return
+	var color: Color = StructureFrames.link_color(world, tile)
+	_entries[tile].light.color = color
+	_entries[tile].glow_color = color
+
+
 func _remove(tile: Vector2i) -> void:
 	var entry: Entry = _entries.get(tile)
 	if entry == null:
@@ -392,3 +417,9 @@ func _on_structure_changed(_player_id: int, tile: Vector2i, _id: StringName) -> 
 	var state: GameState = GameServer.state
 	if state != null:
 		refresh_tile(state.world, tile)
+
+
+func _on_event(e: GameEvent) -> void:
+	var tile: Variant = e.data.get("tile")
+	if e.type == &"teleporter_linked" and tile is Vector2i and GameServer.state != null:
+		refresh_tile(GameServer.state.world, tile)
