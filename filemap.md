@@ -285,6 +285,15 @@
 - `src/game/weapons/trodden_look.gd` — `TroddenLook`: nodes a giant trod on, flattened
 - `src/game/hud/charge_pips.gd` — `ChargePips`: shots left in the staffs on the hotbar slots; `shake()` for an empty one
 - `src/game/dev/weapons_demo.gd` + `.tscn` — a stage per weapon, potion and skill, day and night, `--out=` pictures, `--bench` cost
+- `src/game/events/event_views.gd` — `EventViews`: the hub of everything the world events show (SPEC 11.7), made by `main.gd` after `WeaponFx`; `update(state, to_screen, screen, delta)` every frame, `resync()`; also the shine of the blood moon chest
+- `src/game/events/weather_view.gd` — `WeatherView`: rain, storm, fog, snow, ash of the place in view; `weather_fade.gd` = weights over 2 s and tints (pure), `shelter_mask.gd` = tiles under a roof or in the room, `sky_canvas.gd` = whole screen pixels at every zoom
+- `src/game/events/{fall_look,fall_layer,splash_layer,fog_layer,puddles_view}.gd` + `.gdshader` — what falls (one MultiMesh, one draw call each), splashes, fog, puddles
+- `src/game/events/strikes_fx.gd` — `StrikesFx`: lightning, falling meteors, craters, split trees, glow of meteor rocks, on the pools of `WeaponFx`; `sky_flash.gd` = the light over the view, at most one a second; `strike_shadows.gd`
+- `src/game/events/moon_look.gd` — `MoonLook`: the red of the blood moon, badge text, direction and age of a wave; `shooting_stars.gd` = the sky of a meteor shower
+- `src/game/events/event_hud.gd` — `EventHud` (CanvasLayer 5): `event_notices.gd` (queue and texts), `notice_panel.gd`, `moon_badge.gd`, `wave_arrow.gd`, `streak_view.gd`, `event_art.gd` (icons)
+- `src/game/events/elites_view.gd` — `ElitesView`: an `EliteLook` (ring, tint, giant size, `name_tag.gd`) per elite, `elite_looks.gd` + `elite.gdshader`, `body_ghosts.gd` = after-images and enemies that vanish in smoke, golden glitter, heal numbers
+- `src/game/events/fire_smoke.gd` — `FireSmoke`: smoke of campfires the rain put out
+- `src/game/dev/events_demo.gd` + `.tscn` — a stage per weather, blood moon, elite, streak and strike: `EVENTS_SHOT`, `EVENTS_DIR` (pictures), `EVENTS_BENCH=1` (cost)
 - `src/game/debug/target_outline.gd` — `TargetOutline`: CREAM corner brackets with a UI_EDGE shadow around the target's sprite bounds (`target_bounds`, `bracket_rects`), 1 px pulse, unshaded, z 5
 - `src/game/debug/target_finder.gd` — `TargetFinder`: `Interaction.target()` for the views, looked up once per tick
 - `src/game/debug/debug_overlay.gd` — `DebugOverlay`: F3 debug text (off by default)
@@ -444,6 +453,7 @@
 - `tests/game/test_build_views.gd` — floors with edges, roofs, cracks, frames of working pieces, cost of a base of 600 pieces
 - `tests/game/test_build_menu_panel.gd`, `test_build_mode.gd` — build menu model and keys; build mode: lines, rate, reasons, co-op waiting, leaving (as a real client: `coop_scene_cases.gd`)
 - `tests/game/test_structure_feedback.gd` — health bars, chips, collapse, teleport effects, lamp looks, prompts, container panel sizes
+- `tests/game/test_event_views.gd` — world events on screen: weather per place, fades, shelter, blood moon, notices, streak, elites, strikes, doused fires, loading in the middle, state never changed
 - `tests/game/test_weapon_fx.gd` — weapons, potions and skills on screen: pools, resync, hidden and giant looks, charges, hook preview, explosions; the two-player case is in `coop_scene_cases.gd`
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_{people,people_jobs,people_bubbles,buff_bar,ping_view,hints}.gd` — portraits, hearts, gifts, prices; jobs; bubbles; buff bar; pings and map extras; tutorial hints

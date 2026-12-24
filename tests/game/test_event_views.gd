@@ -465,6 +465,26 @@ func test_strikes_leave_marks() -> void:
 	_send(&"tree_split", {"tile": Vector2i(12, 8), "node_id": &"tree"})
 
 
+func test_a_meteor_rock_glows_until_it_is_mined() -> void:
+	var tile: Vector2i = Vector2i(16, 8)
+	_build()
+	_run(0.6)
+	assert_null(_world_view.node_sprite(tile))
+	for e: GameEvent in Meteors.leave_rock(_state, tile):
+		_send(e.type, e.data)
+	_world_view.refresh_node(tile)
+	_run()
+	var sprite: Sprite2D = _world_view.node_sprite(tile)
+	if not assert_not_null(sprite, "drawn although no node was there before"):
+		return
+	assert_eq(sprite.texture, StrikesFx.ROCK_GLOW)
+	assert_eq(sprite.hframes, StrikesFx.ROCK_FRAMES)
+	_state.world.planted.erase(tile)
+	_world_view.refresh_node(tile)
+	_run(0.6)
+	assert_eq(_views.strikes.rocks.size(), 0)
+
+
 # --- Campfires, fields --------------------------------------------------------------------
 
 func test_a_doused_campfire_smokes_without_flame_or_light() -> void:

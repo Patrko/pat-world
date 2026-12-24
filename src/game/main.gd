@@ -313,8 +313,8 @@ func _on_node_depleted(tile: Vector2i, _node_id: StringName, depleted_to: String
 
 
 func _on_node_regrown(tile: Vector2i, _node_id: StringName) -> void:
-	if world_view.node_sprite(tile) != null:
-		world_view.set_node_visual(tile, WorldView.NODE_NORMAL)
+	# Also a node that was never there before: the rock of a meteor.
+	world_view.refresh_node(tile)
 
 
 ## True while the dialogue box is open and its text is still revealing (NPC talk loop).

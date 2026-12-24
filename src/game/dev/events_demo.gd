@@ -20,7 +20,8 @@ const LATER: Dictionary[StringName, float] = {&"meteors": 4.0, &"fires": 3.0, &"
 const STILL: Array[StringName] = [&"EnemyAISystem", &"RaidSystem", &"SpawnSystem", &"WeatherSystem", &"BloodMoon",
 		&"Meteors", &"AnimalSystem", &"SurvivalSystem"]
 const SHOTS: Array[StringName] = [&"clear", &"rain", &"rain_zoom15", &"rain_zoom2", &"rain_night", &"rain_inside", &"storm",
-		&"fog", &"fog_zoom2", &"snow", &"ash", &"moon_dusk", &"moon_start", &"moon_wave", &"moon_waves", &"moon_over", &"meteors", &"bolt", &"bolt_tree", &"meteor", &"meteor_rock", &"blast",
+		&"fog", &"fog_zoom2", &"snow", &"ash", &"moon_dusk", &"moon_start", &"moon_wave", &"moon_waves", &"moon_over", &"meteors",
+		&"bolt", &"bolt_tree", &"meteor", &"meteor_rock", &"blast",
 		&"elites", &"elites_big", &"elites_night", &"elites_move", &"streak3", &"streak5", &"streak_big", &"notice_big", &"fires", &"busy"]
 const AREA: Rect2i = Rect2i(-13, -8, 27, 16)
 const BENCH_ENEMIES: int = 20
@@ -192,7 +193,8 @@ func _send_later(id: StringName) -> void:
 			_strike(Strikes.LIGHTNING, WorldState.tile_center(_tree()) - _player.position, Strikes.LIGHTNING_RADIUS_PX,
 					Strikes.LIGHTNING_TICKS)
 		&"meteor", &"meteor_rock":
-			_strike(Strikes.METEOR, Vector2(-60, 40), Meteors.RADIUS_PX, Meteors.WARN_TICKS)
+			_strike(Strikes.METEOR, WorldState.tile_center(_at + Vector2i(-2, 3)) - _player.position,
+					Meteors.RADIUS_PX, Meteors.WARN_TICKS)
 		&"blast":
 			for enemy: EntityState in _state.entities.values().filter(_is_enemy):
 				_strike(Strikes.BLAST, enemy.position - _player.position, 40.0, 20)
