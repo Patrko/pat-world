@@ -68,4 +68,16 @@ entries = Array[Dictionary]([{
 "min": 1,
 "rare": true,
 "weight": 1.0
+}, {
+"item_id": &"mana_crystal",
+"max": 6,
+"min": 3,
+"rare": false,
+"weight": 3.0
+}, {
+"item_id": &"bomb",
+"max": 5,
+"min": 3,
+"rare": false,
+"weight": 3.0
 }])

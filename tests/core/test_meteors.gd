@@ -144,8 +144,10 @@ func test_the_rock_is_mined_once_with_iron() -> void:
 	assert_true(_state.world.node_id_at(tile).is_empty(), "and it does not grow back")
 
 
-func test_optional_drops_wait_for_their_item() -> void:
-	var drops: Array[Dictionary] = [{"item_id": &"no_such_thing", "min": 1, "max": 1, "optional": true}, {"item_id": &"wood", "min": 2, "max": 2}]
-	assert_eq(Gathering.roll_drop_list(drops, RandomNumberGenerator.new()), [[&"wood", 2]])
-	assert_true(NodeDef.validate_drop(drops[0]).is_empty())
-	assert_false(NodeDef.validate_drop({"item_id": &"wood", "min": 1, "max": 1, "optional": 3}).is_empty())
+func test_a_bomb_leaves_nothing_of_the_rock_either() -> void:
+	var tile: Vector2i = Vector2i(41, 40)
+	Meteors.leave_rock(_state, tile)
+	NodeBreaking.break_node(_state, 1, tile, ItemDef.TIER_NONE)
+	assert_eq(_state.world.live_node_at(tile), Meteors.ROCK, "too weak")
+	assert_eq(CombatFixture.of_type(NodeBreaking.break_node(_state, 1, tile, 4), &"node_depleted").size(), 1)
+	assert_true(_state.world.node_id_at(tile).is_empty())

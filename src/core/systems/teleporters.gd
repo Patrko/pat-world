@@ -84,9 +84,9 @@ static func check(state: GameState, player: PlayerState, tile: Vector2i) -> Stri
 static func use(state: GameState, player: PlayerState, tile: Vector2i) -> GameEvent:
 	var from: Vector2 = player.position
 	var partner: Vector2i = partner_of(state.world, tile)
+	Motion.stop(player)
 	player.position = arrival(state, tile)
 	player.is_sprinting = false
-	Motion.stop(player)
 	player.teleport_cooldown_ticks = state.world.structure_def_at(tile).work_ticks
 	return GameEvent.new(&"player_teleported",
 			{"from": from, "position": player.position, "tile": tile, "to_tile": partner}, player.id)

@@ -20,8 +20,7 @@ always = Array[Dictionary]([{
 }, {
 "item_id": &"strength_potion",
 "max": 1,
-"min": 1,
-"optional": true
+"min": 1
 }])
 rolls_min = 3
 rolls_max = 4
@@ -59,28 +58,24 @@ entries = Array[Dictionary]([{
 "item_id": &"speed_potion",
 "max": 2,
 "min": 1,
-"optional": true,
 "rare": false,
 "weight": 3.0
 }, {
 "item_id": &"fire_potion",
 "max": 1,
 "min": 1,
-"optional": true,
 "rare": false,
 "weight": 2.0
 }, {
 "item_id": &"mana_crystal",
 "max": 4,
 "min": 2,
-"optional": true,
 "rare": false,
 "weight": 3.0
 }, {
 "item_id": &"bomb",
 "max": 4,
 "min": 2,
-"optional": true,
 "rare": false,
 "weight": 3.0
 }, {

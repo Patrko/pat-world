@@ -14,6 +14,7 @@ extends RefCounted
 const CHIP_WOOD: StringName = &"wood"
 const CHIP_LEAF: StringName = &"leaf"
 const CHIP_STONE: StringName = &"stone"
+const CHIP_BRICK: StringName = &"brick"
 const CHIP_BERRY: StringName = &"berry"
 const CHIP_GRASS: StringName = &"grass"
 const CHIP_CLAY: StringName = &"clay"

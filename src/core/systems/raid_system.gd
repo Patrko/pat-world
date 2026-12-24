@@ -154,7 +154,7 @@ func _wander(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberG
 ## Where it goes now (class comment).
 func _choose_goal(state: GameState, e: EntityState) -> void:
 	var center: Vector2 = Enemies.body_center(e)
-	var player: PlayerState = EnemyAI.nearest_player(state, center, GOAL_RADIUS_PX, false)
+	var player: PlayerState = EnemyAI.nearest_player(state, center, GOAL_RADIUS_PX, false, Enemies.def_of(e))
 	if player != null and EnemyAI.get_int(e, KEY_RAID) != int(FOR_HOME):
 		EnemyAI.set_vec(e, KEY_GOAL, EnemyAI.player_center(player))
 		return

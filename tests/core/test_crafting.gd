@@ -206,9 +206,9 @@ func test_unknown_locked_and_fainted() -> void:
 func test_every_recipe_crafts_with_its_inputs() -> void:
 	for recipe_id: StringName in ContentDB.recipe_ids():
 		before_each()
-		var stations: Array[StringName] = [&"workbench", &"campfire", &"furnace"]
+		var stations: Array[StringName] = [&"workbench", &"campfire", &"furnace", &"cauldron"]
 		for i: int in stations.size():
-			_place(Vector2i(9 + i, 11), String(stations[i]))
+			_place(Vector2i(8 + i, 11), String(stations[i]))
 		var recipe: RecipeDef = ContentDB.recipe(recipe_id)
 		_player.unlocked_recipes[recipe_id] = true # quest-locked recipes too
 		_give(recipe.inputs)

@@ -81,8 +81,6 @@ static func roll_drops(node: NodeDef, rng: RandomNumberGenerator) -> Array:
 static func roll_drop_list(drops: Array[Dictionary], rng: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	for drop: Dictionary in drops:
-		if not NodeDef.is_available(drop):
-			continue
 		var chance: float = NodeDef.drop_chance(drop)
 		if chance < 1.0 and rng.randf() >= chance:
 			continue

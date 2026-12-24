@@ -22,6 +22,13 @@ static func aim(feet: Vector2, target: Vector2) -> Vector2:
 	return d.normalized()
 
 
+## Whole pixels from that centre to `target`, for the attacks and skills that aim at a place
+## (AttackCommand.distance); at least 1.
+static func aim_distance(feet: Vector2, target: Vector2) -> int:
+	var length: float = (target - Interaction.feet_center(feet)).length()
+	return maxi(roundi(length), 1) if is_finite(length) and length < 100000.0 else 0
+
+
 ## Facing (and attack row) for `aim_dir`: the cardinal nearest to it, horizontal on
 ## exact diagonals (Combat.cardinal, what the server sets); `current` for no aim.
 static func aim_facing(aim_dir: Vector2, current: Vector2i) -> Vector2i:
@@ -89,6 +96,34 @@ static func can_attack(player: PlayerState, stamina: float, cooldown: int = -1) 
 	return stamina >= weapon.stamina_cost
 
 
+## Why the special weapon of `attack` cannot be used now although can_attack() holds
+## (SpecialWeapons.check); "" when it can.
+static func attack_problem(state: GameState, player: PlayerState, feet: Vector2, attack: AttackCommand) -> String:
+	return SpecialWeapons.check(state, player, Combat.weapon_of(player), feet,
+			Combat.direction_or_facing(attack.aim, player.facing))
+
+
+## True when a click that cannot work is sent all the same, so the server tells the player why:
+## an empty staff, a hook with nothing to hold on to.
+static func wants_answer(cmd: Command, state: GameState, player: PlayerState, stamina: float, cooldown: int = -1) -> bool:
+	return cmd is AttackCommand and can_attack(player, stamina, cooldown) \
+			and ThrownWeapons.boomerang_of(state, player.id) == null \
+			and SpecialWeapons.is_special_item(Combat.weapon_of(player).def)
+
+
+## The pull the hook starts for `cmd` when `player` stands at `feet`, or null when it is no hook,
+## does not work or pulls something to the player.
+static func pull_of(cmd: Command, state: GameState, player: PlayerState, feet: Vector2) -> Grapple.Plan:
+	if not cmd is AttackCommand:
+		return null
+	var weapon: Combat.Weapon = Combat.weapon_of(player)
+	if weapon.style() != ItemDef.STYLE_GRAPPLE:
+		return null
+	var plan: Grapple.Plan = Grapple.plan(state, player, feet,
+			Combat.direction_or_facing((cmd as AttackCommand).aim, player.facing), weapon.reach_px)
+	return plan if plan.reason.is_empty() and plan.body == null else null
+
+
 ## True when a DodgeCommand would validate.
 static func can_dodge(player: PlayerState, stamina: float) -> bool:
 	return can_act(player) and player.mount == 0 and player.forced_ticks_left <= 0 \
@@ -110,7 +145,7 @@ static func usable_skill(player: PlayerState, slot: int, stamina: float, dashing
 		return null
 	if player.skill_cooldowns.get(skill_id, 0) > 0 or stamina < skill.stamina_cost:
 		return null
-	if skill.shape == SkillDef.SHAPE_DASH and dashing:
+	if (skill.shape == SkillDef.SHAPE_DASH or skill.shape == SkillDef.SHAPE_SHADOW) and dashing:
 		return null
 	return skill
 
@@ -148,7 +183,8 @@ static func can_place(state: GameState, player: PlayerState, feet: Vector2, tile
 static func is_ready(cmd: Command, state: GameState, player: PlayerState, feet: Vector2, stamina: float,
 		cooldown: int = -1) -> bool:
 	if cmd is AttackCommand:
-		return can_attack(player, stamina, cooldown)
+		return can_attack(player, stamina, cooldown) \
+				and attack_problem(state, player, feet, cmd as AttackCommand).is_empty()
 	if cmd is GatherCommand:
 		return can_gather(state, player, feet, (cmd as GatherCommand).tile, stamina, cooldown)
 	if cmd is PlaceStructureCommand:

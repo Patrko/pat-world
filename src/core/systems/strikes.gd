@@ -6,7 +6,8 @@ extends System
 ##
 ## Events: `danger_area` when it is marked (the same event as for the dragon's attacks:
 ## entity_id 0, attack_id = the kind, shape circle, position, radius, ticks until it lands),
-## `strike_landed` {kind, position, radius} when it lands, then what it does:
+## `strike_landed` {kind, position, radius} when it lands (a meteor and a blast also `explosion`
+## {position, radius, source: shower / elite}), then what it does:
 ## - it hits every player, enemy and wild animal whose body touches the circle; never what was
 ##   built, NPCs or anybody's pets;
 ## - lightning: x StatusEffects.damage_factor (wet = double), stuns for STUN_TICKS, spares who
@@ -19,6 +20,9 @@ const LIGHTNING: StringName = &"lightning"
 const METEOR: StringName = &"meteor"
 const BLAST: StringName = &"blast"
 const KINDS: Array[StringName] = [LIGHTNING, METEOR, BLAST]
+
+## `explosion` (the event of Blast) comes with these too, with this source.
+const EXPLOSION_SOURCES: Dictionary[StringName, StringName] = {METEOR: &"shower", BLAST: &"elite"}
 
 const LIGHTNING_RADIUS_PX: float = 24.0
 const LIGHTNING_TICKS: int = 20
@@ -106,6 +110,8 @@ func _land(state: GameState, strike: Dictionary, events: Array[GameEvent]) -> vo
 	var position: Vector2 = strike["position"]
 	var radius: float = strike["radius"]
 	events.append(GameEvent.new(&"strike_landed", {"kind": kind, "position": position, "radius": radius}))
+	if EXPLOSION_SOURCES.has(kind):
+		events.append(GameEvent.new(&"explosion", {"position": position, "radius": radius, "source": EXPLOSION_SOURCES[kind]}))
 	if not Difficulty.is_peaceful(state):
 		_hurt(state, kind, position, radius, strike["power"], strike["by"], events)
 	if kind == LIGHTNING:

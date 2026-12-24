@@ -324,9 +324,9 @@ func _try_notice(state: GameState, e: EntityState, def: EnemyDef, by_sight: bool
 	var center: Vector2 = Enemies.body_center(e)
 	var seen: PlayerState = null
 	if by_sight:
-		seen = EnemyAI.nearest_player(state, center, def.sight_radius_px * Weather.sight_factor(state, center), true)
+		seen = EnemyAI.nearest_player(state, center, def.sight_radius_px * Weather.sight_factor(state, center), true, def)
 	if seen == null and was_hit:
-		seen = EnemyAI.nearest_player(state, center, def.sight_radius_px * EnemyAI.HIT_AGGRO_SIGHT_FACTOR, false)
+		seen = EnemyAI.nearest_player(state, center, def.sight_radius_px * EnemyAI.HIT_AGGRO_SIGHT_FACTOR, false, def)
 	if seen == null:
 		return false
 	_start_notice(state, e, def, seen.id, true, events)
@@ -442,7 +442,7 @@ func _tiles_in_sector(state: GameState, center: Vector2, aim: Vector2, reach: fl
 ## The target player when it is still valid, else null.
 func _target(state: GameState, e: EntityState) -> PlayerState:
 	var player: PlayerState = state.players.get(EnemyAI.target_of(e))
-	return player if EnemyAI.is_valid_target(player) else null
+	return player if EnemyAI.is_valid_target(player) and not Stealth.is_hidden_from(player, Enemies.def_of(e)) else null
 
 
 ## Pixels per tick `e` can walk: its kind's speed and its own power (Elites).

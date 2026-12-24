@@ -103,7 +103,7 @@
 - `src/core/systems/shelter.gd` — `Shelter.is_sheltered(state, tile)`: a roof overhead or inside a room of walls
 - `src/core/systems/structure_system.gd` — `StructureSystem`: at dawn sprinklers water and beehives fill (`WorldState.structure_day`)
 - `src/core/systems/defence_system.gd` — `DefenceSystem`: spike traps, ballista/cannon, alarm bell
-- `src/core/systems/blast.gd` — `Blast.explode()`: explosion that hurts enemies
+- `src/core/systems/blast.gd` — `Blast`: `explode` (cannon, enemies only), `burst` (fireball, meteor), `bomb` (nodes and the thrower too); event `explosion`
 - `src/core/systems/troughs.gd` — `Troughs.take_food()` / `has_food()`: animals eating from a feeding trough
 - `src/core/systems/teleporters.gd` — `Teleporters`: colours (links), partner, arrival spot, jump
 - `src/core/systems/sleep.gd` — `Sleep`: bed rules (dusk/night, no enemy within 10 tiles), spawn point next to the bed, clock skip to 06:00 with events once
@@ -133,8 +133,14 @@
 - `src/core/systems/fishing.gd` / `fishing_system.gd` — `Fishing`: cast, bite, pull, `is_raining` hook; the system runs the waiting and the bite window
 - `src/core/systems/treasure.gd` — `Treasure`: maps with a target tile, `pick_tile`, `dig`, `marks(player)` for the map panel
 - `src/core/systems/stumps.gd` — `Stumps`: digging out stumps, saplings and planted trees
+- `src/core/systems/special_weapons.gd` — `SpecialWeapons`: weapons with an `ItemDef.attack_style`: `check`, `attack`, staff charges
+- `src/core/systems/thrown_weapons.gd` — `ThrownWeapons`: flight of bombs, fireballs, shards, bolts, boomerangs, stars
+- `src/core/systems/grapple.gd` — `Grapple`: the hook, `plan` (pure, also for prediction) and `use`
+- `src/core/systems/skill_system.gd`, `shadow_step.gd` — `SkillSystem` (whirlwind, meteor strike), `ShadowStep`
+- `src/core/systems/stealth.gd` — `Stealth`: who does not see an invisible player
+- `src/core/systems/trample_system.gd`, `node_breaking.gd` — `TrampleSystem` (giant potion), `NodeBreaking` (nodes broken by bombs and giants)
 - `src/core/systems/lair_boss.gd` — `LairBoss`: each lair's boss (`EnemyDef.lair`: troll at `lair`, yeti at `ice_cave`) spawns once near it, `on_killed` → `WorldState.defeated_bosses` + `boss_defeated` event
-- `src/core/systems/progression.gd` — `Progression`: XP curve `5*(L²+L+2)` to cap 20, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
+- `src/core/systems/progression.gd` — `Progression`: XP curve `10*(L²+L+2)` to cap 30, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
 - `src/core/systems/npcs.gd` / `npc_system.gd` — `Npcs`: create/spawn/despawn, `place_missing` (new game, and version 2 worlds older than an NPC), lookups, talk reach, found flag; `NpcSystem`: wandering (stream `npc`), dialogue auto-close, found-by-distance
 - `src/core/systems/npc_life.gd` / `npc_paths.gd` — `NpcLife`: day schedule, work spots, inside at night, knocking, running from enemies; `NpcPaths`: search over the tiles around a house
 - `src/core/systems/friendship.gd` — `Friendship`: hearts, gifts, presents at 3 and 5 hearts, friend prices
@@ -164,6 +170,16 @@
 - `src/game/world/placement_ghost.gd`, `ghost.gdshader` — `PlacementGhost`: green/red preview of the held placeable via `Building.place_check` (`update_for(state, player_id, tile)`); add as a WorldView child; unshaded, INK outline kept dark
 - `src/game/world/viewer_base.gd` — dev: test base written into a fresh state for the viewer's `base` shot
 - `src/game/world/build_preview.gd` — `BuildPreview`: drives PlacementGhost on the click tile (place) or a red dashed outline (hammer remove); `mode_for`, `ghost_valid`
+- `src/game/world/structure_frames.gd` — `StructureFrames`: which frame a working piece shows (sprinkler, hive, trough, turrets, bell, teleporter colour, wall torch side); `new_frame` for ghosts, `open_frame` for lids, `link_color`
+- `src/game/world/structure_live.gd` — `StructureLive` (`WorldView.live`): short acts from events (spray, shot, ring, jump), turrets that turn to their target, cracks and link marks
+- `src/game/world/structure_cracks.gd`, `cracks.gdshader` — `StructureCracks`: damage cracks by health over any piece
+- `src/game/world/roofs_view.gd` — `RoofsView` (`WorldView.roofs`): connected roofs, their ridge and eaves; the roof over the local player fades out
+- `src/game/build/build_menu_model.gd`, `build_menu_panel.gd`, `build_cell.gd`, `piece_picture.gd` — build menu (B, SPEC 11.5): tabs, grid, details, price; remembers tab and piece
+- `src/game/build/build_texts.gd`, `data/build/texts.tres` — `BuildTexts`: a sentence per piece, friendly words for the core's refusals
+- `src/game/build/build_mode_rules.gd` — `BuildModeRules`: tiles of a drawn line, whether a piece fits (predicted position), pieces on their way to the host
+- `src/game/build/build_mode.gd`, `build_hud.gd` — `BuildMode`: ghost under the mouse, lines, next piece, leaving; `BuildHud`: the bar at the bottom and the label at the pointer
+- `src/game/build/structure_feedback.gd` — `StructureFeedback`: chips, collapse, repair, work of the pieces, teleport, explosion, sand, and why E did nothing
+- `src/game/build/structure_bars.gd` — `StructureBars`: health bars of damaged pieces (hammer held, or hit just now)
 - `src/game/world/dashed_tile_outline.gd` — `DashedTileOutline`: unshaded 1 px dashed tile outline in any colour
 - `src/game/world/planted_trees.gd` — `PlantedTrees`: growth stage of a planted tree, events that redraw its tile
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...` (spawn, coast, deep_coast, dirt, forest_rocky, base, …); `--base` builds the test base
@@ -214,6 +230,7 @@
 - `src/game/player/player_view.gd` — `PlayerView`: Node2D at the interpolated feet (sort point) in entities_root; `Visual` = AnimatedCharacter `player`: walk/idle + facing from the drawn step, gather swing, item use (if the sheet has it), faint hurt + fade, `play_hurt()`
 - `src/game/hud/hud.tscn`, `hud.gd` — `Hud` CanvasLayer (layer 5, `Hud.create()`): stats, clock, quest tracker (`set_quest()`), hotbar + Q/R, interaction prompt, fainted message
 - `src/game/hud/hud_model.gd` — `HudModel`: pure HUD helpers (clock text in 10-minute steps, sun/moon, interaction verbs, hotbar binding, objective counts, prompt placement); prompt placement off the target's bracket bounds (`prompt_position`, `prompt_side`, `prompt_pointer`)
+- `src/game/hud/structure_verbs.gd` — `StructureVerbs`: prompt words that depend on the piece's state (honey ready, teleporter partner, hammer in hand)
 - `src/game/hud/{stats_panel,clock_panel,quest_tracker,hotbar,skill_slot,interaction_prompt,hud_message}.gd` — HUD components built in code (`SkillSlot.set_cooldown(fraction)` radial sweep); stats = badges + bars (no panel), clock pill, hotbar = 8 separate slots with raised selection, Q/R with key letters, prompt with pointer
 - `src/game/hud/level_toast.gd` / `points_hint.gd` — "Level N!" / "New skill" toast; "[K] N stat points" hint with a short pulse
 - `src/game/hud/quest_toast.gd` / `quest_ping.gd` — "Quest complete!" toast with rewards; quiet progress note under the tracker
@@ -257,6 +274,8 @@
 - `src/game/dev/combat_sandbox.gd` / `.tscn` — combat dev scene: `--check` scripted run (corrections, rejections, mismatches), `--shots` task16a screenshots, `--ai` keeps AI and spawning
 - `src/game/dev/dev_throw_command.gd` — `DevThrowCommand`: dev-only enemy projectile (not registered)
 - `src/game/dev/panel_input_check.gd/.tscn` — headless check: panels (incl. equipment and character panel) driven by pushed input events
+- `src/game/dev/build_input_check.gd/.tscn` — headless check: build menu, a drawn line, leaving, mending and taking away, zoom 2, driven by pushed input events
+- `src/game/dev/build_stage.gd`, `build_{menu_*,mode_good,mode_bad,house_outside,house_inside,fort_night}.tscn` — homestead and night fort for `docs/screenshots/build_*.png`
 - `src/game/dev/telegraph_check.gd` — task 16b scripted run (`combat_sandbox.tscn -- --ai --telegraphs [--shots]`): telegraph tick log, slam dodge, boss bar/death, dawn crumble, build ghost/hammer
 - `src/game/dev/progression_preview.gd` + `progression_{character,levelup,hud_skills}.tscn` — task 17b screenshot scenes
 - `src/game/dev/feedback_demo.gd` + `feedback_demo.tscn` / `feedback_demo_dawn.tscn` / `feedback_bench.tscn` — task 14: scripted sequence of every effect (`task14_*` captures), dawn crop ripple, 10-campfire FPS bench (windowed)
@@ -347,6 +366,9 @@
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
 - `tests/core/test_status_effects.gd`, `test_wastes_enemies.gd`, `test_dragon.gd` — effects, burning ground, heat; the wastes' special enemies; the dragon, with fights played by `dragon_fighter.gd` (`DragonFighter`)
 - `tests/core/test_{weather,meteors,elites,difficulty,blood_moon}.gd` — world events (elites: kill streaks too; difficulty: what NPCs know too); `test_blood_moon_night.gd` — whole nights with a bot on 3 seeds; `test_raid_perf.gd` — 40 raiders bench
+- `tests/core/test_weapons.gd`, `test_potions.gd`, `test_big_skills.gd`, `test_weapon_balance.gd` — special weapons, potions, level 12-18 skills; damage table and bot fights
+- `tests/core/data/test_shop_loops.gd`, `test_recipes_reachable.gd` — no endless money; every recipe can be made
+- `tests/net/test_coop_weapons.gd` — a client uses every special weapon
 - `tests/core/test_warmth.gd`, `test_frozen_north.gd` — cold rule; Frozen North data and rules
 - `tests/core/test_progression.gd` — task 17a rules (curve, cap, skill unlock/auto-assign, stat points, equip/unequip, equipped weapon, XP sources)
 - `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs; `NpcFixture.new(seed, true)` adds the Ranger and the ice cave
@@ -364,7 +386,6 @@
 - `tests/game/test_dialogue_fit.gd` — every dialogue line at most 4 lines in the dialogue box, every choice on one line
 - `tests/core/test_{npcs,trader,dialogue,quests,trading}.gd`, `data/test_story_content.gd` — task 18 rules and content
 - `tests/core/test_{npc_life,npc_trading,friendship,jobs,barks}.gd`, `data/test_npc_life_content.gd` — NPC life (SPEC 11.8)
-- `tests/run_tests_pending.gd` — TEMPORARY: the test runner with stand-ins for SPEC 11 ids that are not in `data/` yet; delete after the 2.0 merge
 - `tests/core/save_fixture.gd` / `test_save_load.gd` — populated seed-42 game; save → load → 2000-tick determinism, migration, refusal, defaults, dropped content, exact floats
 - `tests/core/playthrough_bot.gd` / `test_playthrough.gd` — `PlaythroughBot`: scripted commands-only player (A* paths, gather/craft/build/fight/talk, reflexes, timeline); SPEC 7 playthrough on seed 42 + troll balance probes (`PLAYTHROUGH_PROBES=1`, `PLAYTHROUGH_TRACE=1`)
 - `tests/core/test_base_building.gd`, `test_sleep.gd` — task 12 rules
@@ -394,6 +415,9 @@
 - `tests/game/test_save_store.gd`, `test_game_server_save.gd` — SaveStore on a temp folder; GameServer new/load/save/autosave
 - `tests/game/test_user_data_migration.gd` — migration on temp folders
 - `tests/game/test_world_feedback.gd` — task 14: effect selection, curves, stagger, magnet/hop/fly, gain lines, pool reuse
+- `tests/game/test_build_views.gd` — floors with edges, roofs, cracks, frames of working pieces, cost of a base of 600 pieces
+- `tests/game/test_build_menu_panel.gd`, `test_build_mode.gd` — build menu model and keys; build mode: lines, rate, reasons, co-op waiting, leaving (as a real client: `coop_scene_cases.gd`)
+- `tests/game/test_structure_feedback.gd` — health bars, chips, collapse, teleport and explosion effects, lamp looks, prompts, container panel sizes
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_npcs_view.gd` — task 19b: view sync, bubble rule, label fade, talk loop, trader ghost
 - `tests/game/test_animals_view.gd` / `test_mount_rig.gd` / `test_fishing_view.gd` / `test_planted_trees.gd` — animals, riders, fishing, saplings and stumps on the map

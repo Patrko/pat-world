@@ -29,6 +29,8 @@ extends System
 ##   Removed, reason "hit".
 ## Otherwise it moves the full distance; with no range left it is removed, reason
 ## "range". Removal emits `projectile_removed` {entity_id, position, reason}.
+## Projectiles of the special weapons (bombs, fireballs, boomerangs...) fly by the rules of
+## ThrownWeapons instead.
 ## A projectile spawned by a command moves in the same tick. Runs after MotionSystem
 ## and before CooldownSystem.
 
@@ -137,7 +139,9 @@ func tick(state: GameState) -> Array[GameEvent]:
 	ids.sort()
 	for entity_id: int in ids:
 		var entity: EntityState = state.entities.get(entity_id)
-		if entity != null and entity.kind == EntityState.KIND_PROJECTILE:
+		if entity != null and entity.kind == EntityState.KIND_PROJECTILE and ThrownWeapons.is_thrown(entity):
+			events.append_array(ThrownWeapons.advance(state, entity))
+		elif entity != null and entity.kind == EntityState.KIND_PROJECTILE:
 			events.append_array(_advance(state, entity))
 	return events
 

@@ -84,6 +84,15 @@ var skill_slots: Array[StringName] = [&"", &""]
 ## decremented by CooldownSystem.
 var skill_cooldowns: Dictionary[StringName, int] = {}
 
+## Skill id -> ticks a running skill still needs (a whirl spins, a meteor falls), and where it
+## was aimed (feet-centre pixels); run by SkillSystem.
+var skill_ticks: Dictionary[StringName, int] = {}
+var skill_targets: Dictionary[StringName, Vector2] = {}
+## While > 0 the next hit is a critical one (ShadowStep); counted down by CooldownSystem.
+var sure_crit_ticks: int = 0
+## Hits landed towards the next star of a star sword (SpecialWeapons).
+var combo_hits: int = 0
+
 # NPCs, dialogue and quests (task 18; rules in Npcs, Dialogue, Quests, Trading).
 ## Quests, objective progress, tracked quest and dialogue flags.
 var quests: QuestState = QuestState.new()
@@ -145,6 +154,12 @@ func to_dict() -> Dictionary:
 	var skill_cooldowns_out: Dictionary = {}
 	for skill_id: StringName in skill_cooldowns:
 		skill_cooldowns_out[String(skill_id)] = skill_cooldowns[skill_id]
+	var skill_ticks_out: Dictionary = {}
+	for skill_id: StringName in skill_ticks:
+		skill_ticks_out[String(skill_id)] = skill_ticks[skill_id]
+	var skill_targets_out: Dictionary = {}
+	for skill_id: StringName in skill_targets:
+		skill_targets_out[String(skill_id)] = SerialUtil.vec2_to(skill_targets[skill_id])
 	var bonds_out: Dictionary = {}
 	for npc_id: StringName in bonds:
 		bonds_out[String(npc_id)] = bonds[npc_id].to_dict()
@@ -187,6 +202,10 @@ func to_dict() -> Dictionary:
 		"blocking": blocking,
 		"skill_slots": skill_slots_out,
 		"skill_cooldowns": skill_cooldowns_out,
+		"skill_ticks": skill_ticks_out,
+		"skill_targets": skill_targets_out,
+		"sure_crit_ticks": sure_crit_ticks,
+		"combo_hits": combo_hits,
 		"quests": quests.to_dict(),
 		"found_npcs": _sorted_strings(found_npcs.keys()),
 		"unlocked_recipes": _sorted_strings(unlocked_recipes.keys()),
@@ -268,6 +287,19 @@ static func from_dict(d: Dictionary) -> PlayerState:
 		var ticks: int = SerialUtil.to_int(saved_cooldowns[key], 0)
 		if not skill_id.is_empty() and ticks > 0:
 			p.skill_cooldowns[skill_id] = ticks
+	var saved_ticks: Dictionary = SerialUtil.to_dict(d.get("skill_ticks"))
+	var saved_targets: Dictionary = SerialUtil.to_dict(d.get("skill_targets"))
+	for key: Variant in saved_ticks:
+		var running: StringName = SerialUtil.to_string_name(key)
+		var running_ticks: int = SerialUtil.to_int(saved_ticks[key], 0)
+		if not running.is_empty() and running_ticks > 0:
+			p.skill_ticks[running] = running_ticks
+	for key: Variant in saved_targets:
+		var target: Vector2 = SerialUtil.vec2_from(saved_targets[key], Vector2(NAN, NAN))
+		if p.skill_ticks.has(SerialUtil.to_string_name(key)) and target.is_finite():
+			p.skill_targets[SerialUtil.to_string_name(key)] = target
+	p.sure_crit_ticks = maxi(SerialUtil.to_int(d.get("sure_crit_ticks"), 0), 0)
+	p.combo_hits = maxi(SerialUtil.to_int(d.get("combo_hits"), 0), 0)
 	p.quests = QuestState.from_dict(SerialUtil.to_dict(d.get("quests")))
 	for value: Variant in SerialUtil.to_array(d.get("found_npcs")):
 		var npc_id: StringName = SerialUtil.to_string_name(value)

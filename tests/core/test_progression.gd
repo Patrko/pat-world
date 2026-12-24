@@ -37,8 +37,9 @@ func test_curve_is_increasing_and_matches_the_formula() -> void:
 	assert_eq(Progression.xp_to_next(Progression.MAX_LEVEL), 0, "nothing beyond the cap")
 	assert_eq(Progression.total_xp_for(1), 0)
 	assert_eq(Progression.total_xp_for(5), 480, "level 5: the first Hermit quests and about 30 kills")
-	assert_eq(Progression.total_xp_for(Progression.MAX_LEVEL), 26980, "level 20 is long-term")
-	assert_eq(Progression.MAX_LEVEL, 20)
+	assert_eq(Progression.total_xp_for(20), 26980, "level 20 is long-term")
+	assert_eq(Progression.total_xp_for(Progression.MAX_LEVEL), 90480, "level 30 needs the dragon and more")
+	assert_eq(Progression.MAX_LEVEL, 30)
 
 
 func test_single_level_up_at_the_threshold() -> void:

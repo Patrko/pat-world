@@ -80,7 +80,7 @@ var burning_ground: Dictionary[Vector2i, Vector2i] = {}
 ## hit or depleted have an entry): {"hits_taken": int, "depleted": bool,
 ## "regrow_tick": int}. regrow_tick is a ClockState.total_ticks() value; RegrowSystem
 ## removes the entry when the node regrows. A stump somebody hits with an axe also has
-## KEY_STUMP_HITS: int (Stumps).
+## KEY_STUMP_HITS: int (Stumps; on a picked bush 1 = trodden flat, is_trodden()).
 var node_state: Dictionary[Vector2i, Dictionary] = {}
 const KEY_STUMP_HITS: String = "stump_hits"
 ## Trees planted by players (Stumps): tile -> {"node_id": StringName, "planted_tick": int
@@ -362,8 +362,14 @@ func live_node_at(tile: Vector2i) -> StringName:
 	return node_id_at(tile)
 
 
+## True for a picked bush that a giant has trodden flat (TrampleSystem), until it grows back:
+## KEY_STUMP_HITS of a node that has no stump.
+func is_trodden(tile: Vector2i) -> bool:
+	return node_state.has(tile) and SerialUtil.to_int(node_state[tile].get(KEY_STUMP_HITS), 0) > 0
+
+
 ## True when the node on `tile` blocks movement in its current state: a live node
-## blocks when its definition does; a depleted one when its depleted_blocks is set.
+## blocks when its definition does; a depleted one when its depleted_blocks is set, unless trodden flat.
 func node_blocks(tile: Vector2i) -> bool:
 	var id: StringName = node_id_at(tile)
 	if id.is_empty():
@@ -372,7 +378,7 @@ func node_blocks(tile: Vector2i) -> bool:
 	if def == null:
 		return false
 	if is_node_depleted(tile):
-		return def.depleted_blocks
+		return def.depleted_blocks and not is_trodden(tile)
 	return def.blocks_movement
 
 

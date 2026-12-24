@@ -26,11 +26,14 @@ extends TestCase
 ## the hash 4675317fe7de1a1b comes out again.
 ## Re-pinned for update 3 (SPEC 11): the save shape changed (GameState.VERSION 4 -> 5 and new
 ## keys); each part of the update checked that the old hash comes out again in the old shape.
+## Re-pinned for the special weapons: only PlayerState "skill_ticks", "skill_targets",
+## "sure_crit_ticks", "combo_hits" and "style" in `attack_swung` changed it (without them the
+## old hash 79467ff4f2694b33 comes out again).
 ## Re-pinned for the world events: the third kill is part of a streak now (KillStreak: twice
 ## the slime's 5 XP, its events), and there are new keys (WorldState "events", PlayerState
 ## "kill_streak", "kill_streak_until"). With the streak off and the keys removed the hash
-## 79467ff4f2694b33 comes out again.
-const FIGHT_HASH: String = "681471419dac2fc7"
+## 058d6470965b07eb comes out again.
+const FIGHT_HASH: String = "829f6e0ddea76e91"
 
 
 ## The third kill (the slime) counts double.

@@ -127,7 +127,8 @@ func test_skill_rows_order_lock_and_slots() -> void:
 	var ids: Array[StringName] = []
 	for row: Dictionary in rows:
 		ids.append(SerialUtil.to_string_name(row["skill_id"]))
-	assert_eq(ids, [&"power_strike", &"lunge", &"spin_slash", &"second_wind"] as Array[StringName],
+	assert_eq(ids, [&"power_strike", &"lunge", &"spin_slash", &"second_wind", &"whirlwind", &"meteor_strike",
+			&"shadow_step"] as Array[StringName],
 			"by unlock level")
 	assert_eq(rows[0]["key"], "Q")
 	assert_eq(rows[0]["slot"], 0)

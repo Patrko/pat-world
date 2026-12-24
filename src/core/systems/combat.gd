@@ -103,6 +103,12 @@ class Weapon extends RefCounted:
 	var effect_ticks: int = 0
 	## A hammer (StatusEffects.DAMAGE_HAMMER).
 	var is_hammer: bool = false
+	## The item's definition; null for the fists.
+	var def: ItemDef = null
+
+	## ItemDef.attack_style (SpecialWeapons); &"" = an ordinary swing or shot.
+	func style() -> StringName:
+		return &"" if def == null else def.attack_style
 
 	func is_ranged() -> bool:
 		return not ammo_item.is_empty()
@@ -134,7 +140,7 @@ static func is_ranged_item(def: ItemDef) -> bool:
 ## equipped weapon even when it has no weapon stats.
 static func holds_weapon_or_tool(def: ItemDef) -> bool:
 	return def != null and (def.category == &"weapon" or def.category == &"tool" or not def.tool_kind.is_empty()
-			or is_melee_item(def) or is_ranged_item(def))
+			or is_melee_item(def) or is_ranged_item(def) or SpecialWeapons.is_special_item(def))
 
 
 ## The item in the equipment weapon slot (equip_slot "weapon"), or null.
@@ -150,8 +156,18 @@ static func equipped_weapon(player: PlayerState) -> ItemDef:
 
 ## What an AttackCommand of `player` swings or fires (see the class comment).
 static func weapon_of(player: PlayerState) -> Weapon:
+	return _with_reach(_find_weapon(player), player)
+
+
+## Shots the staff in `player`'s hand has left, the crystals in its bag included
+## (SpecialWeapons); 0 without a staff.
+static func charges_left(player: PlayerState) -> int:
+	return SpecialWeapons.charges_left(player)
+
+
+static func _find_weapon(player: PlayerState) -> Weapon:
 	var def: ItemDef = Gathering.held_item(player)
-	if is_ranged_item(def) or is_melee_item(def):
+	if is_ranged_item(def) or is_melee_item(def) or SpecialWeapons.is_special_item(def):
 		return _weapon_from(def, player)
 	if not holds_weapon_or_tool(def):
 		var equipped: ItemDef = equipped_weapon(player)
@@ -180,6 +196,26 @@ static func best_ammo(player: PlayerState, ammo_item: StringName) -> StringName:
 ## not a weapon or tool, an equipped melee weapon; else the fists (a held bow counts as
 ## fists for skills).
 static func melee_weapon(player: PlayerState) -> Weapon:
+	return _with_reach(_find_melee_weapon(player), player)
+
+
+## The weapon whose damage counts for a skill that needs no swing (a meteor): what the player
+## attacks with, staffs and bows too; not a bomb or a hook, then melee_weapon().
+static func skill_weapon(player: PlayerState) -> Weapon:
+	var weapon: Weapon = weapon_of(player)
+	if weapon.style() == ItemDef.STYLE_BOMB or weapon.style() == ItemDef.STYLE_GRAPPLE:
+		return melee_weapon(player)
+	return weapon
+
+
+## `weapon` with the reach of `player`'s buffs, when it swings (Buffs.reach_factor).
+static func _with_reach(weapon: Weapon, player: PlayerState) -> Weapon:
+	if weapon.def == null or is_melee_item(weapon.def):
+		weapon.reach_px *= Buffs.reach_factor(player)
+	return weapon
+
+
+static func _find_melee_weapon(player: PlayerState) -> Weapon:
 	var def: ItemDef = Gathering.held_item(player)
 	if is_melee_item(def):
 		return _weapon_from(def)
@@ -194,6 +230,7 @@ static func melee_weapon(player: PlayerState) -> Weapon:
 ## account).
 static func _weapon_from(def: ItemDef, player: PlayerState = null) -> Weapon:
 	var w: Weapon = Weapon.new()
+	w.def = def
 	w.item_id = def.id
 	w.damage = def.damage
 	w.arc_degrees = def.arc_degrees
@@ -242,8 +279,19 @@ static func crit_chance(agility: int) -> float:
 	return clampf(chance, 0.0, CRIT_MAX_CHANCE)
 
 
+## 1 after a shadow step (PlayerState.sure_crit_ticks), until a hit has landed.
 static func player_crit_chance(player: PlayerState) -> float:
+	if player.sure_crit_ticks > 0:
+		return 1.0
 	return clampf(crit_chance(stat(player, &"agi")) + Buffs.crit_bonus(player), 0.0, 1.0)
+
+
+## True when `events` holds a hit on an enemy or animal.
+static func landed(events: Array[GameEvent]) -> bool:
+	for event: GameEvent in events:
+		if event.type == &"enemy_hit" or event.type == &"animal_hit":
+			return true
+	return false
 
 
 ## Rolls one hit: {"damage": int >= 1, "crit": bool}. Always draws the variance from
@@ -479,7 +527,8 @@ static func damage_player(state: GameState, player_id: int, raw: int, source_pos
 	var push: Vector2 = Interaction.feet_center(player.position) - source_pos
 	if push.length_squared() < 0.000001:
 		push = -Vector2(player.facing)
-	Motion.start(player, Motion.knockback_motion(push), Motion.KNOCKBACK_TICKS)
+	if player.forced_skill != Motion.PULL:
+		Motion.start(player, Motion.knockback_motion(push), Motion.KNOCKBACK_TICKS)
 	return events
 
 
@@ -493,14 +542,19 @@ static func fire(state: GameState, player: PlayerState, weapon: Weapon, directio
 	if not player.inventory.remove(ammo, 1):
 		return events
 	var projectile: EntityState = ProjectileSystem.spawn(state, ProjectileSystem.TEAM_PLAYER, player.id,
-			ammo, Interaction.feet_center(player.position), direction, PROJECTILE_SPEED_PX,
+			ammo, Interaction.feet_center(player.position), direction,
+			weapon.def.projectile_speed_px if weapon.def.projectile_speed_px > 0.0 else PROJECTILE_SPEED_PX,
 			weapon.reach_px, attack_power(player, weapon), player_crit_chance(player))
 	var ammo_def: ItemDef = ContentDB.item(ammo)
 	if ammo_def != null and not ammo_def.effect.is_empty():
 		ProjectileSystem.set_effect(projectile, ammo_def.effect, ammo_def.effect_chance, ammo_def.effect_ticks)
 	else:
 		ProjectileSystem.set_effect(projectile, weapon.effect, weapon.effect_chance, weapon.effect_ticks)
-	events.append(ProjectileSystem.spawned_event(projectile))
+	if weapon.def.pierce > 0:
+		ThrownWeapons.make_piercing(projectile, weapon.style(), weapon.def.pierce)
+		events.append(ThrownWeapons.spawned_event(projectile))
+	else:
+		events.append(ProjectileSystem.spawned_event(projectile))
 	events.append(GameEvent.new(&"inventory_changed", {}, player.id))
 	return events
 
@@ -511,8 +565,11 @@ static func fire(state: GameState, player: PlayerState, weapon: Weapon, directio
 static func skill_strike(state: GameState, player: PlayerState, skill: SkillDef, direction: Vector2) -> Array[GameEvent]:
 	var weapon: Weapon = melee_weapon(player)
 	var arc: float = skill.arc_degrees if skill.arc_degrees > 0.0 else weapon.arc_degrees
-	if skill.shape == SkillDef.SHAPE_CIRCLE:
+	if skill.shape == SkillDef.SHAPE_CIRCLE or skill.shape == SkillDef.SHAPE_WHIRL:
 		arc = 360.0
-	var reach: float = skill.reach_px if skill.reach_px > 0.0 else weapon.reach_px
+	var reach: float = skill.reach_px * Buffs.reach_factor(player) if skill.reach_px > 0.0 else weapon.reach_px
 	var power: int = roundi(float(attack_power(player, weapon)) * skill.power)
-	return melee_strike(state, player, direction, reach, arc, power, weapon)
+	var events: Array[GameEvent] = melee_strike(state, player, direction, reach, arc, power, weapon)
+	if landed(events):
+		player.sure_crit_ticks = 0
+	return events

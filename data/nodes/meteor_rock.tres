@@ -17,8 +17,7 @@ drops = Array[Dictionary]([{
 "chance": 0.35,
 "item_id": &"mana_crystal",
 "max": 2,
-"min": 1,
-"optional": true
+"min": 1
 }])
 regrow_days = 1.0
 single_use = true

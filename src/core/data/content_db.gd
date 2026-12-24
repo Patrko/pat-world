@@ -333,7 +333,7 @@ static func load_from(items_dir: String, nodes_dir: String, recipes_dir: String 
 				def.biome_ids.append(terrain)
 		for i: int in def.drops.size():
 			var drop_item: StringName = NodeDef.drop_item_id(def.drops[i])
-			if not drop_item.is_empty() and not db.items.has(drop_item) and not NodeDef.is_optional(def.drops[i]):
+			if not drop_item.is_empty() and not db.items.has(drop_item):
 				db.errors.append("%s: drop %d: unknown item \"%s\"" % [path, i, drop_item])
 		_check_drop_items(path, "stump drop", def.stump_drops, db.items, db.errors)
 		if db.nodes.has(def.id):
@@ -543,12 +543,12 @@ func load_wildlife(animals_dir: String, buffs_dir: String, loot_dir: String) -> 
 				errors.append("item %s: plant_nodes: unknown node \"%s\"" % [item_id, node_id])
 
 
-## Every item of drop list `drops` must exist, but for optional ones.
+## Every item of drop list `drops` must exist.
 static func _check_drop_items(path: String, what: String, drops: Array[Dictionary],
 		known: Dictionary[StringName, ItemDef], problems: PackedStringArray) -> void:
 	for i: int in drops.size():
 		var item_id: StringName = NodeDef.drop_item_id(drops[i])
-		if not item_id.is_empty() and not known.has(item_id) and not NodeDef.is_optional(drops[i]):
+		if not item_id.is_empty() and not known.has(item_id):
 			problems.append("%s: %s %d: unknown item \"%s\"" % [path, what, i, item_id])
 
 
@@ -643,6 +643,8 @@ func _check_named(path: String, refs: Dictionary) -> void:
 static func _check_ammo(db: ContentDB, items_dir: String) -> void:
 	for item_id: StringName in _sorted_ids(db.items.keys()):
 		var item: ItemDef = db.items[item_id]
+		if not item.charge_item.is_empty() and not db.items.has(item.charge_item):
+			db.errors.append("item %s: charge_item: unknown item \"%s\"" % [item_id, item.charge_item])
 		if item.ammo_item.is_empty():
 			continue
 		var path: String = items_dir.path_join(String(item_id) + ".tres")

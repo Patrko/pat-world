@@ -24,6 +24,10 @@ const VERB_CLOSE: String = "Close"
 const VERB_SLEEP: String = "Sleep"
 const VERB_TALK: String = "Talk"
 const VERB_KNOCK: String = "Knock"
+const VERB_COLLECT: String = "Collect"
+const VERB_TELEPORT: String = "Teleport"
+const VERB_FILL: String = "Fill"
+const VERB_LOAD: String = "Load"
 
 ## Where the interaction prompt sits relative to its target (prompt_side()): above it
 ## (pointer under the prompt), below it (pointer over it) or to its right (pointer at
@@ -138,7 +142,16 @@ static func structure_verb(def: StructureDef, door_open: bool) -> String:
 		StructureDef.INTERACT_DOOR:
 			return VERB_CLOSE if door_open else VERB_OPEN
 		StructureDef.INTERACT_CHEST:
+			match def.work:
+				StructureDef.WORK_TURRET:
+					return VERB_LOAD
+				StructureDef.WORK_TROUGH:
+					return VERB_FILL
 			return VERB_OPEN
+		StructureDef.INTERACT_COLLECT:
+			return VERB_COLLECT
+		StructureDef.INTERACT_TELEPORTER:
+			return VERB_TELEPORT
 		StructureDef.INTERACT_BED:
 			return VERB_SLEEP
 	return ""

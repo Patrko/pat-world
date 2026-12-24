@@ -43,11 +43,21 @@ func setup(entity: EntityState, tick: int, fired_now: bool) -> void:
 	entity_id = entity.id
 	name = "Projectile%d" % entity.id
 	var id: StringName = entity.def_id
+	if not ResourceLoader.exists("%s%s.png" % [FxStrip.FX_DIR, id]) and UiAssets.has_item_icon(id):
+		# A cannon ball: round, so its icon will do for every direction.
+		sprite.texture = UiAssets.item_icon(id)
+		sprite.hframes = 1
+		_place_first(entity, tick, fired_now)
+		return
 	if FxStrip.texture_of(id) == null:
 		id = FALLBACK_FX
 	sprite.texture = FxStrip.texture_of(id)
 	sprite.hframes = maxi(FxStrip.frame_count(id), 1)
 	sprite.frame = direction_frame(entity.velocity, sprite.hframes)
+	_place_first(entity, tick, fired_now)
+
+
+func _place_first(entity: EntityState, tick: int, fired_now: bool) -> void:
 	if fired_now:
 		snap(entity.position - entity.velocity)
 	push_position(entity.position, tick)

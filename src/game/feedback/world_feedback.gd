@@ -40,6 +40,8 @@ const EMBER_CAP: int = 40
 const GHOSTS: int = 8
 const FX_SPRITES: int = 24
 const EMBER_MIN_DARKNESS: float = 0.35
+## Open fires that throw embers.
+const EMBER_FIRES: Array[StringName] = [&"campfire", &"brazier"]
 const EMBER_INTERVAL: Vector2 = Vector2(0.22, 0.5)
 const CHIP_GRAVITY: float = 320.0
 const HIT_CHIPS: int = 5
@@ -57,6 +59,7 @@ const CHIP_COLORS: Dictionary = {
 	FeedbackRules.CHIP_WOOD: [Color("b8703a"), Color("e0954a"), Color("8a4a26")], # WOOD, WOOD_HI, WOOD_LO
 	FeedbackRules.CHIP_LEAF: [Color("4cc04a"), Color("96e650"), Color("24883e")], # LEAF, LEAF_HI, LEAF_LO
 	FeedbackRules.CHIP_STONE: [Color("8c9cc8"), Color("cdd8f5"), Color("7d88a0")], # STONE, STONE_HI, ROCK
+	FeedbackRules.CHIP_BRICK: [Color("c4543c"), Color("ec8a60"), Color("8e3230")], # BRICK, BRICK_HI, BRICK_LO
 	FeedbackRules.CHIP_BERRY: [Color("ff3d5a"), Color("c02a3a")], # BERRY, RED_LO
 	FeedbackRules.CHIP_GRASS: [Color("b8c84a"), Color("58b848"), Color("46a040")], # OLIVE, GRASS, GRASS_LO
 	FeedbackRules.CHIP_CLAY: [Color("e8a078"), Color("d08848")], # SKIN_LO (clay), DIRT
@@ -91,6 +94,9 @@ var ghosts: FxSprites = null
 var fx: FxSprites = null
 var effects: SpriteEffects = null
 var fx_layer: Node2D = null
+## Tiles whose piece was destroyed: its old look crumbles instead of shrinking
+## (StructureFeedback sets it before structure_removed comes).
+var collapsing: Dictionary[Vector2i, bool] = {}
 ## Last frame's cost in microseconds (whole _process / embers part).
 var process_usec: int = 0
 var ember_usec: int = 0
@@ -213,8 +219,9 @@ func _process(delta: float) -> void:
 	fx.advance(delta)
 	if _chest_open:
 		var chest: Sprite2D = world_view.structure_sprite(_chest_tile)
-		if chest != null and chest.hframes > 1 and chest.frame != 1:
-			chest.frame = 1
+		var lid: int = _lid_frame(_chest_tile)
+		if chest != null and lid >= 0 and chest.frame != lid:
+			chest.frame = lid
 	var ember_start: int = Time.get_ticks_usec()
 	embers.advance(delta)
 	_update_embers(delta)
@@ -229,7 +236,7 @@ func rebuild_campfires() -> void:
 		_ember_timers.resize(0)
 		return
 	for tile: Vector2i in world_view.world.structures:
-		if world_view.world.structure_id_at(tile) == &"campfire":
+		if world_view.world.structure_id_at(tile) in EMBER_FIRES:
 			_campfires.append(tile)
 	_ember_timers.resize(_campfires.size())
 	for i: int in _campfires.size():
@@ -492,7 +499,7 @@ func _on_event(e: GameEvent) -> void:
 			if ground_items != null:
 				ground_items.note_pickup(items)
 			_texts(items)
-		"gather":
+		"gather", "structure":
 			if _quiet_tick != _tick():
 				_texts(items)
 		"harvest":
@@ -530,9 +537,9 @@ func _tick() -> int:
 
 func _on_structure_placed(_player_id: int, tile: Vector2i, id: StringName) -> void:
 	fx.strip(DUST_FX, tile_center(tile) + Vector2(0, 4))
-	if StructureLooks.has_look(id):
+	if StructureLooks.has_look(id) and not _is_roof(id):
 		effects.start(SpriteEffects.TARGET_STRUCTURE, tile, SpriteEffects.FX_PLACE)
-	if id == &"campfire":
+	if id in EMBER_FIRES:
 		rebuild_campfires()
 
 
@@ -546,17 +553,35 @@ func _on_structure_removed(removed_by: int, tile: Vector2i, id: StringName) -> v
 		var def: StructureDef = ContentDB.structure(id)
 		var group: StringName = &"" if def == null else def.connect_group
 		var mask: int = WorldChanges.connect_mask(world_view.world, tile, group)
-		var frame: int = StructureLooks.frame_for(id, mask, false, 0, tile)
+		if _is_roof(id):
+			mask = RoofsView.mask_of(world_view.world.roofs, tile, id)
+		var frame: int = StructureLooks.frame_for(id, mask, false, 0, tile) if def == null \
+				else StructureFrames.new_frame(world_view.world, tile, def, mask)
 		var tex: Texture2D = StructureLooks.texture_at(str(look["path"]))
 		var frames: int = maxi(int(look["frames"]), 1)
 		@warning_ignore("integer_division")
 		var cell: Vector2i = Vector2i(tex.get_width() / frames, tex.get_height())
 		var sort_point: Vector2 = Vector2(tile.x * TILE + (TILE >> 1), (tile.y + 1) * TILE)
-		ghosts.ghost(FxSprites.GHOST_SHRINK, tex, frames, frame, sort_point, Vector2(-(cell.x >> 1), -cell.y))
+		var offset: Vector2 = Vector2(-(cell.x >> 1), -cell.y)
+		if _is_roof(id):
+			offset += RoofsView.DRAW_OFFSET
+		ghosts.ghost(FxSprites.GHOST_CRUMBLE if collapsing.has(tile) else FxSprites.GHOST_SHRINK, tex, frames, frame,
+				sort_point, offset)
+	collapsing.erase(tile)
 	if _chest_open and tile == _chest_tile:
 		_chest_open = false
-	if id == &"campfire":
+	if id in EMBER_FIRES:
 		rebuild_campfires()
+
+
+static func _is_roof(id: StringName) -> bool:
+	var def: StructureDef = ContentDB.structure(id)
+	return def != null and def.is_roof()
+
+
+## The frame with the lid open of the container on `tile`, -1 when it has none (a ballista).
+func _lid_frame(tile: Vector2i) -> int:
+	return -1 if world_view.world == null else StructureFrames.open_frame(world_view.world.structure_id_at(tile))
 
 
 func _on_door_toggled(tile: Vector2i, _open: bool) -> void:
@@ -569,8 +594,8 @@ func _on_chest_opened(opened_by: int, tile: Vector2i) -> void:
 	_chest_open = true
 	_chest_tile = tile
 	var chest: Sprite2D = world_view.structure_sprite(tile)
-	if chest != null and chest.hframes > 1:
-		chest.frame = 1
+	if chest != null and _lid_frame(tile) >= 0:
+		chest.frame = _lid_frame(tile)
 	effects.start(SpriteEffects.TARGET_STRUCTURE, tile, SpriteEffects.FX_STRETCH)
 
 
@@ -586,7 +611,7 @@ func close_chest() -> void:
 		return
 	_chest_open = false
 	var chest: Sprite2D = world_view.structure_sprite(_chest_tile)
-	if chest != null:
+	if chest != null and _lid_frame(_chest_tile) >= 0:
 		chest.frame = 0
 	effects.start(SpriteEffects.TARGET_STRUCTURE, _chest_tile, SpriteEffects.FX_SQUASH)
 

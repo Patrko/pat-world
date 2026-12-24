@@ -84,6 +84,14 @@ var npcs_view: NpcsView = null
 ## Co-op client: the controller whose predicted tile and facing the prompt uses (set by the
 ## main scene); null = the state's.
 var predicting: PlayerController = null
+## True while a panel is open: no prompt sticks out from under it.
+var panel_open: bool = false
+## True in build mode, whose bar takes the hotbar's place: no hotbar, no prompt.
+var building: bool = false:
+	set(value):
+		building = value
+		if is_node_ready():
+			hotbar.visible = not value
 var boss_bar: BossBar = null
 var coop_message: CoopMessage = null
 var coop_news: CoopNews = CoopNews.new()
@@ -232,7 +240,8 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var tile: Vector2i = target["tile"]
 	var verb: String = "" if not HudModel.shows_prompt(player) \
 			else HudModel.interaction_verb(target, state.world.is_door_open(tile))
-	if verb.is_empty():
+	verb = StructureVerbs.for_state(verb, state, player, target)
+	if verb.is_empty() or building or panel_open:
 		prompt.hide()
 		return
 	prompt.set_verb(verb)

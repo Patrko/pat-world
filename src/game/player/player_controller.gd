@@ -21,6 +21,8 @@ extends Node
 ##    predicted = Motion.predict_dodge(state, player, direction); later ticks: rule 1.
 ##    A dash skill (lunge) is the same: no MoveCommand, predicted = its first dash step
 ##    from player.position.
+##    A grapple hook pulls from the walked position on: MoveCommand, then predicted = its
+##    first step (Grapple.plan); later ticks: rule 1.
 ## 3. otherwise walk: move_* input (8-way, normalized) with Collision.move_and_slide at
 ##    MoveCommand.speed(sprint, blocking), blocking = Combat.is_blocking(player) (while
 ##    a hotbar change is still queued: the raised flag alone, the slower speed is always
@@ -166,6 +168,7 @@ func _ready() -> void:
 	GameServer.position_corrected.connect(_on_position_corrected)
 	GameServer.player_respawned.connect(_on_player_respawned)
 	GameServer.hotbar_changed.connect(_on_hotbar_changed)
+	GameServer.event.connect(_on_event)
 	sync_from_state()
 
 
@@ -175,6 +178,7 @@ func _exit_tree() -> void:
 		GameServer.position_corrected.disconnect(_on_position_corrected)
 		GameServer.player_respawned.disconnect(_on_player_respawned)
 		GameServer.hotbar_changed.disconnect(_on_hotbar_changed)
+		GameServer.event.disconnect(_on_event)
 		GameServer.prediction_corrected.disconnect(_on_prediction_corrected)
 
 
@@ -364,7 +368,8 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 				dash_skill = skill
 				origin = player.position
 				aim = CombatInput.aim(origin, input.aim_point) if input.has_aim else Vector2.ZERO
-			var use: UseSkillCommand = UseSkillCommand.new(slot, aim)
+			var use: UseSkillCommand = UseSkillCommand.new(slot, aim,
+					CombatInput.aim_distance(origin, input.aim_point) if input.has_aim else 0)
 			use.player_id = player_id
 			actions.append(use)
 			stamina -= skill.stamina_cost
@@ -382,6 +387,7 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 		var block: SetBlockCommand = SetBlockCommand.new(want_block)
 		block.player_id = player_id
 		actions.append(block)
+	var pull: Grapple.Plan = null
 	# Click.
 	if not input.attack_down:
 		_click_repeats = false
@@ -390,13 +396,20 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 		if click != null and (input.attack_pressed or CombatInput.repeats_on_hold(click)):
 			if click is AttackCommand:
 				aimed = true
-			if CombatInput.is_ready(click, state, player, origin, stamina, cooldown):
+				(click as AttackCommand).distance = CombatInput.aim_distance(origin, input.aim_point) if input.has_aim else 0
+			var hook: bool = click is AttackCommand and Combat.weapon_of(player).style() == ItemDef.STYLE_GRAPPLE
+			if hook and (dodge != null or dash_skill != null or dash_running):
+				pass
+			elif CombatInput.is_ready(click, state, player, origin, stamina, cooldown):
+				pull = CombatInput.pull_of(click, state, player, origin)
 				_action_wait = maxi(_action_wait, CombatInput.cooldown_of(click, player))
 				stamina -= CombatInput.stamina_cost(click, player)
 				action_used = CombatInput.uses_action_cooldown(click)
 				actions.append(click)
 				if click is AttackCommand:
 					_aim_facing_left = SWING_FACING_TICKS
+			elif input.attack_pressed and CombatInput.wants_answer(click, state, player, stamina, cooldown):
+				actions.append(click)
 			if input.attack_pressed:
 				_click_repeats = CombatInput.repeats_on_hold(click)
 	# Interact.
@@ -436,6 +449,9 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 			var move: MoveCommand = MoveCommand.new(predicted, facing, sprint)
 			move.player_id = player_id
 			out.append(move)
+		if pull != null and not remote:
+			# The hook pulls in the same tick, after the move.
+			predicted += pull.motion
 	out.append_array(actions)
 	return out
 
@@ -503,6 +519,15 @@ func _on_prediction_corrected(offset: Vector2, snap: bool) -> void:
 func _on_player_respawned(p_player_id: int, position: Vector2) -> void:
 	if p_player_id == player_id:
 		_snap(position)
+
+
+## A teleporter put the player somewhere else (a co-op client hears it as a corrected
+## prediction).
+func _on_event(e: GameEvent) -> void:
+	if e.type == &"player_teleported" and e.player_id == player_id and not remote:
+		var position: Variant = e.data.get("position")
+		if position is Vector2:
+			_snap(position)
 
 
 func _on_hotbar_changed(p_player_id: int, index: int) -> void:
