@@ -5,7 +5,8 @@ alone or with up to 3 friends.
 
 ## [⬇️ Click here to download Pat World for Windows](https://github.com/Patrko/pat-world/releases/latest/download/PatWorld.exe)
 
-It is one file (about 114 MB). There is nothing to install.
+It is one file (about 114 MB). There is nothing to install. The game updates itself: when a new
+version is out, the main menu offers it.
 
 1. Click the link above and wait for **PatWorld.exe** to download.
 2. Open your **Downloads** folder and double-click **PatWorld.exe**.

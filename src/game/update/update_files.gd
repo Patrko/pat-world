@@ -24,7 +24,7 @@ func move(from: String, to: String) -> bool:
 
 ## Starts the program at `path` on its own; it goes on when this one ends.
 func start(path: String) -> bool:
-	return OS.create_process(path, OS.get_cmdline_args()) > 0
+	return OS.create_process(path, PackedStringArray()) > 0
 
 
 func wait(milliseconds: int) -> void:

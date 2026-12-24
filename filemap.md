@@ -207,6 +207,7 @@
 - `src/game/dev/npc_demo.gd` + `npc_demo.tscn` — task 19b NPC scene; `-- --shots` saves `task19b_*`
 - `src/game/dev/menu_input_check.gd/.tscn` — headless check: menu → new world → Esc/pause/save → quit to menu → delete broken save → load (tick/position match, no leaked connections)
 - `src/game/dev/menu_preview.gd` + `menu_{main,new_world,load,settings,pause}.tscn` — task 21 screenshot scenes (temporary SaveStore with samples)
+- `src/game/dev/update_preview.gd` + `update_*.tscn` — updater screenshot scenes (made-up release, no network)
 - `src/game/dev/soak_check.gd/.tscn` — input-driven soak of main.tscn for 3 in-game hours; fails on any logged error or warning
 - `src/game/dev/smoke_play.tscn` + `.gd` — scripted windowed play test (walk/sprint/chop), counts corrections/rejections, FPS, screenshots `docs/screenshots/task6b_*`
 - `src/game/save/save_store.gd` — `SaveStore`: user://worlds/<slug>/save.json, atomic write (tmp → rename, one .bak), read with backup fallback, list_worlds, delete_world
@@ -230,6 +231,10 @@
 - `src/game/menu/load_world_panel.gd`, `world_row.gd`, `world_list_model.gd` — saved worlds list (newest first, broken saves with error), Load/Delete/Back, Continue row
 - `src/game/menu/confirm_dialog.gd` — `ConfirmDialog`: dimmed yes/no question (Cancel focused)
 - `src/game/menu/menu_item_button.gd` — `MenuItemButton`: title/pause menu item (cream outlined; focused = small panel, gold text, gold arrows; hover focuses it)
+- `src/game/menu/{update_menu,update_banner,update_dialog}.gd` — updates in the main menu: version in the corner, banner, window (notes / progress / failure / "Updated to X"), Update button on the join screen
+- `src/game/update/update_service.gd` — `UpdateService` (node in the main menu only): the whole update, states and signals; uses the files below. Exe only, never in the editor
+- `src/game/update/{version_compare,release_info,release_notes,update_source,update_platform,update_store,update_texts}.gd` — pure rules: versions, checking the API answer, Markdown to text, allowed addresses, supported copies, `user://updates.json`, texts
+- `src/game/update/{update_checker,update_downloader,update_installer,update_files}.gd` — API request; download and SHA-256 on a thread; swap of the exe with undo and crash recovery; file operations (replaced in tests)
 - `src/game/menu/settings_panel.gd`, `settings_model.gd` — `SettingsPanel` (menu and pause) / `SettingsModel` (ConfigFile round trip); `[coop]` name and address
 - `src/game/menu/pause_menu.gd`, `pause_rules.gd` — `PauseMenu` CanvasLayer (layer 7): Resume, Save, Settings, Save and quit to menu, Quit game; `PauseRules` Esc rules; MenuItemButtons in its panel; host and client entries
 - `src/game/ui/panel_gallery.gd/.tscn` — panels in sample states (keys 1-4, 4 = character)
@@ -277,6 +282,7 @@
 - `tests/net/coop_fixture.gd`, `test_coop_session.gd`, `test_coop_audio.gd` — host and friends in one process
 - `tests/game/test_coop_{texts,news,menus,scene}.gd`, `test_player_look.gd` — co-op texts, messages, menus, colours; `test_coop_scene` runs `run_scene_cases.gd` (`coop_scene_cases.gd`) in its own process
 - `tests/net/test_{command_codec,net_protocol,peer_input,state_hash,resync_copy}.gd` — codec, fuzz, snapshot, validation, prediction, jitter buffer, hash, swapping in a new copy
+- `tests/update/` — updater: rules, installer with a crash after every step; `test_update_flow` runs `run_update_flow.gd` (`update_flow_cases.gd`) in its own process against `release_server.gd` on 127.0.0.1 (`LocalUpdateSource` exists only here)
 - `tests/core/test_ranger_playthrough.gd` — `PlaythroughBot` plays the Ranger chain in a real version 2 world (`PLAYTHROUGH_SEED`, `PLAYTHROUGH_TRACE=1`)
 - `tests/game/test_dialogue_fit.gd` — every dialogue line at most 4 lines in the dialogue box, every choice on one line
 - `tests/core/test_{npcs,trader,dialogue,quests,trading}.gd`, `data/test_story_content.gd` — task 18 rules and content
