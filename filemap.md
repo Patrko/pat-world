@@ -325,6 +325,7 @@
 - `src/game/ui/panel_gallery.gd/.tscn` — panels in sample states (keys 1-4, 4 = character)
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
 - `src/game/dev/art_preview.gd`, `art_preview_{base,animals,people}.tscn` — the 2.0 art staged with the real lookups, incl. a mounted player (screenshot targets)
+- `src/game/dev/art_preview_wastes.gd`, `art_preview_{wastes,dragon,fx}.tscn` — Ember Wastes, every dragon frame and all effects, pages turn by time (screenshot targets `art3_*`); lays ash, basalt and lava itself (`LAYERS`, `GROUND` = what `DualGrid` needs for them), any warning area from `fx/warning_fill`
 - `data/items/` — `ItemDef` .tres, one per item (id = file name)
 - `data/nodes/` — `NodeDef` .tres, one per resource node
 - `data/structures/` — `StructureDef` .tres: 56 pieces with category, material, health and (some) `work`; each has an item and a recipe of the same id
@@ -424,6 +425,7 @@
 - `tests/game/test_{world_list_model,new_world_model,settings,pause}.gd` — menu models, settings round trip, pause / Esc rules
 - `tests/game/test_{settings_panel,settings_effects,key_bindings}.gd` — settings screen, what the settings do in the views, keys and their names
 - `tests/game/test_art_v2.gd` — every id of SPEC 11 has its icon, sheet, marker or portrait, and sheets fit their lookups
+- `tests/game/test_art_wastes.gd` — Ember Wastes ground, nodes, creatures and dragon; `fx/fx.json` against its pictures; warning fill tiles, status and elite looks in two sizes
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve; prompt placement off bracket bounds
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
@@ -437,6 +439,13 @@
 - `tools/art/shapes.gd` — `ui/shape_markers.png/.json`: 11×11 shapes of the colour-blind markers (friends, quest marks, free/blocked spot)
 - `tools/art/characters.gd` — Big head humanoid sheets from hand-placed fill templates (head, torso, legs, arms, weapons) + INK outline; self-checks the approved player down idle frame
 - `tools/art/creatures.gd` — slime, ice slime, wolf, frost wolf, cave bat, forest troll sheets (lit shapes or templates, big 2×2 eyes, INK outline, wind-up = attack frame 0)
-- `tools/art/animals.gd`, `animal_shapes.gd` — animal sheets (poses, layering, rider data) and their letter templates; tamed wolf, baby dragon
+- `tools/art/animals.gd`, `animal_shapes.gd` — animal sheets (poses, layering, rider data) and their letter templates; tamed wolf
+- `tools/art/baby_dragon.gd` — baby dragon sheet, the child of `dragon.gd` (templates, same cells and frames as before)
 - `tools/art/{build_pieces,furniture,dwellings}.gd` — 2.0 building pieces and cracks, placeables (letter legend `Furniture.KEYS`), alchemist and fisher homes
 - `tools/art/{items_more,ui_more,portraits}.gd` — 2.0 item icons (appended to the atlas by `items.gd`), interface atlases and late skill icons, talk panel faces
+- `tools/art/wastes_ground.gd` — ash, basalt and lava tiles for `terrain.gd` (patterns, variants, 4-step lava, transition sets)
+- `tools/art/wastes_nodes.gd` — Ember Wastes nodes with their used-up pictures, moving `sulfur_vent_steam` and `meteor_rock_glow`, stumps per tree, dragon nest
+- `tools/art/wastes_creatures.gd` — fire slimes, ember imp, scorpion, ash wraith, lava golem sheets
+- `tools/art/dragon.gd` — dragon boss sheet (48×48, poses from parts; actions named after its attacks) and its flying shadow
+- `tools/art/fx_more.gd`, `fx_module.gd`, `fx_{fire,weather,weapons,status}.gd` — effects of 2.0; `fx/fx.json` lists cell, frames, anchor, loop, fps, radius and directions of each
+- `tools/art/ui_events.gd` — kill streak digits (`ui/streak`), blood moon (`ui/blood_moon`)
