@@ -132,7 +132,7 @@
 - `src/core/systems/stealth.gd` — `Stealth`: who does not see an invisible player
 - `src/core/systems/trample_system.gd`, `node_breaking.gd` — `TrampleSystem` (giant potion), `NodeBreaking` (nodes broken by bombs and giants)
 - `src/core/systems/lair_boss.gd` — `LairBoss`: each lair's boss (`EnemyDef.lair`: troll at `lair`, yeti at `ice_cave`) spawns once near it, `on_killed` → `WorldState.defeated_bosses` + `boss_defeated` event
-- `src/core/systems/progression.gd` — `Progression`: XP curve `5*(L²+L+2)` to cap 20, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
+- `src/core/systems/progression.gd` — `Progression`: XP curve `10*(L²+L+2)` to cap 30, `add_xp` (xp_gained → level_up → skill_unlocked/skill_assigned), +3 stat points per level, derived max_hp = 50+10·vit / max_stamina = 75+5·agi, XP sources (kill / gather 1 / craft 1 capped 5), `spend_stat_point`
 - `src/core/systems/npcs.gd` / `npc_system.gd` — `Npcs`: create/spawn/despawn, `place_missing` (new game, and version 2 worlds older than an NPC), lookups, talk reach, found flag; `NpcSystem`: wandering (stream `npc`), dialogue auto-close, found-by-distance
 - `src/core/systems/npc_life.gd` / `npc_paths.gd` — `NpcLife`: day schedule, work spots, inside at night, knocking, running from enemies; `NpcPaths`: search over the tiles around a house
 - `src/core/systems/friendship.gd` — `Friendship`: hearts, gifts, presents at 3 and 5 hearts, friend prices
