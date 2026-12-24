@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cxwu1bxi7qr8x"
+path="res://.godot/imported/ping.wav-eb72b2be40161794f18e72e4f2d9939a.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/ping.wav"
+dest_files=["res://.godot/imported/ping.wav-eb72b2be40161794f18e72e4f2d9939a.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

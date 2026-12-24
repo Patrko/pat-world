@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bn5l8u6h1eim5"
+path="res://.godot/imported/dragon_breath.wav-289b47857ff2e3a61568040f1a2011a2.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/dragon_breath.wav"
+dest_files=["res://.godot/imported/dragon_breath.wav-289b47857ff2e3a61568040f1a2011a2.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

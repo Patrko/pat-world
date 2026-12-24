@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://43slkr7nyn4u"
+path="res://.godot/imported/break_wood.wav-6b12798f24aa687f772c1b547f637be3.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/break_wood.wav"
+dest_files=["res://.godot/imported/break_wood.wav-6b12798f24aa687f772c1b547f637be3.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

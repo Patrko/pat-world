@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bce0r4cdvrtwm"
+path="res://.godot/imported/imp_blink.wav-8e3f1bbe71c6920466f1b7e5db6493fe.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/imp_blink.wav"
+dest_files=["res://.godot/imported/imp_blink.wav-8e3f1bbe71c6920466f1b7e5db6493fe.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

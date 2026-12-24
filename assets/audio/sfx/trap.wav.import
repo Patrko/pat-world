@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://brewh4gmbd0ao"
+path="res://.godot/imported/trap.wav-5d1a6c4bacd1d33ce5058bdab5426da4.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/trap.wav"
+dest_files=["res://.godot/imported/trap.wav-5d1a6c4bacd1d33ce5058bdab5426da4.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

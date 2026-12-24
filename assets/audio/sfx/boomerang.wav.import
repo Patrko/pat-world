@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://csdbihin84uwe"
+path="res://.godot/imported/boomerang.wav-27237a115ef0810f5f630e85a628f27c.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/boomerang.wav"
+dest_files=["res://.godot/imported/boomerang.wav-27237a115ef0810f5f630e85a628f27c.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=2

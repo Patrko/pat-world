@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://c1od6jj45yv4r"
+path="res://.godot/imported/ballista.wav-69b38c643d62b2e1d882cb370a27175b.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/ballista.wav"
+dest_files=["res://.godot/imported/ballista.wav-69b38c643d62b2e1d882cb370a27175b.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

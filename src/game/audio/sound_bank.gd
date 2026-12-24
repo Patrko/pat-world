@@ -12,6 +12,8 @@ const BUS_SFX: StringName = &"SFX"
 ## The looping sounds of a place (campfires; wind, waves, rain), with their own volume in
 ## the settings.
 const BUS_AMBIENCE: StringName = &"Ambience"
+## Leads into Ambience, with a low-pass for when the player is inside (AmbiencePlayer).
+const BUS_OUTDOORS: StringName = &"Outdoors"
 
 const MUSIC_MENU: StringName = &"menu"
 const MUSIC_DAY: StringName = &"day"
@@ -252,7 +254,7 @@ const CROWDED: Dictionary[StringName, Vector2i] = {
 	ALARM_BELL: Vector2i(1, 1000), THUNDER_NEAR: Vector2i(1, 500), THUNDER_FAR: Vector2i(1, 500), STRIKE_WARNING: Vector2i(2, 250),
 	METEOR_FALL: Vector2i(2, 200), SPRINKLER: Vector2i(1, 300), BEES: Vector2i(1, 300), DRAGON_WING: Vector2i(2, 150),
 	ELITE_NEAR: Vector2i(1, 1000), FIRE_OUT: Vector2i(2, 150), PING: Vector2i(2, 80),
-	HOOF: Vector2i(2, 60), PICKUP: Vector2i(3, 40), FISH_BITE: Vector2i(1, 200),
+	NO_CHARGE: Vector2i(1, 400), HOOF: Vector2i(2, 60), PICKUP: Vector2i(3, 40), FISH_BITE: Vector2i(1, 200),
 }
 ## Effects with two files (<id>_1.wav, <id>_2.wav), played in turn.
 const PAIRED: Array[StringName] = [STEP_GRASS, STEP_SAND, STEP_STONE, STEP_SNOW, STEP_WOOD, HOOF]

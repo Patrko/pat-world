@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cm02qpgegorl"
+path="res://.godot/imported/streak_end.wav-9d9da233285be75475a91c6f9ef700b4.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/streak_end.wav"
+dest_files=["res://.godot/imported/streak_end.wav-9d9da233285be75475a91c6f9ef700b4.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

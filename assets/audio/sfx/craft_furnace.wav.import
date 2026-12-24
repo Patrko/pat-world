@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://2yl8g03pt3n8"
+path="res://.godot/imported/craft_furnace.wav-55ec6deb6f6ab2a20df451b867ee2d84.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/craft_furnace.wav"
+dest_files=["res://.godot/imported/craft_furnace.wav-55ec6deb6f6ab2a20df451b867ee2d84.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

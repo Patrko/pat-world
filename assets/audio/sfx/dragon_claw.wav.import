@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dkw7qutxchgeg"
+path="res://.godot/imported/dragon_claw.wav-6075232610277e26f200e3e6355e3c7b.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/dragon_claw.wav"
+dest_files=["res://.godot/imported/dragon_claw.wav-6075232610277e26f200e3e6355e3c7b.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

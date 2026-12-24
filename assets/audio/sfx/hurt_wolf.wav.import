@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ocf2tka2rc2g"
+path="res://.godot/imported/hurt_wolf.wav-02c86a1f2a463ca9ed73ee8f6f9566c4.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/hurt_wolf.wav"
+dest_files=["res://.godot/imported/hurt_wolf.wav-02c86a1f2a463ca9ed73ee8f6f9566c4.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

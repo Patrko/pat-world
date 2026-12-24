@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://yj4ikfe4gbpb"
+path="res://.godot/imported/friend_left.wav-7e23e61e8d61360bdfd4b589e8f9ce60.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/friend_left.wav"
+dest_files=["res://.godot/imported/friend_left.wav-7e23e61e8d61360bdfd4b589e8f9ce60.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

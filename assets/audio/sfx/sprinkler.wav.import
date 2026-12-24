@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://c38243bsihxyf"
+path="res://.godot/imported/sprinkler.wav-a2fa4a8d5cf374c7b78dda6ed2aaed6f.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/sprinkler.wav"
+dest_files=["res://.godot/imported/sprinkler.wav-a2fa4a8d5cf374c7b78dda6ed2aaed6f.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

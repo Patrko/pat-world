@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dgtwe60fcmshy"
+path="res://.godot/imported/storm.wav-34209a7dd0592ab5009730cf3bacabef.sample"
+
+[deps]
+
+source_file="res://assets/audio/ambience/storm.wav"
+dest_files=["res://.godot/imported/storm.wav-34209a7dd0592ab5009730cf3bacabef.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=2

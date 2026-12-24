@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://c73gg0gnq3bdd"
+path="res://.godot/imported/rain.wav-ff275f43bcde52d81834c6d804464773.sample"
+
+[deps]
+
+source_file="res://assets/audio/ambience/rain.wav"
+dest_files=["res://.godot/imported/rain.wav-ff275f43bcde52d81834c6d804464773.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=2

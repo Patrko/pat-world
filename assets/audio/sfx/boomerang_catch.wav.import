@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dcy46p4oox880"
+path="res://.godot/imported/boomerang_catch.wav-545f1caf6e5f5afaf8c502dd40d2e5ca.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/boomerang_catch.wav"
+dest_files=["res://.godot/imported/boomerang_catch.wav-545f1caf6e5f5afaf8c502dd40d2e5ca.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

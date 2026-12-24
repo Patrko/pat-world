@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://01qm7np5ubaj"
+path="res://.godot/imported/dragon_takeoff.wav-62b33cf210e66a0efb2ae4e725c179dd.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/dragon_takeoff.wav"
+dest_files=["res://.godot/imported/dragon_takeoff.wav-62b33cf210e66a0efb2ae4e725c179dd.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

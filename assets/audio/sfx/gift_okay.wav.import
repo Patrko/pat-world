@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ck60ub1xymear"
+path="res://.godot/imported/gift_okay.wav-38d6e66a6934aef636fe9a4910310dc1.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/gift_okay.wav"
+dest_files=["res://.godot/imported/gift_okay.wav-38d6e66a6934aef636fe9a4910310dc1.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

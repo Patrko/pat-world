@@ -33,6 +33,8 @@ func test_the_game_and_the_files_agree() -> void:
 	var used: Array[String] = []
 	for track: StringName in SoundBank.TRACKS:
 		used.append(SoundBank.track_path(track).trim_prefix(ROOT))
+	for bed: StringName in SoundBank.BEDS:
+		used.append("ambience/%s.wav" % bed)
 	for effect: StringName in SoundBank.EFFECTS:
 		for path: String in SoundBank.effect_paths(effect):
 			used.append(path.trim_prefix(ROOT))
@@ -51,9 +53,13 @@ func test_import_settings_are_applied() -> void:
 		assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD, "%s loops" % track)
 		assert_eq(stream.format, AudioStreamWAV.FORMAT_QOA, "%s is compressed" % track)
 		assert_false(stream.stereo)
+	for bed: StringName in SoundBank.BEDS:
+		var stream: AudioStreamWAV = SoundBank.bed(bed) as AudioStreamWAV
+		assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD, "%s loops" % bed)
+		assert_eq(stream.format, AudioStreamWAV.FORMAT_QOA, "%s is compressed" % bed)
 	for effect: StringName in SoundBank.EFFECTS:
 		for stream: AudioStreamWAV in SoundBank.effect(effect):
-			assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD if effect == SoundBank.CAMPFIRE
+			assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD if SoundBank.LOOPING.has(effect)
 					else AudioStreamWAV.LOOP_DISABLED, String(effect))
 			assert_eq(stream.format, AudioStreamWAV.FORMAT_16_BITS, String(effect))
 
@@ -79,6 +85,20 @@ func test_music_loops_without_a_seam() -> void:
 			power += pow(start[i].x, 2.0)
 		assert_true(power > 0.0 and error / power < 0.05, "%s: the second lap starts like the first (%.4f)"
 				% [track, error / maxf(power, 0.000001)])
+
+
+## The generator makes the same samples as the files hold, whenever it runs: some sounds of
+## every module are made again.
+func test_the_generator_repeats_itself() -> void:
+	for module: String in ["effects", "effects_life", "effects_build", "effects_fight", "effects_world"]:
+		var maker: Object = (load("res://tools/audio/%s.gd" % module) as GDScript).new()
+		var jobs: Array = maker.get("jobs")
+		for i: int in [0, jobs.size() / 2, jobs.size() - 1]:
+			var made: Variant = (jobs[i] as Callable).call()
+			for file: AudioFile in (made if made is Array else [made]):
+				var stored: PackedVector2Array = PackedVector2Array()
+				assert_eq(AudioFile.to_pcm16(file.samples), _stored(ROOT + file.path), "%s/%s" % [module, file.path])
+				stored.clear()
 
 
 static func _mix(stream: AudioStream, from: float, seconds: float) -> PackedVector2Array:

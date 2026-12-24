@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://81n3bn50o33e"
+path="res://.godot/imported/mount.wav-e2c0039b0ad41404e079c3a4e385406e.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/mount.wav"
+dest_files=["res://.godot/imported/mount.wav-e2c0039b0ad41404e079c3a4e385406e.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

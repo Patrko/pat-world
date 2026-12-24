@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://b0v4bgktyuyqk"
+path="res://.godot/imported/drink.wav-bcdfc4d50d3aec305f9a2fc9d14d73d0.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/drink.wav"
+dest_files=["res://.godot/imported/drink.wav-bcdfc4d50d3aec305f9a2fc9d14d73d0.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

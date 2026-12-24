@@ -177,6 +177,7 @@ func _ready() -> void:
 	audio = AudioDirector.new()
 	audio.setup(player_view, panels, pause_menu, combat_views.boss_bar)
 	audio.watch_others(others)
+	audio.hints = people.hints.guide
 	add_child(audio)
 
 	_apply_settings(GameSettings.settings)

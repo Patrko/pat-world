@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bgwhdgia0v45y"
+path="res://.godot/imported/gift_liked.wav-cf2ebbf07ee9f277dc9b6f876fd91df3.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/gift_liked.wav"
+dest_files=["res://.godot/imported/gift_liked.wav-cf2ebbf07ee9f277dc9b6f876fd91df3.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

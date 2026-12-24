@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://b2pr0j80prato"
+path="res://.godot/imported/dragon_land.wav-a1d51c3acdbb06e34e31a4d3666c3aaf.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/dragon_land.wav"
+dest_files=["res://.godot/imported/dragon_land.wav-a1d51c3acdbb06e34e31a4d3666c3aaf.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://b6jtekbxffh5v"
+path="res://.godot/imported/dragon_roar.wav-d486f4e843afa1ac7ed4cd63875473f7.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/dragon_roar.wav"
+dest_files=["res://.godot/imported/dragon_roar.wav-d486f4e843afa1ac7ed4cd63875473f7.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

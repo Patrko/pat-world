@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://beg2i0a325mwn"
+path="res://.godot/imported/place_metal.wav-067fda865665f9ae4e3968017f455b6c.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/place_metal.wav"
+dest_files=["res://.godot/imported/place_metal.wav-067fda865665f9ae4e3968017f455b6c.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

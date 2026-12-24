@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://d0synrq08n4re"
+path="res://.godot/imported/blood_moon_survived.wav-1285505bbeb9d113cb5ba4551385c3fb.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/blood_moon_survived.wav"
+dest_files=["res://.godot/imported/blood_moon_survived.wav-1285505bbeb9d113cb5ba4551385c3fb.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

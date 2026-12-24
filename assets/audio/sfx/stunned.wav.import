@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://btw6ls80wu8ck"
+path="res://.godot/imported/stunned.wav-7cee80761153229cce80da64d6950ab3.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/stunned.wav"
+dest_files=["res://.godot/imported/stunned.wav-7cee80761153229cce80da64d6950ab3.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

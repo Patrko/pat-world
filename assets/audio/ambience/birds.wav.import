@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://s1fj3jmjtjej"
+path="res://.godot/imported/birds.wav-dcbdad34a7464e812366723ac9415392.sample"
+
+[deps]
+
+source_file="res://assets/audio/ambience/birds.wav"
+dest_files=["res://.godot/imported/birds.wav-dcbdad34a7464e812366723ac9415392.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=2

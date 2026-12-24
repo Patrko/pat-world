@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://syvr687ur4ec"
+path="res://.godot/imported/stump_break.wav-9dfc0c829f2c9f8dc97880c8d714509a.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/stump_break.wav"
+dest_files=["res://.godot/imported/stump_break.wav-9dfc0c829f2c9f8dc97880c8d714509a.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

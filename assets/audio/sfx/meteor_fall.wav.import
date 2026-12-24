@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cpq7pk60s41jq"
+path="res://.godot/imported/meteor_fall.wav-eba0343b333ebe1089a8af3598f6af33.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/meteor_fall.wav"
+dest_files=["res://.godot/imported/meteor_fall.wav-eba0343b333ebe1089a8af3598f6af33.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

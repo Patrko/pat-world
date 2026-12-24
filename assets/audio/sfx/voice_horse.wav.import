@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://b060x5u1jqcy1"
+path="res://.godot/imported/voice_horse.wav-80f9c7820065c24cbac92a142ff25d79.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/voice_horse.wav"
+dest_files=["res://.godot/imported/voice_horse.wav-80f9c7820065c24cbac92a142ff25d79.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

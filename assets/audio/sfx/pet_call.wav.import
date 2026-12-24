@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://wsr6ybdbn2r5"
+path="res://.godot/imported/pet_call.wav-173894402de6989b25fe92a7cce537cd.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/pet_call.wav"
+dest_files=["res://.godot/imported/pet_call.wav-173894402de6989b25fe92a7cce537cd.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

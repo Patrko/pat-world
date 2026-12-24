@@ -39,8 +39,10 @@ static func gather_effect(node: NodeDef) -> StringName:
 	return SoundBank.PLUCK
 
 
-## A gathered-out node: things that need a tool come down, plants are just plucked.
+## A gathered-out node: a tree falls, a rock crumbles, plants are just plucked.
 static func depleted_effect(node: NodeDef) -> StringName:
+	if node != null and node.depleted_to == NodeDef.DEPLETED_STUMP:
+		return SoundBank.TREE_FALL
 	return SoundBank.PLUCK if gather_effect(node) == SoundBank.PLUCK else SoundBank.NODE_DEPLETED
 
 

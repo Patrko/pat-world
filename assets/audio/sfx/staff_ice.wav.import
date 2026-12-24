@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://be7apcc6yd2hf"
+path="res://.godot/imported/staff_ice.wav-4f76fbd819bac6c3992c02c579856150.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/staff_ice.wav"
+dest_files=["res://.godot/imported/staff_ice.wav-4f76fbd819bac6c3992c02c579856150.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

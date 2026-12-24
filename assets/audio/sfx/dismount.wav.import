@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://b114pkitwlyls"
+path="res://.godot/imported/dismount.wav-ee9f3a91c1c9f2afaa2c4618b79f8836.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/dismount.wav"
+dest_files=["res://.godot/imported/dismount.wav-ee9f3a91c1c9f2afaa2c4618b79f8836.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

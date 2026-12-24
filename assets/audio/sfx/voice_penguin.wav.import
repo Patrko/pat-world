@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cexvaqkxo23rg"
+path="res://.godot/imported/voice_penguin.wav-3653228c1adc8ef110f0238d7ab486a5.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/voice_penguin.wav"
+dest_files=["res://.godot/imported/voice_penguin.wav-3653228c1adc8ef110f0238d7ab486a5.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1

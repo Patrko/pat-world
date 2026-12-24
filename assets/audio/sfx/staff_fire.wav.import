@@ -2,12 +2,20 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://crrgnntxw2wfb"
+path="res://.godot/imported/staff_fire.wav-77572a46b01ba4385a1d552668e1833f.sample"
+
+[deps]
+
+source_file="res://assets/audio/sfx/staff_fire.wav"
+dest_files=["res://.godot/imported/staff_fire.wav-77572a46b01ba4385a1d552668e1833f.sample"]
 
 [params]
 
 force/8_bit=false
 force/mono=false
 force/max_rate=false
+force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
 edit/loop_mode=1
