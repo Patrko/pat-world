@@ -1,7 +1,7 @@
 class_name InteractionPrompt
 extends PanelContainer
-## HUD interaction prompt (SPEC 9.3): "[E] <verb>" (the bound key, KeyLabel) in a small panel (theme SmallPanel),
-## the key in the highlight colour (GOLD) and the verb in the text colour (CREAM), with
+## HUD interaction prompt (SPEC 9.3): "[E] <verb>" (the bound key, KeyLabel) in a small
+## panel (theme SmallPanel), the key in the highlight colour (GOLD) and the verb in the text colour (CREAM), with
 ## a 3 px pointer (ui/prompt_pointer_*.png) on the panel's edge facing the target:
 ## under the panel when it sits above the target, over it below, at its left edge
 ## beside it. Purely visual: the HUD sets the verb (HudModel.interaction_verb()),

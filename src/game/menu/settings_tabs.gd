@@ -53,7 +53,7 @@ const ROWS: Dictionary[StringName, Array] = {
 		[&"master_volume", "Master volume", KIND_SLIDER, "Everything you hear."],
 		[&"music_volume", "Music", KIND_SLIDER, "The music of the day, the night and the fights."],
 		[&"effects_volume", "Effects", KIND_SLIDER, "Footsteps, tools, fights and buttons."],
-		[&"ambience_volume", "Ambience", KIND_SLIDER, "Wind, waves and weather."],
+		[&"ambience_volume", "Ambience", KIND_SLIDER, "Campfires, wind and weather."],
 		[&"mute_in_background", "Mute in background", KIND_TOGGLE, "No sound while another window is in front."],
 	],
 	CONTROLS: [],

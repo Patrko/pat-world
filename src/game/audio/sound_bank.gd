@@ -9,7 +9,8 @@ extends RefCounted
 const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
-## Wind, waves, rain and the like, with their own volume in the settings.
+## The looping sounds of a place (campfires; wind, waves, rain), with their own volume in
+## the settings.
 const BUS_AMBIENCE: StringName = &"Ambience"
 
 const MUSIC_MENU: StringName = &"menu"

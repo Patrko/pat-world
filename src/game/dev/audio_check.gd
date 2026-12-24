@@ -33,11 +33,11 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	for bus: StringName in [SoundBank.BUS_MASTER, SoundBank.BUS_MUSIC, SoundBank.BUS_SFX]:
+	for bus: StringName in [SoundBank.BUS_MASTER, SoundBank.BUS_MUSIC, SoundBank.BUS_SFX, SoundBank.BUS_AMBIENCE]:
 		_check("bus %s exists" % bus, AudioServer.get_bus_index(bus) >= 0)
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), 0.0)
 		AudioServer.set_bus_mute(AudioServer.get_bus_index(bus), false)
-	for bus: StringName in [SoundBank.BUS_MUSIC, SoundBank.BUS_SFX]:
+	for bus: StringName in [SoundBank.BUS_MUSIC, SoundBank.BUS_SFX, SoundBank.BUS_AMBIENCE]:
 		_captures[bus] = AudioEffectCapture.new()
 		_captures[bus].buffer_length = 2.0
 		AudioServer.add_bus_effect(AudioServer.get_bus_index(bus), _captures[bus])
@@ -116,11 +116,11 @@ func _check_loop() -> void:
 	var stream: AudioStream = SoundBank.effect(SoundBank.CAMPFIRE)[0]
 	_effects.set_loop(0, SoundBank.CAMPFIRE, Vector2(8.0, 0.0))
 	await get_tree().create_timer(stream.get_length() + 0.5).timeout
-	var peak: Vector2 = await _listen(SoundBank.BUS_SFX)
+	var peak: Vector2 = await _listen(SoundBank.BUS_AMBIENCE)
 	_check("campfire still crackles after %.1f s (%.3f)" % [stream.get_length() + 0.5, peak.x], peak.x > 0.01)
 	_effects.set_loop(0, SoundBank.CAMPFIRE, Vector2.INF)
 	await get_tree().create_timer(1.0).timeout
-	peak = await _listen(SoundBank.BUS_SFX)
+	peak = await _listen(SoundBank.BUS_AMBIENCE)
 	_check("campfire faded out", peak.x < 0.0001)
 
 

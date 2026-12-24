@@ -128,7 +128,7 @@
 - `src/game/anim/flash.gdshader` — hit-flash shader (`flash_color`, alpha = strength), set only while flashing
 - `src/game/anim/interpolated_body.gd` — `InterpolatedBody`: smooth whole-pixel motion between 20 Hz ticks (`push_position(p, tick)`, `snap(p)`)
 - `src/game/anim/character_motion.gd` — `CharacterMotion`: pure view decisions (moving/walk rate from the drawn step, facing, facing toward a tile, faint fade)
-- `src/game/anim/screen_shake.gd` — `ScreenShake`: whole-pixel camera shake pattern
+- `src/game/anim/screen_shake.gd` — `ScreenShake`: whole-pixel camera shake pattern, `strength` from the settings
 - `src/game/anim/anim_preview.tscn` + `.gd` — dev preview of every sheet cycling idle/walk/wind-up/attack/hurt (screenshot target)
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept, combat signals (attack_swung, enemy_hit/killed, xp_gained, player_hit, dodged, block_changed, skill_used, projectile_*, enemy_spawned/despawned/windup/attacked/state_changed, boss_defeated, level_up, skill_unlocked, stat_spent, equipment_changed), story signals, world_loaded/world_saved); `new_game(name, seed)`, `load_world(slug)`, `save_now()`, autosave at dawn and on sleep; `pre_step` signal + `tick_fraction()` for client prediction/interpolation; dev auto-start on first use unless `autostart = false` (the menu sets it); `close_game()` (main menu), saves on window close when a world has a slot; `paused` (pause menu: no steps, no accumulator build-up; new_game/load_world unpause); co-op: `role`, `local_player_id`, `host_open`/`host_close`/`host_remove`, `join`/`leave`, `player_list()`, `predicted_position()`, co-op signals
 - `src/game/net/net_protocol.gd` — `NetProtocol`: messages, channels, reason codes, strict parsing
@@ -145,7 +145,7 @@
 - `src/game/player/game_controller.gd` — `GameController`: PlayerController with `movement_blocked` (pause menu open in co-op)
 - `src/game/dev/coop_check.gd/.tscn` — two-window host and friend check on 127.0.0.1 (`tools/godot.sh --path . --resolution 960x540 res://src/game/dev/coop_check.tscn`, `-- --shots`)
 - `src/game/dev/coop_preview.gd` + `coop_*.tscn` — co-op screenshot scenes (temporary store, settings and token)
-- `src/game/autoload/game_settings.gd` — `GameSettings` autoload: loads/applies/saves SettingsModel (user://settings.cfg): window mode, integer scale, Master volume, FPS label; `update(settings)`, signal `changed`; runs UserDataMigration first
+- `src/game/autoload/game_settings.gd` — `GameSettings` autoload: loads/applies/saves SettingsModel (user://settings.cfg): window mode and size, V-Sync, frame limit, scaling (window pixels at zoom 1.5), brightness layer, bus volumes, mute in background, keys, AccessOptions, autosave time, FPS label; `update(settings)`, signal `changed`; runs UserDataMigration first
 - `src/game/panels/panel_manager.gd` — `PanelManager` CanvasLayer (layer 6): inventory/crafting/chest panels, one at a time (Tab/I, C, Esc), custom drag/drop, tooltip, rejection toast, chest auto-close, `state_override` + staging API; `suspended` (ignores input while the pause menu is open)
 - `src/game/panels/character_panel.gd` — `CharacterPanel` (K): level/XP, stats with [+], derived values, equipment slots, skills with Q/R assignment
 - `src/game/panels/character_model.gd` — `CharacterModel`: pure model (core Progression/Combat statics); [+] and skill-assign commands
@@ -158,7 +158,7 @@
 - `src/game/panels/item_info.gd` — tooltip lines and placement
 - `src/game/panels/crafting_model.gd` — recipe groups by station, sort, selection, have/need, details and button reasons
 - `src/game/panels/{game_panel,inventory_panel,crafting_panel,chest_panel,panel_slot,slot_grid,item_tooltip}.gd` — panel views
-- `src/game/player/sprint_dodge_input.gd` — `SprintDodgeInput`: Shift tap (dodge on release, ≤4 ticks) vs hold (sprint from the 5th tick)
+- `src/game/player/sprint_dodge_input.gd` — `SprintDodgeInput`: Shift tap (dodge on release, ≤4 ticks) vs hold (sprint from the 5th tick); `toggle` = sprint goes on after a hold
 - `src/game/player/combat_input.gd` — `CombatInput`: pure helpers for aim/facing, which command a click/E produces, client-side validation mirrors
 - `src/game/player/player_controller.gd` — `PlayerController`: per `GameServer.pre_step` reads TickInput and sends predicted Move/Dodge (Motion contract), skill, block, click (`HeldItemActions.command_for` + aim) and E (`interact_for`) commands that will validate; snap on corrections; `render_position_at(f)`; `actions_blocked` while a panel is open
 - `src/game/player/player_view.gd` — `PlayerView`: Node2D at the interpolated feet (sort point) in entities_root; `Visual` = AnimatedCharacter `player`: walk/idle + facing from the drawn step, gather swing, item use (if the sheet has it), faint hurt + fade, `play_hurt()`
@@ -205,7 +205,8 @@
 - `src/game/dev/story_preview.gd` + `story_{dialogue,shop,questlog,map,tracker}.tscn` — task 19a screenshot scenes
 - `src/game/dev/story_input_check.gd/.tscn` — headless check: talk, choose, accept, shop, buy, J, M via pushed input
 - `src/game/dev/npc_demo.gd` + `npc_demo.tscn` — task 19b NPC scene; `-- --shots` saves `task19b_*`
-- `src/game/dev/menu_input_check.gd/.tscn` — headless check: menu → new world → Esc/pause/save → quit to menu → delete broken save → load (tick/position match, no leaked connections)
+- `src/game/dev/menu_input_check.gd/.tscn` — headless check: menu → settings screen by keys and mouse → new world → camera zooms (aim, map edge) → Esc/pause/save → quit to menu → delete broken save → load (tick/position match, no leaked connections)
+- `src/game/dev/settings_shots.tscn` — pictures of every settings tab in both menus, zooms, brightness, markers, big messages (`-- --out=<folder>`)
 - `src/game/dev/menu_preview.gd` + `menu_{main,new_world,load,settings,pause}.tscn` — task 21 screenshot scenes (temporary SaveStore with samples)
 - `src/game/dev/soak_check.gd/.tscn` — input-driven soak of main.tscn for 3 in-game hours; fails on any logged error or warning
 - `src/game/dev/smoke_play.tscn` + `.gd` — scripted windowed play test (walk/sprint/chop), counts corrections/rejections, FPS, screenshots `docs/screenshots/task6b_*`
@@ -230,7 +231,13 @@
 - `src/game/menu/load_world_panel.gd`, `world_row.gd`, `world_list_model.gd` — saved worlds list (newest first, broken saves with error), Load/Delete/Back, Continue row
 - `src/game/menu/confirm_dialog.gd` — `ConfirmDialog`: dimmed yes/no question (Cancel focused)
 - `src/game/menu/menu_item_button.gd` — `MenuItemButton`: title/pause menu item (cream outlined; focused = small panel, gold text, gold arrows; hover focuses it)
-- `src/game/menu/settings_panel.gd`, `settings_model.gd` — `SettingsPanel` (menu and pause) / `SettingsModel` (ConfigFile round trip); `[coop]` name and address
+- `src/game/menu/settings_panel.gd`, `settings_model.gd` — `SettingsPanel` (menu and pause): tabs, rows, changing keys, questions / `SettingsModel` (ConfigFile round trip, window sizes); `[coop]` name and address
+- `src/game/menu/settings_tabs.gd` — `SettingsTabs`: tabs and rows of the settings screen (a new setting = a field in SettingsModel + a line in ROWS), their choices, texts, step/slide/reset
+- `src/game/menu/settings_row.gd`, `key_row.gd` — one line of the settings screen: toggle, choice with arrows or slider / an action with its two keys and Reset
+- `src/game/input/key_bindings.gd` — `KeyBindings`: the actions and their names by group, key codes, defaults, swap/reset, writes the InputMap; a new input action goes in GROUPS and LABELS
+- `src/game/ui/key_names.gd`, `key_label.gd` — `KeyNames`: name of the key an action has now (`of`, `prompt`, `short`, `fill("Press {interact}")`) / `KeyLabel`: label with {action} marks that follows the settings; never write a key letter in a text
+- `src/game/ui/access_options.gd` — `AccessOptions`: colour-blind markers, reduce flashing (`allows_flashing()`), big messages (`show_message()`), read by the views
+- `src/game/ui/brightness.gdshader` — full-screen brightness of the settings
 - `src/game/menu/pause_menu.gd`, `pause_rules.gd` — `PauseMenu` CanvasLayer (layer 7): Resume, Save, Settings, Save and quit to menu, Quit game; `PauseRules` Esc rules; MenuItemButtons in its panel; host and client entries
 - `src/game/ui/panel_gallery.gd/.tscn` — panels in sample states (keys 1-4, 4 = character)
 - `src/game/ui/ui_gallery.tscn`, `ui_gallery.gd` — 480×270 gallery of every theme style and the HUD components (screenshot target)
@@ -247,7 +254,7 @@
 - `assets/placeholder/nodes/`, `crops/` — resource nodes (oak 32×37, pine 24×34, bottom-centre on their tile, canopy overhangs; others 16×16) with baked shadows, crop growth strips (4 stages)
 - `assets/placeholder/structures/` — walls/fences as 16-mask strips (N=1 E=2 S=4 W=8), door 4 frames (E-W closed/open, N-S closed/open), placeables, troll lair, NPC dwellings (48×48, footprint in manifest)
 - `assets/audio/{music,sfx}/`, `manifest.json` — generated audio, never hand-edit
-- `default_bus_layout.tres` — audio buses Master (limiter), Music, SFX
+- `default_bus_layout.tres` — audio buses Master (limiter), Music, SFX, Ambience
 - `tools/gen_audio.gd` — generates and checks (`-- --check`) all audio; `tools/audio/` — synth, WAV, score writer, music, effects, limits
 - `assets/placeholder/items/` — `items.png` icon atlas + `items.json` (name → cell)
 - `assets/placeholder/chars/` — character/enemy sheets + `<id>.json` sidecars (cell, rows, actions, anchor)
@@ -309,6 +316,7 @@
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_npcs_view.gd` — task 19b: view sync, bubble rule, label fade, talk loop, trader ghost
 - `tests/game/test_{world_list_model,new_world_model,settings,pause}.gd` — menu models, settings round trip, pause / Esc rules
+- `tests/game/test_{settings_panel,settings_effects,key_bindings}.gd` — settings screen, what the settings do in the views, keys and their names
 - `tests/game/test_hud_model.gd`, `test_night_tint.gd` — HUD helpers and tint curve; prompt placement off bracket bounds
 - `tests/game/test_game_server_step.gd` — GameServer `pre_step`/`tick_fraction()`, PlayerController facing rule
 - `tests/game/test_game_server.gd` — GameServer fixed step, catch-up cap, signal dispatch
@@ -319,5 +327,6 @@
 - `tools/art/art_module.gd`, `art_file.gd` — generator base class (palette, ramps, packing, `lump()` clean lit shape, `shadow()` baked ground shadow at `SHADOW_ALPHA`) and one output file
 - `tools/art/font_5x7.gd` — glyph table and metrics of the 5×7 pixel font
 - `tools/art/{terrain,nodes,structures,items,characters,creatures,yeti,fx,ui}.gd` — one generator module per asset group
+- `tools/art/shapes.gd` — `ui/shape_markers.png/.json`: 11×11 shapes of the colour-blind markers (friends, quest marks, free/blocked spot)
 - `tools/art/characters.gd` — Big head humanoid sheets from hand-placed fill templates (head, torso, legs, arms, weapons) + INK outline; self-checks the approved player down idle frame
 - `tools/art/creatures.gd` — slime, ice slime, wolf, frost wolf, cave bat, forest troll sheets (lit shapes or templates, big 2×2 eyes, INK outline, wind-up = attack frame 0)
