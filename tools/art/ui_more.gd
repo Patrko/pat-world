@@ -51,7 +51,6 @@ const WEATHER: Dictionary[String, Array] = {
 	"blood_moon": ["...RRR....", "..RRrr....", ".RRrr.....", ".Rrr......", ".Rrr......", ".Rrre.....", ".errre..r.", "..errrrre.", "...eeee...", ".........."],
 	"meteor": ["........33", "......33.2", ".....3322.", "...33322..", "..3WW322..", ".3WWW322..", ".3WW3321..", ".333321...", "..2221....", ".........."],
 }
-const FLAT_WEATHER: PackedStringArray = ["blood_moon"]
 ## 16x16 speech bubbles; the picture sits in 10x8 px.
 const EMOTES: Dictionary[String, Array] = {
 	"wave": ["...S.S....", ".S.S.S....", ".S.S.S....", ".SSSSS..S.", ".SSSSS.SS.", "..SSSSSS..", "..ooSSo...", "...ooo...."],

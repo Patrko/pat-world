@@ -272,7 +272,8 @@ func _banner(red: bool, f: int) -> Canvas:
 	for x: int in range(3, 13):
 		# A fold runs across the cloth, a third of a wave further every frame.
 		var wave: float = sin(float(x) * 0.9 - float(f) * TAU / 3.0)
-		var tail: int = 16 - absi(x * 2 - 15) / 3 if false else (17 - (4 - absi(x - 7) if x <= 7 else 4 - absi(x - 8)))
+		# Swallowtail: longest at the sides.
+		var tail: int = 13 + (absi(x - 7) if x <= 7 else absi(x - 8))
 		var drop: int = 1 if wave > 0.4 else 0
 		for y: int in range(3, tail + drop):
 			cv.px(x, y, c(hi if wave > 0.75 and y > 3 else (lo if wave < -0.6 and y > 3 else mid)))
@@ -1150,8 +1151,6 @@ func _dragon_egg() -> void:
 			"ZzzZzzYzZzzZzA",
 			".ZAZzZZAZzZAA.",
 		]), 1, 15, _lg)
-		if f == 1:
-			cv.shift(0, 0)
 		cv.outline(c("INK"))
 		var cracks: Array[Array] = []
 		if f >= 2 and f < 4:
