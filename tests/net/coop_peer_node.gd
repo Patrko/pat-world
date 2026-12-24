@@ -7,7 +7,7 @@ extends Node
 ##
 ## --role=host|client --port=N --out=FILE --folder=DIR --seconds=N --seed=N --name=TEXT
 ## --bot=play|walk|none --world=camp|walk|big --hour=N --checks=TICKS
-## Client: --leave-at=S --back-at=S (leaves and joins again), --corrupt-at=S (changes its own
+## Client: --code (joins with a friend code: --port is the host's SocketLink), --leave-at=S --back-at=S (leaves and joins again), --corrupt-at=S (changes its own
 ## state behind the game's back), --delay=S (waits before joining), --token=NAME.
 ## A host ends after --seconds; a client when the host ends or its --seconds are over.
 
@@ -61,6 +61,10 @@ func _ready() -> void:
 	GameServer.store = SaveStore.new(args["folder"].path_join("worlds"))
 	GameServer.token_path = args["folder"].path_join("token_%s.bin" % args.get("token", args.get("name", "x")))
 	GameServer.host_address = "127.0.0.1"
+	GameServer.make_friend_codes = false
+	GameServer.code_link = func(_code: String) -> NetLink:
+		return SocketLink.to(func(_number: int) -> SocketClientWire:
+			return SocketClientWire.new("localhost", "127.0.0.1", int(args["port"]), false))
 	_check_every = int(args.get("checks", "100"))
 	GameServer.event.connect(_on_event)
 	GameServer.command_rejected.connect(_on_rejected)
@@ -136,13 +140,14 @@ func _open() -> void:
 		state.clock.tick_in_day = ClockState.ticks_at(int(args["hour"].get_slice(":", 0)), int(args["hour"].get_slice(":", 1)))
 	var reason: StringName = GameServer.host_open(int(args["port"]), "Host")
 	_line("L host_open %s" % reason)
+	_line("P %d" % GameServer.net_host().socket_port())
 	GameServer.pre_step.connect(_check_host)
 	_start_bot()
 
 
 func _join() -> void:
 	_started_join = _seconds
-	GameServer.join("127.0.0.1", int(args["port"]), args.get("name", "Bot"))
+	GameServer.join(CoopFixture.CODE if args.has("code") else "127.0.0.1", int(args["port"]), args.get("name", "Bot"))
 
 
 func _on_joined(player_id: int) -> void:

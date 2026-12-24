@@ -292,6 +292,8 @@ func _poll_peer(peer: SocketPeer, now: int) -> void:
 		var reason: StringName = peer.watch(now)
 		if not reason.is_empty():
 			peer.end(reason)
+		if reason == NetProtocol.REASON_LOST:
+			wire.drop()
 	if wire.state == SocketWire.State.CLOSED:
 		if peer.ending_since < 0 and wire.close_code > CLOSE_BASE:
 			peer.reason = NetProtocol.reason_of(wire.close_code - CLOSE_BASE)

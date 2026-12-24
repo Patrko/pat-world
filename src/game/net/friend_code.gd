@@ -69,8 +69,3 @@ static func is_code(code: String) -> bool:
 ## The full name of the relay's server for `code`; "" when it is not a code.
 static func host_name(code: String) -> String:
 	return "%s.%s" % [code, DOMAIN] if is_code(code) else ""
-
-
-## The WebSocket address for `code`; "" when it is not a code.
-static func url(code: String) -> String:
-	return "wss://%s/" % host_name(code) if is_code(code) else ""

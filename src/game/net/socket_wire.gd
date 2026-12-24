@@ -171,7 +171,9 @@ static func end_of_headers(bytes: PackedByteArray) -> int:
 
 func _read() -> void:
 	# What is not used up yet is at most one unfinished message, or a poll() with MAX_FRAMES.
-	var room: int = read_bytes - _in.size() if _in.size() > max_message + 14 else read_bytes
+	var room: int = read_bytes
+	if state == State.OPEN and _in.size() > max_message + 14:
+		room -= _in.size()
 	while room > 0:
 		var ready: int = mini(_stream.get_available_bytes(), room)
 		if ready <= 0:
