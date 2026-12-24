@@ -27,6 +27,9 @@ extends Node2D
 ## then redraws only the tiles an event changed (WorldChanges.redraw_for(): a tile and
 ## its 4 neighbours for autotiling); the terrain layers are never rebuilt for it.
 ##
+## Roofs lie over the house and fade over the local player (RoofsView `roofs`). What placed
+## structures do by themselves, and their cracks, come from StructureLive `live`.
+##
 ## Trees planted by players (WorldState.planted) are drawn like generated ones; until they
 ## are grown, as one of the growth stages of nodes/sapling.png (PlantedTrees), looked at
 ## again every SAPLING_CHECK_SECONDS.
@@ -130,6 +133,10 @@ var animals_view: AnimalsView = null
 var build_msec: float = 0.0
 ## Number of build() calls so far (the terrain layers are rebuilt only there).
 var build_count: int = 0
+## The roof layer (the game scene calls roofs.update() with the player's tile).
+var roofs: RoofsView = null
+## Sprays, shots, cracks and the like of the placed structures.
+var live: StructureLive = StructureLive.new()
 
 var _ground: TileMapLayer = null
 var _overrides: TileMapLayer = null
@@ -144,7 +151,7 @@ var _node_sprites: Dictionary[Vector2i, Sprite2D] = {}
 var _footprint_sprites: Array[Sprite2D] = []
 ## Object-layer structure sprites by tile.
 var _structure_sprites: Dictionary[Vector2i, Sprite2D] = {}
-## Tiles of animated structures (StructureLooks.KIND_LOOP) -> structure id.
+## Tiles of the structures whose frame changes by itself (StructureLive.is_live()) -> id.
 var _animated: Dictionary[Vector2i, StringName] = {}
 var _crop_sprites: Dictionary[Vector2i, Sprite2D] = {}
 var _textures: Dictionary[String, Texture2D] = {}
@@ -163,6 +170,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if world != null:
+		roofs.flush(world)
+		for tile: Vector2i in live.advance(delta):
+			refresh_structure(tile)
 	if world != null and not world.planted.is_empty():
 		_sapling_check_left -= delta
 		if _sapling_check_left <= 0.0:
@@ -175,8 +186,12 @@ func _process(delta: float) -> void:
 	if step == _anim_step:
 		return
 	_anim_step = step
+	if world == null:
+		return
+	live.turn_turrets(world, world.working_structures(StructureDef.WORK_TURRET))
 	for tile: Vector2i in _animated:
-		_structure_sprites[tile].frame = StructureLooks.loop_frame(_animated[tile], step, tile)
+		var def: StructureDef = ContentDB.structure(_animated[tile])
+		_structure_sprites[tile].frame = live.frame_of(world, tile, def, 0, step)
 
 
 ## Draws `p_map`, replacing what was drawn before. Characters added to entities_root
@@ -275,6 +290,8 @@ func clear() -> void:
 	_structure_sprites.clear()
 	_animated.clear()
 	_crop_sprites.clear()
+	roofs.clear()
+	live.clear()
 	map = null
 	world = null
 
@@ -285,6 +302,8 @@ func clear() -> void:
 func apply_event(e: GameEvent) -> void:
 	if world == null:
 		return
+	for tile: Vector2i in live.apply_event(world, e):
+		refresh_structure(tile)
 	if e.type in PlantedTrees.EVENTS and e.data.get("tile") is Vector2i:
 		refresh_node(e.data["tile"])
 		return
@@ -297,6 +316,8 @@ func apply_event(e: GameEvent) -> void:
 		refresh_floor(tile)
 	for tile: Vector2i in redraw.structures:
 		refresh_structure(tile)
+	for tile: Vector2i in redraw.roofs:
+		roofs.change(tile)
 	for tile: Vector2i in redraw.ground:
 		refresh_ground(tile)
 	for tile: Vector2i in redraw.crops:
@@ -322,15 +343,19 @@ func refresh_structure(tile: Vector2i) -> void:
 	if sprite == null:
 		sprite = _new_sprite()
 		_structure_sprites[tile] = sprite
-	StructureLooks.apply(sprite, id, tile,
-			StructureLooks.frame_for(id, mask, world.is_door_open(tile), _anim_step, tile))
-	if StructureLooks.is_animated(id):
+	if def == null:
+		StructureLooks.apply(sprite, id, tile, StructureLooks.frame_for(id, mask, false, _anim_step, tile))
+		return
+	StructureLooks.apply(sprite, id, tile, live.frame_of(world, tile, def, mask, _anim_step))
+	live.dress(sprite, world, tile, def, mask)
+	if live.is_live(world, tile, def):
 		_animated[tile] = id
 	else:
 		_animated.erase(tile)
 
 
-## Redraws the floor on `tile` from `world` (erases it when there is none).
+## Redraws the floor on `tile` from `world` (erases it when there is none), with its edges
+## where it ends.
 func refresh_floor(tile: Vector2i) -> void:
 	if world == null:
 		return
@@ -341,7 +366,7 @@ func refresh_floor(tile: Vector2i) -> void:
 			push_error("WorldView: no tile for floor %s" % id)
 		_floors.erase_cell(tile)
 		return
-	_floors.set_cell(tile, source, Vector2i.ZERO)
+	_floors.set_cell(tile, source, Vector2i(WorldChanges.floor_mask(world, tile, id), 0))
 
 
 ## Redraws the ground override on `tile` from `world` (tilled soil, dry or wet), or the
@@ -492,6 +517,7 @@ func _bind() -> void:
 			$DirtEdge as TileMapLayer, $ForestEdge as TileMapLayer, $RockyEdge as TileMapLayer,
 			$SnowEdge as TileMapLayer]
 	entities_root = $Entities as Node2D
+	roofs = RoofsView.new(entities_root)
 
 
 func _all_layers() -> Array[TileMapLayer]:
@@ -579,6 +605,7 @@ func _build_world_changes() -> void:
 		refresh_floor(tile)
 	for tile: Vector2i in world.structures:
 		refresh_structure(tile)
+	roofs.build(world)
 	for tile: Vector2i in world.tile_overrides:
 		refresh_ground(tile)
 	for tile: Vector2i in world.crops:
@@ -588,7 +615,7 @@ func _build_world_changes() -> void:
 ## Frees the sprite of a resource node removed for good (a structure placed on its
 ## cleared tile) on the tiles of `redraw`.
 func _drop_removed_node(redraw: WorldChanges.Redraw) -> void:
-	for tile: Vector2i in redraw.floors + redraw.structures:
+	for tile: Vector2i in redraw.floors + redraw.structures + redraw.roofs:
 		if _node_sprites.has(tile) and world.node_id_at(tile).is_empty():
 			_free_sprite(_node_sprites, tile)
 

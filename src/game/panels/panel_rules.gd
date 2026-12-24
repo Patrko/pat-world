@@ -8,6 +8,7 @@ extends RefCounted
 ## - `crafting` (C) toggles the crafting panel, switching over from any other panel.
 ## - `character` (K, task 17b), `quests` (J) and `map` (M, task 19a) toggle their
 ##   panels the same way.
+## - `build_menu` (B, SPEC 11.5) toggles the build menu the same way.
 ## - `pause` (Esc) closes the open panel. With nothing open it is not handled (left for
 ##   the pause menu, task 21).
 ## - A chest opened by the player (chest_opened), a dialogue (dialogue_opened) and a
@@ -35,22 +36,25 @@ const DIALOGUE: StringName = &"dialogue"
 const SHOP: StringName = &"shop"
 const QUESTS: StringName = &"quests"
 const MAP: StringName = &"map"
+const BUILD: StringName = &"build"
 
 const ACTION_INVENTORY: StringName = &"inventory"
 const ACTION_CRAFTING: StringName = &"crafting"
 const ACTION_CHARACTER: StringName = &"character"
 const ACTION_QUESTS: StringName = &"quests"
 const ACTION_MAP: StringName = &"map"
+const ACTION_BUILD: StringName = &"build_menu"
 const ACTION_CLOSE: StringName = &"pause"
 ## Input actions the panel manager listens to, in check order.
 const ACTIONS: Array[StringName] = [ACTION_INVENTORY, ACTION_CRAFTING, ACTION_CHARACTER, ACTION_QUESTS,
-		ACTION_MAP, ACTION_CLOSE]
+		ACTION_MAP, ACTION_BUILD, ACTION_CLOSE]
 ## Toggle action -> the panel it opens.
 const TOGGLES: Dictionary[StringName, StringName] = {
 	ACTION_CRAFTING: CRAFTING,
 	ACTION_CHARACTER: CHARACTER,
 	ACTION_QUESTS: QUESTS,
 	ACTION_MAP: MAP,
+	ACTION_BUILD: BUILD,
 }
 
 ## Command types the panels send; their rejections are shown as toasts.

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/dev/build_stage.gd" id="1_stage"]
+
+[node name="BuildStage" type="Node"]
+script = ExtResource("1_stage")
+shot = "fort"
+stand = Vector2i(20, 7)
+facing = Vector2i(1, 0)
+clock_time = "23:30"
