@@ -38,6 +38,11 @@ func marker_pixel(index: int) -> Vector2i:
 	return _pixels[index] if index >= 0 and index < _pixels.size() else Vector2i.ZERO
 
 
+## The picture of a marker or a legend row: a marked place has its player's colour.
+static func icon_of(marker: Dictionary) -> Texture2D:
+	return PingArt.pin(marker["color"]) if marker.has("color") else UiAssets.map_marker(marker["key"])
+
+
 func _map_size() -> Vector2i:
 	return Vector2i(terrain.get_size()) if terrain != null else Vector2i(size)
 
@@ -47,6 +52,6 @@ func _draw() -> void:
 		return
 	draw_texture(terrain, Vector2.ZERO)
 	for i: int in _markers.size():
-		var icon: Texture2D = UiAssets.map_marker(_markers[i]["key"])
+		var icon: Texture2D = icon_of(_markers[i])
 		if icon != null:
 			draw_texture(icon, Vector2(marker_pixel(i)))

@@ -221,7 +221,7 @@ func _wait_panel(panels: PanelManager, panel: StringName) -> bool:
 
 
 func _finish() -> void:
-	print("story_input_check: %s (%d failed)" % ["PASS" if _failures == 0 else "FAIL", _failures])
+	print("%s: %s (%d failed)" % [(get_script() as Script).resource_path.get_file().get_basename(), "PASS" if _failures == 0 else "FAIL", _failures])
 	get_tree().quit(0 if _failures == 0 else 1)
 
 

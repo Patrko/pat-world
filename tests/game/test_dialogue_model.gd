@@ -170,6 +170,6 @@ func test_box_size_covers_the_hotbar_and_wraps_long_text() -> void:
 	assert_eq(box.hovered_choice(), 1)
 	box.hover_choice(9)
 	assert_eq(box.hovered_choice(), -1)
-	assert_not_null(DialogueBox.portrait_texture(&"hermit"), "portrait from the sheet")
-	assert_null(DialogueBox.portrait_texture(&"no_such_sheet"))
+	assert_not_null(Portraits.texture(&"hermit", Portraits.HAPPY), "portrait")
+	assert_null(Portraits.texture(&"no_such_npc", Portraits.NEUTRAL))
 	box.free()
