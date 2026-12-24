@@ -58,6 +58,7 @@ const PANEL_COMMANDS: Array[StringName] = [
 	MoveItemCommand.TYPE, SplitStackCommand.TYPE, DropItemCommand.TYPE, ContainerMoveCommand.TYPE,
 	CraftCommand.TYPE, EquipCommand.TYPE, UnequipCommand.TYPE, SpendStatPointCommand.TYPE,
 	AssignSkillCommand.TYPE, DialogueChoiceCommand.TYPE, TradeCommand.TYPE, TrackQuestCommand.TYPE,
+	GiveGiftCommand.TYPE,
 ]
 ## The dialogue box's bottom edge above the screen's (Hud.MARGIN, like the hotbar).
 const DIALOGUE_BOTTOM: int = 4

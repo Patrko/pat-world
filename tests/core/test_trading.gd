@@ -34,7 +34,7 @@ func test_buy() -> void:
 	assert_eq(p.inventory.count_of(&"iron_bar"), 3)
 	assert_eq(p.inventory.count_of(&"coin"), 1, "paid")
 	var types: Array = events.map(func(e: GameEvent) -> StringName: return e.type)
-	assert_eq(types, [&"traded", &"items_gained", &"inventory_changed"])
+	assert_eq(types, [&"traded", &"items_gained", &"inventory_changed", &"friendship_changed"])
 	assert_eq(events[0].data, {"npc": smith.id, "shop": &"smith", "item": &"iron_bar", "count": 3, "buy": true,
 			"price": price * 3})
 	assert_eq(events[1].data, {"items": {&"iron_bar": 3}, "source": "trade"})

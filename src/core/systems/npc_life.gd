@@ -17,7 +17,7 @@ extends RefCounted
 ##
 ## Inside (NpcState.inside) it has no body: `npc_went_inside` {npc_id, entity_id, position}.
 ## Every COME_OUT_EVERY ticks tick_inside() lets out who has somewhere to be and no enemy
-## near the door: `npc_came_out` {npc_id, entity_id, position}; a new entity.
+## within SAFE_TILES of the door: `npc_came_out` {npc_id, entity_id, position}; a new entity.
 ##
 ## A knock on the door of somebody inside (KnockCommand): it comes to the doorway,
 ## `npc_knocked` {npc_id, entity_id, tile} and a normal talk opens (Dialogue.open). When
@@ -32,6 +32,8 @@ extends RefCounted
 ## spot (NpcDef.spot_act), for views. Memory in EntityState.ai (JSON-native): KEY_*.
 
 const FLEE_TILES: float = 5.0
+## Nobody comes out while an enemy is within this many tiles of the door.
+const SAFE_TILES: float = 9.0
 const FLEE_CHECK_EVERY: int = 10
 const COME_OUT_EVERY: int = 40
 const LINGER_TICKS: int = 60
@@ -162,10 +164,10 @@ static func watch(state: GameState, npc: EntityState, index: int) -> Array[GameE
 	return [Npcs.emote_event(npc, &"alarm")]
 
 
-## The nearest living enemy within FLEE_TILES of `position` (ties: lowest id), or null.
-static func enemy_near(state: GameState, position: Vector2) -> EntityState:
+## The nearest living enemy within `tiles` of `position` (ties: lowest id), or null.
+static func enemy_near(state: GameState, position: Vector2, tiles: float = FLEE_TILES) -> EntityState:
 	var best: EntityState = null
-	var best_distance: float = FLEE_TILES * float(WorldMap.TILE_SIZE)
+	var best_distance: float = tiles * float(WorldMap.TILE_SIZE)
 	for enemy: EntityState in Enemies.living(state):
 		var distance: float = enemy.position.distance_to(position)
 		if distance <= best_distance and (best == null or distance < best_distance):
@@ -293,7 +295,7 @@ static func tick_inside(state: GameState) -> Array[GameEvent]:
 		if npc == null or not npc.inside or activity(state, ContentDB.npc(npc_id)) == NpcDef.DO_INSIDE:
 			continue
 		var home: Vector2i = npc.home_tile
-		if enemy_near(state, LairBoss.feet_on_tile(home, Collision.PLAYER_BOX)) != null:
+		if enemy_near(state, LairBoss.feet_on_tile(home, Collision.PLAYER_BOX), SAFE_TILES) != null:
 			continue
 		var tile: Vector2i = _free_tile(state, home)
 		if not NpcPaths.is_free(state, tile):

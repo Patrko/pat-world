@@ -61,7 +61,7 @@ func test_wandering_stays_near_home_and_is_deterministic() -> void:
 	f.put_player(Vector2i(44, 3)) # far away: nobody talks
 	var hermit: EntityState = f.npc(&"hermit")
 	var home: Vector2 = NpcFixture.feet(f.state.npcs[&"hermit"].home_tile)
-	var radius_px: float = ContentDB.npc(&"hermit").wander_radius_tiles * 16.0
+	var radius_px: float = ContentDB.npc(&"hermit").life_radius_tiles * 16.0
 	var speed: float = ContentDB.npc(&"hermit").wander_speed_px
 	var seen: Dictionary = {}
 	var worst: Vector2 = Vector2.ZERO
@@ -87,8 +87,11 @@ func test_wandering_stays_near_home_and_is_deterministic() -> void:
 	assert_eq(g.npc(&"hermit").position, trace[3999], "same seed, same walk")
 	var h: NpcFixture = NpcFixture.new(2)
 	h.put_player(Vector2i(44, 3))
-	h.step(4000)
-	assert_ne(h.npc(&"hermit").position, trace[3999], "another seed walks elsewhere")
+	var other: Array = []
+	for i: int in 4000:
+		h.step()
+		other.append(h.npc(&"hermit").position)
+	assert_ne(other, trace, "another seed, another day")
 
 
 func test_npc_stands_still_facing_the_talker() -> void:
