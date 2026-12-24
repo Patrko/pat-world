@@ -64,7 +64,7 @@ func _pass(world_seed: int) -> void:
 	var server: Node = _server()
 	assert_true(server.call("new_game", "Pass", world_seed), "new game")
 	var sim: Simulation = server.get("_sim")
-	assert_eq(sim.state.world.gen_version, WorldGen.VERSION_FROZEN_NORTH)
+	assert_eq(sim.state.world.gen_version, WorldGen.CURRENT_VERSION)
 	_first_day(sim)
 	assert_true(server.call("save_now"), "saved")
 	var loader: Node = _server()

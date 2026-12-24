@@ -24,7 +24,10 @@ extends TestCase
 ## Re-pinned in task 27a: only the save shape changed it (GameState.VERSION 3 -> 4; new keys
 ## GameState "away_players", PlayerState "name", "sleeping", "bed_tile"); in the old shape
 ## the hash 4675317fe7de1a1b comes out again.
-const FIGHT_HASH: String = "6d0437fba7b22330"
+## Re-pinned for the Ember Wastes (SPEC 11.6, 11.7): only the save shape changed it
+## (GameState.VERSION 4 -> 5; new keys "effects" of players and entities, "burning_ground" of
+## the world; "gen_version" 3); in the old shape the hash 6d0437fba7b22330 comes out again.
+const FIGHT_HASH: String = "65106602e66effd1"
 
 
 ## Runs the fight; returns [end state dict, event log, state, enemy ids, {id: def id}].

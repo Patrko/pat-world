@@ -340,9 +340,9 @@ func test_unknown_content_is_dropped_with_warnings() -> void:
 	state.world.crops[Vector2i(7, 3)] = WorldState.make_crop_entry(&"wheat", 1, 0, false)
 	var gone_pile: EntityState = GroundItems.spawn(state, &"stardust", 7, Vector2(50, 50))
 	var pile: EntityState = GroundItems.spawn(state, &"wood", 2, Vector2(60, 50))
-	var dragon: EntityState = EntityState.new(state.next_entity_id, EntityState.KIND_ENEMY, &"dragon")
+	var unicorn: EntityState = EntityState.new(state.next_entity_id, EntityState.KIND_ENEMY, &"unicorn")
 	state.next_entity_id += 1
-	state.entities[dragon.id] = dragon
+	state.entities[unicorn.id] = unicorn
 	var ghost: EntityState = Npcs.spawn(state, &"ghost", Vector2i(20, 20))
 
 	var result: SaveFormat.LoadResult = SaveFormat.decode(SaveFormat.encode(state, _info()))
@@ -367,7 +367,7 @@ func test_unknown_content_is_dropped_with_warnings() -> void:
 	assert_true(loaded.world.crops.has(Vector2i(7, 3)), "known crop kept")
 	assert_false(loaded.entities.has(gone_pile.id), "unknown ground item dropped")
 	assert_true(loaded.entities.has(pile.id), "known ground item kept")
-	assert_false(loaded.entities.has(dragon.id), "unknown enemy dropped")
+	assert_false(loaded.entities.has(unicorn.id), "unknown enemy dropped")
 	assert_false(loaded.entities.has(ghost.id), "unknown NPC body dropped")
 	assert_false(loaded.npcs.has(&"ghost"), "unknown NPC state dropped")
 	assert_true(loaded.npcs.has(&"hermit"), "known NPCs kept")
@@ -376,7 +376,7 @@ func test_unknown_content_is_dropped_with_warnings() -> void:
 		assert_eq(e.type, SaveSanitizer.EVENT)
 		dropped.append("%s:%s" % [e.data["kind"], e.data["id"]])
 	dropped.sort()
-	assert_eq(dropped, ["crop:moon_melon", "enemy:dragon", "item:mithril", "item:stardust", "item:unobtainium",
+	assert_eq(dropped, ["crop:moon_melon", "enemy:unicorn", "item:mithril", "item:stardust", "item:unobtainium",
 			"item:vorpal_blade", "npc:ghost", "npc:ghost", "quest:lost_quest", "quest:old_quest", "recipe:gone_recipe",
 			"skill:fireball", "structure:marble_floor", "structure:statue"] as Array[String], "one warning each")
 	# The cleaned game runs.

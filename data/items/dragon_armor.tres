@@ -10,7 +10,6 @@ icon = &"dragon_armor"
 category = &"armor"
 tags = Array[StringName]([&"armor"])
 defense = 11
-warmth = 1
 cooling = 1
 resists = Array[StringName]([&"burning"])
 equip_slot = &"armor"

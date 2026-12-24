@@ -11,7 +11,7 @@ description = "A broken quest."
 prerequisites = Array[StringName]([&"no_such_quest"])
 objectives = Array[Dictionary]([{
 "type": &"kill",
-"target": &"dragon",
+"target": &"unicorn",
 "count": 1
 }, {
 "type": &"dance",

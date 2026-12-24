@@ -17,7 +17,8 @@ const DAY_LIMIT: int = 8
 const TREES: Array[StringName] = [&"oak_tree", &"pine_tree"]
 ## Not needed on trips: kept in the home chest.
 const STASH: Array[StringName] = [&"wooden_axe", &"wooden_pickaxe", &"wooden_sword", &"bone", &"slime_gel",
-		&"goblin_spear", &"arrow", &"berry_seeds", &"troll_tusk", &"clay", &"copper_ore"]
+		&"goblin_spear", &"arrow", &"berry_seeds", &"troll_tusk", &"clay", &"copper_ore",
+		&"sulfur", &"fire_petal", &"cactus_fruit", &"obsidian"]
 const HERMIT_CHAIN: Array[StringName] = [&"hermit_firewood", &"hermit_slimes", &"hermit_shelter",
 		&"hermit_wolves", &"hermit_lair", &"hermit_troll"]
 
