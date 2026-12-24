@@ -12,7 +12,8 @@ extends RefCounted
 ## - rows 1..: the dual-grid transition sets, mask m at column m. The art leaves each
 ##   tile's lower-material area transparent, so a layer only adds its upper material and
 ##   its edge shading, and the layers below show through. deep_over_shallow animates in
-##   step with the water base tiles (frame 1 one atlas row below frame 0).
+##   step with the water base tiles (frame 1 one atlas row below frame 0); lava_over_basalt
+##   does with the lava tiles (4 frames, LAVA_FRAME_SECONDS each).
 ## - the bottom rows: the patterns, one large seamless block of tiles per material
 ##   (rocky ground). Such a material shows the pattern tile of its world position
 ##   (ground_coords()); its variants only fill display cells next to borders.
@@ -26,12 +27,14 @@ const TERRAIN_JSON: String = "res://assets/placeholder/terrain/terrain.json"
 const SOURCE_ID: int = 0
 const TILE: int = 16
 const WATER_FRAME_SECONDS: float = 0.8
+const LAVA_FRAME_SECONDS: float = 0.45
 
 ## Transition set (terrain.json "transitions") drawn by each DualGrid layer, in
 ## DualGrid.LAYER_* order.
 const TRANSITION_SETS: Array[String] = [
 	"deep_over_shallow", "sand_over_water", "grass_over_sand", "dirt_over_grass",
 	"forest_over_grass", "rocky_over_grass", "snow_over_grass",
+	"ash_over_grass", "basalt_over_ash", "lava_over_basalt",
 ]
 
 ## Base-layer material per generated terrain id: a terrain.json tile, variant group or
@@ -45,9 +48,9 @@ const GROUND_MATERIALS: Dictionary = {
 	Terrain.DIRT: "dirt",
 	Terrain.ROCKY: "rocky",
 	Terrain.SNOW: "snow",
-	Terrain.ASH: "rocky",
-	Terrain.BASALT: "rocky",
-	Terrain.LAVA: "rocky",
+	Terrain.ASH: "ash",
+	Terrain.BASALT: "basalt",
+	Terrain.LAVA: "lava",
 }
 
 var tile_set: TileSet = null
@@ -193,6 +196,7 @@ func _build(json_path: String) -> void:
 	# to right (animation columns 0) or top to bottom (1 column).
 	var frame_cells: Dictionary[Vector2i, bool] = {}
 	var animated: Dictionary[Vector2i, Vector2i] = {} # first frame -> (frames, columns)
+	var seconds: Dictionary[Vector2i, float] = {} # first frame -> seconds per frame
 	for anim_name: String in _animations:
 		var frames: Array = _animations[anim_name]
 		var first: Vector2i = _tile(StringName(str(frames[0])))
@@ -206,6 +210,7 @@ func _build(json_path: String) -> void:
 			if frame != first + step * i:
 				errors.append("animation %s: frame %d is not next to frame %d" % [anim_name, i, i - 1])
 			frame_cells[frame] = true
+		seconds[first] = LAVA_FRAME_SECONDS if anim_name.begins_with("lava") else WATER_FRAME_SECONDS
 		animated[first] = Vector2i(frames.size(), 1 if step == Vector2i(0, 1) else 0)
 	for tile_name: StringName in coords:
 		var c: Vector2i = coords[tile_name]
@@ -229,7 +234,7 @@ func _build(json_path: String) -> void:
 		source.set_tile_animation_columns(first, animated[first].y)
 		source.set_tile_animation_frames_count(first, frames_count)
 		for i: int in frames_count:
-			source.set_tile_animation_frame_duration(first, i, WATER_FRAME_SECONDS)
+			source.set_tile_animation_frame_duration(first, i, seconds[first])
 
 	tile_set = TileSet.new()
 	tile_set.tile_size = Vector2i(TILE, TILE)

@@ -2,10 +2,18 @@
 
 [ext_resource type="Script" path="res://src/game/world/world_view.gd" id="1_world"]
 
+[sub_resource type="CanvasItemMaterial" id="lava"]
+light_mode = 1
+
 [node name="WorldView" type="Node2D"]
 script = ExtResource("1_world")
 
 [node name="Ground" type="TileMapLayer" parent="."]
+collision_enabled = false
+navigation_enabled = false
+
+[node name="Lava" type="TileMapLayer" parent="."]
+material = SubResource("lava")
 collision_enabled = false
 navigation_enabled = false
 
@@ -40,6 +48,22 @@ collision_enabled = false
 navigation_enabled = false
 
 [node name="SnowEdge" type="TileMapLayer" parent="."]
+position = Vector2(-8, -8)
+collision_enabled = false
+navigation_enabled = false
+
+[node name="AshEdge" type="TileMapLayer" parent="."]
+position = Vector2(-8, -8)
+collision_enabled = false
+navigation_enabled = false
+
+[node name="BasaltEdge" type="TileMapLayer" parent="."]
+position = Vector2(-8, -8)
+collision_enabled = false
+navigation_enabled = false
+
+[node name="LavaEdge" type="TileMapLayer" parent="."]
+material = SubResource("lava")
 position = Vector2(-8, -8)
 collision_enabled = false
 navigation_enabled = false

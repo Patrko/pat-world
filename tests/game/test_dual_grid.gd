@@ -36,9 +36,14 @@ func test_tile_codes_follow_the_material_tree() -> void:
 	assert_eq(DualGrid.tile_code(Terrain.ROCKY), grass | 1 << DualGrid.LAYER_ROCKY,
 			"rocky sits on grass, not on forest or dirt")
 	assert_eq(DualGrid.tile_code(Terrain.SNOW), grass | 1 << DualGrid.LAYER_SNOW, "snow sits on grass too")
+	var ash: int = grass | 1 << DualGrid.LAYER_ASH
+	assert_eq(DualGrid.tile_code(Terrain.ASH), ash, "ash sits on grass")
+	assert_eq(DualGrid.tile_code(Terrain.BASALT), ash | 1 << DualGrid.LAYER_BASALT, "basalt sits on ash")
+	assert_eq(DualGrid.tile_code(Terrain.LAVA), ash | 1 << DualGrid.LAYER_BASALT | 1 << DualGrid.LAYER_LAVA)
 	assert_eq([DualGrid.LAYER_DEEP, DualGrid.LAYER_SAND, DualGrid.LAYER_GRASS, DualGrid.LAYER_DIRT,
-			DualGrid.LAYER_FOREST, DualGrid.LAYER_ROCKY, DualGrid.LAYER_SNOW], [0, 1, 2, 3, 4, 5, 6], "draw order")
-	assert_eq(DualGrid.LAYER_COUNT, 7)
+			DualGrid.LAYER_FOREST, DualGrid.LAYER_ROCKY, DualGrid.LAYER_SNOW, DualGrid.LAYER_ASH,
+			DualGrid.LAYER_BASALT, DualGrid.LAYER_LAVA], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "draw order")
+	assert_eq(DualGrid.LAYER_COUNT, 10)
 
 
 func test_mask_bits_match_terrain_json() -> void:
