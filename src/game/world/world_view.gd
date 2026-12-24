@@ -56,6 +56,11 @@ const NODE_ART: Dictionary = {
 	&"snowy_pine": ART + "nodes/snowy_pine.png",
 	&"snowberry_bush": ART + "nodes/snowberry_bush.png",
 	&"frost_crystal_rock": ART + "nodes/frost_crystal_rock.png",
+	&"charred_tree": ART + "nodes/charred_tree.png",
+	&"obsidian_rock": ART + "nodes/obsidian_rock.png",
+	&"sulfur_vent": ART + "nodes/sulfur_vent.png",
+	&"fire_flower": ART + "nodes/fire_flower.png",
+	&"cactus": ART + "nodes/cactus.png",
 }
 ## Depleted node visual -> sprite.
 const DEPLETED_ART: Dictionary = {
@@ -65,6 +70,7 @@ const DEPLETED_ART: Dictionary = {
 ## Node id -> its own sprite once picked, instead of DEPLETED_ART's.
 const PICKED_ART: Dictionary = {
 	&"snowberry_bush": ART + "nodes/snowberry_bush_picked.png",
+	&"fire_flower": ART + "nodes/fire_flower_picked.png",
 }
 ## Depleted node visual -> whether a character can stand on it, which decides the sort
 ## point (matches depleted_blocks of the nodes in data/nodes/).
@@ -78,11 +84,14 @@ const DWELLING_ART: Dictionary = {
 	&"smith": ART + "structures/smith_camp.png",
 	&"farmer": ART + "structures/farmer_homestead.png",
 	&"ranger": ART + "structures/ranger_cabin.png",
+	&"alchemist": ART + "structures/alchemist_tower.png",
+	&"fisher": ART + "structures/fisher_hut.png",
 }
 ## Lair id -> sprite (drawn over the whole footprint).
 const LAIR_ART: Dictionary = {
 	&"lair": ART + "structures/troll_lair.png",
 	&"ice_cave": ART + "structures/ice_cave.png",
+	&"dragon_nest": ART + "structures/dragon_nest.png",
 }
 ## Crop id -> growth strip (16x16 frames, stage 0 first, ripe last).
 const CROP_ART: Dictionary = {
@@ -112,6 +121,8 @@ var _floors: TileMapLayer = null
 ## DualGrid.LAYER_* order.
 var _edges: Array[TileMapLayer] = []
 var _tiles: TerrainTiles = null
+## Flat ground colours of the Ember Wastes.
+var _wastes: WastesGround = null
 var _node_sprites: Dictionary[Vector2i, Sprite2D] = {}
 ## Dwelling and lair sprites.
 var _footprint_sprites: Array[Sprite2D] = []
@@ -163,6 +174,11 @@ func build(p_map: WorldMap, p_world: WorldState = null) -> void:
 	var layout: DualGrid.Layout = DualGrid.layout_of(map)
 	_build_ground(layout.interior)
 	_build_edges(layout.layers)
+	if _wastes == null:
+		_wastes = WastesGround.create()
+		add_child(_wastes)
+		move_child(_wastes, _overrides.get_index())
+	_wastes.show_map(map)
 	_build_entities()
 	if world != null:
 		_build_world_changes()
@@ -217,6 +233,8 @@ func clear() -> void:
 	for layer: TileMapLayer in _all_layers():
 		layer.clear()
 	_floors.clear()
+	if _wastes != null:
+		_wastes.show_map(null)
 	for sprite: Sprite2D in _node_sprites.values():
 		sprite.free()
 	for sprite: Sprite2D in _footprint_sprites:

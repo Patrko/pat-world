@@ -61,7 +61,7 @@ static func uses_action_cooldown(cmd: Command) -> bool:
 
 ## True when `player` can act at all (not fainted, HP left).
 static func can_act(player: PlayerState) -> bool:
-	return not player.fainted and player.hp > 0
+	return not player.fainted and player.hp > 0 and not StatusEffects.has(player, StatusEffects.STUNNED)
 
 
 ## Ticks until `player` may use the action cooldown again: `known` when that is not negative

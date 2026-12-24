@@ -65,6 +65,9 @@ var action_cooldown_ticks: int = 0
 var invulnerable_ticks: int = 0
 ## Ticks until the next dodge is allowed; decremented by CooldownSystem.
 var dodge_cooldown_ticks: int = 0
+## Status effects the player has now (StatusEffects): effect -> (ticks left, id of the player
+## who caused it).
+var effects: Dictionary[StringName, Vector2i] = {}
 ## Forced motion (dodge dash, lunge, knockback): moved by forced_motion pixels per tick
 ## for forced_ticks_left more ticks by MotionSystem (see Motion). MoveCommands are
 ## accepted without moving while forced_ticks_left > 0.
@@ -147,6 +150,7 @@ func to_dict() -> Dictionary:
 		"action_cooldown_ticks": action_cooldown_ticks,
 		"invulnerable_ticks": invulnerable_ticks,
 		"dodge_cooldown_ticks": dodge_cooldown_ticks,
+		"effects": StatusEffects.to_dict(effects),
 		"forced_motion": SerialUtil.vec2_to(forced_motion),
 		"forced_ticks_left": forced_ticks_left,
 		"forced_skill": String(forced_skill),
@@ -206,6 +210,7 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	p.action_cooldown_ticks = maxi(SerialUtil.to_int(d.get("action_cooldown_ticks"), 0), 0)
 	p.invulnerable_ticks = maxi(SerialUtil.to_int(d.get("invulnerable_ticks"), 0), 0)
 	p.dodge_cooldown_ticks = maxi(SerialUtil.to_int(d.get("dodge_cooldown_ticks"), 0), 0)
+	p.effects = StatusEffects.from_dict(SerialUtil.to_dict(d.get("effects")))
 	p.forced_motion = SerialUtil.vec2_from(d.get("forced_motion"), Vector2.ZERO)
 	if not p.forced_motion.is_finite():
 		p.forced_motion = Vector2.ZERO

@@ -16,7 +16,8 @@ extends Command
 ## knockback; see Motion) a move that passes the unknown/fainted/cardinal/finite checks
 ## is accepted and changes nothing (no correction). While blocking (Combat.is_blocking)
 ## the speed is WALK_SPEED * Combat.BLOCK_SPEED_FACTOR, sprint or not, and the player
-## does not count as sprinting.
+## does not count as sprinting. Status effects multiply the speed (StatusEffects.speed_factor);
+## a stunned player cannot change its position.
 ##
 ## `ticks` is how many ticks of movement the step stands for: 1 for a player at this
 ## computer. The host of a co-op world sets it when it puts several late moves of a client
@@ -50,16 +51,18 @@ func _init(p_target_position: Vector2 = Vector2.ZERO, p_facing: Vector2i = Vecto
 	sprinting = p_sprinting
 
 
-## Movement speed in pixels per second (`p_blocking`: Combat.is_blocking(player)).
-static func speed(p_sprinting: bool, p_blocking: bool = false) -> float:
+## Movement speed in pixels per second (`p_blocking`: Combat.is_blocking(player);
+## `p_factor`: StatusEffects.speed_factor(player)).
+static func speed(p_sprinting: bool, p_blocking: bool = false, p_factor: float = 1.0) -> float:
 	if p_blocking:
-		return WALK_SPEED * Combat.BLOCK_SPEED_FACTOR
-	return WALK_SPEED * (SPRINT_MULTIPLIER if p_sprinting else 1.0)
+		return WALK_SPEED * Combat.BLOCK_SPEED_FACTOR * p_factor
+	return WALK_SPEED * (SPRINT_MULTIPLIER if p_sprinting else 1.0) * p_factor
 
 
 ## Longest step one MoveCommand for `p_ticks` ticks of movement may make, in pixels.
-static func max_step(p_sprinting: bool, p_blocking: bool = false, p_ticks: int = 1) -> float:
-	return speed(p_sprinting, p_blocking) / float(ClockState.TICKS_PER_SECOND) * STEP_TOLERANCE * float(p_ticks) \
+static func max_step(p_sprinting: bool, p_blocking: bool = false, p_ticks: int = 1,
+		p_factor: float = 1.0) -> float:
+	return speed(p_sprinting, p_blocking, p_factor) / float(ClockState.TICKS_PER_SECOND) * STEP_TOLERANCE * float(p_ticks) \
 			+ STEP_SLACK_PX
 
 
@@ -83,7 +86,10 @@ func validate(state: GameState) -> String:
 		return ""
 	if sprinting and player.stamina <= 0.0:
 		return "no stamina to sprint"
-	if player.position.distance_to(target_position) > max_step(sprinting, Combat.is_blocking(player), ticks):
+	var factor: float = StatusEffects.speed_factor(player)
+	if factor <= 0.0 and target_position != player.position:
+		return "stunned"
+	if player.position.distance_to(target_position) > max_step(sprinting, Combat.is_blocking(player), ticks, factor):
 		return "step too long"
 	var blocked: Array[Vector2i] = Collision.blocked_tiles(state, target_position, Collision.PLAYER_BOX)
 	if not blocked.is_empty():

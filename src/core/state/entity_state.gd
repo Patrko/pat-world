@@ -24,6 +24,8 @@ var ai_state: StringName = &""
 var radius: float = 0.0
 ## Hits are ignored while > 0; decremented by CooldownSystem.
 var invulnerable_ticks: int = 0
+## Status effects it has now (StatusEffects): effect -> (ticks left, player who caused it).
+var effects: Dictionary[StringName, Vector2i] = {}
 ## Forced motion (knockback): moved by forced_motion pixels per tick for
 ## forced_ticks_left more ticks by MotionSystem (see Motion).
 var forced_motion: Vector2 = Vector2.ZERO
@@ -54,6 +56,7 @@ func to_dict() -> Dictionary:
 		"ai_state": String(ai_state),
 		"radius": radius,
 		"invulnerable_ticks": invulnerable_ticks,
+		"effects": StatusEffects.to_dict(effects),
 		"forced_motion": SerialUtil.vec2_to(forced_motion),
 		"forced_ticks_left": forced_ticks_left,
 		"ai": ai.duplicate(true),
@@ -75,6 +78,7 @@ static func from_dict(d: Dictionary) -> EntityState:
 	if not is_finite(e.radius):
 		e.radius = 0.0
 	e.invulnerable_ticks = maxi(SerialUtil.to_int(d.get("invulnerable_ticks"), 0), 0)
+	e.effects = StatusEffects.from_dict(SerialUtil.to_dict(d.get("effects")))
 	e.forced_motion = SerialUtil.vec2_from(d.get("forced_motion"), Vector2.ZERO)
 	if not e.forced_motion.is_finite():
 		e.forced_motion = Vector2.ZERO

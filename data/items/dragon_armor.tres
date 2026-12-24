@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"dragon_armor"
+display_name = "Dragon Armor"
+icon = &"dragon_armor"
+category = &"armor"
+tags = Array[StringName]([&"armor"])
+defense = 11
+warmth = 1
+cooling = 1
+resists = Array[StringName]([&"burning"])
+equip_slot = &"armor"

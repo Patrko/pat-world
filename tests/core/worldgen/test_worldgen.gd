@@ -83,8 +83,8 @@ func test_retry_is_deterministic_and_valid() -> void:
 	var b: WorldMap = WorldGen.generate(3, 200, 200)
 	assert_true(a.attempts > 1, "the first attempt failed (got %d attempt(s))" % a.attempts)
 	assert_true(a.problems.is_empty(), "retry met every constraint: %s" % [a.problems])
-	assert_eq(a.dwellings.size(), 4, "four dwellings")
-	assert_eq(a.lairs.keys(), WorldGen.LAIR_IDS, "both lairs placed")
+	assert_eq(a.dwellings.size(), 6, "six dwellings")
+	assert_eq(a.lairs.keys(), WorldGen.LAIR_IDS, "every lair placed")
 	_assert_maps_equal(a, b, "retried seed 3")
 
 
@@ -247,12 +247,12 @@ func _assert_site(map: WorldMap, rect: Rect2i, reached: PackedByteArray, label: 
 func test_dwellings() -> void:
 	var biomes: Dictionary[StringName, Array] = {
 		&"hermit": [Terrain.FOREST], &"smith": [Terrain.ROCKY], &"farmer": [Terrain.GRASS, Terrain.DIRT],
-		&"ranger": [Terrain.SNOW],
+		&"ranger": [Terrain.SNOW], &"alchemist": [Terrain.ASH], &"fisher": [Terrain.SAND],
 	}
 	for s: int in SEEDS:
 		var map: WorldMap = _map(s)
 		var reached: PackedByteArray = _reach(map.walkable_mask(), map.width, map.height, map.spawn_tile)
-		assert_eq(map.dwellings.size(), 4, "seed %d: four dwellings" % s)
+		assert_eq(map.dwellings.size(), 6, "seed %d: six dwellings" % s)
 		for npc: StringName in biomes:
 			if not assert_true(map.dwellings.has(npc), "seed %d: %s dwelling" % [s, npc]):
 				continue
@@ -331,20 +331,26 @@ func test_snow() -> void:
 		assert_eq(not_snowed, 0, "seed %d: green tiles far north" % s)
 
 
-## Below the snow line version 2 draws the same terrain as version 1.
-func test_versions_share_the_terrain_without_snow() -> void:
+## Between the snow and the wastes every version draws the same terrain.
+func test_versions_share_the_terrain_between_snow_and_wastes() -> void:
 	var old: WorldMap = WorldGen.generate(42, 256, 256, WorldGen.VERSION_ORIGINAL)
 	var now: WorldMap = _map(42)
-	assert_eq([old.gen_version, now.gen_version], [1, 2])
+	assert_eq([old.gen_version, now.gen_version], [1, 3])
 	assert_eq(old.spawn_tile, now.spawn_tile)
 	assert_false(old.terrain.has(Terrain.SNOW), "no snow in version 1")
+	assert_false(old.terrain.has(Terrain.ASH), "no ash in version 1")
+	var north: WorldMap = WorldGen.generate(42, 256, 256, WorldGen.VERSION_FROZEN_NORTH)
+	for terrain: int in [Terrain.ASH, Terrain.BASALT, Terrain.LAVA]:
+		assert_false(north.terrain.has(terrain), "no wastes in version 2")
+	assert_eq(north.dwellings.size(), 4, "no alchemist or fisher in version 2")
+	assert_false(north.lairs.has(WorldGen.LAIR_DRAGON_NEST), "no dragon nest in version 2")
 	assert_eq(old.dwellings.keys(), [&"hermit", &"smith", &"farmer"], "no ranger in version 1")
 	assert_eq(old.lairs.keys(), [WorldGen.LAIR_TROLL], "no ice cave in version 1")
 	var changed: int = 0
 	for i: int in now.terrain.size():
-		if now.terrain[i] != Terrain.SNOW and now.terrain[i] != old.terrain[i]:
+		if now.terrain[i] < Terrain.SNOW and now.terrain[i] != old.terrain[i]:
 			changed += 1
-	assert_eq(changed, 0, "only snow replaces terrain")
+	assert_eq(changed, 0, "only snow and wastes replace terrain")
 
 
 func test_world_map_helpers() -> void:

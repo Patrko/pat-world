@@ -95,6 +95,12 @@ class Weapon extends RefCounted:
 	var stamina_cost: float = 0.0
 	## &"" = melee.
 	var ammo_item: StringName = &""
+	## Status effect of a hit (&"" = none), see ItemDef.effect.
+	var effect: StringName = &""
+	var effect_chance: float = 1.0
+	var effect_ticks: int = 0
+	## A hammer (StatusEffects.DAMAGE_HAMMER).
+	var is_hammer: bool = false
 
 	func is_ranged() -> bool:
 		return not ammo_item.is_empty()
@@ -175,6 +181,10 @@ static func _weapon_from(def: ItemDef) -> Weapon:
 	w.cooldown_ticks = maxi(def.swing_cooldown_ticks, 1)
 	w.stamina_cost = def.stamina_cost
 	w.ammo_item = def.ammo_item
+	w.effect = def.effect
+	w.effect_chance = def.effect_chance
+	w.effect_ticks = def.effect_ticks
+	w.is_hammer = def.tool_kind == &"hammer" or def.tags.has(&"hammer")
 	return w
 
 
@@ -271,9 +281,10 @@ static func _segment_distance(a: Vector2, b: Vector2, p: Vector2) -> float:
 
 ## One melee strike of `player`: hits the enemies in the sector (`direction`, `reach`,
 ## `arc_degrees`) from its feet centre with attack power `power` (see the class
-## comment). Returns the events. Changes state.
+## comment). With `weapon`, its status effect lands on those it hits, and a hammer hits the
+## frozen harder (StatusEffects). Returns the events. Changes state.
 static func melee_strike(state: GameState, player: PlayerState, direction: Vector2, reach: float,
-		arc_degrees: float, power: int) -> Array[GameEvent]:
+		arc_degrees: float, power: int, weapon: Weapon = null) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var origin: Vector2 = Interaction.feet_center(player.position)
 	var chance: float = player_crit_chance(player)
@@ -286,16 +297,23 @@ static func melee_strike(state: GameState, player: PlayerState, direction: Vecto
 		var push: Vector2 = center - origin
 		if push.length_squared() < 0.000001:
 			push = direction
-		events.append_array(hit_enemy(state, player.id, enemy, power, chance, push))
+		var factor: float = StatusEffects.damage_factor(enemy, StatusEffects.DAMAGE_HAMMER) \
+				if weapon != null and weapon.is_hammer else 1.0
+		var hit: Array[GameEvent] = hit_enemy(state, player.id, enemy, power, chance, push, factor)
+		events.append_array(hit)
+		if weapon != null:
+			events.append_array(StatusEffects.from_hit(state, enemy, hit, weapon.effect, weapon.effect_chance,
+					weapon.effect_ticks, player.id))
 	return events
 
 
 ## Damages `enemy` with attack power `power` (attacker `attacker_id`: a player id, 0 for
 ## none): `enemy_hit` {entity_id, def_id, damage, crit, hp_left}; then either death
-## (kill_enemy) or invulnerability and a knockback along `push`. Ignores invulnerable or
-## dead enemies (no events). Changes state.
+## (kill_enemy) or invulnerability and a knockback along `push` (not for EnemyDef.heavy).
+## `factor` multiplies the damage rolled (StatusEffects.damage_factor). Ignores invulnerable
+## or dead enemies (no events). Changes state.
 static func hit_enemy(state: GameState, attacker_id: int, enemy: EntityState, power: int, p_crit_chance: float,
-		push: Vector2) -> Array[GameEvent]:
+		push: Vector2, factor: float = 1.0) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	if enemy.hp <= 0 or enemy.invulnerable_ticks > 0:
 		return events
@@ -303,6 +321,8 @@ static func hit_enemy(state: GameState, attacker_id: int, enemy: EntityState, po
 	var defense: int = def.defense if def != null else 0
 	var roll: Dictionary = roll_damage(power, defense, p_crit_chance, state.rng.stream(RNG_STREAM))
 	var damage: int = roll["damage"]
+	if factor != 1.0:
+		damage = maxi(1, roundi(float(damage) * factor))
 	enemy.hp = maxi(enemy.hp - damage, 0)
 	events.append(GameEvent.new(&"enemy_hit", {
 		"entity_id": enemy.id, "def_id": enemy.def_id, "damage": damage, "crit": roll["crit"],
@@ -312,7 +332,8 @@ static func hit_enemy(state: GameState, attacker_id: int, enemy: EntityState, po
 		events.append_array(kill_enemy(state, enemy, attacker_id))
 		return events
 	enemy.invulnerable_ticks = maxi(enemy.invulnerable_ticks, ENEMY_HIT_INVULNERABLE_TICKS)
-	Motion.start_entity(enemy, Motion.knockback_motion(push), Motion.KNOCKBACK_TICKS)
+	if def == null or not def.heavy:
+		Motion.start_entity(enemy, Motion.knockback_motion(push), Motion.KNOCKBACK_TICKS)
 	return events
 
 
@@ -321,13 +342,17 @@ static func hit_enemy(state: GameState, attacker_id: int, enemy: EntityState, po
 ## player id; 0 = none) gets its XP. Events: `enemy_killed` {entity_id, def_id, killer,
 ## xp, position, loot: ground item entity ids}, then Progression.add_xp's events
 ## (`xp_gained` {amount, source: "kill"}, level-ups, skill unlocks) when a player got
-## XP, then for the lair boss `boss_defeated` (LairBoss.on_killed). Changes state.
+## XP, then for the lair boss `boss_defeated` (LairBoss.on_killed), then the small ones a
+## splitting slime leaves (EnemyPowers.split). A minor enemy (Enemies.is_minor) drops nothing
+## and gives less XP. Changes state.
 static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var def: EnemyDef = Enemies.def_of(enemy)
 	var xp: int = def.xp if def != null else 0
 	var dropped: Array[int] = []
-	if def != null:
+	if Enemies.is_minor(enemy):
+		xp = roundi(float(xp) * Enemies.MINOR_XP_FACTOR)
+	elif def != null:
 		for drop: Array in Gathering.roll_drop_list(def.loot, state.rng.stream(LOOT_STREAM)):
 			var item_id: StringName = drop[0]
 			var count: int = drop[1]
@@ -340,6 +365,8 @@ static func kill_enemy(state: GameState, enemy: EntityState, killer_id: int) -> 
 	}, killer_id))
 	events.append_array(Progression.add_xp(state, killer_id, xp, Progression.SOURCE_KILL))
 	events.append_array(LairBoss.on_killed(state, enemy))
+	if def != null and def.split_count > 0 and not Enemies.is_minor(enemy):
+		events.append_array(EnemyPowers.split(state, enemy, def))
 	return events
 
 
@@ -357,9 +384,11 @@ static func active_shield(player: PlayerState) -> ItemDef:
 	return null
 
 
-## True while the player's block counts: shield raised, a shield at hand, not fainted.
+## True while the player's block counts: shield raised, a shield at hand, not fainted, not
+## stunned.
 static func is_blocking(player: PlayerState) -> bool:
-	return player.blocking and not player.fainted and player.hp > 0 and active_shield(player) != null
+	return player.blocking and not player.fainted and player.hp > 0 and active_shield(player) != null \
+			and not StatusEffects.has(player, StatusEffects.STUNNED)
 
 
 ## True when a hit from `source_pos` comes from within BLOCK_HALF_ANGLE_DEGREES of the
@@ -423,6 +452,11 @@ static func fire(state: GameState, player: PlayerState, weapon: Weapon, directio
 	var projectile: EntityState = ProjectileSystem.spawn(state, ProjectileSystem.TEAM_PLAYER, player.id,
 			weapon.ammo_item, Interaction.feet_center(player.position), direction, PROJECTILE_SPEED_PX,
 			weapon.reach_px, attack_power(player, weapon), player_crit_chance(player))
+	var ammo: ItemDef = ContentDB.item(weapon.ammo_item)
+	if ammo != null and not ammo.effect.is_empty():
+		ProjectileSystem.set_effect(projectile, ammo.effect, ammo.effect_chance, ammo.effect_ticks)
+	else:
+		ProjectileSystem.set_effect(projectile, weapon.effect, weapon.effect_chance, weapon.effect_ticks)
 	events.append(ProjectileSystem.spawned_event(projectile))
 	events.append(GameEvent.new(&"inventory_changed", {}, player.id))
 	return events
@@ -438,4 +472,4 @@ static func skill_strike(state: GameState, player: PlayerState, skill: SkillDef,
 		arc = 360.0
 	var reach: float = skill.reach_px if skill.reach_px > 0.0 else weapon.reach_px
 	var power: int = roundi(float(attack_power(player, weapon)) * skill.power)
-	return melee_strike(state, player, direction, reach, arc, power)
+	return melee_strike(state, player, direction, reach, arc, power, weapon)

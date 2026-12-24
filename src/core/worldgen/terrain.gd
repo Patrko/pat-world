@@ -27,16 +27,26 @@ const TILLED_WET: int = 8
 ## because those are stored in saves (tile_overrides) and cannot be renumbered.
 const SNOW: int = 9
 
+# The Ember Wastes, generated from world generation version 3 on.
+## Grey ash: the ground of the wastes.
+const ASH: int = 10
+## Dark volcanic rock, mostly around the lava.
+const BASALT: int = 11
+## Molten rock: not water, but nothing can stand or build on it. Flying bodies and
+## projectiles pass over it.
+const LAVA: int = 12
+
 ## Ids worldgen can put in WorldMap.terrain, ascending.
-const GENERATED: Array[int] = [WATER_DEEP, WATER_SHALLOW, SAND, GRASS, FOREST, DIRT, ROCKY, SNOW]
+const GENERATED: Array[int] = [WATER_DEEP, WATER_SHALLOW, SAND, GRASS, FOREST, DIRT, ROCKY, SNOW, ASH, BASALT,
+		LAVA]
 
 ## Number of terrain ids including the override-only ones; valid ids are
 ## 0 .. ALL_COUNT - 1.
-const ALL_COUNT: int = 10
+const ALL_COUNT: int = 13
 
 const _NAMES: Array[StringName] = [
 	&"water_deep", &"water_shallow", &"sand", &"grass", &"forest", &"dirt", &"rocky",
-	&"tilled_dry", &"tilled_wet", &"snow",
+	&"tilled_dry", &"tilled_wet", &"snow", &"ash", &"basalt", &"lava",
 ]
 
 
@@ -49,9 +59,20 @@ static func is_water(terrain: int) -> bool:
 	return terrain == WATER_DEEP or terrain == WATER_SHALLOW
 
 
-## Land is every valid terrain that is not water (tilled soil included).
+## Land is every valid terrain a body can stand on: not water and not lava (tilled soil
+## included).
 static func is_land(terrain: int) -> bool:
-	return terrain >= SAND and terrain < ALL_COUNT
+	return terrain >= SAND and terrain < ALL_COUNT and terrain != LAVA
+
+
+## Generated terrain things live and grow on: all of it but lava.
+static func is_habitat(terrain: int) -> bool:
+	return is_generated(terrain) and terrain != LAVA
+
+
+## The ground of the Ember Wastes a body can stand on.
+static func is_wastes(terrain: int) -> bool:
+	return terrain == ASH or terrain == BASALT
 
 
 ## Tilled soil, dry or wet.

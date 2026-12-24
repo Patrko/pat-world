@@ -11,6 +11,10 @@ extends RefCounted
 ##   VERSION_ORIGINAL      the maps of the first release
 ##   VERSION_FROZEN_NORTH  adds snow in the north with its own nodes, the Ranger's dwelling
 ##                         and the ice cave lair
+##   VERSION_EMBER_WASTES  adds the Ember Wastes in the south (rules in EmberWastes): ash,
+##                         basalt and lava, their nodes, cactus, the Alchemist's and the
+##                         Fisher's dwellings and the dragon's nest. Its dwellings are placed
+##                         by another search (more of them must fit)
 ##
 ## Steps per attempt: terrain from noise (elevation with an island falloff, moisture,
 ## dirt patches) -> keep the largest land mass -> spawn -> snow (version 2) -> difficulty
@@ -25,8 +29,9 @@ const MAX_ATTEMPTS: int = 20
 
 const VERSION_ORIGINAL: int = 1
 const VERSION_FROZEN_NORTH: int = 2
+const VERSION_EMBER_WASTES: int = 3
 ## Version new worlds are generated with.
-const CURRENT_VERSION: int = VERSION_FROZEN_NORTH
+const CURRENT_VERSION: int = VERSION_EMBER_WASTES
 
 ## Tiles of forced deep water along every map edge.
 const BORDER_OCEAN: int = 8
@@ -99,8 +104,10 @@ const NPC_HERMIT: StringName = &"hermit"
 const NPC_SMITH: StringName = &"smith"
 const NPC_FARMER: StringName = &"farmer"
 const NPC_RANGER: StringName = &"ranger"
+const NPC_ALCHEMIST: StringName = &"alchemist"
+const NPC_FISHER: StringName = &"fisher"
 ## Placement order and biome of each dwelling (dwelling_npcs() for the ones of a version).
-const DWELLING_NPCS: Array[StringName] = [NPC_HERMIT, NPC_SMITH, NPC_FARMER, NPC_RANGER]
+const DWELLING_NPCS: Array[StringName] = [NPC_HERMIT, NPC_SMITH, NPC_FARMER, NPC_RANGER, NPC_ALCHEMIST, NPC_FISHER]
 const BIOME_FOREST: int = 0
 const BIOME_ROCKY: int = 1
 const BIOME_GRASSLAND: int = 2
@@ -122,7 +129,8 @@ const DWELLING_TRIES: int = 30
 # quests (the troll's is just "lair", as in the quests written when there was only one).
 const LAIR_TROLL: StringName = &"lair"
 const LAIR_ICE_CAVE: StringName = &"ice_cave"
-const LAIR_IDS: Array[StringName] = [LAIR_TROLL, LAIR_ICE_CAVE]
+const LAIR_DRAGON_NEST: StringName = &"dragon_nest"
+const LAIR_IDS: Array[StringName] = [LAIR_TROLL, LAIR_ICE_CAVE, LAIR_DRAGON_NEST]
 const LAIR_SIZE: Vector2i = Vector2i(2, 2)
 ## The troll lair goes in ring 3 forest when there is any, else in the farthest forest
 ## site; closer than this counts as a failed constraint.
@@ -144,6 +152,9 @@ static func dwelling_npcs(version: int) -> Array[StringName]:
 	var out: Array[StringName] = DWELLING_NPCS.duplicate()
 	if version < VERSION_FROZEN_NORTH:
 		out.erase(NPC_RANGER)
+	if version < VERSION_EMBER_WASTES:
+		out.erase(NPC_ALCHEMIST)
+		out.erase(NPC_FISHER)
 	return out
 
 
@@ -196,18 +207,29 @@ static func _generate_attempt(width: int, height: int, version: int, rng: Random
 		if snow_share(map) < SNOW_MIN_LAND_SHARE:
 			map.problems.append("only %.1f %% of the land is snow" % (100.0 * snow_share(map)))
 			return map
+	if version >= VERSION_EMBER_WASTES:
+		EmberWastes.make_terrain(map, rng)
+		if not map.problems.is_empty():
+			return map
 	_compute_rings(map)
 	_place_nodes(map, rng, snowy_woods)
+	if version >= VERSION_EMBER_WASTES:
+		EmberWastes.place_nodes(map, rng)
 	_secure_spawn(map, rng)
 	var reachable: PackedByteArray = _flood(map.walkable_mask(), width, height, map.index_of(map.spawn_tile))
 	var masks: Array[PackedByteArray] = _biome_masks(map)
 	var sats: Array[PackedInt32Array] = []
 	for mask: PackedByteArray in masks:
 		sats.append(_summed_area(mask, width, height))
-	_place_dwellings(map, version, rng, reachable, masks, sats)
+	if version >= VERSION_EMBER_WASTES:
+		EmberWastes.place_dwellings(map, rng, reachable, masks, sats)
+	else:
+		_place_dwellings(map, version, rng, reachable, masks, sats)
 	_place_troll_lair(map, rng, reachable, masks, sats)
 	if version >= VERSION_FROZEN_NORTH:
 		_place_ice_cave(map, rng, reachable, masks, sats)
+	if version >= VERSION_EMBER_WASTES:
+		EmberWastes.place_dragon_nest(map, rng, reachable)
 	_check_reachable(map)
 	return map
 
@@ -617,7 +639,7 @@ static func _biome_masks(map: WorldMap) -> Array[PackedByteArray]:
 	land.resize(n)
 	for i: int in n:
 		var t: int = map.terrain[i]
-		if t >= Terrain.SAND:
+		if Terrain.is_land(t):
 			land[i] = 1
 		if t == Terrain.FOREST:
 			forest[i] = 1

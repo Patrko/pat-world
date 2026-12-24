@@ -24,6 +24,7 @@ const RECIPE_FORMAT: String = "New recipe: %s"
 const XP_FORMAT: String = "+%d XP"
 const LAIR_TEXT: String = "Find the troll's lair"
 const ICE_CAVE_TEXT: String = "Find the ice cave"
+const DRAGON_NEST_TEXT: String = "Find the dragon nest"
 const PLACE_FORMAT: String = "Visit the %s"
 const TILE_TEXT: String = "Reach the marked place"
 
@@ -108,6 +109,8 @@ static func objective_text(objective: Dictionary) -> String:
 				return LAIR_TEXT
 			if target == QuestDef.REACH_ICE_CAVE:
 				return ICE_CAVE_TEXT
+			if target == QuestDef.REACH_DRAGON_NEST:
+				return DRAGON_NEST_TEXT
 			if target.is_empty():
 				return TILE_TEXT
 			var npc: NpcDef = ContentDB.npc(target)

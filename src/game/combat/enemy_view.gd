@@ -108,11 +108,11 @@ func setup(entity: EntityState, tick: int) -> bool:
 	var def: EnemyDef = Enemies.def_of(entity)
 	var sheet: StringName = entity.def_id
 	if def != null:
-		max_hp = maxi(def.hp, 1)
+		max_hp = Enemies.max_hp(entity)
 		_step_px = maxf(def.speed / float(ClockState.TICKS_PER_SECOND), 0.01)
 		if not def.sprite.is_empty():
 			sheet = def.sprite
-		shadow.set_size(DropShadow.enemy_size(def.body_radius_px, def.move_style == EnemyDef.MOVE_FLY))
+		shadow.set_size(DropShadow.enemy_size(def.body_radius_px, Enemies.is_flying(entity)))
 	else:
 		max_hp = maxi(entity.hp, 1)
 	var ok: bool = visual.setup(sheet)

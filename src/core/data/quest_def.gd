@@ -26,7 +26,9 @@ const OBJECTIVE_TYPES: Array[StringName] = [OBJ_GATHER, OBJ_KILL, OBJ_BUILD, OBJ
 ## the troll's.
 const REACH_LAIR: StringName = &"lair"
 const REACH_ICE_CAVE: StringName = &"ice_cave"
-const REACH_PLACES: Array[StringName] = [&"hermit", &"smith", &"farmer", &"ranger", REACH_LAIR, REACH_ICE_CAVE]
+const REACH_DRAGON_NEST: StringName = &"dragon_nest"
+const REACH_PLACES: Array[StringName] = [&"hermit", &"smith", &"farmer", &"ranger", REACH_LAIR, REACH_ICE_CAVE,
+		&"alchemist", &"fisher", REACH_DRAGON_NEST]
 const REACH_RADIUS_TILES: int = 3
 
 ## Unique id; also the file name (data/quests/<id>.tres).

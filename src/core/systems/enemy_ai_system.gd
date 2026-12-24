@@ -63,12 +63,21 @@ extends System
 ## pack mates (same ai.pack) that are idle or wandering within
 ## PACK_ALERT_SIGHT_FACTOR x their sight: they notice the same target.
 ##
+## Special kinds: a stunned enemy does nothing (its wind-up waits); a teleporting one
+## (EnemyDef.blink_tiles) blinks away in a fight (EnemyPowers.try_blink); an enemy with a
+## `brain` belongs to another system (DragonSystem, which extends this one).
+##
 ## Events (global, player_id 0): `enemy_state_changed` {entity_id, state} on every
 ## state change; `enemy_windup` {entity_id, attack_id, ticks} when a wind-up starts;
 ## `enemy_attacked` {entity_id, attack_id} when it strikes (before the hit or
 ## projectile events); `enemy_despawned` (crumbling).
 
 const _UNAWARE: Array[StringName] = [EnemyAI.STATE_IDLE, EnemyAI.STATE_WANDER]
+
+
+## True for the enemies this system runs.
+func _handles(def: EnemyDef) -> bool:
+	return def.brain.is_empty()
 
 
 func tick(state: GameState) -> Array[GameEvent]:
@@ -85,7 +94,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 		if def == null:
 			def = Enemies.def_of(enemy)
 			defs[enemy.def_id] = def
-		if def == null or def.attacks.is_empty():
+		if def == null or def.attacks.is_empty() or not _handles(def):
 			continue
 		# Time slicing: an idle enemy only acts on its sight-check tick, unless it was just
 		# hit (a hit sets invulnerable_ticks) or is being knocked back.
@@ -103,6 +112,9 @@ func _tick_enemy(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNum
 		EnemyAI.init_ai(e, e.position, 0, rng, state.tick)
 	if def.night_only and not state.clock.is_night():
 		events.append(Enemies.despawn(state, e, Enemies.DESPAWN_DAWN))
+		return
+	if StatusEffects.has(e, StatusEffects.STUNNED):
+		e.velocity = Vector2.ZERO
 		return
 	var last_hp: int = EnemyAI.get_int(e, EnemyAI.KEY_LAST_HP, e.hp)
 	var was_hit: bool = e.hp < last_hp
@@ -189,6 +201,8 @@ func _fight(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGe
 		return
 	if _should_flee(e, def):
 		_set_state(e, EnemyAI.STATE_FLEE, events)
+		return
+	if def.blink_tiles > 0 and EnemyPowers.try_blink(state, e, def, dist, rng, events):
 		return
 	var ready: bool = state.tick >= EnemyAI.get_int(e, EnemyAI.KEY_READY_TICK)
 	if ready and EnemyAI.state_of(e) == EnemyAI.STATE_COOLDOWN:
@@ -358,6 +372,8 @@ func _strike(state: GameState, e: EntityState, def: EnemyDef, events: Array[Game
 		var projectile: EntityState = ProjectileSystem.spawn(state, ProjectileSystem.TEAM_ENEMY, e.id,
 				EnemyDef.attack_projectile_item(attack), center, direction, EnemyDef.attack_projectile_speed(attack),
 				EnemyDef.attack_range(attack) + EnemyAI.PROJECTILE_EXTRA_RANGE_PX, power, 0.0)
+		ProjectileSystem.set_effect(projectile, EnemyDef.attack_effect(attack),
+				EnemyDef.attack_effect_chance(attack), EnemyDef.attack_effect_ticks(attack))
 		events.append(ProjectileSystem.spawned_event(projectile))
 	else:
 		var reach: float = EnemyDef.attack_range(attack)
@@ -372,7 +388,10 @@ func _strike(state: GameState, e: EntityState, def: EnemyDef, events: Array[Game
 			var player_center: Vector2 = EnemyAI.player_center(player)
 			if Combat.sector_hits_circle(center, aim, reach, arc, player_center, Combat.PLAYER_BODY_RADIUS_PX) \
 					and EnemyAI.has_line_of_sight(state, center, player_center):
-				events.append_array(Combat.damage_player(state, player_id, power, center))
+				_hit_player(state, player, attack, power, center, events)
+		var fire: int = EnemyDef.attack_fire_ticks(attack)
+		if fire > 0:
+			events.append_array(BurningGround.ignite(state, _tiles_in_sector(state, center, aim, reach, arc), fire))
 	EnemyAI.set_num(e, EnemyAI.KEY_READY_TICK, float(state.tick + EnemyDef.attack_cooldown_ticks(attack)))
 	EnemyAI.set_num(e, EnemyAI.KEY_NEXT_ATTACK, float((index + 1) % def.attacks.size()))
 	EnemyAI.set_num(e, EnemyAI.KEY_UNTIL, float(state.tick + EnemyAI.ATTACK_RECOVERY_TICKS))
@@ -381,6 +400,26 @@ func _strike(state: GameState, e: EntityState, def: EnemyDef, events: Array[Game
 
 # --- Helpers ----------------------------------------------------------------------------
 
+## `attack` lands on `player` from `center`: damage, then its status effect.
+func _hit_player(state: GameState, player: PlayerState, attack: Dictionary, power: int, center: Vector2,
+		events: Array[GameEvent]) -> void:
+	var hit: Array[GameEvent] = Combat.damage_player(state, player.id, power, center)
+	events.append_array(hit)
+	events.append_array(StatusEffects.from_hit(state, player, hit, EnemyDef.attack_effect(attack),
+			EnemyDef.attack_effect_chance(attack), EnemyDef.attack_effect_ticks(attack)))
+
+
+## The tiles whose centre lies in the sector and in line of sight from `center`.
+func _tiles_in_sector(state: GameState, center: Vector2, aim: Vector2, reach: float, arc: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for tile: Vector2i in BurningGround.tiles_within(center, reach):
+		var tile_center: Vector2 = WorldState.tile_center(tile)
+		if Combat.sector_hits_circle(center, aim, reach, arc, tile_center, 0.0) \
+				and EnemyAI.has_line_of_sight(state, center, tile_center):
+			out.append(tile)
+	return out
+
+
 ## The target player when it is still valid, else null.
 func _target(state: GameState, e: EntityState) -> PlayerState:
 	var player: PlayerState = state.players.get(EnemyAI.target_of(e))
@@ -388,7 +427,7 @@ func _target(state: GameState, e: EntityState) -> PlayerState:
 
 
 func _should_flee(e: EntityState, def: EnemyDef) -> bool:
-	return def.flee_below_hp_fraction > 0.0 and float(e.hp) < def.flee_below_hp_fraction * float(def.hp)
+	return def.flee_below_hp_fraction > 0.0 and float(e.hp) < def.flee_below_hp_fraction * float(Enemies.max_hp(e))
 
 
 func _next_attack_index(e: EntityState, def: EnemyDef) -> int:
@@ -435,6 +474,8 @@ func _approach(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumbe
 ## straight at the target). Changes state.
 func _path_step(state: GameState, e: EntityState, def: EnemyDef, attack: Dictionary, to_target: Vector2,
 		dist: float, unseen: bool) -> bool:
+	if def.move_style == EnemyDef.MOVE_GHOST:
+		return false
 	var flying: bool = def.move_style == EnemyDef.MOVE_FLY
 	var path_value: Variant = e.ai.get(EnemyAI.KEY_PATH)
 	var path: Array = path_value if path_value is Array else []

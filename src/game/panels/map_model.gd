@@ -41,6 +41,7 @@ const LABEL_LAIR: String = "Troll lair"
 const LAIR_LABELS: Dictionary[StringName, String] = {
 	WorldGen.LAIR_TROLL: LABEL_LAIR,
 	WorldGen.LAIR_ICE_CAVE: "Ice cave",
+	WorldGen.LAIR_DRAGON_NEST: "Dragon nest",
 }
 
 ## Terrain id -> colour (SPEC 9.1, the colours the terrain tiles are filled with):
@@ -57,6 +58,9 @@ const TERRAIN_COLORS: Dictionary[int, Color] = {
 	Terrain.TILLED_DRY: Color("9a5a30"),
 	Terrain.TILLED_WET: Color("5a2e1a"),
 	Terrain.SNOW: Color("e4f0ff"),
+	Terrain.ASH: Color("4a4652"),
+	Terrain.BASALT: Color("2c2a33"),
+	Terrain.LAVA: Color("f0501e"),
 }
 ## Unknown terrain (UI_EDGE).
 const UNKNOWN_COLOR: Color = Color("0e0a1c")

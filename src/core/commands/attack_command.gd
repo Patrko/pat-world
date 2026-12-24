@@ -59,7 +59,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 		events.append_array(Combat.fire(state, player, weapon, direction))
 	else:
 		events.append_array(Combat.melee_strike(state, player, direction, weapon.reach_px, weapon.arc_degrees,
-				Combat.attack_power(player, weapon)))
+				Combat.attack_power(player, weapon), weapon))
 	return events
 
 

@@ -14,6 +14,8 @@ extends System
 ##   the last spend, at half rate while hunger < LOW_HUNGER.
 ## - Cold (Warmth.is_cold: on snow without warm clothing or a campfire): hunger drains and
 ##   stamina regenerates by the Warmth.COLD_* factors, on top of the ones above.
+## - Hot (Heat.is_hot: in the Ember Wastes by day without cooling): hunger drains
+##   Heat.HOT_HUNGER_MULTIPLIER times as fast.
 ## - HP <= 0 (from any source): the player faints (`player_fainted`).
 ## A fainted player ignores moves; after FAINT_TICKS it drops part of its inventory
 ## around the faint spot as ground items and respawns at its spawn point
@@ -94,18 +96,20 @@ func tick(state: GameState) -> Array[GameEvent]:
 			continue
 		var sprinting: bool = is_sprinting_now(state, player)
 		var cold: bool = Warmth.is_cold(state, player_id)
-		_tick_hunger_and_health(player, sprinting, cold, events)
+		_tick_hunger_and_health(player, sprinting, cold, Heat.is_hot(state, player_id), events)
 		_tick_stamina(player, sprinting, cold)
 		if player.hp <= 0:
 			events.append(faint(player))
 	return events
 
 
-func _tick_hunger_and_health(player: PlayerState, sprinting: bool, cold: bool,
+func _tick_hunger_and_health(player: PlayerState, sprinting: bool, cold: bool, hot: bool,
 		events: Array[GameEvent]) -> void:
 	var drain: float = HUNGER_PER_TICK * (SPRINT_HUNGER_MULTIPLIER if sprinting else 1.0)
 	if cold:
 		drain *= Warmth.COLD_HUNGER_MULTIPLIER
+	if hot:
+		drain *= Heat.HOT_HUNGER_MULTIPLIER
 	player.hunger -= drain
 	if player.hunger < HUNGER_EPSILON:
 		player.hunger = 0.0
@@ -151,12 +155,13 @@ func _tick_stamina(player: PlayerState, sprinting: bool, cold: bool) -> void:
 
 
 ## Makes `player` faint now: HP 0, survival paused, respawn after FAINT_TICKS; any
-## forced motion stops and the block drops. Returns `player_fainted` {position}. The
+## forced motion stops, the block drops and status effects end (without events). Returns `player_fainted` {position}. The
 ## one faint path: the tick above and Combat.damage_player() use it. Changes state.
 static func faint(player: PlayerState) -> GameEvent:
 	player.hp = 0
 	Motion.stop(player)
 	player.blocking = false
+	player.effects.clear()
 	player.fainted = true
 	player.faint_ticks_left = FAINT_TICKS
 	player.is_sprinting = false

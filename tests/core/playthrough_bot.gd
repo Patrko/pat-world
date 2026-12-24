@@ -362,7 +362,8 @@ func move_cmd(goal: Vector2, may_sprint: bool = true) -> MoveCommand:
 	elif not _sprinting and may_sprint and player.stamina >= SPRINT_START and delta.length() > 24.0:
 		_sprinting = true
 	var sprint: bool = _sprinting and delta.length() > 2.0
-	var length: float = MoveCommand.speed(sprint, Combat.is_blocking(player)) / float(ClockState.TICKS_PER_SECOND)
+	var length: float = MoveCommand.speed(sprint, Combat.is_blocking(player), StatusEffects.speed_factor(player)) \
+			/ float(ClockState.TICKS_PER_SECOND)
 	var motion: Vector2 = delta.limit_length(length)
 	var target: Vector2 = Collision.move_and_slide(state, player.position, motion, Collision.PLAYER_BOX)
 	return MoveCommand.new(target, _facing_of(motion, player.facing), sprint)

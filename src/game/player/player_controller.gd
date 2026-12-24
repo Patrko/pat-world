@@ -325,7 +325,8 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 		move_facing = _facing_for(input.move_dir, facing)
 		walked = predicted
 		if moving:
-			var motion: Vector2 = Vector2(input.move_dir).normalized() * MoveCommand.speed(sprint, blocking) \
+			var motion: Vector2 = Vector2(input.move_dir).normalized() \
+					* MoveCommand.speed(sprint, blocking, StatusEffects.speed_factor(player)) \
 					/ float(ClockState.TICKS_PER_SECOND)
 			walked = Collision.move_and_slide(state, predicted, motion, Collision.PLAYER_BOX)
 	# Where the body is when this tick's other commands apply: after the move (a dodge or
