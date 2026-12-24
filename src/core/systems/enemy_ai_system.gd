@@ -134,15 +134,16 @@ func _tick_enemy(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNum
 	var can_move: bool = e.forced_ticks_left <= 0
 	var look: bool = (state.tick + e.id) % EnemyAI.SIGHT_CHECK_TICKS == 0
 	e.velocity = Vector2.ZERO
+	# The most common ones first.
 	match e.ai_state:
-		EnemyAI.STATE_IDLE:
-			_idle(state, e, def, rng, look, was_hit, events)
 		EnemyAI.STATE_WANDER:
 			_wander(state, e, def, rng, look, was_hit, can_move, events)
-		EnemyAI.STATE_NOTICE:
-			_notice(state, e, def, events)
 		EnemyAI.STATE_CHASE, EnemyAI.STATE_COOLDOWN:
 			_fight(state, e, def, rng, can_move, events)
+		EnemyAI.STATE_IDLE:
+			_idle(state, e, def, rng, look, was_hit, events)
+		EnemyAI.STATE_NOTICE:
+			_notice(state, e, def, events)
 		EnemyAI.STATE_WINDUP:
 			_windup(state, e, def, events)
 		EnemyAI.STATE_ATTACK:
@@ -473,7 +474,7 @@ func _next_attack_index(e: EntityState, def: EnemyDef) -> int:
 
 
 func _next_attack(e: EntityState, def: EnemyDef) -> Dictionary:
-	return Elites.attack_of(e, def.attacks[_next_attack_index(e, def)])
+	return Elites.attack_of(e, def.attacks[_next_attack_index(e, def) if def.attacks.size() > 1 else 0])
 
 
 ## Moves toward (or, with a keep band, away from) the target `to_target` (body centre

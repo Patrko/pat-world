@@ -393,6 +393,8 @@ static func plan_path(state: GameState, entity: EntityState, target_center: Vect
 			start_found = true
 	if not start_found:
 		return out
+	# Most bodies fit on one tile: every tile is then asked for once, and needs no cache.
+	var one_tile: bool = cells == Vector2i.ONE
 	var parents: Dictionary[Vector2i, Vector2i] = {start: start}
 	var taken: Dictionary[Vector2i, bool] = {}
 	var queue: Array[Vector2i] = [start]
@@ -413,7 +415,8 @@ static func plan_path(state: GameState, entity: EntityState, target_center: Vect
 			var next: Vector2i = anchor + dir
 			if parents.has(next) or taken.has(next):
 				continue
-			if not _anchor_free(state, next, cells, flying, blocked):
+			if Collision.is_tile_blocked_for(state, next, flying) if one_tile \
+					else not _anchor_free(state, next, cells, flying, blocked):
 				taken[next] = true
 				continue
 			parents[next] = anchor

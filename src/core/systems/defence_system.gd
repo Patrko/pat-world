@@ -20,6 +20,8 @@ const TURRET_SPEED_PX: float = 260.0
 
 func tick(state: GameState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
+	if state.world.structures.is_empty():
+		return events
 	_tick_spikes(state, events)
 	_tick_lookouts(state, events)
 	return events

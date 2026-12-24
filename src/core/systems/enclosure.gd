@@ -10,7 +10,8 @@ extends RefCounted
 ##
 ## One call visits at most MAX_TILES tiles. A spawning system that asks for many tiles per tick
 ## passes the same `known` every time (structures only change when commands are applied, before
-## the systems run): a fill answers for every tile it went over.
+## the systems run): a fill answers for every tile it went over, and one that comes to a tile
+## known as open ends there.
 
 const MAX_TILES: int = 512
 
@@ -34,7 +35,7 @@ static func is_enclosed(state: GameState, tile: Vector2i, known: Dictionary[Vect
 			if seen.has(neighbour) or Collision.is_tile_blocked(state, neighbour):
 				continue
 			seen[neighbour] = false
-			if seen.size() >= MAX_TILES:
+			if seen.size() >= MAX_TILES or known.has(neighbour):
 				known.merge(seen)
 				return false
 			frontier.append(neighbour)

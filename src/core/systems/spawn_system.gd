@@ -28,7 +28,7 @@ extends System
 ## is_spawn_tile(): in the map, the def's box free there (Collision.is_box_blocked:
 ## land, no blocking node or structure, no footprint), at least MIN_DISTANCE_TILES
 ## from every player's feet, not in a safe zone (in_safe_zone), and not inside a closed
-## room (Enclosure.is_enclosed; cached for the attempt, as structures only change
+## room (Enclosure.is_enclosed; cached for the tick, as structures only change
 ## between steps).
 ##
 ## Safe zones (decision for a safe-ish start): no spawns within SPAWN_POINT_SAFE_TILES
@@ -76,10 +76,11 @@ func tick(state: GameState) -> Array[GameEvent]:
 	var ids: Array[int] = []
 	ids.assign(state.players.keys())
 	ids.sort()
+	var enclosed: Dictionary[Vector2i, bool] = {}
 	for player_id: int in ids:
 		var player: PlayerState = state.players[player_id]
 		if EnemyAI.is_valid_target(player):
-			events.append_array(attempt(state, player, state.rng.stream(RNG_STREAM)))
+			events.append_array(attempt(state, player, state.rng.stream(RNG_STREAM), enclosed))
 	return events
 
 
@@ -127,8 +128,10 @@ static func cap(state: GameState) -> int:
 	return Difficulty.cap(state, normal)
 
 
-## One spawn attempt around `player` (rule 2 of the class comment). Changes state.
-static func attempt(state: GameState, player: PlayerState, rng: RandomNumberGenerator) -> Array[GameEvent]:
+## One spawn attempt around `player` (rule 2 of the class comment); `enclosed`: the Enclosure
+## results of this tick so far. Changes state.
+static func attempt(state: GameState, player: PlayerState, rng: RandomNumberGenerator,
+		enclosed: Dictionary[Vector2i, bool] = {}) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var room: int = cap(state) - count_near(state, player.position)
 	if state.world.events.moon_active:
@@ -143,7 +146,6 @@ static func attempt(state: GameState, player: PlayerState, rng: RandomNumberGene
 	var def: EnemyDef = pick_def(state, tile, rng)
 	if def == null:
 		return events
-	var enclosed: Dictionary[Vector2i, bool] = {}
 	if not is_spawn_tile(state, def, tile, enclosed):
 		return events
 	var tiles: Array[Vector2i] = [tile]
@@ -199,7 +201,7 @@ static func pick_def(state: GameState, tile: Vector2i, rng: RandomNumberGenerato
 
 
 ## True when an enemy of `def` may spawn on `tile` (see the class comment). `enclosed`
-## caches Enclosure results for one attempt. Pure apart from the cache.
+## caches Enclosure results for one tick. Pure apart from the cache.
 static func is_spawn_tile(state: GameState, def: EnemyDef, tile: Vector2i,
 		enclosed: Dictionary[Vector2i, bool]) -> bool:
 	var map: WorldMap = state.world.map

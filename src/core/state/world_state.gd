@@ -346,7 +346,7 @@ func is_door_open(tile: Vector2i) -> bool:
 func structure_blocks(tile: Vector2i) -> bool:
 	if not structures.has(tile):
 		return false
-	var def: StructureDef = structure_def_at(tile)
+	var def: StructureDef = ContentDB.structure(structure_id_at(tile))
 	if def == null or not def.blocks:
 		return false
 	return not (def.interact == StructureDef.INTERACT_DOOR and is_door_open(tile))
