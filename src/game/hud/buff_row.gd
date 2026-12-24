@@ -5,7 +5,7 @@ extends Control
 ## flashing" it only turns orange). Purely visual: the HUD sets the list and the place.
 
 const ICON_PX: int = 12
-const CELL: Vector2i = Vector2i(34, 15)
+const CELL: Vector2i = Vector2i(38, 15)
 const GAP: int = 2
 const PER_ROW: int = 3
 const LAST_SECONDS: float = 5.0

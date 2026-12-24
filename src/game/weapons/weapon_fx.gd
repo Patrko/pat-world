@@ -390,10 +390,7 @@ func _slam(player_id: int, radius: float) -> void:
 	if not is_near(center, radius):
 		return
 	ground.strip(&"hammer_slam", center)
-	# Only the cracks of the picture stay.
-	var cracks: FxCanvas.Item = ground.decal(&"hammer_slam", 4, center, 1.4, 0.3, 0.3)
-	if cracks != null:
-		cracks.inset = 18
+	ground.cracks(center, radius * 0.85, Color("4a2c26"), 1.6, rng, 0.12)
 	ground.ring(center, radius * 0.4, radius, Color("fff6e0"), 2.0, 0.2)
 	ground.ring(center, radius * 0.2, radius * 0.9, Color("f5c080"), 1.0, 0.32, 0.05)
 	for i: int in 6:

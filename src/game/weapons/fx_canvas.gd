@@ -8,6 +8,7 @@ extends Node2D
 ## - ring(): a circle growing or shrinking, `gaps` > 0 = broken into that many dashes;
 ## - disc(): a filled circle that fades (flashes: the caller asks AccessOptions first);
 ## - streak(): a line that shortens towards its end; bolt(): lightning (BoltShape);
+## - cracks(): cracks in the ground that stay a moment;
 ## - image(): a texture that fades (afterimages, a thrown item).
 ## Every record may start later (`delay`) and drift (`velocity`). `unshaded` = neither the
 ## night nor a light changes it (fire, magic). The owner calls advance() once per frame; it
@@ -20,6 +21,7 @@ const DISC: int = 3
 const STREAK: int = 4
 const BOLT: int = 5
 const IMAGE: int = 6
+const CRACKS: int = 7
 ## Alpha steps of everything that fades (no smooth gradients).
 const FADE_STEPS: float = 4.0
 
@@ -47,8 +49,8 @@ class Item:
 	## Part of the life after which it fades.
 	var fade_from: float = 0.5
 	var scale: float = 1.0
-	## Pixels left out at every side of the cell (only the middle of the picture).
-	var inset: int = 0
+	## Pixels of cracks.
+	var cells: PackedVector2Array = PackedVector2Array()
 	var bolt: BoltShape = null
 	var serial: int = 0
 
@@ -164,6 +166,24 @@ func bolt(shape: BoltShape, seconds: float) -> Item:
 	return item
 
 
+## Bent cracks from `at` outwards to about `radius` px.
+func cracks(at: Vector2, radius: float, color: Color, seconds: float, rng: RandomNumberGenerator, delay: float = 0.0) -> Item:
+	var item: Item = _take(CRACKS, at, seconds, delay)
+	item.color = color
+	item.cells = PackedVector2Array()
+	var rays: int = 7
+	for i: int in rays:
+		var angle: float = TAU * (float(i) + rng.randf_range(-0.3, 0.3)) / float(rays)
+		var flat: Vector2 = Vector2(1.0, 0.7)
+		var end: Vector2 = Vector2.from_angle(angle) * radius * rng.randf_range(0.6, 1.0) * flat
+		var way: Array[Vector2i] = BoltShape.bent(Vector2.from_angle(angle) * radius * 0.25 * flat, end, rng, 3.0)
+		var fork: Vector2i = way[way.size() >> 1]
+		way.append_array(Telegraph.pixel_line(fork, fork + Vector2i((Vector2.from_angle(angle + 0.8) * radius * 0.25).round())))
+		for cell: Vector2i in way:
+			item.cells.append(Vector2(cell))
+	return item
+
+
 ## `texture` with its top-left corner `offset` px from `at`, in `color`, fading.
 func image(texture: Texture2D, at: Vector2, offset: Vector2, color: Color, seconds: float, scale_by: float = 1.0,
 		delay: float = 0.0) -> Item:
@@ -216,7 +236,6 @@ func _take(kind: int, at: Vector2, seconds: float, delay: float) -> Item:
 	out.velocity = Vector2.ZERO
 	out.color = Color.WHITE
 	out.scale = 1.0
-	out.inset = 0
 	out.fade_from = 0.5
 	out.sheet = null
 	out.texture = null
@@ -253,9 +272,8 @@ func _draw_item(item: Item) -> void:
 	match item.kind:
 		STRIP, DECAL:
 			var index: int = item.frame + mini(int(item.t * item.fps), item.count - 1)
-			var part_px: Rect2 = item.sheet.region(index).grow(-float(item.inset))
-			var corner: Vector2 = Vector2.ONE * float(item.inset) - Vector2(item.sheet.anchor)
-			draw_texture_rect_region(item.sheet.texture, Rect2(at + corner * item.scale, part_px.size * item.scale), part_px, color)
+			draw_texture_rect_region(item.sheet.texture, Rect2(at - Vector2(item.sheet.anchor) * item.scale,
+					Vector2(item.sheet.cell) * item.scale), item.sheet.region(index), color)
 		RING:
 			var eased: float = 1.0 - (1.0 - done) * (1.0 - done)
 			draw_ring(self, at, roundf(lerpf(item.from_radius, item.to_radius, eased)), color, item.width, item.gaps, 0.0)
@@ -267,6 +285,9 @@ func _draw_item(item: Item) -> void:
 				draw_rect(Rect2(Vector2(p), Vector2(1.0, item.width)), color)
 		BOLT:
 			item.bolt.draw_on(self, done)
+		CRACKS:
+			for cell: Vector2 in item.cells:
+				draw_rect(Rect2(at + cell, Vector2.ONE), color)
 		IMAGE:
 			draw_texture_rect(item.texture, Rect2(at + item.to, item.texture.get_size() * item.scale), false, color)
 

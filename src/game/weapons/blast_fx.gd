@@ -57,7 +57,7 @@ func show(center: Vector2, radius: float, source: StringName) -> void:
 	fx.ground.ring(center, radius * 0.3, radius, CORE_COLOR, 2.0, 0.22)
 	fx.ground.ring(center, radius * 0.2, radius, FIRE_COLOR, 1.0, 0.4, 0.05)
 	fx.lights.flash(center, FxLights.LARGE if radius > SMALL_RADIUS else FxLights.MIDDLE,
-			STAR_COLOR.lerp(FIRE_COLOR, 0.5) if is_star else FIRE_COLOR, 0.5)
+			STAR_COLOR.lerp(FIRE_COLOR, 0.8) if is_star else FIRE_COLOR, 0.5)
 	_smoke(center, radius)
 	_chunks(center, radius, is_star)
 	if radius > SMALL_RADIUS:

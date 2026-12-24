@@ -25,7 +25,7 @@ static func through(points: PackedVector2Array, wet: Array[bool], rng: RandomNum
 		var marks: PackedByteArray = PackedByteArray()
 		for i: int in range(1, points.size()):
 			var is_wet: bool = i - 1 < wet.size() and wet[i - 1]
-			for p: Vector2i in _bent(points[i - 1], points[i], rng):
+			for p: Vector2i in bent(points[i - 1], points[i], rng):
 				# The bolt dies in pieces.
 				if frame == FRAMES - 1 and (p.x + p.y * 3) % 7 < 3:
 					continue
@@ -36,7 +36,7 @@ static func through(points: PackedVector2Array, wet: Array[bool], rng: RandomNum
 			if frame < FRAMES - 1 and way.length() > 28.0:
 				var start: Vector2 = points[i - 1] + way * rng.randf_range(0.35, 0.65)
 				var side: Vector2 = way.normalized().rotated(0.9 if rng.randf() < 0.5 else -0.9) * rng.randf_range(7.0, 13.0)
-				for p: Vector2i in _bent(start, start + side, rng):
+				for p: Vector2i in bent(start, start + side, rng):
 					cells.append(Vector2(p))
 					marks.append(2)
 		out._cells.append(cells)
@@ -44,7 +44,8 @@ static func through(points: PackedVector2Array, wet: Array[bool], rng: RandomNum
 	return out
 
 
-static func _bent(from: Vector2, to: Vector2, rng: RandomNumberGenerator) -> Array[Vector2i]:
+## Pixels of a line from `from` to `to` with bends of up to `bend_px`.
+static func bent(from: Vector2, to: Vector2, rng: RandomNumberGenerator, bend_px: float = BEND_PX) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var way: Vector2 = to - from
 	var bends: int = maxi(int(way.length() / BEND_EVERY), 1)
@@ -54,7 +55,7 @@ static func _bent(from: Vector2, to: Vector2, rng: RandomNumberGenerator) -> Arr
 	for i: int in range(1, bends + 1):
 		var p: Vector2 = from + way * (float(i) / float(bends))
 		if i < bends:
-			p += side * sign_now * rng.randf_range(1.5, BEND_PX)
+			p += side * sign_now * rng.randf_range(1.0, bend_px)
 			sign_now = -sign_now
 		var next: Vector2i = Vector2i(p.round())
 		out.append_array(Telegraph.pixel_line(last, next))
