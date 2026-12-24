@@ -32,6 +32,7 @@ func icons(shapes: Dictionary[String, PackedStringArray]) -> Array[Array]:
 	_gear(out, shapes)
 	_potions(out)
 	_structures(out)
+	_thrown(out)
 	for e: String in _fu.errors + _bp.errors:
 		errors.append(e)
 	return out
@@ -748,6 +749,26 @@ func _egg_icon() -> Canvas:
 	]), 2, 1, _lg)
 	egg.outline(c("INK"))
 	return egg
+
+
+## What enemies throw: never in a bag, but the item needs a picture.
+func _thrown(out: Array[Array]) -> void:
+	out.append(["imp_fire", _icon([
+		"......5.......",
+		"..5...55...5..",
+		"..55.565..55..",
+		"...6556655.5..",
+		"..556676655...",
+		".5566777665...",
+		".5667888766.5.",
+		"556788888765..",
+		"5667888W8765..",
+		"5678888W8765..",
+		".56788888765..",
+		".5667888765...",
+		"..55667655....",
+		"....5555......",
+	])])
 
 
 # --- Weapons, tools, armour --------------------------------------------------------

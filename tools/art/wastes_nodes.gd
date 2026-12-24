@@ -23,7 +23,8 @@ func build() -> void:
 	var vent: Array[Canvas] = []
 	for f: int in range(VENT_FRAMES):
 		vent.append(_sulfur_vent(true, f))
-	add_png("nodes/sulfur_vent.png", strip(vent), _loop_meta("sulfur vent with yellow crust and steam (loop): sulfur; 16x24, the bottom 16x16 is its tile", Vector2i(16, 24), VENT_FRAMES, "steam"))
+	add_png("nodes/sulfur_vent.png", vent[1], {"purpose": "sulfur vent with yellow crust and steam: sulfur; 16x24, the bottom 16x16 is its tile (still picture; sulfur_vent_steam moves)", "cell": [16, 24], "anchor": [8, 23]})
+	add_png("nodes/sulfur_vent_steam.png", strip(vent), _loop_meta("the sulfur vent with drifting steam (loop), in place of sulfur_vent.png where nodes can move", Vector2i(16, 24), VENT_FRAMES, "steam"))
 	add_png("nodes/sulfur_vent_picked.png", _sulfur_vent(false, 0), _node_meta("sulfur vent after its crust was taken (crust regrows)"))
 	add_png("nodes/fire_flower.png", _fire_flower(true), _node_meta("fire flower (gather by hand): fire petals"))
 	add_png("nodes/fire_flower_picked.png", _fire_flower(false), _node_meta("fire flower after picking (blooms again)"))
@@ -32,7 +33,8 @@ func build() -> void:
 	var meteor: Array[Canvas] = []
 	for f: int in range(GLOW_FRAMES):
 		meteor.append(_meteor_rock(f))
-	add_png("nodes/meteor_rock.png", strip(meteor), _loop_meta("meteor in its small crater, glowing cracks pulse (loop; pickaxe tier iron+): star shards", Vector2i(16, 16), GLOW_FRAMES, "glow"))
+	add_png("nodes/meteor_rock.png", meteor[1], _node_meta("meteor in its small crater, glowing cracks (pickaxe tier iron+): star shards (still picture; meteor_rock_glow moves)"))
+	add_png("nodes/meteor_rock_glow.png", strip(meteor), _loop_meta("the meteor rock with pulsing cracks (loop), in place of meteor_rock.png where nodes can move", Vector2i(16, 16), GLOW_FRAMES, "glow"))
 	add_png("nodes/meteor_rock_picked.png", _meteor_hole(), _node_meta("empty crater after a meteor was mined"))
 	for id: String in STUMPS:
 		add_png("nodes/%s.png" % id, _tree_stump(STUMPS[id]), _node_meta("%s: what a felled tree leaves; chop it with an axe" % id))

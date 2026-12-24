@@ -1744,6 +1744,28 @@
         16
       ]
     },
+    "fx/ash_flake.png": {
+      "anchor": [
+        4,
+        4
+      ],
+      "cell": [
+        8,
+        8
+      ],
+      "frame_names": [
+        "big",
+        "middle",
+        "far",
+        "glowing"
+      ],
+      "frames": 4,
+      "purpose": "falling ash: near to far, the last one still glows (1 of 8)",
+      "size": [
+        32,
+        8
+      ]
+    },
     "fx/bite.png": {
       "anchor": [
         4,
@@ -1780,6 +1802,110 @@
       "size": [
         48,
         12
+      ]
+    },
+    "fx/bomb.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 8,
+      "purpose": "thrown bomb, tumbling once round; on the ground hold frame 0 and 1 by turns until it blows up",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/boomerang.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 8,
+      "purpose": "spinning boomerang: play the frames, do not choose one by its direction",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/burning_ground.png": {
+      "anchor": [
+        0,
+        0
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "a_0",
+        "a_1",
+        "a_2",
+        "a_3",
+        "b_0",
+        "b_1",
+        "b_2",
+        "b_3"
+      ],
+      "frames": 8,
+      "purpose": "a ground tile on fire: two variants of four frames, choose one by the tile's position; anchor = the tile's corner",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/chain_arc.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "E_0",
+        "E_1",
+        "SE_0",
+        "SE_1",
+        "S_0",
+        "S_1",
+        "SW_0",
+        "SW_1"
+      ],
+      "frames": 8,
+      "purpose": "arc of the lightning staff in pieces of 16 px that join: walk from body to body in steps of (16, 0), (16, 16), (0, 16) or (-16, 16) and swap the two shapes every other frame",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/chain_link.png": {
+      "anchor": [
+        4,
+        4
+      ],
+      "cell": [
+        8,
+        8
+      ],
+      "frame_names": [
+        "flat",
+        "edge"
+      ],
+      "frames": 2,
+      "purpose": "links of the grapple's chain: set them every 5 px from the hand to the hook, flat and edge-on by turns",
+      "size": [
+        16,
+        8
       ]
     },
     "fx/chip_hit.png": {
@@ -1824,6 +1950,53 @@
       "size": [
         2,
         2
+      ]
+    },
+    "fx/crater.png": {
+      "anchor": [
+        24,
+        18
+      ],
+      "cell": [
+        48,
+        32
+      ],
+      "frame_names": [
+        "hot",
+        "cold"
+      ],
+      "frames": 2,
+      "purpose": "crater on the ground, under the meteor rock; fade it out after a while",
+      "size": [
+        96,
+        32
+      ]
+    },
+    "fx/crossbow_bolt.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frames": 8,
+      "purpose": "crossbow bolt (the arrow is what the item uses; this is the heavier picture); 8 directions",
+      "size": [
+        128,
+        16
       ]
     },
     "fx/death_poof.png": {
@@ -1882,6 +2055,377 @@
         16
       ]
     },
+    "fx/elite_burning.png": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "frames": 6,
+      "purpose": "aura of a burning elite, BEHIND a 16 px body",
+      "size": [
+        240,
+        44
+      ]
+    },
+    "fx/elite_burning_big.png": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "frames": 6,
+      "purpose": "aura of a burning elite, BEHIND a 32 px body",
+      "size": [
+        432,
+        72
+      ]
+    },
+    "fx/elite_explosive.png": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "frames": 6,
+      "purpose": "aura of a explosive elite, BEHIND a 16 px body",
+      "size": [
+        240,
+        44
+      ]
+    },
+    "fx/elite_explosive_big.png": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "frames": 6,
+      "purpose": "aura of a explosive elite, BEHIND a 32 px body",
+      "size": [
+        432,
+        72
+      ]
+    },
+    "fx/elite_frozen.png": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "frames": 6,
+      "purpose": "aura of a frozen elite, BEHIND a 16 px body",
+      "size": [
+        240,
+        44
+      ]
+    },
+    "fx/elite_frozen_big.png": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "frames": 6,
+      "purpose": "aura of a frozen elite, BEHIND a 32 px body",
+      "size": [
+        432,
+        72
+      ]
+    },
+    "fx/elite_giant.png": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "frames": 6,
+      "purpose": "aura of a giant elite, BEHIND a 16 px body",
+      "size": [
+        240,
+        44
+      ]
+    },
+    "fx/elite_giant_big.png": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "frames": 6,
+      "purpose": "aura of a giant elite, BEHIND a 32 px body",
+      "size": [
+        432,
+        72
+      ]
+    },
+    "fx/elite_golden.png": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "frames": 6,
+      "purpose": "aura of a golden elite, BEHIND a 16 px body",
+      "size": [
+        240,
+        44
+      ]
+    },
+    "fx/elite_golden_big.png": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "frames": 6,
+      "purpose": "aura of a golden elite, BEHIND a 32 px body",
+      "size": [
+        432,
+        72
+      ]
+    },
+    "fx/elite_swift.png": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "frames": 6,
+      "purpose": "aura of a swift elite, BEHIND a 16 px body",
+      "size": [
+        240,
+        44
+      ]
+    },
+    "fx/elite_swift_big.png": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "frames": 6,
+      "purpose": "aura of a swift elite, BEHIND a 32 px body",
+      "size": [
+        432,
+        72
+      ]
+    },
+    "fx/elite_vampire.png": {
+      "anchor": [
+        20,
+        33
+      ],
+      "body": 16,
+      "cell": [
+        40,
+        44
+      ],
+      "frames": 6,
+      "purpose": "aura of a vampire elite, BEHIND a 16 px body",
+      "size": [
+        240,
+        44
+      ]
+    },
+    "fx/elite_vampire_big.png": {
+      "anchor": [
+        36,
+        56
+      ],
+      "body": 32,
+      "cell": [
+        72,
+        72
+      ],
+      "frames": 6,
+      "purpose": "aura of a vampire elite, BEHIND a 32 px body",
+      "size": [
+        432,
+        72
+      ]
+    },
+    "fx/ember.png": {
+      "anchor": [
+        4,
+        4
+      ],
+      "cell": [
+        8,
+        8
+      ],
+      "frames": 4,
+      "purpose": "ember particle from hot to out; let it rise and drift",
+      "size": [
+        32,
+        8
+      ]
+    },
+    "fx/explosion.png": {
+      "anchor": [
+        42,
+        42
+      ],
+      "cell": [
+        84,
+        84
+      ],
+      "frames": 8,
+      "purpose": "explosion of a bomb or an explosive elite (radius 36 to 40 px)",
+      "radius": 36,
+      "size": [
+        672,
+        84
+      ]
+    },
+    "fx/fire_breath.png": {
+      "anchor": [
+        12,
+        12
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "frames": 6,
+      "purpose": "one puff of the dragon's breath, no direction: send many of them out of the mouth along the cone (about 100 px in one play), two or three every tick, and the breath is a steady stream",
+      "radius": 10,
+      "size": [
+        144,
+        24
+      ]
+    },
+    "fx/fire_staff.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frames": 8,
+      "purpose": "fireball of the fire staff; 8 directions",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/fireball.png": {
+      "anchor": [
+        12,
+        22
+      ],
+      "cell": [
+        24,
+        32
+      ],
+      "frames": 4,
+      "purpose": "the dragon's fireball falling from the sky, tail up; anchor = the middle of the ball",
+      "size": [
+        96,
+        32
+      ]
+    },
+    "fx/fireball_hit.png": {
+      "anchor": [
+        30,
+        30
+      ],
+      "cell": [
+        60,
+        60
+      ],
+      "frames": 7,
+      "purpose": "burst where a fireball lands (radius 22 to 24 px)",
+      "radius": 24,
+      "size": [
+        420,
+        60
+      ]
+    },
+    "fx/fog.png": {
+      "anchor": [
+        0,
+        0
+      ],
+      "cell": [
+        128,
+        128
+      ],
+      "frame_names": [
+        "low",
+        "high"
+      ],
+      "frames": 2,
+      "purpose": "seamless fog, two layers: repeat each over the screen and let them drift at different speeds",
+      "size": [
+        256,
+        128
+      ]
+    },
+    "fx/fx.json": {
+      "purpose": "numbers of the effect strips of version 2.0: cell and anchor in px, frames, fps (0 = the frame is a direction or a choice, not an animation), loop, frame_names, directions, radius (px the art covers)"
+    },
     "fx/goblin_spear.png": {
       "anchor": [
         8,
@@ -1907,6 +2451,66 @@
       "size": [
         128,
         16
+      ]
+    },
+    "fx/grapple_hook.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frames": 8,
+      "purpose": "flying grapple hook; 8 directions",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/hammer_slam.png": {
+      "anchor": [
+        36,
+        36
+      ],
+      "cell": [
+        72,
+        72
+      ],
+      "frames": 6,
+      "purpose": "ground ring of the war hammer (radius 32 px)",
+      "radius": 32,
+      "size": [
+        432,
+        72
+      ]
+    },
+    "fx/heal_sparkle.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 6,
+      "purpose": "healing: plus signs rise around a body; anchor = its feet",
+      "size": [
+        96,
+        24
       ]
     },
     "fx/hit_spark.png": {
@@ -1952,6 +2556,182 @@
         16
       ]
     },
+    "fx/ice_hit.png": {
+      "anchor": [
+        12,
+        12
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "frames": 5,
+      "purpose": "an ice shard bursts",
+      "size": [
+        120,
+        24
+      ]
+    },
+    "fx/ice_staff.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frames": 8,
+      "purpose": "ice shard of the ice staff; 8 directions",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/imp_fire.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frames": 8,
+      "purpose": "fire thrown by the ember imp; 8 directions",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/lightning_bolt.png": {
+      "anchor": [
+        24,
+        159
+      ],
+      "cell": [
+        48,
+        160
+      ],
+      "frame_names": [
+        "a_bright",
+        "a_fading",
+        "b_bright",
+        "b_fading",
+        "c_bright",
+        "c_fading"
+      ],
+      "frames": 6,
+      "purpose": "lightning strike, three shapes: show one bright for 2 to 3 frames, then its fading twin; anchor = where it hits the ground; a longer bolt = the same frame again 160 px higher",
+      "size": [
+        288,
+        160
+      ]
+    },
+    "fx/lightning_flash.png": {
+      "anchor": [
+        28,
+        28
+      ],
+      "cell": [
+        56,
+        56
+      ],
+      "frames": 5,
+      "purpose": "where lightning hits the ground (radius 24 px)",
+      "radius": 24,
+      "size": [
+        280,
+        56
+      ]
+    },
+    "fx/lightning_hit.png": {
+      "anchor": [
+        12,
+        12
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "frames": 4,
+      "purpose": "the lightning staff hits a body",
+      "size": [
+        96,
+        24
+      ]
+    },
+    "fx/meteor.png": {
+      "anchor": [
+        15,
+        49
+      ],
+      "cell": [
+        48,
+        64
+      ],
+      "frames": 4,
+      "purpose": "meteor falling toward the lower left (6 px left for every 10 px down); anchor = the middle of the rock",
+      "size": [
+        192,
+        64
+      ]
+    },
+    "fx/meteor_hit.png": {
+      "anchor": [
+        48,
+        48
+      ],
+      "cell": [
+        96,
+        96
+      ],
+      "frames": 8,
+      "purpose": "a meteor lands (radius 36 to 40 px)",
+      "radius": 38,
+      "size": [
+        768,
+        96
+      ]
+    },
+    "fx/meteor_trail.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 5,
+      "purpose": "puff a falling meteor or fireball leaves behind it",
+      "size": [
+        80,
+        16
+      ]
+    },
     "fx/pickup_sparkle.png": {
       "anchor": [
         8,
@@ -1965,6 +2745,505 @@
       "purpose": "pickup sparkle when an item is collected",
       "size": [
         48,
+        16
+      ]
+    },
+    "fx/puddle.png": {
+      "anchor": [
+        15,
+        9
+      ],
+      "cell": [
+        32,
+        18
+      ],
+      "frame_names": [
+        "a_0",
+        "a_1",
+        "b_0",
+        "b_1",
+        "c_0",
+        "c_1"
+      ],
+      "frames": 6,
+      "purpose": "puddle on the ground after rain: three shapes of two frames; fade it in and out",
+      "size": [
+        192,
+        18
+      ]
+    },
+    "fx/quake.png": {
+      "anchor": [
+        48,
+        48
+      ],
+      "cell": [
+        96,
+        96
+      ],
+      "frames": 6,
+      "purpose": "ground wave of the lava golem's quake (radius 44 px)",
+      "radius": 44,
+      "size": [
+        576,
+        96
+      ]
+    },
+    "fx/rain_drop.png": {
+      "anchor": [
+        3,
+        12
+      ],
+      "cell": [
+        8,
+        16
+      ],
+      "frame_names": [
+        "near",
+        "middle",
+        "far"
+      ],
+      "frames": 3,
+      "purpose": "falling rain: long and near, middle, short and far; it falls 4 px down for every px to the left",
+      "size": [
+        24,
+        16
+      ]
+    },
+    "fx/rain_splash.png": {
+      "anchor": [
+        5,
+        6
+      ],
+      "cell": [
+        10,
+        8
+      ],
+      "frames": 4,
+      "purpose": "a rain drop hits the ground",
+      "size": [
+        40,
+        8
+      ]
+    },
+    "fx/shadow_smoke.png": {
+      "anchor": [
+        12,
+        18
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "frames": 5,
+      "purpose": "purple smoke at both ends of a shadow step",
+      "size": [
+        120,
+        24
+      ]
+    },
+    "fx/shadow_step.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frame_names": [
+        "down_0",
+        "down_1",
+        "down_2",
+        "left_0",
+        "left_1",
+        "left_2",
+        "right_0",
+        "right_1",
+        "right_2",
+        "up_0",
+        "up_1",
+        "up_2"
+      ],
+      "frames": 12,
+      "purpose": "shadow the player leaves behind, three fading frames for each facing",
+      "size": [
+        192,
+        24
+      ]
+    },
+    "fx/shock_wave.png": {
+      "anchor": [
+        64,
+        64
+      ],
+      "cell": [
+        128,
+        128
+      ],
+      "frames": 6,
+      "purpose": "shock wave of the landing dragon (radius 60 px)",
+      "radius": 60,
+      "size": [
+        768,
+        128
+      ]
+    },
+    "fx/snow_flake.png": {
+      "anchor": [
+        4,
+        4
+      ],
+      "cell": [
+        8,
+        8
+      ],
+      "frame_names": [
+        "star",
+        "big",
+        "middle",
+        "far"
+      ],
+      "frames": 4,
+      "purpose": "falling snow: near to far; let it sway",
+      "size": [
+        32,
+        8
+      ]
+    },
+    "fx/spawn_smoke.png": {
+      "anchor": [
+        16,
+        28
+      ],
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 7,
+      "purpose": "smoke an enemy steps out of (blood moon waves, summoned imps); eyes glow in it for a moment",
+      "size": [
+        224,
+        32
+      ]
+    },
+    "fx/star_sword.png": {
+      "anchor": [
+        8,
+        8
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "direction_rule": "frame i flies i*45 degrees clockwise from east (screen y down)",
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frames": 8,
+      "purpose": "star sent out by the star sword; 8 directions",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "fx/status_burning.png": {
+      "anchor": [
+        12,
+        29
+      ],
+      "body": 16,
+      "cell": [
+        24,
+        32
+      ],
+      "frames": 4,
+      "purpose": "on fire: flames lick up the lower half, over a 16 px body",
+      "size": [
+        96,
+        32
+      ]
+    },
+    "fx/status_burning_big.png": {
+      "anchor": [
+        24,
+        44
+      ],
+      "body": 32,
+      "cell": [
+        48,
+        48
+      ],
+      "frames": 4,
+      "purpose": "on fire: flames lick up the lower half, over a 32 px body",
+      "size": [
+        192,
+        48
+      ]
+    },
+    "fx/status_frozen.png": {
+      "anchor": [
+        12,
+        29
+      ],
+      "body": 16,
+      "cell": [
+        24,
+        32
+      ],
+      "frames": 4,
+      "purpose": "frozen: a block of clear ice around the body, over a 16 px body",
+      "size": [
+        96,
+        32
+      ]
+    },
+    "fx/status_frozen_big.png": {
+      "anchor": [
+        24,
+        44
+      ],
+      "body": 32,
+      "cell": [
+        48,
+        48
+      ],
+      "frames": 4,
+      "purpose": "frozen: a block of clear ice around the body, over a 32 px body",
+      "size": [
+        192,
+        48
+      ]
+    },
+    "fx/status_poisoned.png": {
+      "anchor": [
+        12,
+        29
+      ],
+      "body": 16,
+      "cell": [
+        24,
+        32
+      ],
+      "frames": 4,
+      "purpose": "poisoned: green bubbles rise and pop, over a 16 px body",
+      "size": [
+        96,
+        32
+      ]
+    },
+    "fx/status_poisoned_big.png": {
+      "anchor": [
+        24,
+        44
+      ],
+      "body": 32,
+      "cell": [
+        48,
+        48
+      ],
+      "frames": 4,
+      "purpose": "poisoned: green bubbles rise and pop, over a 32 px body",
+      "size": [
+        192,
+        48
+      ]
+    },
+    "fx/status_stunned.png": {
+      "anchor": [
+        12,
+        13
+      ],
+      "at": "head",
+      "body": 16,
+      "cell": [
+        24,
+        16
+      ],
+      "frames": 6,
+      "purpose": "stunned: stars circle over the head of a 16 px body; anchor = the TOP of the body",
+      "size": [
+        144,
+        16
+      ]
+    },
+    "fx/status_stunned_big.png": {
+      "anchor": [
+        20,
+        17
+      ],
+      "at": "head",
+      "body": 32,
+      "cell": [
+        40,
+        20
+      ],
+      "frames": 6,
+      "purpose": "stunned: stars circle over the head of a 32 px body; anchor = the TOP of the body",
+      "size": [
+        240,
+        20
+      ]
+    },
+    "fx/status_wet.png": {
+      "anchor": [
+        12,
+        29
+      ],
+      "body": 16,
+      "cell": [
+        24,
+        32
+      ],
+      "frames": 4,
+      "purpose": "wet: drops run off the body, over a 16 px body",
+      "size": [
+        96,
+        32
+      ]
+    },
+    "fx/status_wet_big.png": {
+      "anchor": [
+        24,
+        44
+      ],
+      "body": 32,
+      "cell": [
+        48,
+        48
+      ],
+      "frames": 4,
+      "purpose": "wet: drops run off the body, over a 32 px body",
+      "size": [
+        192,
+        48
+      ]
+    },
+    "fx/warning_circle_24.png": {
+      "anchor": [
+        28,
+        28
+      ],
+      "cell": [
+        56,
+        56
+      ],
+      "frames": 8,
+      "purpose": "danger circle of 24 px filling up: frame = share of the warning time; the last one hits",
+      "radius": 24,
+      "size": [
+        448,
+        56
+      ]
+    },
+    "fx/warning_circle_36.png": {
+      "anchor": [
+        40,
+        40
+      ],
+      "cell": [
+        80,
+        80
+      ],
+      "frames": 8,
+      "purpose": "danger circle of 36 px filling up: frame = share of the warning time; the last one hits",
+      "radius": 36,
+      "size": [
+        640,
+        80
+      ]
+    },
+    "fx/warning_circle_60.png": {
+      "anchor": [
+        64,
+        64
+      ],
+      "cell": [
+        128,
+        128
+      ],
+      "frames": 8,
+      "purpose": "danger circle of 60 px filling up: frame = share of the warning time; the last one hits",
+      "radius": 60,
+      "size": [
+        1024,
+        128
+      ]
+    },
+    "fx/warning_cone.png": {
+      "anchor": [
+        104,
+        104
+      ],
+      "cell": [
+        208,
+        208
+      ],
+      "columns": 8,
+      "directions": [
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE"
+      ],
+      "frame_names": [
+        "E_0",
+        "E_1",
+        "E_2",
+        "SE_0",
+        "SE_1",
+        "SE_2",
+        "S_0",
+        "S_1",
+        "S_2",
+        "SW_0",
+        "SW_1",
+        "SW_2",
+        "W_0",
+        "W_1",
+        "W_2",
+        "NW_0",
+        "NW_1",
+        "NW_2",
+        "N_0",
+        "N_1",
+        "N_2",
+        "NE_0",
+        "NE_1",
+        "NE_2"
+      ],
+      "purpose": "danger cone of the dragon's breath (50 degrees, 100 px): columns = directions, rows = filling up; for other angles use warning_fill",
+      "radius": 100,
+      "rows": 3,
+      "size": [
+        1664,
+        624
+      ]
+    },
+    "fx/warning_fill.png": {
+      "anchor": [
+        0,
+        0
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 4,
+      "purpose": "seamless tile for a danger area of ANY radius, angle and direction: use it as the repeating texture of the area's polygon (texture position = world position)",
+      "size": [
+        64,
         16
       ]
     },
@@ -1984,6 +3263,23 @@
         16
       ]
     },
+    "fx/whirlwind.png": {
+      "anchor": [
+        36,
+        34
+      ],
+      "cell": [
+        72,
+        56
+      ],
+      "frames": 6,
+      "purpose": "whirlwind skill around the player (radius 31 px); anchor = the player's feet",
+      "radius": 31,
+      "size": [
+        432,
+        56
+      ]
+    },
     "items/items.json": {
       "purpose": "item icon names -> atlas coords"
     },
@@ -1993,7 +3289,7 @@
         16
       ],
       "columns": 8,
-      "purpose": "item icon atlas (195 icons); see items.json",
+      "purpose": "item icon atlas (196 icons); see items.json",
       "size": [
         128,
         400
@@ -2158,6 +3454,21 @@
         16,
         16
       ],
+      "purpose": "meteor in its small crater, glowing cracks (pickaxe tier iron+): star shards (still picture; meteor_rock_glow moves)",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "nodes/meteor_rock_glow.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
       "frame_names": [
         "glow_0",
         "glow_1",
@@ -2165,7 +3476,7 @@
         "glow_3"
       ],
       "frames": 4,
-      "purpose": "meteor in its small crater, glowing cracks pulse (loop; pickaxe tier iron+): star shards",
+      "purpose": "the meteor rock with pulsing cracks (loop), in place of meteor_rock.png where nodes can move",
       "size": [
         64,
         16
@@ -2441,16 +3752,9 @@
         16,
         24
       ],
-      "frame_names": [
-        "steam_0",
-        "steam_1",
-        "steam_2",
-        "steam_3"
-      ],
-      "frames": 4,
-      "purpose": "sulfur vent with yellow crust and steam (loop): sulfur; 16x24, the bottom 16x16 is its tile",
+      "purpose": "sulfur vent with yellow crust and steam: sulfur; 16x24, the bottom 16x16 is its tile (still picture; sulfur_vent_steam moves)",
       "size": [
-        64,
+        16,
         24
       ]
     },
@@ -2467,6 +3771,28 @@
       "size": [
         16,
         16
+      ]
+    },
+    "nodes/sulfur_vent_steam.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frame_names": [
+        "steam_0",
+        "steam_1",
+        "steam_2",
+        "steam_3"
+      ],
+      "frames": 4,
+      "purpose": "the sulfur vent with drifting steam (loop), in place of sulfur_vent.png where nodes can move",
+      "size": [
+        64,
+        24
       ]
     },
     "portraits/alchemist.png": {
@@ -4066,6 +5392,31 @@
         7
       ]
     },
+    "ui/blood_moon.json": {
+      "purpose": "cells of blood_moon.png"
+    },
+    "ui/blood_moon.png": {
+      "anchor": [
+        12,
+        12
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "frame_names": [
+        "pulse_0",
+        "pulse_1",
+        "pulse_2",
+        "pulse_3"
+      ],
+      "frames": 4,
+      "purpose": "blood moon for the HUD, instead of the clock's moon: four frames of a slow pulse (about 4 per second); see blood_moon.json",
+      "size": [
+        96,
+        24
+      ]
+    },
     "ui/build_tabs.json": {
       "purpose": "build menu tab icons"
     },
@@ -4461,6 +5812,35 @@
       "size": [
         18,
         18
+      ]
+    },
+    "ui/streak.json": {
+      "purpose": "cells of streak.png"
+    },
+    "ui/streak.png": {
+      "anchor": [
+        20,
+        14
+      ],
+      "cell": [
+        40,
+        28
+      ],
+      "frame_names": [
+        "x2",
+        "x3",
+        "x4",
+        "x5",
+        "x2_flash",
+        "x3_flash",
+        "x4_flash",
+        "x5_flash"
+      ],
+      "frames": 8,
+      "purpose": "kill streak multiplier on the HUD: x2 to x5, then the same in white for the first moment (pop); see streak.json",
+      "size": [
+        320,
+        28
       ]
     },
     "ui/weather.json": {
