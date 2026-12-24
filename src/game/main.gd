@@ -65,6 +65,8 @@ var light_layer: LightLayer = null
 var build_mode: BuildMode = null
 ## Damage, repair and work of the built pieces.
 var structure_feedback: StructureFeedback = null
+## Weather, blood moon, elites, kill streak (SPEC 11.7).
+var event_views: EventViews = null
 ## Weapons, potions and skills of version 2.0 (SPEC 11.7).
 var weapon_fx: WeaponFx = null
 ## Milliseconds the last resync took here.
@@ -128,7 +130,8 @@ func _ready() -> void:
 
 	# Task 7: clock-driven tint of the world canvas, and the HUD on its own (untinted)
 	# canvas layer; both update themselves every frame (the HUD after this node).
-	add_child(NightTint.new())
+	var night_tint: NightTint = NightTint.new()
+	add_child(night_tint)
 	# Task 7b: light-source glow through the tint (follows structure_placed/removed).
 	# Task 23c: its orange ground pools go just under the y-sorted entities.
 	light_layer = LightLayer.new()
@@ -165,6 +168,9 @@ func _ready() -> void:
 	weapon_fx.setup(feedback, combat_views, animals_view, others)
 	add_child(weapon_fx)
 	weapon_fx.staff_empty.connect(hud.staff_empty)
+	event_views = EventViews.new()
+	event_views.setup(world_view, player_view, combat_views, hud, night_tint, weapon_fx)
+	add_child(event_views)
 	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
 	pause_menu = PauseMenu.new()
 	pause_menu.panel_manager = panels
@@ -307,8 +313,8 @@ func _on_node_depleted(tile: Vector2i, _node_id: StringName, depleted_to: String
 
 
 func _on_node_regrown(tile: Vector2i, _node_id: StringName) -> void:
-	if world_view.node_sprite(tile) != null:
-		world_view.set_node_visual(tile, WorldView.NODE_NORMAL)
+	# Also a node that was never there before: the rock of a meteor.
+	world_view.refresh_node(tile)
 
 
 ## True while the dialogue box is open and its text is still revealing (NPC talk loop).
@@ -384,6 +390,7 @@ func _on_resynced(_tick: int, _part: StringName) -> void:
 	animals_view.resync(state)
 	npcs_view.resync(state)
 	people.resync()
+	event_views.resync()
 	ground_items.resync(state)
 	others.resync()
 	build_mode.resync()

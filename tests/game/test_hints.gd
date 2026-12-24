@@ -168,3 +168,22 @@ func test_the_panel() -> void:
 			assert_false(view.panel.visible)
 			view.free()
 	AccessOptions.big_messages = false
+
+
+func test_blood_moon_and_doused_fire() -> void:
+	var state: GameState = _fx.state
+	assert_false(_wants(HintRules.BLOOD_MOON))
+	state.world.events.enabled = true
+	state.world.events.moon_day = state.clock.day
+	assert_true(_wants(HintRules.BLOOD_MOON), "already by day")
+	state.clock.tick_in_day = ClockState.ticks_at(20, 30)
+	assert_true(_wants(HintRules.BLOOD_MOON))
+	assert_false(_wants(HintRules.NIGHT), "no bed helps tonight")
+	state.world.events.moon_active = true
+	assert_false(_wants(HintRules.BLOOD_MOON))
+	var tile: Vector2i = Vector2i(26, 24)
+	state.world.structures[tile] = WorldState.make_structure_entry(&"campfire")
+	assert_false(_wants(HintRules.FIRE_OUT))
+	state.world.structures[tile][WorldState.KEY_OUT] = 1
+	assert_true(_wants(HintRules.FIRE_OUT))
+	assert_eq(HintRules.settled_by(_event(&"campfire_lit")), [HintRules.FIRE_OUT])

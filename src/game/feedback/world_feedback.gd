@@ -236,7 +236,7 @@ func rebuild_campfires() -> void:
 		_ember_timers.resize(0)
 		return
 	for tile: Vector2i in world_view.world.structures:
-		if world_view.world.structure_id_at(tile) in EMBER_FIRES:
+		if world_view.world.structure_id_at(tile) in EMBER_FIRES and not Campfires.is_out(world_view.world, tile):
 			_campfires.append(tile)
 	_ember_timers.resize(_campfires.size())
 	for i: int in _campfires.size():
@@ -490,6 +490,8 @@ func _on_node_regrown(tile: Vector2i, node_id: StringName) -> void:
 # --- Items ---
 
 func _on_event(e: GameEvent) -> void:
+	if e.type == &"campfire_out" or e.type == &"campfire_lit":
+		rebuild_campfires()
 	if e.type != &"items_gained" or not _is_me(e.player_id):
 		return
 	var items: Dictionary = SerialUtil.to_dict(e.data.get("items"))

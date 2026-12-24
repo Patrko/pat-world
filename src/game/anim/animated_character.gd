@@ -109,6 +109,8 @@ var _windup_left: float = 0.0
 var _flash_material: ShaderMaterial = null
 ## The material while nothing flashes (set_look()).
 var _look: Material = null
+## See set_body_scale().
+var _body_scale: float = 1.0
 ## Engine.get_process_frames() at which the flash ends; -1 = no flash.
 var _flash_end_frame: int = -1
 ## See hide_rows().
@@ -328,6 +330,29 @@ func is_flashing() -> bool:
 	return _flash_end_frame >= 0
 
 
+## Draws the sprite `factor` times as big from the feet up (a giant); what is measured from the
+## art (bars, brackets, numbers) grows with it.
+func set_body_scale(factor: float) -> void:
+	_body_scale = factor
+	_get_sprite().scale = Vector2.ONE * factor
+
+
+func body_scale() -> float:
+	return _body_scale
+
+
+## Size of one frame of the sheet ((0, 0) before setup()).
+func cell_size() -> Vector2i:
+	return _sheet.cell if _sheet != null else Vector2i.ZERO
+
+
+func _grown(rect: Rect2i) -> Rect2i:
+	if _body_scale == 1.0:
+		return rect
+	var from: Vector2i = Vector2i((Vector2(rect.position) * _body_scale).round())
+	return Rect2i(from, Vector2i((Vector2(rect.end) * _body_scale).round()) - from)
+
+
 ## Opacity of the whole character, 0..1 (fainting fade-out, respawn fade-in).
 func set_faded(alpha: float) -> void:
 	modulate.a = clampf(alpha, 0.0, 1.0)
@@ -370,7 +395,7 @@ func art_height() -> int:
 	if _sheet == null:
 		return 0
 	_measure(_sheet)
-	return _sheet.art_height
+	return roundi(float(_sheet.art_height) * _body_scale)
 
 
 ## Box of the visible art of the sheet's first idle frame (row 0) relative to the feet
@@ -379,12 +404,12 @@ func art_rect() -> Rect2i:
 	if _sheet == null:
 		return Rect2i()
 	_measure(_sheet)
-	return _sheet.art_rect
+	return _grown(_sheet.art_rect)
 
 
 ## art_rect() of the direction faced now: a horse from the side is longer than from the front.
 func row_art_rect() -> Rect2i:
-	return _row_rect(_row) if _sheet != null else Rect2i()
+	return _grown(_row_rect(_row)) if _sheet != null else Rect2i()
 
 
 ## Pixels from the feet up to the highest art of the idle frames of all directions, so what
@@ -395,7 +420,7 @@ func full_height() -> int:
 	var height: int = 0
 	for row: int in _sheet.rows.size():
 		height = maxi(height, -_row_rect(row).position.y)
-	return height
+	return roundi(float(height) * _body_scale)
 
 
 func _row_rect(row: int) -> Rect2i:

@@ -193,7 +193,7 @@ func build(world: WorldState) -> void:
 func refresh_tile(world: WorldState, tile: Vector2i) -> void:
 	var def: StructureDef = world.structure_def_at(tile)
 	_remove(tile)
-	if def != null and def.light_radius_tiles > 0:
+	if def != null and def.light_radius_tiles > 0 and not Campfires.is_out(world, tile):
 		_add(tile, def.id, def.light_radius_tiles)
 		_tint(world, tile)
 		_apply(_entries[tile], _darkness, _time)
@@ -421,5 +421,6 @@ func _on_structure_changed(_player_id: int, tile: Vector2i, _id: StringName) -> 
 
 func _on_event(e: GameEvent) -> void:
 	var tile: Variant = e.data.get("tile")
-	if e.type == &"teleporter_linked" and tile is Vector2i and GameServer.state != null:
+	var is_changed: bool = e.type == &"teleporter_linked" or e.type == &"campfire_out" or e.type == &"campfire_lit"
+	if is_changed and tile is Vector2i and GameServer.state != null:
 		refresh_tile(GameServer.state.world, tile)

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/dev/events_demo.gd" id="1_preview"]
+
+[node name="EventsDemo" type="Node"]
+script = ExtResource("1_preview")
