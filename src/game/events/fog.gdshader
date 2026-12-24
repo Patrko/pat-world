@@ -25,16 +25,16 @@ void vertex() {
 	pixel = VERTEX;
 }
 
-vec4 cell_at(sampler2D tex, vec2 at, float frame) {
+vec2 cell_uv(vec2 at, float frame) {
 	vec2 p = floor(mod(at, CELL)) + 0.5;
-	return texture(tex, vec2((p.x + frame * CELL) / (CELL * 2.0), p.y / CELL));
+	return vec2((p.x + frame * CELL) / (CELL * 2.0), p.y / CELL);
 }
 
 void fragment() {
 	vec2 at = floor(pixel);
 	vec2 world = world_origin + (at + 0.5) * world_per_pixel;
-	vec4 low = cell_at(TEXTURE, at + drift_low, 0.0);
-	vec4 high = cell_at(TEXTURE, at + drift_high, 1.0);
+	vec4 low = texture(TEXTURE, cell_uv(at + drift_low, 0.0));
+	vec4 high = texture(TEXTURE, cell_uv(at + drift_high, 1.0));
 	float a = 1.0 - (1.0 - low.a) * (1.0 - high.a);
 	vec3 rgb = mix(low.rgb, high.rgb, a > 0.0 ? high.a / max(low.a + high.a, 0.001) : 0.0);
 	vec2 off = (world - clear_at) * vec2(1.0, 1.25);

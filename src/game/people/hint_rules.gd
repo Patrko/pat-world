@@ -24,8 +24,8 @@ const FIRE_OUT: StringName = &"fire_out"
 
 ## In the order they go when more than one fits.
 const TEXTS: Dictionary[StringName, String] = {
-	BLOOD_MOON: "A blood moon rises tonight and nobody can sleep. Be home by dusk, behind walls and near light.",
-	FIRE_OUT: "Rain put this fire out. Light it with 1 wood ({interact}) when it is dry. A roof keeps it burning.",
+	BLOOD_MOON: "Blood moon tonight! No bed helps. Be home by dusk, near walls and light.",
+	FIRE_OUT: "Rain put this fire out. {interact} lights it again once it is dry. A roof helps.",
 	NIGHT: "Night brings enemies. Stay near light and walls, or sleep in a bed until morning.",
 	TREE: "Stand at a tree and hold {interact} to chop wood.",
 	ANIMAL: "An animal! Hunt it for meat or feed it to make a friend.",

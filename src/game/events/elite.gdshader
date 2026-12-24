@@ -14,11 +14,11 @@ void vertex() {
 	paint = COLOR;
 }
 
-vec4 pick(sampler2D tex, vec2 corner, vec2 at, vec2 texel) {
-	if (at.x < 0.0 || at.y < 0.0 || at.x >= cell.x || at.y >= cell.y) {
-		return vec4(0.0);
-	}
-	return textureLod(tex, (corner + floor(at) + 0.5) * texel, 0.0);
+// The pixel `at` of the frame at `corner`, nothing outside of the frame.
+#define PICK(at) (inside(at) * textureLod(TEXTURE, (corner + floor(at) + 0.5) * TEXTURE_PIXEL_SIZE, 0.0))
+
+float inside(vec2 at) {
+	return at.x < 0.0 || at.y < 0.0 || at.x >= cell.x || at.y >= cell.y ? 0.0 : 1.0;
 }
 
 bool same(vec4 a, vec4 b) {
@@ -32,13 +32,13 @@ void fragment() {
 	vec4 c;
 	if (size > 1.0) {
 		at = (floor(at * size) + 0.5) / size;
-		c = pick(TEXTURE, corner, at, TEXTURE_PIXEL_SIZE);
+		c = PICK(at);
 		vec2 part = fract(at);
 		vec2 way = vec2(part.x < 0.5 ? -1.0 : 1.0, part.y < 0.5 ? -1.0 : 1.0);
-		vec4 near_x = pick(TEXTURE, corner, at + vec2(way.x, 0.0), TEXTURE_PIXEL_SIZE);
-		vec4 near_y = pick(TEXTURE, corner, at + vec2(0.0, way.y), TEXTURE_PIXEL_SIZE);
-		vec4 far_x = pick(TEXTURE, corner, at - vec2(way.x, 0.0), TEXTURE_PIXEL_SIZE);
-		vec4 far_y = pick(TEXTURE, corner, at - vec2(0.0, way.y), TEXTURE_PIXEL_SIZE);
+		vec4 near_x = PICK(at + vec2(way.x, 0.0));
+		vec4 near_y = PICK(at + vec2(0.0, way.y));
+		vec4 far_x = PICK(at - vec2(way.x, 0.0));
+		vec4 far_y = PICK(at - vec2(0.0, way.y));
 		if (same(near_x, near_y) && !same(near_x, far_y) && !same(near_y, far_x)) {
 			c = near_x;
 		}

@@ -32,6 +32,8 @@ const DAWN: Color = Color(0.831373, 0.737255, 0.941176)
 ## Set by EventViews.
 var weather_tint: Color = Color.WHITE
 var moon: MoonLook = null
+## Lightning over the view.
+var flash: SkyFlash = null
 
 
 func _init() -> void:
@@ -54,7 +56,8 @@ func _update() -> void:
 	var now: Color = color_at(tick)
 	if moon != null and moon.red > 0.0:
 		now = moon.grade(now, LightLayer.darkness_of(now))
-	color = now * weather_tint
+	now *= weather_tint
+	color = now if flash == null else flash.light_up(now)
 
 
 ## Tint for a (fractional) ClockState.tick_in_day; wraps around the day. Eases

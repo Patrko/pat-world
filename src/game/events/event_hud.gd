@@ -30,9 +30,9 @@ func _init() -> void:
 		add_child(control)
 
 
-## One frame. `state` and the player `player_id` as they are now.
-func update(state: GameState, player_id: int, fraction: float, delta: float) -> void:
-	var screen: Vector2i = Vector2i(get_viewport().get_visible_rect().size)
+## One frame. `state` and the player `player_id` as they are now, on a screen of
+## `screen` px.
+func update(state: GameState, player_id: int, screen: Vector2i, fraction: float, delta: float) -> void:
 	var player: PlayerState = state.players.get(player_id, null)
 	var arrow_age: float = MoonLook.arrow_age(state, fraction)
 	badge.show_text(MoonLook.badge_text(state), arrow_age >= 0.0, delta)

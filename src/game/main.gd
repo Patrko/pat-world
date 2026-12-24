@@ -164,13 +164,13 @@ func _ready() -> void:
 	structure_feedback.setup(feedback, combat_views.shake)
 	add_child(structure_feedback)
 	_add_outdoor_views()
-	event_views = EventViews.new()
-	event_views.setup(world_view, player_view, combat_views, hud, night_tint, feedback)
-	add_child(event_views)
 	weapon_fx = WeaponFx.new()
 	weapon_fx.setup(feedback, combat_views, animals_view, others)
 	add_child(weapon_fx)
 	weapon_fx.staff_empty.connect(hud.staff_empty)
+	event_views = EventViews.new()
+	event_views.setup(world_view, player_view, combat_views, hud, night_tint, weapon_fx)
+	add_child(event_views)
 	# Task 21: pause menu (Esc), last so its _input / _unhandled_input run first.
 	pause_menu = PauseMenu.new()
 	pause_menu.panel_manager = panels

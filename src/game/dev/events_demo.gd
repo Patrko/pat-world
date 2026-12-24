@@ -16,11 +16,11 @@ const WORLD_SEED: int = 42
 const SETTLE_SECONDS: float = 1.4
 const UPSCALE: int = 3
 ## Shots that have to wait for something.
-const LATER: Dictionary[StringName, float] = {&"meteors": 4.0, &"fires": 3.0}
+const LATER: Dictionary[StringName, float] = {&"meteors": 4.0, &"fires": 3.0, &"bolt": 1.5, &"meteor_rock": 6.0}
 const STILL: Array[StringName] = [&"EnemyAISystem", &"RaidSystem", &"SpawnSystem", &"WeatherSystem", &"BloodMoon",
 		&"Meteors", &"AnimalSystem", &"SurvivalSystem"]
 const SHOTS: Array[StringName] = [&"clear", &"rain", &"rain_zoom15", &"rain_zoom2", &"rain_night", &"rain_inside", &"storm",
-		&"fog", &"fog_zoom2", &"snow", &"ash", &"moon_dusk", &"moon_start", &"moon_wave", &"moon_waves", &"moon_over", &"meteors",
+		&"fog", &"fog_zoom2", &"snow", &"ash", &"moon_dusk", &"moon_start", &"moon_wave", &"moon_waves", &"moon_over", &"meteors", &"bolt", &"bolt_tree", &"meteor", &"meteor_rock", &"blast",
 		&"elites", &"elites_big", &"elites_night", &"elites_move", &"streak3", &"streak5", &"streak_big", &"notice_big", &"fires", &"busy"]
 const AREA: Rect2i = Rect2i(-13, -8, 27, 16)
 const BENCH_ENEMIES: int = 20
@@ -116,6 +116,18 @@ func _show(id: StringName) -> void:
 			_set_time(22, 0)
 			events.meteors_left = 4
 			events.meteor_tick = 1 << 30
+		&"bolt", &"bolt_tree":
+			_place_open(_player.position)
+			_state.clock.tick_in_day = ClockState.ticks_at(12 if id == &"bolt" else 23)
+			events.weather = Weather.STORM
+			_enemies([&"wolf", &"goblin"], [&""])
+		&"meteor", &"meteor_rock":
+			_place_open(_player.position)
+			_set_time(23, 0)
+			_enemies([&"wolf", &"goblin"], [&""])
+		&"blast":
+			_place_open(_player.position)
+			_enemy(&"wolf", Vector2i(3, 0), Elites.EXPLOSIVE)
 		&"elites", &"elites_night":
 			_place_open(_player.position)
 			_set_time(12 if id == &"elites" else 23, 0)
@@ -130,7 +142,7 @@ func _show(id: StringName) -> void:
 			_enemy(&"slime", Vector2i(0, 3), Elites.GOLDEN)
 		&"streak3", &"streak5", &"streak_big":
 			_place_open(_player.position)
-			_player.kill_streak = 7 if id == &"streak3" else 16
+			_player.kill_streak = 5 if id == &"streak3" else 16
 			_enemies([&"wolf", &"slime", &"goblin"], [&""])
 			_player.kill_streak_until = _state.tick + KillStreak.WINDOW_TICKS
 		&"fires":
@@ -154,10 +166,36 @@ func _show(id: StringName) -> void:
 	_send_later(id)
 
 
+## Something of `kind` lands at `offset` (px from the player) in `ticks`.
+func _strike(kind: StringName, offset: Vector2, radius: float, ticks: int) -> void:
+	GameServer.event.emit(Strikes.mark(_state, kind, _player.position + offset, radius, ticks, 1))
+
+
+## The tree nearest to the player.
+func _tree() -> Vector2i:
+	var best: Vector2i = _at
+	for y: int in range(-7, 7):
+		for x: int in range(-13, 13):
+			var tile: Vector2i = _at + Vector2i(x, y)
+			if Strikes.is_tree(_state.world.live_node_at(tile)) and (best == _at or tile.distance_to(_at) < best.distance_to(_at)):
+				best = tile
+	return best
+
+
 ## What comes with an event.
 func _send_later(id: StringName) -> void:
 	await get_tree().create_timer(0.4).timeout
 	match id:
+		&"bolt":
+			_strike(Strikes.LIGHTNING, Vector2(70, 20), Strikes.LIGHTNING_RADIUS_PX, Strikes.LIGHTNING_TICKS)
+		&"bolt_tree":
+			_strike(Strikes.LIGHTNING, WorldState.tile_center(_tree()) - _player.position, Strikes.LIGHTNING_RADIUS_PX,
+					Strikes.LIGHTNING_TICKS)
+		&"meteor", &"meteor_rock":
+			_strike(Strikes.METEOR, Vector2(-60, 40), Meteors.RADIUS_PX, Meteors.WARN_TICKS)
+		&"blast":
+			for enemy: EntityState in _state.entities.values().filter(_is_enemy):
+				_strike(Strikes.BLAST, enemy.position - _player.position, 40.0, 20)
 		&"moon_dusk", &"notice_big":
 			_send(&"blood_moon_coming", {"night": _state.clock.day})
 		&"moon_start":
@@ -186,7 +224,7 @@ func _send_later(id: StringName) -> void:
 			_send(&"meteor_shower_coming", {})
 		&"streak5", &"streak3":
 			await get_tree().create_timer(0.85).timeout
-			_player.kill_streak += 0 if id == &"streak3" else 1
+			_player.kill_streak += 1
 
 
 func _is_enemy(entity: EntityState) -> bool:
@@ -349,5 +387,5 @@ func _measure() -> Array[float]:
 func _cpu_cost(views: EventViews) -> float:
 	var start: int = Time.get_ticks_usec()
 	for i: int in 300:
-		views.update(_state, 0.016)
+		views.update(_state, get_viewport().get_canvas_transform(), Vector2(480, 270), 0.016)
 	return float(Time.get_ticks_usec() - start) / 300000.0

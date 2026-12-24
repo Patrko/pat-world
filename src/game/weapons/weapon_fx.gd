@@ -34,6 +34,8 @@ const HEAVY_SHAKE_REACH: float = 90.0
 
 ## The held staff is empty (own player): the hotbar shakes its slot.
 signal staff_empty
+## `marks` and `meteors` are being filled for this frame: add yours now.
+signal filling(state: GameState, delta: float)
 
 var feedback: WorldFeedback = null
 var combat: CombatViews = null
@@ -241,6 +243,7 @@ func _update_marks(state: GameState, delta: float) -> void:
 				lights.hold(-id, target, FxLights.LARGE, Color("ff8a1f"), 1.0 - left / 9.0)
 				if rng.randf() < delta * 50.0:
 					glow.strip(&"meteor_trail", at + Vector2(12, -22) + scatter(5.0))
+	filling.emit(state, delta)
 	marks.finish()
 	meteors.finish()
 

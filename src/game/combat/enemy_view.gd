@@ -75,6 +75,8 @@ var fx_parent: Node = null
 var max_hp: int = 1
 var hp: int = 0
 var was_hit: bool = false
+## Room a name takes above the health bar (EliteLook): markers and numbers go above it.
+var name_room: float = 0.0
 
 var _step_px: float = 1.0
 var _dying: bool = false
@@ -233,7 +235,7 @@ func show_flee() -> void:
 
 ## Feet-relative bottom centre of a marker: just above the HP bar's place.
 func marker_offset() -> Vector2:
-	return Vector2(0, EnemyHpBar.offset_for(visual.art_height()).y - 1.0)
+	return Vector2(0, EnemyHpBar.offset_for(visual.art_height()).y - 1.0 - name_room)
 
 
 func _clear_markers() -> void:
@@ -264,7 +266,7 @@ func attack_action(attack_id: StringName) -> StringName:
 ## Feet-relative point just above the HP bar, where damage numbers start (world).
 func number_anchor() -> Vector2:
 	var top: float = position.y + EnemyHpBar.offset_for(visual.art_height()).y
-	return Vector2(position.x, top - 1.0)
+	return Vector2(position.x, top - 1.0 - name_room)
 
 
 ## Centre of the drawn sprite (world), for hit sparks and the death poof.

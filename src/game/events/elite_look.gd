@@ -6,6 +6,7 @@ extends Node2D
 
 ## Pixels between the name's foot and the health bar.
 const NAME_GAP: float = 2.0
+const NAME_ROOM: float = 10.0
 
 static var _unshaded: CanvasItemMaterial = null
 
@@ -43,6 +44,7 @@ func setup(p_view: EnemyView, entity: EntityState) -> void:
 	tag = NameTag.new(Elites.title(entity), EliteLooks.name_color(power))
 	tag.position = Vector2(0, EnemyHpBar.offset_for(body.art_height()).y - NAME_GAP)
 	view.add_child(tag)
+	view.name_room = NAME_ROOM
 
 
 ## The ring shines in the dark: `color` instead of the night tint.
