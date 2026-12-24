@@ -206,22 +206,23 @@ func _give_up(state: GameState, player: PlayerState, panels: PanelManager, hud: 
 
 func _price(state: GameState, player: PlayerState, panels: PanelManager) -> void:
 	Friendship.bond_of(player, Npcs.TRADER).friendship = 100
+	var trader: EntityState = Npcs.entity_of(state, Npcs.TRADER)
+	trader.ai.clear()
+	trader.ai[NpcSystem.KEY_WAIT] = HOLD_TICKS
+	await _ticks(2)
 	stand_by(state, Npcs.TRADER)
-	await _frames(2)
+	await _ticks(2)
+	await _frames(1)
 	_key(KEY_E)
 	await _wait_panel(panels, PanelRules.DIALOGUE)
 	_key(KEY_SPACE)
 	await _frames(1)
-	print("DBG ", player.dialogue_node, " ", player.dialogue_npc, " ", panels.dialogue_box.view())
 	await _pick(panels.dialogue_box, "Show me your wares.")
 	if not await _wait_panel(panels, PanelRules.SHOP):
 		_check(false, "the trade window opens")
 		return
 	await _frames(2)
-	var row: Dictionary = {}
-	for entry: Dictionary in panels.shop_panel.view()["buy"]:
-		if entry["key"] == BANDAGE_ROW:
-			row = entry
+	var row: Dictionary = panels.shop_panel._row_of(BANDAGE_ROW)
 	_check(row["price"] < row["full_price"], "a bandage for %d instead of %d" % [row["price"], row["full_price"]])
 	var coins: int = player.inventory.count_of(ShopDef.MONEY)
 	_click(panels.shop_panel.button(BANDAGE_ROW, 1).get_global_rect().get_center().floor())
