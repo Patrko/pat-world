@@ -198,3 +198,35 @@ func test_interact_for() -> void:
 	var before: Dictionary = _state.to_dict()
 	HeldItemActions.interact_for(_state, 1, T)
 	assert_eq(_state.to_dict(), before, "interact_for changes nothing")
+
+
+func test_a_foe_in_the_aim_comes_before_the_tree_in_front() -> void:
+	MapFixture.set_node(_state, T, &"oak_tree")
+	var slime: EntityState = Enemies.spawn(_state, &"slime", START + Vector2(-16, 0))
+	for item: StringName in [&"", &"stone_axe", &"iron_sword", &"bow"]:
+		_hold(item)
+		assert_eq(_aimed(Vector2.LEFT), &"attack", "%s: at the slime" % item)
+		assert_eq(_aimed(Vector2.RIGHT), &"gather", "%s: at the tree" % item)
+		assert_eq(_aimed(Vector2.ZERO), &"gather", "%s: no aim" % item)
+	slime.position = START + Vector2(-90, 0)
+	_hold(&"iron_sword")
+	assert_eq(_aimed(Vector2.LEFT), &"gather", "too far for the sword")
+	_hold(&"bow")
+	assert_eq(_aimed(Vector2.LEFT), &"attack", "not for the bow")
+	slime.position = START + Vector2(-16, 0)
+	_hold(&"bread")
+	assert_eq(_aimed(Vector2.LEFT), &"use_item", "food is still eaten")
+	_hold(&"wheat_seeds")
+	assert_eq(_aimed(Vector2.LEFT), &"gather", "seeds are no weapon")
+
+
+func test_the_line_goes_to_the_water_also_next_to_a_tree() -> void:
+	MapFixture.set_node(_state, T, &"oak_tree")
+	MapFixture.set_water(_state, Vector2i(10, 12))
+	_hold(&"fishing_rod")
+	assert_eq(_aimed(Vector2.DOWN), &"fish")
+	assert_eq(_aimed(Vector2.RIGHT), &"gather", "at the tree")
+
+
+func _aimed(aim: Vector2) -> StringName:
+	return HeldItemActions.command_for(_state, 1, T, aim).type_name()

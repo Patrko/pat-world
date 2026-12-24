@@ -57,6 +57,7 @@ const LAYER: int = 5
 const PROCESS_PRIORITY: int = 10
 const MARGIN: int = 4
 const GAP: int = 2
+const RIDER_STANDS_TICKS: int = 10
 const FAINTED_TEXT: String = "You passed out..."
 const SAVED_TEXT: String = "Saved"
 const SAVE_FAILED_TEXT: String = "Autosave failed"
@@ -111,6 +112,9 @@ var job_news: JobNews = JobNews.new()
 var event_rects: Array[Rect2i] = []
 var clock_side: int = 0
 
+## Where the rider was seen last, and since which tick.
+var _rider_at: Vector2 = Vector2.INF
+var _rider_since: int = 0
 var _save_toast_left: float = 0.0
 
 
@@ -283,6 +287,13 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var verb: String = "" if not HudModel.shows_prompt(player) \
 			else HudModel.interaction_verb(target, state.world.is_door_open(tile))
 	verb = StructureVerbs.for_state(verb, state, player, target)
+	if target.get("action") == Interaction.ACTION_DISMOUNT:
+		# Not all the time: "Get off" is there when the horse stands.
+		if player.position != _rider_at:
+			_rider_at = player.position
+			_rider_since = state.tick
+		if state.tick - _rider_since < RIDER_STANDS_TICKS:
+			verb = ""
 	if verb.is_empty() or building or panel_open:
 		prompt.hide()
 		return

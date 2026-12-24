@@ -7,6 +7,9 @@ extends RefCounted
 ##
 ## Rules, first that applies:
 ## 0. fishing -> FishCommand (pulls the line in);
+##    with a weapon, a tool or nothing in hand and a foe in reach of it where the mouse aims
+##    (aims_at_foe) -> AttackCommand: a tree or crop in front never takes a hit meant for a foe;
+##    fishing rod with water in the aim of the mouse -> FishCommand, also next to a tree;
 ## 1. a mature crop on the tile -> HarvestCommand (whatever is held);
 ## 2. a usable held item (food, bandage, potion: ItemDef.is_usable()) -> UseItemCommand
 ##    for the selected slot (eating works whatever the player faces);
@@ -35,6 +38,10 @@ extends RefCounted
 ## Npcs.TALK_REACH_PX -> TalkCommand, else null.
 
 
+## A shot is meant for a foe this close to the line of the aim (the whole angle).
+const SHOT_ARC_DEGREES: float = 24.0
+
+
 ## The command for player `player_id` using its held item on `tile`, or null.
 ## `aim` is the attack direction (toward the mouse; zero = the facing).
 static func command_for(state: GameState, player_id: int, tile: Vector2i, aim: Vector2 = Vector2.ZERO) -> Command:
@@ -46,6 +53,11 @@ static func command_for(state: GameState, player_id: int, tile: Vector2i, aim: V
 	var cmd: Command = null
 	if player.fishing:
 		cmd = FishCommand.new(player.fishing_tile)
+	elif aims_at_foe(state, player, def, aim):
+		cmd = AttackCommand.new(aim)
+	elif aim != Vector2.ZERO and def != null and def.tool_kind == Fishing.ROD_KIND \
+			and state.world.map.in_bounds(Fishing.water_tile(state, player, aim)):
+		cmd = FishCommand.new(Fishing.water_tile(state, player, aim))
 	elif Farming.is_mature(state, tile):
 		cmd = HarvestCommand.new(tile)
 	elif def != null and def.is_usable():
@@ -69,6 +81,20 @@ static func command_for(state: GameState, player_id: int, tile: Vector2i, aim: V
 	if cmd != null:
 		cmd.player_id = player_id
 	return cmd
+
+
+## True when an attack of `player` (holding `held`) toward `aim` would reach an enemy or a wild
+## animal. Without an aim, or with something in hand that is no weapon or tool: false. Pure.
+static func aims_at_foe(state: GameState, player: PlayerState, held: ItemDef, aim: Vector2) -> bool:
+	if aim == Vector2.ZERO or (held != null and not Combat.holds_weapon_or_tool(held)):
+		return false
+	var weapon: Combat.Weapon = Combat.weapon_of(player)
+	var arc: float = SHOT_ARC_DEGREES if weapon.is_ranged() else weapon.arc_degrees
+	var origin: Vector2 = Interaction.feet_center(player.position)
+	for foe: EntityState in Enemies.living(state) + Animals.huntable(state):
+		if Combat.sector_hits_circle(origin, aim, weapon.reach_px, arc, Enemies.body_center(foe), foe.radius):
+			return true
+	return false
 
 
 ## The command for player `player_id` pressing the interact key on `tile`, or null.
