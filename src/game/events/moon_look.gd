@@ -9,8 +9,8 @@ extends RefCounted
 
 const DUSK_RED: float = 0.75
 const FADE_SECONDS: float = 4.0
-const BLOOD_DUSK: Color = Color(0.94, 0.52, 0.46)
-const BLOOD_NIGHT: Color = Color(0.72, 0.38, 0.47)
+const BLOOD_DUSK: Color = Color(0.94, 0.6, 0.56)
+const BLOOD_NIGHT: Color = Color(0.8, 0.46, 0.55)
 ## The arrow toward a new wave stays this long.
 const ARROW_TICKS: int = 60
 
@@ -47,6 +47,12 @@ static func is_dusk_before(state: GameState) -> bool:
 ## `base` (NightTint.color_at) in the light of the moon.
 func grade(base: Color, darkness: float) -> Color:
 	return base if red <= 0.0 else base.lerp(BLOOD_DUSK.lerp(BLOOD_NIGHT, darkness), red)
+
+
+## The part of the weather's `tint` that stays under the red: a storm in a blood moon would be
+## too dark to fight in.
+func calm(tint: Color) -> Color:
+	return tint.lerp(Color.WHITE, red * 0.7)
 
 
 ## What stands beside the moon on the HUD; "" = no moon there.

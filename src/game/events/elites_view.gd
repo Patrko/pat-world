@@ -24,6 +24,9 @@ var glitter: ChipParticles = null
 ## The part of the world on the screen.
 var view: Rect2 = Rect2()
 
+## Tint of the rings (unshaded).
+var shine: Color = Color.WHITE
+
 var _looks: Dictionary[int, EliteLook] = {}
 var _tick: int = -1
 var _trail_wait: float = 0.0
@@ -41,9 +44,10 @@ func setup(p_enemies: EnemiesView, p_numbers: DamageNumbers, p_fx_parent: Node2D
 	ground.move_child(ghosts, before.get_index())
 	glitter = ChipParticles.new(48, true)
 	glitter.name = "Glitter"
-	glitter.set_process(false)
 	glitter.z_index = 1
 	fx_parent.add_child(glitter)
+	# update() moves them.
+	glitter.set_process(false)
 
 
 func update(state: GameState, p_view: Rect2, delta: float) -> void:
@@ -51,6 +55,9 @@ func update(state: GameState, p_view: Rect2, delta: float) -> void:
 	if state.tick != _tick:
 		_tick = state.tick
 		_dress(state)
+	_prune()
+	for id: int in _looks:
+		_looks[id].set_shine(shine)
 	ghosts.advance(delta)
 	glitter.advance(delta)
 	_trail_wait -= delta
@@ -72,7 +79,7 @@ func update(state: GameState, p_view: Rect2, delta: float) -> void:
 				ghosts.add(body.visual, _last_at[id], Color(EliteLooks.tint(Elites.SWIFT), 0.5), TRAIL_LIFE)
 			_last_at[id] = body.position
 		if glitters and _looks[id].power == Elites.GOLDEN:
-			_glitter(body.body_center(), 1)
+			sprinkle(body.body_center(), 1)
 
 
 func look_of(entity_id: int) -> EliteLook:
@@ -109,14 +116,18 @@ func _leave(body: EnemyView, reason: String) -> void:
 			ghosts.add(body.visual, body.position, Color.WHITE, 0.25)
 			FxStrip.spawn(fx_parent, PUFF_FX, body.position - Vector2(0, 4))
 			FxStrip.spawn(fx_parent, PUFF_FX, body.position - Vector2(6, 9))
-			_glitter(body.body_center(), 10)
+			sprinkle(body.body_center(), 10)
 
 
-func _dress(state: GameState) -> void:
+## Forgets the ones whose view is gone or was made anew.
+func _prune() -> void:
 	for id: int in _looks.keys():
 		if not is_instance_valid(_looks[id]) or enemies.view_of(id) != _looks[id].view:
 			_looks.erase(id)
 			_last_at.erase(id)
+
+
+func _dress(state: GameState) -> void:
 	for id: int in state.entities:
 		var entity: EntityState = state.entities[id]
 		if entity.kind != EntityState.KIND_ENEMY or _looks.has(id) or not EliteLooks.has(Elites.power_of(entity)):
@@ -134,7 +145,7 @@ func _view_in(e: GameEvent) -> EnemyView:
 
 
 ## Gold flakes that jump off a body.
-func _glitter(at: Vector2, count: int) -> void:
+func sprinkle(at: Vector2, count: int) -> void:
 	for i: int in count:
 		var way: Vector2 = Vector2(_rng.randf_range(-26, 26), _rng.randf_range(-46, -20))
 		glitter.spawn(at + Vector2(_rng.randf_range(-6, 6), _rng.randf_range(-4, 6)), way, _rng.randf_range(0.4, 0.8), 130.0,

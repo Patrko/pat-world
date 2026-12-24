@@ -42,7 +42,7 @@ func update(state: GameState, player_id: int, fraction: float, delta: float) -> 
 	notices.advance(delta)
 	if notice_panel.show_notice(notices.current, notices.alpha()):
 		var fitted: Vector2i = MenuUi.fit(notice_panel)
-		notice_panel.position = notice_place(fitted, screen, _top())
+		notice_panel.position = notice_place(fitted, screen, _top(), _right(screen))
 		notice_panel.position.y -= float(notice_panel.rise())
 	var taken: Array[Rect2i] = []
 	if hud != null:
@@ -68,9 +68,10 @@ func resync() -> void:
 	streak.forget()
 
 
-## The notice is centred, below what stands at the top; a big one under everything there.
-static func notice_place(size: Vector2i, screen: Vector2i, top: int) -> Vector2:
-	return Vector2(floori(float(screen.x - size.x) / 2.0), top)
+## The notice is centred at `top`, a little to the left when it would reach into what starts at
+## `right`. Pure.
+static func notice_place(size: Vector2i, screen: Vector2i, top: int, right: int) -> Vector2:
+	return Vector2(maxi(mini(floori(float(screen.x - size.x) / 2.0), right - GAP - size.x), GAP), top)
 
 
 ## Where the streak goes: beside the fight, at the left or right edge, clear of `taken`. Pure.
@@ -87,6 +88,13 @@ static func streak_place(screen: Vector2i, taken: Array[Rect2i]) -> Vector2i:
 			if is_free:
 				return spot.position
 	return Vector2i(EDGE, STREAK_ROWS[0])
+
+
+## Left edge of what stands at the top right, for a notice beside it.
+func _right(screen: Vector2i) -> int:
+	if hud == null or AccessOptions.big_messages:
+		return screen.x
+	return int(badge.position.x) if badge.visible else int(hud.clock.position.x)
 
 
 ## First free line at the top centre: under the co-op message and the boss's bar.

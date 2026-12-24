@@ -12,6 +12,11 @@ const PRIORITY: int = 11
 ## The chest after a blood moon glints this many times, this far apart.
 const CHEST_SPARKLES: int = 5
 const CHEST_SECONDS: float = 0.35
+const CHEST_FX: StringName = &"pickup_sparkle"
+const CHEST_SPOTS: Array[Vector2] = [Vector2(0, -5), Vector2(-6, 2), Vector2(6, 0), Vector2(-4, -7), Vector2(5, -7)]
+
+## How far things that shine a little are lifted out of the dark.
+const SHINE: float = 0.45
 
 var weather: WeatherView = WeatherView.new()
 var moon: MoonLook = MoonLook.new()
@@ -75,7 +80,12 @@ func update(state: GameState, delta: float) -> void:
 	stars.update(ShootingStars.is_night_of(state) and darkness > 0.5, weather.sky.area(), delta)
 	weather.sky.visible = weather.sky.visible or stars.visible
 	moon.advance(state, fraction, delta)
-	night_tint.weather_tint = weather.fade.tint(darkness)
+	night_tint.weather_tint = moon.calm(weather.fade.tint(darkness))
+	# Rain, smoke and the rings of elites keep part of their own colour in the dark.
+	var shine: Color = night_tint.color.lerp(Color.WHITE, SHINE)
+	weather.shine = shine
+	elites.shine = shine
+	smoke.modulate = shine
 	elites.update(state, view, delta)
 	smoke.update(state.world, view, delta)
 	_shine(delta)
@@ -121,4 +131,6 @@ func _shine(delta: float) -> void:
 	if _chest_wait <= 0.0:
 		_chest_wait = CHEST_SECONDS
 		_chest_left -= 1
-		feedback.sparkles(FeedbackRules.CHIP_SPARK, WorldFeedback.tile_center(_chest_tile), 5)
+		var center: Vector2 = WorldState.tile_center(_chest_tile)
+		FxStrip.spawn(world_view.entities_root, CHEST_FX, center + CHEST_SPOTS[_chest_left % CHEST_SPOTS.size()])
+		elites.sprinkle(center, 4)

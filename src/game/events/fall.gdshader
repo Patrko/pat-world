@@ -1,4 +1,5 @@
 shader_type canvas_item;
+render_mode unshaded;
 // Rain, snow and ash (FallLayer): every piece is one instance of a MultiMesh and all of its
 // motion is worked out here, so a frame costs the processor nothing but a few numbers.
 // Positions are in whole pixels of the layer. A piece that left the area at the bottom comes

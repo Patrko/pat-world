@@ -15,11 +15,13 @@ const MAIN_SCENE: PackedScene = preload("res://main.tscn")
 const WORLD_SEED: int = 42
 const SETTLE_SECONDS: float = 1.4
 const UPSCALE: int = 3
+## Shots that have to wait for something.
+const LATER: Dictionary[StringName, float] = {&"meteors": 4.0, &"fires": 3.0}
 const STILL: Array[StringName] = [&"EnemyAISystem", &"RaidSystem", &"SpawnSystem", &"WeatherSystem", &"BloodMoon",
 		&"Meteors", &"AnimalSystem", &"SurvivalSystem"]
 const SHOTS: Array[StringName] = [&"clear", &"rain", &"rain_zoom15", &"rain_zoom2", &"rain_night", &"rain_inside", &"storm",
 		&"fog", &"fog_zoom2", &"snow", &"ash", &"moon_dusk", &"moon_start", &"moon_wave", &"moon_waves", &"moon_over", &"meteors",
-		&"elites", &"elites_big", &"elites_night", &"streak3", &"streak5", &"streak_big", &"notice_big", &"fires", &"busy"]
+		&"elites", &"elites_big", &"elites_night", &"elites_move", &"streak3", &"streak5", &"streak_big", &"notice_big", &"fires", &"busy"]
 const AREA: Rect2i = Rect2i(-13, -8, 27, 16)
 const BENCH_ENEMIES: int = 20
 const BENCH_SECONDS: float = 5.0
@@ -54,14 +56,14 @@ func _save_all(folder: String, wanted: String) -> void:
 			shots.append(StringName(part))
 	for id: StringName in shots:
 		_show(id)
-		await get_tree().create_timer(SETTLE_SECONDS).timeout
+		await get_tree().create_timer(LATER.get(id, SETTLE_SECONDS)).timeout
 		await RenderingServer.frame_post_draw
 		var image: Image = get_viewport().get_texture().get_image()
 		var stem: String = "%s/events_%s" % [folder, id]
 		image.save_png(stem + ".png")
 		image.resize(image.get_width() * UPSCALE, image.get_height() * UPSCALE, Image.INTERPOLATE_NEAREST)
 		image.save_png(stem + "_3x.png")
-		print("Saved ", stem)
+		print("Saved ", stem, ", stars: ", (_main.get("event_views") as EventViews).stars.stars.size())
 	get_tree().quit(0)
 
 
@@ -121,6 +123,11 @@ func _show(id: StringName) -> void:
 		&"elites_big":
 			_place_open(_player.position)
 			_line([&"frost_wolf", &"skeleton", &"yeti"])
+		&"elites_move":
+			_place_open(_player.position)
+			_enemy(&"wolf", Vector2i(-6, 2), Elites.SWIFT)
+			_enemy(&"goblin", Vector2i(3, 0), Elites.VAMPIRE)
+			_enemy(&"slime", Vector2i(0, 3), Elites.GOLDEN)
 		&"streak3", &"streak5", &"streak_big":
 			_place_open(_player.position)
 			_player.kill_streak = 7 if id == &"streak3" else 16
@@ -159,9 +166,22 @@ func _send_later(id: StringName) -> void:
 			_send(&"blood_moon_wave", {"wave": 3, "count": 6, "direction": Vector2.from_angle(_state.world.events.wave_angle)})
 		&"moon_over":
 			_send(&"blood_moon_survived", {"night": 1, "tile": _at + Vector2i(2, 1)}, _player.id)
-			await get_tree().create_timer(0.75).timeout
+			await get_tree().create_timer(0.55).timeout
 			for enemy: EntityState in _state.entities.values().filter(_is_enemy):
 				GameServer.event.emit(Enemies.despawn(_state, enemy, BloodMoon.DESPAWN_SMOKE))
+		&"elites_move":
+			var wolf: EntityState = null
+			for enemy: EntityState in _state.entities.values().filter(_is_enemy):
+				match Elites.power_of(enemy):
+					Elites.SWIFT:
+						wolf = enemy
+					Elites.VAMPIRE:
+						_send(&"enemy_healed", {"entity_id": enemy.id, "amount": 6, "hp_left": enemy.hp})
+					Elites.GOLDEN:
+						GameServer.event.emit(Enemies.despawn(_state, enemy, Elites.DESPAWN_ESCAPED))
+			for i: int in 60:
+				wolf.position.x += 4.0
+				await GameServer.pre_step
 		&"meteors":
 			_send(&"meteor_shower_coming", {})
 		&"streak5", &"streak3":
@@ -210,7 +230,7 @@ func _place_open(near: Vector2) -> void:
 ## Middle of a piece of land of `kinds`, the nearest to the start.
 func _find_land(kinds: Array[int]) -> Vector2:
 	var map: WorldMap = _state.world.map
-	var start: Vector2i = map.spawn_tile
+	var start: Vector2i = map.spawn_tile if Terrain.SNOW in kinds else WorldMap.entrance_tile(map.lairs[WorldGen.LAIR_DRAGON_NEST])
 	var best: Vector2i = start
 	var best_distance: int = 1 << 30
 	for y: int in range(12, map.height - 12, 2):
@@ -220,7 +240,7 @@ func _find_land(kinds: Array[int]) -> Vector2:
 			if distance >= best_distance:
 				continue
 			var fits: bool = true
-			for offset: Vector2i in [Vector2i.ZERO, Vector2i(9, 0), Vector2i(-9, 0), Vector2i(0, 6), Vector2i(0, -6)]:
+			for offset: Vector2i in [Vector2i.ZERO, Vector2i(6, 0), Vector2i(-6, 0), Vector2i(0, 4), Vector2i(0, -4)]:
 				fits = fits and map.terrain_at(tile + offset) in kinds
 			if fits:
 				best = tile

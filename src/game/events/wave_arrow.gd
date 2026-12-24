@@ -49,19 +49,18 @@ func alpha() -> float:
 func _draw() -> void:
 	var push: float = _drawn[2]
 	var fade: float = alpha()
-	# Two chevrons, the outer one bigger.
-	_chevron(at - direction * (push + 9.0), 7.0, Color(DEEP, fade), Color(INK, fade))
-	_chevron(at - direction * push, 10.0, Color(RED, fade), Color(INK, fade))
-	var tip: Vector2 = at - direction * push
-	draw_line(tip - direction * 4.0, tip - direction * 1.0, Color(LIGHT, fade), 2.0)
+	# A big head, and a small one behind it.
+	_head(at - direction * (push + 14.0), 5.0, Color(DEEP, fade), Color(INK, fade))
+	_head(at - direction * push, 10.0, Color(RED, fade), Color(INK, fade))
+	_head(at - direction * (push + 1.0), 4.0, Color(LIGHT, fade), Color(RED, fade))
 
 
-func _chevron(tip: Vector2, reach: float, color: Color, ink: Color) -> void:
-	for grow: float in [1.5, 0.0]:
+## A filled arrow head with a notch at the back, `reach` px to each side.
+func _head(center: Vector2, reach: float, color: Color, ink: Color) -> void:
+	for grow: float in [2.0, 0.0]:
 		var side: Vector2 = direction.orthogonal() * (reach + grow)
 		var points: PackedVector2Array = PackedVector2Array([
-			tip + direction * (3.0 + grow * 1.4), tip - direction * (reach * 0.7 + grow * 0.6) + side,
-			tip - direction * (reach * 0.7 + 4.0 + grow) + side * 0.72, tip - direction * (3.0 + grow),
-			tip - direction * (reach * 0.7 + 4.0 + grow) - side * 0.72, tip - direction * (reach * 0.7 + grow * 0.6) - side,
+			center + direction * (reach * 0.8 + grow * 1.5), center - direction * (reach * 0.7 + grow) + side,
+			center - direction * (reach * 0.3 + grow * 0.7), center - direction * (reach * 0.7 + grow) - side,
 		])
 		draw_colored_polygon(points, ink if grow > 0.0 else color)

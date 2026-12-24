@@ -6,7 +6,7 @@ extends Node2D
 ## View only.
 
 const MAX: int = 3
-const GAP: Vector2 = Vector2(0.5, 2.2)
+const GAP: Vector2 = Vector2(0.4, 1.5)
 const SPEED: Vector2 = Vector2(-250, 92)
 const TAIL: int = 26
 const TOP_PART: float = 0.3

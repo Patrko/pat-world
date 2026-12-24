@@ -14,7 +14,7 @@ const TINTS: Dictionary[StringName, Color] = {
 	Weather.RAIN: Color(0.78, 0.85, 0.95),
 	Weather.STORM: Color(0.58, 0.65, 0.82),
 	Weather.FOG: Color(0.9, 0.94, 0.97),
-	Weather.SNOW: Color(0.9, 0.94, 1.0),
+	Weather.SNOW: Color(0.76, 0.83, 0.95),
 	Weather.ASH: Color(0.93, 0.82, 0.78),
 }
 ## At night only this part of a tint counts: the night is dark enough.

@@ -7,6 +7,8 @@ extends Node2D
 ## Pixels between the name's foot and the health bar.
 const NAME_GAP: float = 2.0
 
+static var _unshaded: CanvasItemMaterial = null
+
 var power: StringName = &""
 var view: EnemyView = null
 var tag: NameTag = null
@@ -29,6 +31,10 @@ func setup(p_view: EnemyView, entity: EntityState) -> void:
 	_sprite = Sprite2D.new()
 	_sprite.name = "Ring"
 	_sheet.apply_to(_sprite)
+	if _unshaded == null:
+		_unshaded = CanvasItemMaterial.new()
+		_unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_sprite.material = _unshaded
 	add_child(_sprite)
 	# Each has its own beat.
 	_time = float(entity.id % 7) * 0.13
@@ -37,6 +43,11 @@ func setup(p_view: EnemyView, entity: EntityState) -> void:
 	tag = NameTag.new(Elites.title(entity), EliteLooks.name_color(power))
 	tag.position = Vector2(0, EnemyHpBar.offset_for(body.art_height()).y - NAME_GAP)
 	view.add_child(tag)
+
+
+## The ring shines in the dark: `color` instead of the night tint.
+func set_shine(color: Color) -> void:
+	modulate = color
 
 
 func _process(delta: float) -> void:

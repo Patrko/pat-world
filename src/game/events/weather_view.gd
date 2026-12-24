@@ -12,6 +12,8 @@ var puddles: PuddlesView = null
 var fog: FogLayer = null
 ## FallLook id -> layer, made when it first falls.
 var falls: Dictionary[StringName, FallLayer] = {}
+## Tint of what falls (it is unshaded): lighter than the night around it.
+var shine: Color = Color.WHITE
 ## Weather.at() is asked once per tick.
 var now: StringName = Weather.CLEAR
 var _tick: int = -1
@@ -51,6 +53,7 @@ func update(state: GameState, player_at: Vector2, to_screen: Transform2D, screen
 		if not falls.has(id):
 			falls[id] = FallLayer.new(id)
 			sky.add_child(falls[id])
+		falls[id].modulate = shine
 		falls[id].update(density, sky, moved, delta)
 	fog.update(fade.weight(Weather.FOG), sky, player_at - Vector2(0, 8), moved, delta)
 	splashes.update(FallLook.density(FallLook.RAIN, fade), sky, delta)

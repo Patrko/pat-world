@@ -6,9 +6,9 @@ extends ChipParticles
 
 const CAPACITY: int = 64
 const CHECK_SECONDS: float = 0.5
-const GAP_SECONDS: Vector2 = Vector2(0.25, 0.55)
+const GAP_SECONDS: Vector2 = Vector2(0.14, 0.3)
 const PUFFS: int = 9
-const COLORS: Array[Color] = [Color("9a94a8b0"), Color("7a7488b0"), Color("b8b2c4b0")]
+const COLORS: Array[Color] = [Color("9a94a8a0"), Color("7a7488a0"), Color("b8b2c4a0")]
 
 var fires: Array[Vector2i] = []
 var _waits: Dictionary[Vector2i, float] = {}
@@ -17,8 +17,12 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _init() -> void:
-	super(CAPACITY, false)
+	super(CAPACITY, true)
 	name = "FireSmoke"
+
+
+func _ready() -> void:
+	# update() moves the puffs.
 	set_process(false)
 
 
@@ -62,3 +66,23 @@ func _puff(tile: Vector2i, speed: float) -> void:
 	var at: Vector2 = WorldState.tile_center(tile) + Vector2(_rng.randi_range(-3, 3), _rng.randi_range(-1, 2))
 	var way: Vector2 = Vector2(_rng.randf_range(-3.0, 5.0) * speed, -_rng.randf_range(9.0, 15.0) * speed)
 	spawn(at, way, _rng.randf_range(0.9, 1.5), 2.0, NO_FLOOR, COLORS[_rng.randi() % COLORS.size()], Vector2(2, 2))
+
+
+## Round puffs that grow as they rise and thin out.
+func _draw() -> void:
+	if alive == 0:
+		return
+	for i: int in capacity:
+		if not is_alive(i):
+			continue
+		var t: float = _age[i] / _life[i]
+		var size: float = 2.0 + floorf(t * 3.0)
+		var at: Vector2 = (_pos[i] - Vector2.ONE * size * 0.5).round()
+		var color: Color = Color(_color[i], _color[i].a * clampf((1.0 - t) * 1.6, 0.0, 1.0))
+		draw_rect(Rect2(at, Vector2(size, size)), color)
+		if size > 2.0:
+			var edge: Color = Color(color, color.a * 0.5)
+			draw_rect(Rect2(at + Vector2(1, -1), Vector2(size - 2.0, 1)), edge)
+			draw_rect(Rect2(at + Vector2(1, size), Vector2(size - 2.0, 1)), edge)
+			draw_rect(Rect2(at + Vector2(-1, 1), Vector2(1, size - 2.0)), edge)
+			draw_rect(Rect2(at + Vector2(size, 1), Vector2(1, size - 2.0)), edge)
