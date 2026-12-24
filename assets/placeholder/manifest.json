@@ -48,6 +48,41 @@
         96
       ]
     },
+    "chars/ash_wraith.json": {
+      "purpose": "frame layout for chars/ash_wraith.png"
+    },
+    "chars/ash_wraith.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 10,
+      "purpose": "ash wraith enemy (night, drifts through walls): dithered hem, draw it a little see-through while inside a wall",
+      "rows": 4,
+      "sidecar": "chars/ash_wraith.json",
+      "size": [
+        160,
+        96
+      ]
+    },
     "chars/baby_dragon.json": {
       "purpose": "frame layout for chars/baby_dragon.png"
     },
@@ -293,6 +328,41 @@
         128
       ]
     },
+    "chars/ember_imp.json": {
+      "purpose": "frame layout for chars/ember_imp.png"
+    },
+    "chars/ember_imp.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 10,
+      "purpose": "ember imp enemy: attack = throws fire held over its head in the wind-up (the projectile is fx/imp_fire)",
+      "rows": 4,
+      "sidecar": "chars/ember_imp.json",
+      "size": [
+        160,
+        96
+      ]
+    },
     "chars/farmer.json": {
       "purpose": "frame layout for chars/farmer.png"
     },
@@ -322,6 +392,76 @@
       "size": [
         128,
         96
+      ]
+    },
+    "chars/fire_slime.json": {
+      "purpose": "frame layout for chars/fire_slime.png"
+    },
+    "chars/fire_slime.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "move": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 10,
+      "purpose": "fire slime enemy of the wastes (hops, splits in two); no facing, one row",
+      "rows": 1,
+      "sidecar": "chars/fire_slime.json",
+      "size": [
+        160,
+        16
+      ]
+    },
+    "chars/fire_slime_small.json": {
+      "purpose": "frame layout for chars/fire_slime_small.png"
+    },
+    "chars/fire_slime_small.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "move": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 10,
+      "purpose": "small fire slime (what a fire slime splits into); no facing, one row",
+      "rows": 1,
+      "sidecar": "chars/fire_slime_small.json",
+      "size": [
+        160,
+        16
       ]
     },
     "chars/fisher.json": {
@@ -683,6 +823,53 @@
         16
       ]
     },
+    "chars/lava_golem.json": {
+      "purpose": "frame layout for chars/lava_golem.png"
+    },
+    "chars/lava_golem.png": {
+      "actions": {
+        "attack_a": [
+          6,
+          4
+        ],
+        "attack_b": [
+          10,
+          4
+        ],
+        "hurt": [
+          14,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "quake": [
+          10,
+          4
+        ],
+        "smash": [
+          6,
+          4
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        32,
+        32
+      ],
+      "columns": 15,
+      "purpose": "lava golem enemy: attack_a (smash) = fist down in front, attack_b (quake) = both fists into the ground",
+      "rows": 4,
+      "sidecar": "chars/lava_golem.json",
+      "size": [
+        480,
+        128
+      ]
+    },
     "chars/penguin.json": {
       "purpose": "frame layout for chars/penguin.png"
     },
@@ -991,6 +1178,41 @@
       "sidecar": "chars/ranger.json",
       "size": [
         128,
+        96
+      ]
+    },
+    "chars/scorpion.json": {
+      "purpose": "frame layout for chars/scorpion.png"
+    },
+    "chars/scorpion.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        24,
+        24
+      ],
+      "columns": 10,
+      "purpose": "scorpion enemy (poison): the tail draws back in the wind-up, whips forward on the strike",
+      "rows": 4,
+      "sidecar": "chars/scorpion.json",
+      "size": [
+        240,
         96
       ]
     },

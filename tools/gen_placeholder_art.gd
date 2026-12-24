@@ -169,6 +169,7 @@ const MODULE_PATHS: Array[String] = [
 	"res://tools/art/portraits.gd",
 	"res://tools/art/ui_more.gd",
 	"res://tools/art/wastes_nodes.gd",
+	"res://tools/art/wastes_creatures.gd",
 ]
 
 ## Contact sheet layout.
