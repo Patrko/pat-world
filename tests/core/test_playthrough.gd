@@ -380,6 +380,9 @@ func _farm_start() -> void:
 	if b.count(&"hoe") == 0:
 		b.gather([&"rock"], &"stone", 2, &"pickaxe")
 		b.gather(TREES, &"wood", 4, &"axe", 30.0)
+		if b.player.inventory.first_empty_slot() < 0:
+			b.stash(STASH)
+			b.travel(_workbench + Vector2i(-1, 1))
 		b.craft(&"hoe")
 	var seeds: int = b.count(&"wheat_seeds") + b.count(&"carrot_seeds")
 	if seeds == 0:
