@@ -1,0 +1,40 @@
+{
+  "columns": 8,
+  "coords": "atlas coords in cells: [column, row]",
+  "icons": {
+    "ash": [
+      5,
+      0
+    ],
+    "blood_moon": [
+      6,
+      0
+    ],
+    "clear": [
+      0,
+      0
+    ],
+    "fog": [
+      3,
+      0
+    ],
+    "meteor": [
+      7,
+      0
+    ],
+    "rain": [
+      1,
+      0
+    ],
+    "snow": [
+      4,
+      0
+    ],
+    "storm": [
+      2,
+      0
+    ]
+  },
+  "image": "ui/weather.png",
+  "tile_size": 12
+}

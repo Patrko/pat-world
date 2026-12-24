@@ -1,0 +1,32 @@
+{
+  "actions": {
+    "idle": [
+      0,
+      2
+    ],
+    "talk": [
+      6,
+      2
+    ],
+    "walk": [
+      2,
+      4
+    ]
+  },
+  "anchor": [
+    8,
+    23
+  ],
+  "cell": [
+    16,
+    24
+  ],
+  "columns": 8,
+  "image": "chars/fisher.png",
+  "rows": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ]
+}

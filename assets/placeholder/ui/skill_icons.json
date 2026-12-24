@@ -1,9 +1,13 @@
 {
-  "columns": 4,
+  "columns": 7,
   "coords": "atlas coords in cells: [column, row]; pixel rect = column*16, row*16, 16, 16",
   "icons": {
     "skill_lunge": [
       1,
+      0
+    ],
+    "skill_meteor_strike": [
+      5,
       0
     ],
     "skill_power_strike": [
@@ -14,8 +18,16 @@
       3,
       0
     ],
+    "skill_shadow_step": [
+      6,
+      0
+    ],
     "skill_spin_slash": [
       2,
+      0
+    ],
+    "skill_whirlwind": [
+      4,
       0
     ]
   },

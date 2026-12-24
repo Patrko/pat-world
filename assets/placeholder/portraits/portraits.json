@@ -1,0 +1,24 @@
+{
+  "cell": [
+    32,
+    32
+  ],
+  "frames": {
+    "blink": 1,
+    "grumpy": 3,
+    "happy": 2,
+    "neutral": 0,
+    "talk": 4
+  },
+  "image": "portraits/<person>.png",
+  "people": [
+    "hermit",
+    "smith",
+    "farmer",
+    "ranger",
+    "trader",
+    "alchemist",
+    "fisher"
+  ],
+  "rule": "one row, frame = column; blink: show it for about 0.12 s every few seconds instead of neutral; talk: alternate with neutral while text appears"
+}

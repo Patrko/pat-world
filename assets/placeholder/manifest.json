@@ -17,6 +17,37 @@
     "_contact_sheet.png": {
       "purpose": "review sheet: every image at 2x with labels (not used in game)"
     },
+    "chars/alchemist.json": {
+      "purpose": "frame layout for chars/alchemist.png"
+    },
+    "chars/alchemist.png": {
+      "actions": {
+        "idle": [
+          0,
+          2
+        ],
+        "talk": [
+          6,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 8,
+      "purpose": "Alchemist NPC (tower at the edge of the Ember Wastes): wild pink hair, goggles, lab coat with flasks on the belt",
+      "rows": 4,
+      "sidecar": "chars/alchemist.json",
+      "size": [
+        128,
+        96
+      ]
+    },
     "chars/baby_dragon.json": {
       "purpose": "frame layout for chars/baby_dragon.png"
     },
@@ -288,6 +319,37 @@
       "purpose": "Farmer NPC (homestead on the far grassland)",
       "rows": 4,
       "sidecar": "chars/farmer.json",
+      "size": [
+        128,
+        96
+      ]
+    },
+    "chars/fisher.json": {
+      "purpose": "frame layout for chars/fisher.png"
+    },
+    "chars/fisher.png": {
+      "actions": {
+        "idle": [
+          0,
+          2
+        ],
+        "talk": [
+          6,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 8,
+      "purpose": "Fisher NPC (hut on a beach): knitted cap with a bobble, white beard, yellow raincoat, striped shirt",
+      "rows": 4,
+      "sidecar": "chars/fisher.json",
       "size": [
         128,
         96
@@ -1377,6 +1439,44 @@
         16
       ]
     },
+    "fx/bite.png": {
+      "anchor": [
+        4,
+        13
+      ],
+      "cell": [
+        8,
+        14
+      ],
+      "frames": 2,
+      "purpose": "the '!' over the bobber when a fish bites: 2 frames, alternate fast",
+      "size": [
+        16,
+        14
+      ]
+    },
+    "fx/bobber.png": {
+      "anchor": [
+        6,
+        7
+      ],
+      "cell": [
+        12,
+        12
+      ],
+      "frame_names": [
+        "float_0",
+        "float_1",
+        "nibble",
+        "bite"
+      ],
+      "frames": 4,
+      "purpose": "fishing bobber on the water: frames 0-1 float loop, 2 nibble, 3 bite (pulled under, splash); the line starts at (5, 1)",
+      "size": [
+        48,
+        12
+      ]
+    },
     "fx/chip_hit.png": {
       "cell": [
         2,
@@ -1799,6 +1899,142 @@
       "size": [
         16,
         16
+      ]
+    },
+    "portraits/alchemist.png": {
+      "cell": [
+        32,
+        32
+      ],
+      "frame_names": [
+        "neutral",
+        "blink",
+        "happy",
+        "grumpy",
+        "talk"
+      ],
+      "frames": 5,
+      "purpose": "alchemist's face for the talk panel",
+      "size": [
+        160,
+        32
+      ]
+    },
+    "portraits/farmer.png": {
+      "cell": [
+        32,
+        32
+      ],
+      "frame_names": [
+        "neutral",
+        "blink",
+        "happy",
+        "grumpy",
+        "talk"
+      ],
+      "frames": 5,
+      "purpose": "farmer's face for the talk panel",
+      "size": [
+        160,
+        32
+      ]
+    },
+    "portraits/fisher.png": {
+      "cell": [
+        32,
+        32
+      ],
+      "frame_names": [
+        "neutral",
+        "blink",
+        "happy",
+        "grumpy",
+        "talk"
+      ],
+      "frames": 5,
+      "purpose": "fisher's face for the talk panel",
+      "size": [
+        160,
+        32
+      ]
+    },
+    "portraits/hermit.png": {
+      "cell": [
+        32,
+        32
+      ],
+      "frame_names": [
+        "neutral",
+        "blink",
+        "happy",
+        "grumpy",
+        "talk"
+      ],
+      "frames": 5,
+      "purpose": "hermit's face for the talk panel",
+      "size": [
+        160,
+        32
+      ]
+    },
+    "portraits/portraits.json": {
+      "purpose": "faces of the talk panel: frame of every expression"
+    },
+    "portraits/ranger.png": {
+      "cell": [
+        32,
+        32
+      ],
+      "frame_names": [
+        "neutral",
+        "blink",
+        "happy",
+        "grumpy",
+        "talk"
+      ],
+      "frames": 5,
+      "purpose": "ranger's face for the talk panel",
+      "size": [
+        160,
+        32
+      ]
+    },
+    "portraits/smith.png": {
+      "cell": [
+        32,
+        32
+      ],
+      "frame_names": [
+        "neutral",
+        "blink",
+        "happy",
+        "grumpy",
+        "talk"
+      ],
+      "frames": 5,
+      "purpose": "smith's face for the talk panel",
+      "size": [
+        160,
+        32
+      ]
+    },
+    "portraits/trader.png": {
+      "cell": [
+        32,
+        32
+      ],
+      "frame_names": [
+        "neutral",
+        "blink",
+        "happy",
+        "grumpy",
+        "talk"
+      ],
+      "frames": 5,
+      "purpose": "trader's face for the talk panel",
+      "size": [
+        160,
+        32
       ]
     },
     "structures/alarm_bell.png": {
@@ -3238,6 +3474,21 @@
         7
       ]
     },
+    "ui/build_tabs.json": {
+      "purpose": "build menu tab icons"
+    },
+    "ui/build_tabs.png": {
+      "cell": [
+        12,
+        12
+      ],
+      "columns": 9,
+      "purpose": "build menu tab icons; see build_tabs.json",
+      "size": [
+        108,
+        12
+      ]
+    },
     "ui/button_disabled.png": {
       "nine_slice_margins": [
         3,
@@ -3278,6 +3529,36 @@
         8
       ]
     },
+    "ui/effects.json": {
+      "purpose": "effect icons, first the buffs (speed, strength, regen, luck, fire_proof, invisible, giant), then the statuses (burning, poisoned, frozen, stunned, wet)"
+    },
+    "ui/effects.png": {
+      "cell": [
+        12,
+        12
+      ],
+      "columns": 12,
+      "purpose": "effect icons, first the buffs (speed, strength, regen, luck, fire_proof, invisible, giant), then the statuses (burning, poisoned, frozen, stunned, wet); see effects.json",
+      "size": [
+        144,
+        12
+      ]
+    },
+    "ui/emotes.json": {
+      "purpose": "speech bubbles over a head (tail at the bottom, x 6)"
+    },
+    "ui/emotes.png": {
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 9,
+      "purpose": "speech bubbles over a head (tail at the bottom, x 6); see emotes.json",
+      "size": [
+        144,
+        16
+      ]
+    },
     "ui/focus_ring.png": {
       "nine_slice_margins": [
         3,
@@ -3311,6 +3592,21 @@
       "size": [
         128,
         72
+      ]
+    },
+    "ui/hearts.json": {
+      "purpose": "friendship hearts: full, half, empty"
+    },
+    "ui/hearts.png": {
+      "cell": [
+        9,
+        9
+      ],
+      "columns": 3,
+      "purpose": "friendship hearts: full, half, empty; see hearts.json",
+      "size": [
+        27,
+        9
       ]
     },
     "ui/icon_coin.png": {
@@ -3398,10 +3694,10 @@
         11,
         11
       ],
-      "columns": 16,
-      "purpose": "world map markers (16, 11x11): player arrow per facing, home, NPC letter badges, lair, ice cave, co-op player dots; see map_markers.json",
+      "columns": 24,
+      "purpose": "world map markers (24, 11x11): player arrow per facing, home, NPC letter badges, lair, ice cave, co-op player dots, treasure X, pet, ping, horse, teleporter, dragon lair; see map_markers.json",
       "size": [
-        176,
+        264,
         11
       ]
     },
@@ -3487,10 +3783,10 @@
         16,
         16
       ],
-      "columns": 4,
-      "purpose": "skill icon atlas (4 icons, 16x16, item icon style); see skill_icons.json",
+      "columns": 7,
+      "purpose": "skill icon atlas (7 icons, 16x16, item icon style); see skill_icons.json",
       "size": [
-        64,
+        112,
         16
       ]
     },
@@ -3558,6 +3854,21 @@
       "size": [
         18,
         18
+      ]
+    },
+    "ui/weather.json": {
+      "purpose": "weather icons: clear, rain, storm, fog, snow, ash, blood_moon, meteor"
+    },
+    "ui/weather.png": {
+      "cell": [
+        12,
+        12
+      ],
+      "columns": 8,
+      "purpose": "weather icons: clear, rain, storm, fog, snow, ash, blood_moon, meteor; see weather.json",
+      "size": [
+        96,
+        12
       ]
     }
   },

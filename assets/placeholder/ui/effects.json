@@ -1,0 +1,56 @@
+{
+  "columns": 12,
+  "coords": "atlas coords in cells: [column, row]",
+  "icons": {
+    "burning": [
+      7,
+      0
+    ],
+    "fire_proof": [
+      4,
+      0
+    ],
+    "frozen": [
+      9,
+      0
+    ],
+    "giant": [
+      6,
+      0
+    ],
+    "invisible": [
+      5,
+      0
+    ],
+    "luck": [
+      3,
+      0
+    ],
+    "poisoned": [
+      8,
+      0
+    ],
+    "regen": [
+      2,
+      0
+    ],
+    "speed": [
+      0,
+      0
+    ],
+    "strength": [
+      1,
+      0
+    ],
+    "stunned": [
+      10,
+      0
+    ],
+    "wet": [
+      11,
+      0
+    ]
+  },
+  "image": "ui/effects.png",
+  "tile_size": 12
+}
