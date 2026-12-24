@@ -271,6 +271,9 @@ func _flee(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGen
 		return
 	var away: Vector2 = Enemies.body_center(e) - EnemyAI.player_center(target)
 	if away.length() >= def.sight_radius_px * EnemyAI.FLEE_SAFE_SIGHT_FACTOR:
+		if Elites.runs_away(e):
+			# It does not come back.
+			EnemyAI.set_vec(e, EnemyAI.KEY_HOME, e.position)
 		_start_return(state, e, events)
 		return
 	var direction: Vector2 = away.normalized() if away.length_squared() > 0.000001 else -Vector2(e.facing)

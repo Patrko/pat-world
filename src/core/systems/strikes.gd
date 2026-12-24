@@ -28,7 +28,7 @@ const BEAST_FACTOR: float = 2.0
 ## 1 s.
 const STUN_TICKS: int = 20
 ## A meteor pushes this many times as hard and as long as a normal hit.
-const METEOR_PUSH: int = 2
+const METEOR_PUSH: int = 3
 
 
 func tick(state: GameState) -> Array[GameEvent]:
