@@ -149,7 +149,7 @@ func _shelter_walls() -> Array[Vector2i]:
 func _day1() -> void:
 	_base_site()
 	b.note("base site at %s" % _origin)
-	b.gather([&"fiber_grass"], &"fiber", 16)
+	b.gather([&"fiber_grass"], &"fiber", 18)
 	b.gather(TREES, &"wood", 8)
 	b.craft(&"workbench")
 	b.place(&"workbench", _workbench)
@@ -166,7 +166,7 @@ func _day1() -> void:
 	b.craft(&"campfire")
 	b.place(&"campfire", _campfire)
 	b.note("stone tools, campfire")
-	b.gather(TREES, &"wood", 52, &"axe")
+	b.gather(TREES, &"wood", 53, &"axe")
 	b.craft(&"wall", _shelter_walls().size())
 	b.craft(&"door")
 	b.craft(&"bed")
@@ -175,6 +175,9 @@ func _day1() -> void:
 	for t: Vector2i in _shelter_walls():
 		b.place(&"wall", t)
 	b.note("walls up")
+	# A roof keeps the rain off the campfire.
+	b.craft(&"thatch_roof")
+	b.place(&"thatch_roof", _campfire)
 	# Meat: wolves live from ring 1 (40+ tiles out); hunt in the forest towards the hermit.
 	var spawn: Vector2i = b.state.world.map.spawn_tile
 	var toward: Vector2i = spawn + Vector2i((Vector2(_hermit_home() - spawn).normalized() * 50.0).round())
@@ -347,6 +350,8 @@ func _smelt_copper() -> void:
 		b.place(&"furnace", _furnace)
 	b.gather(TREES, &"wood", 16, &"axe", 30.0)
 	b.craft(&"coal", 6)
+	# Room for what is made now.
+	b.stash(STASH.filter(func(id: StringName) -> bool: return id != &"copper_ore" and id != &"clay"))
 	b.craft(&"copper_bar", 5)
 	b.craft(&"copper_pickaxe")
 	b.craft(&"watering_can")

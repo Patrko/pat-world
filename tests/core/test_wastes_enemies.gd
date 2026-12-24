@@ -17,6 +17,7 @@ func test_fire_slime_splits_in_two_once() -> void:
 		var small: EntityState = f.state.entities[id]
 		assert_true(small.hp < slime.radius * 10 and small.hp == Enemies.max_hp(small), "less HP, full bar")
 		assert_true(small.radius < slime.radius)
+		f.player.kill_streak = 0 # its XP alone
 		var died: Array[GameEvent] = Combat.kill_enemy(f.state, small, 1)
 		assert_true(CombatFixture.of_type(died, &"enemy_split").is_empty(), "no third generation")
 		assert_eq(CombatFixture.of_type(died, &"enemy_killed")[0].data["loot"], [], "and no loot")

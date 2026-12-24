@@ -8,7 +8,6 @@ id = &"moon_chest"
 item_id = &"moon_chest"
 container_slots = 12
 interact = &"chest"
-light_radius_tiles = 2
 material = &"wood"
 max_hp = 60
 repair_item = &"wood"

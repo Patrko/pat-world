@@ -15,6 +15,7 @@ const FILES: Dictionary[String, String] = {
 	ART + "nodes/fire_flower.png": ART + "nodes/berry_bush.png",
 	ART + "nodes/fire_flower_picked.png": ART + "nodes/berry_bush_picked.png",
 	ART + "nodes/cactus.png": ART + "nodes/fiber_grass.png",
+	ART + "nodes/meteor_rock.png": ART + "nodes/ore_iron.png",
 	ART + "structures/alchemist_tower.png": ART + "structures/hermit_cabin.png",
 	ART + "structures/fisher_hut.png": ART + "structures/ranger_cabin.png",
 	ART + "structures/dragon_nest.png": ART + "structures/troll_lair.png",

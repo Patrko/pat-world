@@ -17,7 +17,7 @@ const PIECES: Dictionary = {
 }
 const HP: Dictionary = {&"wood": 60, &"stone": 160, &"brick": 260, &"iron": 500}
 const REPAIRED_WITH: Dictionary = {&"wood": &"wood", &"stone": &"stone", &"brick": &"brick", &"iron": &"iron_bar"}
-const NOT_BUILT: Array[StringName] = [&"dragon_egg"]
+const NOT_BUILT: Array[StringName] = [&"dragon_egg", &"moon_chest"]
 
 
 func test_every_piece_is_there() -> void:
@@ -36,7 +36,7 @@ func test_every_piece_is_there() -> void:
 		ids.sort()
 		expected.sort()
 		assert_eq(ids, expected, category)
-	# The dragon egg is found, not built: it is in no tab and has no recipe.
+	# The dragon egg and the moon chest are found, not built: in no tab and without a recipe.
 	assert_eq(seen, ContentDB.structure_ids().size() - NOT_BUILT.size(), "every structure is in a tab")
 
 
@@ -79,7 +79,7 @@ func test_containers_and_connections() -> void:
 		if def.is_wall():
 			walls.append(id)
 	assert_eq(slots, {&"armor_stand": 3, &"ballista": 4, &"barrel": 12, &"big_chest": 32, &"cannon": 4, &"chest": 16,
-			&"feeding_trough": 4})
+			&"feeding_trough": 4, &"moon_chest": 12})
 	assert_eq(walls, [&"brick_wall", &"brick_window", &"door", &"iron_door", &"iron_wall", &"stone_door", &"stone_wall",
 			&"wall", &"window_wall"])
 	assert_eq(ContentDB.structure(&"fence_gate").connect_group, &"fence")
