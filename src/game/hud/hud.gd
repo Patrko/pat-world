@@ -77,8 +77,6 @@ var quest_ping: QuestPing = null
 var save_toast: HudMessage = null
 ## Feeds the tracker from the state every frame; off for the UI gallery's samples.
 var track_quests: bool = true
-## False hides the jobs under the quest tracker: a window would cut them off (PeopleOverlay).
-var show_jobs: bool = true
 ## The world and NPC views the prompt reads its target's bracket bounds from (set by
 ## the main scene; null = the target tile).
 var world_view: WorldView = null
@@ -86,6 +84,14 @@ var npcs_view: NpcsView = null
 ## Co-op client: the controller whose predicted tile and facing the prompt uses (set by the
 ## main scene); null = the state's.
 var predicting: PlayerController = null
+## True while a panel is open: no prompt sticks out from under it.
+var panel_open: bool = false
+## True in build mode, whose bar takes the hotbar's place: no hotbar, no prompt.
+var building: bool = false:
+	set(value):
+		building = value
+		if is_node_ready():
+			hotbar.visible = not value
 var boss_bar: BossBar = null
 var coop_message: CoopMessage = null
 var coop_news: CoopNews = CoopNews.new()
@@ -235,7 +241,8 @@ func _update() -> void:
 	coop_message.show_lines(coop_news.lines(), CoopNews.sleep_line(state), CoopNews.hint(state, player_id))
 	if track_quests:
 		quest_tracker.set_quest(QuestLogModel.tracker_quest(state, player_id))
-		job_tracker.set_quest(JobsModel.tracker(state, player_id) if show_jobs else {})
+		# A window would cut the jobs off; the talk window is below them.
+		job_tracker.set_quest({} if panel_open and player.dialogue_npc == 0 else JobsModel.tracker(state, player_id))
 	if not quest_ping.visible and player.dialogue_npc == 0:
 		quest_ping.ping(job_news.take())
 	_layout()
@@ -262,7 +269,8 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var tile: Vector2i = target["tile"]
 	var verb: String = "" if not HudModel.shows_prompt(player) \
 			else HudModel.interaction_verb(target, state.world.is_door_open(tile))
-	if verb.is_empty():
+	verb = StructureVerbs.for_state(verb, state, player, target)
+	if verb.is_empty() or building or panel_open:
 		prompt.hide()
 		return
 	prompt.set_verb(verb)

@@ -157,6 +157,16 @@
 - `src/game/world/placement_ghost.gd`, `ghost.gdshader` — `PlacementGhost`: green/red preview of the held placeable via `Building.place_check` (`update_for(state, player_id, tile)`); add as a WorldView child; unshaded, INK outline kept dark
 - `src/game/world/viewer_base.gd` — dev: test base written into a fresh state for the viewer's `base` shot
 - `src/game/world/build_preview.gd` — `BuildPreview`: drives PlacementGhost on the click tile (place) or a red dashed outline (hammer remove); `mode_for`, `ghost_valid`
+- `src/game/world/structure_frames.gd` — `StructureFrames`: which frame a working piece shows (sprinkler, hive, trough, turrets, bell, teleporter colour, wall torch side); `new_frame` for ghosts, `open_frame` for lids, `link_color`
+- `src/game/world/structure_live.gd` — `StructureLive` (`WorldView.live`): short acts from events (spray, shot, ring, jump), turrets that turn to their target, cracks and link marks
+- `src/game/world/structure_cracks.gd`, `cracks.gdshader` — `StructureCracks`: damage cracks by health over any piece
+- `src/game/world/roofs_view.gd` — `RoofsView` (`WorldView.roofs`): connected roofs, their ridge and eaves; the roof over the local player fades out
+- `src/game/build/build_menu_model.gd`, `build_menu_panel.gd`, `build_cell.gd`, `piece_picture.gd` — build menu (B, SPEC 11.5): tabs, grid, details, price; remembers tab and piece
+- `src/game/build/build_texts.gd`, `data/build/texts.tres` — `BuildTexts`: a sentence per piece, friendly words for the core's refusals
+- `src/game/build/build_mode_rules.gd` — `BuildModeRules`: tiles of a drawn line, whether a piece fits (predicted position), pieces on their way to the host
+- `src/game/build/build_mode.gd`, `build_hud.gd` — `BuildMode`: ghost under the mouse, lines, next piece, leaving; `BuildHud`: the bar at the bottom and the label at the pointer
+- `src/game/build/structure_feedback.gd` — `StructureFeedback`: chips, collapse, repair, work of the pieces, teleport, explosion, sand, and why E did nothing
+- `src/game/build/structure_bars.gd` — `StructureBars`: health bars of damaged pieces (hammer held, or hit just now)
 - `src/game/world/dashed_tile_outline.gd` — `DashedTileOutline`: unshaded 1 px dashed tile outline in any colour
 - `src/game/world/planted_trees.gd` — `PlantedTrees`: growth stage of a planted tree, events that redraw its tile
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...` (spawn, coast, deep_coast, dirt, forest_rocky, base, …); `--base` builds the test base
@@ -207,6 +217,7 @@
 - `src/game/player/player_view.gd` — `PlayerView`: Node2D at the interpolated feet (sort point) in entities_root; `Visual` = AnimatedCharacter `player`: walk/idle + facing from the drawn step, gather swing, item use (if the sheet has it), faint hurt + fade, `play_hurt()`
 - `src/game/hud/hud.tscn`, `hud.gd` — `Hud` CanvasLayer (layer 5, `Hud.create()`): stats, clock, quest tracker (`set_quest()`), hotbar + Q/R, interaction prompt, fainted message
 - `src/game/hud/hud_model.gd` — `HudModel`: pure HUD helpers (clock text in 10-minute steps, sun/moon, interaction verbs, hotbar binding, objective counts, prompt placement); prompt placement off the target's bracket bounds (`prompt_position`, `prompt_side`, `prompt_pointer`)
+- `src/game/hud/structure_verbs.gd` — `StructureVerbs`: prompt words that depend on the piece's state (honey ready, teleporter partner, hammer in hand)
 - `src/game/hud/{stats_panel,clock_panel,quest_tracker,hotbar,skill_slot,interaction_prompt,hud_message}.gd` — HUD components built in code (`SkillSlot.set_cooldown(fraction)` radial sweep); stats = badges + bars (no panel), clock pill, hotbar = 8 separate slots with raised selection, Q/R with key letters, prompt with pointer
 - `src/game/hud/level_toast.gd` / `points_hint.gd` — "Level N!" / "New skill" toast; "[K] N stat points" hint with a short pulse
 - `src/game/hud/quest_toast.gd` / `quest_ping.gd` — "Quest complete!" toast with rewards; quiet progress note under the tracker
@@ -261,6 +272,8 @@
 - `src/game/dev/combat_sandbox.gd` / `.tscn` — combat dev scene: `--check` scripted run (corrections, rejections, mismatches), `--shots` task16a screenshots, `--ai` keeps AI and spawning
 - `src/game/dev/dev_throw_command.gd` — `DevThrowCommand`: dev-only enemy projectile (not registered)
 - `src/game/dev/panel_input_check.gd/.tscn` — headless check: panels (incl. equipment and character panel) driven by pushed input events
+- `src/game/dev/build_input_check.gd/.tscn` — headless check: build menu, a drawn line, leaving, mending and taking away, zoom 2, driven by pushed input events
+- `src/game/dev/build_stage.gd`, `build_{menu_*,mode_good,mode_bad,house_outside,house_inside,fort_night}.tscn` — homestead and night fort for `docs/screenshots/build_*.png`
 - `src/game/dev/telegraph_check.gd` — task 16b scripted run (`combat_sandbox.tscn -- --ai --telegraphs [--shots]`): telegraph tick log, slam dodge, boss bar/death, dawn crumble, build ghost/hammer
 - `src/game/dev/progression_preview.gd` + `progression_{character,levelup,hud_skills}.tscn` — task 17b screenshot scenes
 - `src/game/dev/feedback_demo.gd` + `feedback_demo.tscn` / `feedback_demo_dawn.tscn` / `feedback_bench.tscn` — task 14: scripted sequence of every effect (`task14_*` captures), dawn crop ripple, 10-campfire FPS bench (windowed)
@@ -399,6 +412,9 @@
 - `tests/game/test_save_store.gd`, `test_game_server_save.gd` — SaveStore on a temp folder; GameServer new/load/save/autosave
 - `tests/game/test_user_data_migration.gd` — migration on temp folders
 - `tests/game/test_world_feedback.gd` — task 14: effect selection, curves, stagger, magnet/hop/fly, gain lines, pool reuse
+- `tests/game/test_build_views.gd` — floors with edges, roofs, cracks, frames of working pieces, cost of a base of 600 pieces
+- `tests/game/test_build_menu_panel.gd`, `test_build_mode.gd` — build menu model and keys; build mode: lines, rate, reasons, co-op waiting, leaving (as a real client: `coop_scene_cases.gd`)
+- `tests/game/test_structure_feedback.gd` — health bars, chips, collapse, teleport and explosion effects, lamp looks, prompts, container panel sizes
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_{people,people_jobs,people_bubbles,buff_bar,ping_view,hints}.gd` — portraits, hearts, gifts, prices; jobs; bubbles; buff bar; pings and map extras; tutorial hints
 - `tests/core/test_ping.gd` — PingCommand and DropJobCommand

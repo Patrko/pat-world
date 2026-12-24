@@ -16,6 +16,11 @@ extends Node
 const MODE_NONE: StringName = &"none"
 const MODE_PLACE: StringName = &"place"
 const MODE_REMOVE: StringName = &"remove"
+## A hammer on a damaged piece whose repair material is there: a green outline.
+const MODE_REPAIR: StringName = &"repair"
+## The modes whose own outline stands in for the target's brackets.
+const OUTLINES: Array[StringName] = [MODE_REMOVE, MODE_REPAIR]
+const REPAIR_COLOR: Color = Color("5de05a")
 ## Health red (RED, SPEC 9.1).
 const REMOVE_COLOR: Color = Color("ff4d4d")
 
@@ -47,9 +52,12 @@ static func mode_for(state: GameState, player_id: int, tile: Vector2i) -> String
 		return MODE_NONE
 	if Building.held_structure(player) != null:
 		return MODE_PLACE
-	if Building.holds_hammer(player) \
-			and HeldItemActions.command_for(state, player_id, tile) is RemoveStructureCommand:
-		return MODE_REMOVE
+	if Building.holds_hammer(player):
+		var command: Command = HeldItemActions.command_for(state, player_id, tile)
+		if command is RemoveStructureCommand:
+			return MODE_REMOVE
+		if command is RepairStructureCommand:
+			return MODE_REPAIR
 	return MODE_NONE
 
 
@@ -61,7 +69,11 @@ func update_for(state: GameState, player_id: int, tile: Vector2i) -> StringName:
 	else:
 		ghost.visible = false
 		ghost.valid = false
-	if mode == MODE_REMOVE:
+	if mode == MODE_REMOVE or mode == MODE_REPAIR:
+		var color: Color = REMOVE_COLOR if mode == MODE_REMOVE else REPAIR_COLOR
+		if remove_outline.color != color:
+			remove_outline.color = color
+			remove_outline.queue_redraw()
 		remove_outline.show_tile(tile)
 	else:
 		remove_outline.visible = false

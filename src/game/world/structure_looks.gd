@@ -92,6 +92,9 @@ const FLOOR_ART: Dictionary = {
 	&"carpet_red": ART + "carpet_red.png",
 	&"carpet_blue": ART + "carpet_blue.png",
 }
+## Pieces without a wall behind them that people walk over: they sort at the top edge of
+## their tile (and so does everything that hangs on a wall, see is_underfoot()).
+const UNDERFOOT: Array[StringName] = [&"spike_trap", &"teleporter", &"chair"]
 const LOOP_FRAME_SECONDS: float = 0.15
 const TILE: int = WorldMap.TILE_SIZE
 
@@ -109,6 +112,14 @@ static func has_look(id: StringName) -> bool:
 static func kind_of(id: StringName) -> StringName:
 	var look: Dictionary = LOOKS.get(id, {})
 	return look.get("kind", KIND_STILL)
+
+
+## True when a character on the tile of structure `id` is drawn in front of it.
+static func is_underfoot(id: StringName) -> bool:
+	if id in UNDERFOOT:
+		return true
+	var def: StructureDef = ContentDB.structure(id)
+	return def != null and def.needs_wall
 
 
 ## True when structure `id` animates (KIND_LOOP).
@@ -143,7 +154,8 @@ static func loop_frame(id: StringName, step: int, tile: Vector2i) -> int:
 
 ## Sets up `sprite` to show structure `id` at `frame` on `tile`: sheet, frame and the
 ## bottom-centre placement, with the sprite's position at the sort point (the tile's
-## bottom edge). Unknown ids show nothing.
+## bottom edge; for is_underfoot() pieces one pixel below its top edge, in front of the
+## wall they hang on). Unknown ids show nothing.
 static func apply(sprite: Sprite2D, id: StringName, tile: Vector2i, frame: int) -> void:
 	if not LOOKS.has(id):
 		sprite.texture = null
@@ -160,9 +172,9 @@ static func apply(sprite: Sprite2D, id: StringName, tile: Vector2i, frame: int) 
 	var cell: Vector2i = Vector2i(texture.get_width() / frames, texture.get_height())
 	var center_x: int = tile.x * TILE + (TILE >> 1)
 	var bottom: int = (tile.y + 1) * TILE
-	var sort_point: Vector2i = Vector2i(center_x, bottom)
+	var sort_point: Vector2i = Vector2i(center_x, tile.y * TILE + 1 if is_underfoot(id) else bottom)
 	sprite.position = Vector2(sort_point)
-	sprite.offset = Vector2(Vector2i(-(cell.x >> 1), -cell.y))
+	sprite.offset = Vector2(Vector2i(-(cell.x >> 1), bottom - sort_point.y - cell.y))
 
 
 ## TileSet for the floor layer: one atlas source per FLOOR_ART id (floor_source()).
@@ -177,6 +189,8 @@ static func floor_tile_set() -> TileSet:
 			source.texture = texture_at(str(FLOOR_ART[id]))
 			source.texture_region_size = Vector2i(TILE, TILE)
 			source.create_tile(Vector2i.ZERO)
+			for column: int in range(1, floor_columns(id)):
+				source.create_tile(Vector2i(column, 0))
 			_floor_tile_set.add_source(source, source_id)
 			_floor_sources[id] = source_id
 			source_id += 1
@@ -187,6 +201,20 @@ static func floor_tile_set() -> TileSet:
 static func floor_source(id: StringName) -> int:
 	floor_tile_set()
 	return _floor_sources.get(id, -1)
+
+
+## Tiles in the sheet of floor `id`: 1, or 16 for the ones that join (is_joined_floor()).
+static func floor_columns(id: StringName) -> int:
+	if not FLOOR_ART.has(id):
+		return 0
+	@warning_ignore("integer_division")
+	return maxi(texture_at(str(FLOOR_ART[id])).get_width() / TILE, 1)
+
+
+## True when floor `id` has edges where it ends (gravel path, carpets): its tile is the mask
+## of the same floor on the neighbours.
+static func is_joined_floor(id: StringName) -> bool:
+	return floor_columns(id) == 16
 
 
 ## The texture at `path`, loaded once (a placeholder texture and an error when missing).

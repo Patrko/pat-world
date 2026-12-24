@@ -94,9 +94,10 @@ func is_on() -> bool:
 	return enabled and GameSettings.settings.tutorial_hints
 
 
-## True while a window or the pause menu is open.
+## True while a window or the pause menu is open, or the player builds.
 func in_the_way() -> bool:
-	return (panels != null and panels.open_panel() != PanelRules.NONE) or (pause_menu != null and pause_menu.is_open())
+	return (panels != null and panels.open_panel() != PanelRules.NONE) or (pause_menu != null and pause_menu.is_open()) \
+			or (hud != null and hud.building)
 
 
 ## Draws hint `id` (&"" = none), `age` seconds after it came.
