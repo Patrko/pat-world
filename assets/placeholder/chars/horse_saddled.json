@@ -1,0 +1,196 @@
+{
+  "actions": {
+    "eat": [
+      7,
+      2
+    ],
+    "hurt": [
+      6,
+      1
+    ],
+    "idle": [
+      0,
+      2
+    ],
+    "walk": [
+      2,
+      4
+    ]
+  },
+  "anchor": [
+    16,
+    31
+  ],
+  "cell": [
+    32,
+    32
+  ],
+  "columns": 9,
+  "image": "chars/horse_saddled.png",
+  "rider": {
+    "hide_bottom_rows": 3,
+    "offset": {
+      "down": [
+        [
+          0,
+          -20
+        ],
+        [
+          0,
+          -20
+        ],
+        [
+          0,
+          -20
+        ],
+        [
+          0,
+          -21
+        ],
+        [
+          0,
+          -20
+        ],
+        [
+          0,
+          -21
+        ],
+        [
+          0,
+          -21
+        ],
+        [
+          0,
+          -20
+        ],
+        [
+          0,
+          -20
+        ]
+      ],
+      "left": [
+        [
+          5,
+          -15
+        ],
+        [
+          5,
+          -15
+        ],
+        [
+          5,
+          -15
+        ],
+        [
+          5,
+          -16
+        ],
+        [
+          5,
+          -15
+        ],
+        [
+          5,
+          -16
+        ],
+        [
+          5,
+          -16
+        ],
+        [
+          5,
+          -15
+        ],
+        [
+          5,
+          -15
+        ]
+      ],
+      "right": [
+        [
+          -5,
+          -15
+        ],
+        [
+          -5,
+          -15
+        ],
+        [
+          -5,
+          -15
+        ],
+        [
+          -5,
+          -16
+        ],
+        [
+          -5,
+          -15
+        ],
+        [
+          -5,
+          -16
+        ],
+        [
+          -5,
+          -16
+        ],
+        [
+          -5,
+          -15
+        ],
+        [
+          -5,
+          -15
+        ]
+      ],
+      "up": [
+        [
+          0,
+          -16
+        ],
+        [
+          0,
+          -16
+        ],
+        [
+          0,
+          -16
+        ],
+        [
+          0,
+          -17
+        ],
+        [
+          0,
+          -16
+        ],
+        [
+          0,
+          -17
+        ],
+        [
+          0,
+          -17
+        ],
+        [
+          0,
+          -16
+        ],
+        [
+          0,
+          -16
+        ]
+      ]
+    },
+    "over": "chars/horse_saddled_over.png",
+    "player_frame": "idle, in the mount's direction",
+    "rule": "draw the mount, then the player's sheet frame without its lowest rows (his legs), its feet point at the mount's feet point + offset[direction][column], then the same cell of the 'over' sheet"
+  },
+  "rows": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ]
+}

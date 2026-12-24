@@ -1,0 +1,36 @@
+{
+  "actions": {
+    "eat": [
+      7,
+      2
+    ],
+    "hurt": [
+      6,
+      1
+    ],
+    "idle": [
+      0,
+      2
+    ],
+    "walk": [
+      2,
+      4
+    ]
+  },
+  "anchor": [
+    16,
+    31
+  ],
+  "cell": [
+    32,
+    32
+  ],
+  "columns": 9,
+  "image": "chars/cow.png",
+  "rows": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ]
+}

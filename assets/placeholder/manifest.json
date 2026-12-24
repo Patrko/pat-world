@@ -17,6 +17,45 @@
     "_contact_sheet.png": {
       "purpose": "review sheet: every image at 2x with labels (not used in game)"
     },
+    "chars/baby_dragon.json": {
+      "purpose": "frame layout for chars/baby_dragon.png"
+    },
+    "chars/baby_dragon.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "fly": [
+          2,
+          4
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "sit": [
+          10,
+          2
+        ]
+      },
+      "cell": [
+        24,
+        24
+      ],
+      "columns": 12,
+      "purpose": "baby dragon (pet, hatches from the dragon egg); flies when it moves, sit = asleep, it stays",
+      "rows": 4,
+      "sidecar": "chars/baby_dragon.json",
+      "size": [
+        288,
+        96
+      ]
+    },
     "chars/cave_bat.json": {
       "purpose": "frame layout for chars/cave_bat.png"
     },
@@ -46,6 +85,181 @@
       "size": [
         128,
         16
+      ]
+    },
+    "chars/chicken.json": {
+      "purpose": "frame layout for chars/chicken.png"
+    },
+    "chars/chicken.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 9,
+      "purpose": "chicken (grassland; eggs, feathers)",
+      "rows": 4,
+      "sidecar": "chars/chicken.json",
+      "size": [
+        144,
+        64
+      ]
+    },
+    "chars/chicken_baby.json": {
+      "purpose": "frame layout for chars/chicken_baby.png"
+    },
+    "chars/chicken_baby.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 9,
+      "purpose": "chick (baby chicken)",
+      "rows": 4,
+      "sidecar": "chars/chicken_baby.json",
+      "size": [
+        144,
+        64
+      ]
+    },
+    "chars/cow.json": {
+      "purpose": "frame layout for chars/cow.png"
+    },
+    "chars/cow.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        32,
+        32
+      ],
+      "columns": 9,
+      "purpose": "cow (grassland; milk, beef)",
+      "rows": 4,
+      "sidecar": "chars/cow.json",
+      "size": [
+        288,
+        128
+      ]
+    },
+    "chars/cow_baby.json": {
+      "purpose": "frame layout for chars/cow_baby.png"
+    },
+    "chars/cow_baby.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        24,
+        24
+      ],
+      "columns": 9,
+      "purpose": "calf (baby cow)",
+      "rows": 4,
+      "sidecar": "chars/cow_baby.json",
+      "size": [
+        216,
+        96
+      ]
+    },
+    "chars/deer.json": {
+      "purpose": "frame layout for chars/deer.png"
+    },
+    "chars/deer.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        32,
+        32
+      ],
+      "columns": 9,
+      "purpose": "deer, a buck with antlers (forest, shy; venison, leather)",
+      "rows": 4,
+      "sidecar": "chars/deer.json",
+      "size": [
+        288,
+        128
       ]
     },
     "chars/farmer.json": {
@@ -254,6 +468,124 @@
         96
       ]
     },
+    "chars/horse.json": {
+      "purpose": "frame layout for chars/horse.png"
+    },
+    "chars/horse.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        32,
+        32
+      ],
+      "columns": 9,
+      "purpose": "horse (grassland, rare; can be ridden with a saddle)",
+      "rows": 4,
+      "sidecar": "chars/horse.json",
+      "size": [
+        288,
+        128
+      ]
+    },
+    "chars/horse_baby.json": {
+      "purpose": "frame layout for chars/horse_baby.png"
+    },
+    "chars/horse_baby.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        24,
+        24
+      ],
+      "columns": 9,
+      "purpose": "foal (baby horse)",
+      "rows": 4,
+      "sidecar": "chars/horse_baby.json",
+      "size": [
+        216,
+        96
+      ]
+    },
+    "chars/horse_saddled.json": {
+      "purpose": "frame layout for chars/horse_saddled.png"
+    },
+    "chars/horse_saddled.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        32,
+        32
+      ],
+      "columns": 9,
+      "purpose": "horse with a saddle (ready to ride)",
+      "rows": 4,
+      "sidecar": "chars/horse_saddled.json",
+      "size": [
+        288,
+        128
+      ]
+    },
+    "chars/horse_saddled_over.png": {
+      "cell": [
+        32,
+        32
+      ],
+      "purpose": "drawn over a player riding horse_saddled: his legs, the mount's head from the front (same cells; see 'rider' in the sidecar)",
+      "rows": 4,
+      "sidecar": "chars/horse_saddled.json",
+      "size": [
+        288,
+        128
+      ]
+    },
     "chars/ice_slime.json": {
       "purpose": "frame layout for chars/ice_slime.png"
     },
@@ -287,6 +619,111 @@
       "size": [
         160,
         16
+      ]
+    },
+    "chars/penguin.json": {
+      "purpose": "frame layout for chars/penguin.png"
+    },
+    "chars/penguin.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        24
+      ],
+      "columns": 9,
+      "purpose": "penguin (snow; waddles, follows you once tamed)",
+      "rows": 4,
+      "sidecar": "chars/penguin.json",
+      "size": [
+        144,
+        96
+      ]
+    },
+    "chars/pig.json": {
+      "purpose": "frame layout for chars/pig.png"
+    },
+    "chars/pig.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        24,
+        24
+      ],
+      "columns": 9,
+      "purpose": "pig (grassland, forest; pork, finds truffles)",
+      "rows": 4,
+      "sidecar": "chars/pig.json",
+      "size": [
+        216,
+        96
+      ]
+    },
+    "chars/pig_baby.json": {
+      "purpose": "frame layout for chars/pig_baby.png"
+    },
+    "chars/pig_baby.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 9,
+      "purpose": "piglet (baby pig)",
+      "rows": 4,
+      "sidecar": "chars/pig_baby.json",
+      "size": [
+        144,
+        64
       ]
     },
     "chars/player.json": {
@@ -429,6 +866,41 @@
         96
       ]
     },
+    "chars/rabbit.json": {
+      "purpose": "frame layout for chars/rabbit.png"
+    },
+    "chars/rabbit.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 9,
+      "purpose": "rabbit (grassland and snow, shy; hops)",
+      "rows": 4,
+      "sidecar": "chars/rabbit.json",
+      "size": [
+        144,
+        64
+      ]
+    },
     "chars/ranger.json": {
       "purpose": "frame layout for chars/ranger.png"
     },
@@ -457,6 +929,111 @@
       "sidecar": "chars/ranger.json",
       "size": [
         128,
+        96
+      ]
+    },
+    "chars/sheep.json": {
+      "purpose": "frame layout for chars/sheep.png"
+    },
+    "chars/sheep.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        24,
+        24
+      ],
+      "columns": 9,
+      "purpose": "sheep with its wool (grassland; wool, mutton)",
+      "rows": 4,
+      "sidecar": "chars/sheep.json",
+      "size": [
+        216,
+        96
+      ]
+    },
+    "chars/sheep_baby.json": {
+      "purpose": "frame layout for chars/sheep_baby.png"
+    },
+    "chars/sheep_baby.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 9,
+      "purpose": "lamb (baby sheep)",
+      "rows": 4,
+      "sidecar": "chars/sheep_baby.json",
+      "size": [
+        144,
+        64
+      ]
+    },
+    "chars/sheep_shorn.json": {
+      "purpose": "frame layout for chars/sheep_shorn.png"
+    },
+    "chars/sheep_shorn.png": {
+      "actions": {
+        "eat": [
+          7,
+          2
+        ],
+        "hurt": [
+          6,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        24,
+        24
+      ],
+      "columns": 9,
+      "purpose": "sheep after shearing (its wool grows back)",
+      "rows": 4,
+      "sidecar": "chars/sheep_shorn.json",
+      "size": [
+        216,
         96
       ]
     },
@@ -624,6 +1201,49 @@
       "sidecar": "chars/wolf.json",
       "size": [
         160,
+        64
+      ]
+    },
+    "chars/wolf_tame.json": {
+      "purpose": "frame layout for chars/wolf_tame.png"
+    },
+    "chars/wolf_tame.png": {
+      "actions": {
+        "attack": [
+          6,
+          3
+        ],
+        "eat": [
+          10,
+          2
+        ],
+        "hurt": [
+          9,
+          1
+        ],
+        "idle": [
+          0,
+          2
+        ],
+        "sit": [
+          12,
+          2
+        ],
+        "walk": [
+          2,
+          4
+        ]
+      },
+      "cell": [
+        16,
+        16
+      ],
+      "columns": 14,
+      "purpose": "tamed wolf (pet): red collar with a gold tag; sit = it stays",
+      "rows": 4,
+      "sidecar": "chars/wolf_tame.json",
+      "size": [
+        224,
         64
       ]
     },
@@ -944,10 +1564,10 @@
         16
       ],
       "columns": 8,
-      "purpose": "item icon atlas (78 icons); see items.json",
+      "purpose": "item icon atlas (195 icons); see items.json",
       "size": [
         128,
-        160
+        400
       ]
     },
     "nodes/berry_bush.png": {
@@ -1100,6 +1720,27 @@
         16
       ]
     },
+    "nodes/sapling.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frame_names": [
+        "sprout",
+        "small",
+        "young"
+      ],
+      "frames": 3,
+      "purpose": "planted sapling: 3 growth stages (one per third of its time), then it is a tree",
+      "size": [
+        48,
+        24
+      ]
+    },
     "nodes/snowberry_bush.png": {
       "anchor": [
         8,
@@ -1160,6 +1801,140 @@
         16
       ]
     },
+    "structures/alarm_bell.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frame_names": [
+        "still",
+        "ring_0",
+        "ring_1"
+      ],
+      "frames": 3,
+      "purpose": "alarm bell: still, then the 2-frame ringing loop",
+      "size": [
+        48,
+        24
+      ]
+    },
+    "structures/alchemist_tower.png": {
+      "anchor": [
+        24,
+        63
+      ],
+      "cell": [
+        48,
+        64
+      ],
+      "door_tile": [
+        1,
+        3
+      ],
+      "footprint_offset_tiles": [
+        0,
+        2
+      ],
+      "footprint_tiles": [
+        3,
+        2
+      ],
+      "note": "3 tiles wide, 4 high; the bottom 3x2 tiles block movement like the other dwellings (3x3 tiles, bottom-aligned), the rest is roof overhang; tile coords within the sprite",
+      "purpose": "alchemist's tower at the edge of the Ember Wastes (NPC dwelling)",
+      "size": [
+        48,
+        64
+      ]
+    },
+    "structures/armor_stand.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 1,
+      "purpose": "armour stand with a suit of iron",
+      "size": [
+        16,
+        24
+      ]
+    },
+    "structures/ballista.png": {
+      "anchor": [
+        12,
+        23
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "directions": 8,
+      "frames": 16,
+      "purpose": "ballista: frames 0-7 loaded, 8-15 just shot; direction = E, SE, S, SW, W, NW, N, NE",
+      "size": [
+        384,
+        24
+      ]
+    },
+    "structures/banner_blue.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 3,
+      "purpose": "standing banner: 3-frame wave loop",
+      "size": [
+        48,
+        24
+      ]
+    },
+    "structures/banner_red.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 3,
+      "purpose": "standing banner: 3-frame wave loop",
+      "size": [
+        48,
+        24
+      ]
+    },
+    "structures/barrel.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "closed",
+        "open"
+      ],
+      "frames": 2,
+      "purpose": "barrel (12 slots)",
+      "size": [
+        32,
+        16
+      ]
+    },
     "structures/bed.png": {
       "anchor": [
         8,
@@ -1172,6 +1947,130 @@
       "purpose": "bed: sleep at night, sets respawn point",
       "size": [
         16,
+        16
+      ]
+    },
+    "structures/beehive.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "empty",
+        "full_0",
+        "full_1"
+      ],
+      "frames": 3,
+      "purpose": "beehive: empty, then full of honey (2-frame loop, bees)",
+      "size": [
+        48,
+        16
+      ]
+    },
+    "structures/big_chest.png": {
+      "anchor": [
+        8,
+        19
+      ],
+      "cell": [
+        16,
+        20
+      ],
+      "frame_names": [
+        "closed",
+        "open"
+      ],
+      "frames": 2,
+      "purpose": "big chest (32 slots)",
+      "size": [
+        32,
+        20
+      ]
+    },
+    "structures/bookshelf.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 1,
+      "purpose": "bookshelf",
+      "size": [
+        16,
+        24
+      ]
+    },
+    "structures/brazier.png": {
+      "anchor": [
+        8,
+        19
+      ],
+      "cell": [
+        16,
+        20
+      ],
+      "frame_names": [
+        "unlit",
+        "lit_0",
+        "lit_1",
+        "lit_2"
+      ],
+      "frames": 4,
+      "purpose": "brazier (warms like a campfire): unlit, then a 3-frame flame loop",
+      "size": [
+        64,
+        20
+      ]
+    },
+    "structures/brick_floor.png": {
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "brick floor tile (seamless, no outline)",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "structures/brick_wall.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "brick wall connection set (16 tiles), the wood wall's layout",
+      "size": [
+        256,
+        16
+      ]
+    },
+    "structures/brick_window.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "brick wall with a window connection set (16 tiles), the wood wall's layout",
+      "size": [
+        256,
         16
       ]
     },
@@ -1197,6 +2096,106 @@
         16
       ]
     },
+    "structures/cannon.png": {
+      "anchor": [
+        12,
+        23
+      ],
+      "cell": [
+        24,
+        24
+      ],
+      "directions": 8,
+      "frames": 16,
+      "purpose": "cannon: frames 0-7 ready, 8-15 recoil; direction = E, SE, S, SW, W, NW, N, NE",
+      "size": [
+        384,
+        24
+      ]
+    },
+    "structures/carpet_blue.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "carpet blue connection set (16 tiles, floor layer, no outline); frame 0 is a single piece with all its edges",
+      "size": [
+        256,
+        16
+      ]
+    },
+    "structures/carpet_red.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "carpet red connection set (16 tiles, floor layer, no outline); frame 0 is a single piece with all its edges",
+      "size": [
+        256,
+        16
+      ]
+    },
+    "structures/cauldron.png": {
+      "anchor": [
+        8,
+        19
+      ],
+      "cell": [
+        16,
+        20
+      ],
+      "frame_names": [
+        "cold",
+        "brewing_0",
+        "brewing_1",
+        "brewing_2"
+      ],
+      "frames": 4,
+      "purpose": "cauldron (potion station): cold, then a 3-frame bubbling loop",
+      "size": [
+        64,
+        20
+      ]
+    },
+    "structures/chair.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 1,
+      "purpose": "chair, facing the camera",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "structures/checker_floor.png": {
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "checker floor tile (seamless, no outline)",
+      "size": [
+        16,
+        16
+      ]
+    },
     "structures/chest.png": {
       "anchor": [
         8,
@@ -1215,6 +2214,45 @@
       "size": [
         32,
         16
+      ]
+    },
+    "structures/door_cracks.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 8,
+      "purpose": "damage over any door: frames 0-3 light, 4-7 heavy, each as the door's own frames",
+      "size": [
+        128,
+        16
+      ]
+    },
+    "structures/dragon_egg.png": {
+      "anchor": [
+        8,
+        19
+      ],
+      "cell": [
+        16,
+        20
+      ],
+      "frame_names": [
+        "whole",
+        "warm",
+        "crack_light",
+        "crack_heavy",
+        "hatched"
+      ],
+      "frames": 5,
+      "purpose": "dragon egg in a straw nest: whole, warm (alternate with whole when it lies by a fire), small crack, big cracks, empty shell",
+      "size": [
+        80,
+        20
       ]
     },
     "structures/farmer_homestead.png": {
@@ -1245,6 +2283,92 @@
         48
       ]
     },
+    "structures/feeding_trough.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "empty",
+        "full"
+      ],
+      "frames": 2,
+      "purpose": "feeding trough",
+      "size": [
+        32,
+        16
+      ]
+    },
+    "structures/fence_gate.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "closed",
+        "open",
+        "closed_ns",
+        "open_ns"
+      ],
+      "frames": 4,
+      "purpose": "gate in a wood fence, the wood door's layout: frames 0-1 closed/open in an east-west run, 2-3 closed/open in a north-south run",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "structures/fisher_hut.png": {
+      "anchor": [
+        24,
+        47
+      ],
+      "cell": [
+        48,
+        48
+      ],
+      "door_tile": [
+        1,
+        2
+      ],
+      "footprint_offset_tiles": [
+        0,
+        1
+      ],
+      "footprint_tiles": [
+        3,
+        2
+      ],
+      "note": "3x3 tile sprite; the bottom 3x2 tiles block movement, the top row is roof overhang; door_tile is where the NPC/entrance is (tile coords within the sprite)",
+      "purpose": "fisher's hut on stilts by the water (NPC dwelling)",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "structures/flower_pot.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 1,
+      "purpose": "flower pot",
+      "size": [
+        16,
+        16
+      ]
+    },
     "structures/furnace.png": {
       "anchor": [
         8,
@@ -1264,6 +2388,40 @@
       "size": [
         48,
         24
+      ]
+    },
+    "structures/gravel_path.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "gravel path connection set (16 tiles, floor layer, no outline); frame 0 is a single piece with all its edges",
+      "size": [
+        256,
+        16
+      ]
+    },
+    "structures/hedge.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "hedge (a living wall) connection set (16 tiles), the wood wall's layout",
+      "size": [
+        256,
+        16
       ]
     },
     "structures/hermit_cabin.png": {
@@ -1317,6 +2475,45 @@
         32
       ]
     },
+    "structures/iron_door.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "closed",
+        "open",
+        "closed_ns",
+        "open_ns"
+      ],
+      "frames": 4,
+      "purpose": "iron door, the wood door's layout: frames 0-1 closed/open in an east-west run, 2-3 closed/open in a north-south run",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "structures/iron_wall.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "iron wall connection set (16 tiles), the wood wall's layout",
+      "size": [
+        256,
+        16
+      ]
+    },
     "structures/lantern.png": {
       "anchor": [
         8,
@@ -1331,6 +2528,43 @@
       "size": [
         48,
         16
+      ]
+    },
+    "structures/moon_chest.png": {
+      "anchor": [
+        8,
+        19
+      ],
+      "cell": [
+        16,
+        20
+      ],
+      "frame_names": [
+        "closed",
+        "glint",
+        "open"
+      ],
+      "frames": 3,
+      "purpose": "moon chest (blood moon reward): closed, closed with a glint (alternate slowly), open",
+      "size": [
+        48,
+        20
+      ]
+    },
+    "structures/painting.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 1,
+      "purpose": "painting on an easel",
+      "size": [
+        16,
+        24
       ]
     },
     "structures/ranger_cabin.png": {
@@ -1361,6 +2595,22 @@
         48
       ]
     },
+    "structures/scarecrow.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 1,
+      "purpose": "scarecrow",
+      "size": [
+        16,
+        24
+      ]
+    },
     "structures/smith_camp.png": {
       "anchor": [
         24,
@@ -1387,6 +2637,233 @@
       "size": [
         48,
         48
+      ]
+    },
+    "structures/spike_trap.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "down",
+        "up"
+      ],
+      "frames": 2,
+      "purpose": "spike trap, a floor plate you walk over",
+      "size": [
+        32,
+        16
+      ]
+    },
+    "structures/sprinkler.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "idle",
+        "spray_0",
+        "spray_1",
+        "spray_2"
+      ],
+      "frames": 4,
+      "purpose": "sprinkler: idle, then a 3-frame spray loop (at dawn)",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "structures/star_lamp.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 4,
+      "purpose": "star lamp: 4-frame twinkle loop",
+      "size": [
+        64,
+        24
+      ]
+    },
+    "structures/stone_door.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frame_names": [
+        "closed",
+        "open",
+        "closed_ns",
+        "open_ns"
+      ],
+      "frames": 4,
+      "purpose": "stone door, the wood door's layout: frames 0-1 closed/open in an east-west run, 2-3 closed/open in a north-south run",
+      "size": [
+        64,
+        16
+      ]
+    },
+    "structures/stone_floor.png": {
+      "cell": [
+        16,
+        16
+      ],
+      "purpose": "stone floor tile (seamless, no outline)",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "structures/stone_wall.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "stone wall connection set (16 tiles), the wood wall's layout",
+      "size": [
+        256,
+        16
+      ]
+    },
+    "structures/street_lamp.png": {
+      "anchor": [
+        8,
+        31
+      ],
+      "cell": [
+        16,
+        32
+      ],
+      "frames": 3,
+      "purpose": "street lamp: 3-frame loop",
+      "size": [
+        48,
+        32
+      ]
+    },
+    "structures/table.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 1,
+      "purpose": "table",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "structures/teleporter.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "colors": [
+        "blue",
+        "green",
+        "red",
+        "purple"
+      ],
+      "frame_names": [
+        "blue_idle",
+        "blue_active_0",
+        "blue_active_1",
+        "blue_active_2",
+        "blue_active_3",
+        "green_idle",
+        "green_active_0",
+        "green_active_1",
+        "green_active_2",
+        "green_active_3",
+        "red_idle",
+        "red_active_0",
+        "red_active_1",
+        "red_active_2",
+        "red_active_3",
+        "purple_idle",
+        "purple_active_0",
+        "purple_active_1",
+        "purple_active_2",
+        "purple_active_3"
+      ],
+      "frames": 20,
+      "frames_per_color": 5,
+      "purpose": "teleporter pad, 4 colours x 5 frames: frame = colour * 5 for the resting pad, + 1..4 for the active loop (linked, or someone travelling)",
+      "size": [
+        320,
+        24
+      ]
+    },
+    "structures/thatch_roof.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "draw_offset": [
+        0,
+        -8
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "thatch roof connection set (16 tiles, own layer over everything in the house)",
+      "size": [
+        256,
+        16
+      ]
+    },
+    "structures/tile_roof.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "draw_offset": [
+        0,
+        -8
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "tile roof connection set (16 tiles, own layer over everything in the house)",
+      "size": [
+        256,
+        16
       ]
     },
     "structures/torch.png": {
@@ -1426,6 +2903,131 @@
       "size": [
         32,
         32
+      ]
+    },
+    "structures/trophy_dragon.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 1,
+      "purpose": "trophy: carved head of the ember dragon on a plinth",
+      "size": [
+        16,
+        24
+      ]
+    },
+    "structures/trophy_troll.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 1,
+      "purpose": "trophy: carved head of the forest troll on a plinth",
+      "size": [
+        16,
+        24
+      ]
+    },
+    "structures/trophy_yeti.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 1,
+      "purpose": "trophy: carved head of the yeti on a plinth",
+      "size": [
+        16,
+        24
+      ]
+    },
+    "structures/wall_cracks.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 32,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "damage over any wall: frames 0-15 light (below 2/3 health), 16-31 heavy (below 1/3); frame = mask or 16 + mask",
+      "size": [
+        512,
+        16
+      ]
+    },
+    "structures/wall_torch.png": {
+      "anchor": [
+        8,
+        31
+      ],
+      "cell": [
+        16,
+        32
+      ],
+      "frame_names": [
+        "north_0",
+        "north_1",
+        "north_2",
+        "west_0",
+        "west_1",
+        "west_2",
+        "east_0",
+        "east_1",
+        "east_2"
+      ],
+      "frames": 9,
+      "purpose": "torch on a wall, 3-frame loops: frames 0-2 on the front of the wall to the north (it hangs over that tile), 3-5 on a wall to the west, 6-8 on a wall to the east",
+      "size": [
+        144,
+        32
+      ]
+    },
+    "structures/well.png": {
+      "anchor": [
+        8,
+        23
+      ],
+      "cell": [
+        16,
+        24
+      ],
+      "frames": 1,
+      "purpose": "well",
+      "size": [
+        16,
+        24
+      ]
+    },
+    "structures/window_wall.png": {
+      "anchor": [
+        8,
+        15
+      ],
+      "cell": [
+        16,
+        16
+      ],
+      "frames": 16,
+      "mask": "column = connection mask; N=1, E=2, S=4, W=8 (bit set when the neighbour in that direction is the same structure)",
+      "purpose": "wood wall with a window connection set (16 tiles), the wood wall's layout",
+      "size": [
+        256,
+        16
       ]
     },
     "structures/wood_door.png": {
@@ -1964,10 +3566,16 @@
     "AMBER": "#ffa62b",
     "AMBER_HI": "#ffd27a",
     "AMBER_LO": "#c87010",
+    "ASH": "#4a4652",
+    "ASH_HI": "#77707c",
+    "ASH_LO": "#2c2a33",
     "BERRY": "#ff3d5a",
     "BLUE": "#2f7de0",
     "BLUE_HI": "#5aa8ff",
     "BLUSH": "#ff8fa8",
+    "BRICK": "#c4543c",
+    "BRICK_HI": "#ec8a60",
+    "BRICK_LO": "#8e3230",
     "CLOAK": "#5f7d6e",
     "CLOAK_HI": "#8fae98",
     "CLOAK_LO": "#3f5650",
@@ -1976,6 +3584,11 @@
     "DIRT": "#d08848",
     "DIRT_HI": "#eaa864",
     "DIRT_LO": "#9a5a30",
+    "EMBER": "#f0501e",
+    "EMBER_DEEP": "#3a1410",
+    "EMBER_HI": "#ffb43c",
+    "EMBER_LO": "#a8281c",
+    "EMBER_PALE": "#fff0a0",
     "FOAM": "#ffffff",
     "FOREST": "#3d9a4a",
     "FOREST_LO": "#28703a",
@@ -2010,6 +3623,9 @@
     "ROCK": "#7d88a0",
     "ROCK_HI": "#a3adc2",
     "ROCK_LO": "#5e6a86",
+    "ROSE": "#ffa8b8",
+    "ROSE_HI": "#ffd4d8",
+    "ROSE_LO": "#e0708c",
     "SAND": "#f7d98a",
     "SAND_HI": "#fff2be",
     "SAND_LO": "#e0b058",
@@ -2018,6 +3634,9 @@
     "SKY": "#6fd0ff",
     "SNOW": "#e4f0ff",
     "SNOW_LO": "#b8d0f0",
+    "STAR": "#a050ff",
+    "STAR_HI": "#ffc8ff",
+    "STAR_LO": "#5a2ca0",
     "STEEL": "#b8c8e0",
     "STONE": "#8c9cc8",
     "STONE_HI": "#cdd8f5",

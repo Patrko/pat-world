@@ -153,6 +153,10 @@ const MODULE_PATHS: Array[String] = [
 	"res://tools/art/yeti.gd",
 	"res://tools/art/fx.gd",
 	"res://tools/art/ui.gd",
+	"res://tools/art/build_pieces.gd",
+	"res://tools/art/furniture.gd",
+	"res://tools/art/dwellings.gd",
+	"res://tools/art/animals.gd",
 ]
 
 ## Contact sheet layout.

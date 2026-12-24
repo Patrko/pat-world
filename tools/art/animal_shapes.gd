@@ -715,7 +715,7 @@ static func _sheep(shorn: bool) -> Dictionary:
 			"....HHHHhh....",
 			"..HHHhhhhhhh..",
 			".HHhhhhhhhhhd.",
-			".HhhdhhhhdhhhD",
+			".Hhhdhhhhdhhhd",
 			"HHhhhhhhhhhhhd",
 			"Hhhhhhhhhhhhhd",
 			"hhhhhhhhhhhhdd",

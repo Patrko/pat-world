@@ -1,0 +1,36 @@
+{
+  "actions": {
+    "eat": [
+      7,
+      2
+    ],
+    "hurt": [
+      6,
+      1
+    ],
+    "idle": [
+      0,
+      2
+    ],
+    "walk": [
+      2,
+      4
+    ]
+  },
+  "anchor": [
+    12,
+    23
+  ],
+  "cell": [
+    24,
+    24
+  ],
+  "columns": 9,
+  "image": "chars/sheep_shorn.png",
+  "rows": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ]
+}
