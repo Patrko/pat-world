@@ -9,6 +9,8 @@ extends "res://src/game/dev/story_preview.gd"
 
 const UPSCALE: int = 3
 const SETTLE: int = 3
+## Gives up then: an error in a step would leave the window open.
+const MAX_SECONDS: float = 100.0
 const PEOPLE: Array[StringName] = [&"hermit", &"smith", &"farmer", &"ranger", &"trader", &"alchemist", &"fisher"]
 const AREA: Vector2i = Vector2i(15, 9)
 const STUFF: Array[Array] = [
@@ -66,10 +68,12 @@ func _process(_delta: float) -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out) if _out.begins_with("res://") else _out)
 	get_viewport().gui_disable_input = true
+	get_tree().create_timer(MAX_SECONDS).timeout.connect(get_tree().quit.bind(1))
 	await _frames(5)
 	await _talks()
 	await _gifts()
 	await _shop()
+	await _jobs()
 	get_tree().quit()
 
 
@@ -141,6 +145,40 @@ func _shop() -> void:
 		_panels.shop_panel.hover_button("b1", 5)
 		await _shot("shop_%s" % who[0])
 		await _end()
+
+
+# --- Jobs ---------------------------------------------------------------------------------
+
+func _jobs() -> void:
+	if not _wanted("jobs"):
+		return
+	_player.quests.active[&"hermit_firewood"] = PackedInt32Array([2])
+	_player.quests.tracked = &"hermit_firewood"
+	_player.quests.completed[ContentDB.quest_ids()[0]] = true
+	_take_job(&"smith", &"smith_coal", 2)
+	_take_job(&"farmer", &"farmer_goblins", 99)
+	_take_job(&"fisher", &"fisher_planks", 3)
+	GameServer.job_ready.emit(1, &"farmer", &"farmer_goblins")
+	await _shot("jobs_hud")
+	_panels.open(PanelRules.QUESTS)
+	_panels.quest_panel.select(&"job:farmer")
+	await _shot("jobs_log_ready")
+	_panels.quest_panel.select(&"job:fisher")
+	_panels.quest_panel.give_up_button.pressed.emit()
+	await _shot("jobs_log_give_up")
+	_panels.quest_panel.select(&"hermit_firewood")
+	await _shot("jobs_log_quest")
+	_panels.close()
+	for npc_id: StringName in _player.bonds:
+		_player.bonds[npc_id].job_id = &""
+	_player.quests.active.clear()
+
+
+func _take_job(npc_id: StringName, job_id: StringName, progress: int) -> void:
+	var bond: NpcBond = Friendship.bond_of(_player, npc_id)
+	bond.job_id = job_id
+	bond.job_day = _state.clock.day
+	bond.job_progress = progress
 
 
 # --- Helpers ------------------------------------------------------------------------------

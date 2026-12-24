@@ -15,6 +15,10 @@ extends GamePanel
 ## for an active quest ("Tracked", disabled, for the one the HUD tracker shows).
 ## With no quest at all the list says so. bind() rebuilds only what changed, so it can
 ## run every tick.
+##
+## Below the active quests stands "Jobs today" (SPEC 11.8): the jobs taken (JobsModel). A
+## job's details have the giver's portrait, and in place of Track "Give up", which asks once
+## more (GIVE_UP_SURE) before it sends the DropJobCommand.
 
 const TITLE: String = "Quests"
 const COMPLETED_HEADING: String = "Completed"
@@ -31,6 +35,9 @@ const HIGHLIGHT_COLOR: Color = Color("ffd23f")
 const MUTED_COLOR: Color = Color("b8a8e8")
 const TRACK_TEXT: String = "Track"
 const TRACKED_TEXT: String = "Tracked"
+const GIVE_UP_TEXT: String = "Give up"
+const GIVE_UP_SURE: String = "Really give up?"
+const PORTRAIT_GAP: int = 5
 
 var list: ItemList = null
 var title_label: Label = null
@@ -40,6 +47,9 @@ var objectives_box: VBoxContainer = null
 var return_label: Label = null
 var rewards_box: VBoxContainer = null
 var track_button: Button = null
+## The giver of the job shown (hidden for quests).
+var portrait: PortraitBox = null
+var give_up_button: Button = null
 
 ## Quest shown in the details (&"" = none).
 var selected: StringName = &""
@@ -93,12 +103,25 @@ func _build_details() -> Control:
 	details.custom_minimum_size = Vector2(DETAILS_WIDTH, 0)
 	details.mouse_filter = MOUSE_FILTER_IGNORE
 	details.add_theme_constant_override(&"separation", ROW_GAP)
+	var head: HBoxContainer = HBoxContainer.new()
+	head.name = "Head"
+	head.mouse_filter = MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override(&"separation", PORTRAIT_GAP)
+	details.add_child(head)
+	portrait = PortraitBox.new()
+	portrait.visible = false
+	head.add_child(portrait)
+	var names: VBoxContainer = VBoxContainer.new()
+	names.name = "Names"
+	names.mouse_filter = MOUSE_FILTER_IGNORE
+	names.add_theme_constant_override(&"separation", ROW_GAP)
+	head.add_child(names)
 	title_label = _label("", &"LabelHighlight")
 	title_label.name = "Title"
-	details.add_child(title_label)
+	names.add_child(title_label)
 	giver_label = _label("", &"LabelMuted")
 	giver_label.name = "Giver"
-	details.add_child(giver_label)
+	names.add_child(giver_label)
 	description_label = _label("", &"")
 	description_label.name = "Description"
 	details.add_child(description_label)
@@ -127,11 +150,21 @@ func _build_details() -> Control:
 	track_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	track_button.pressed.connect(_on_track_pressed)
 	details.add_child(track_button)
+	give_up_button = Button.new()
+	give_up_button.name = "GiveUp"
+	give_up_button.text = GIVE_UP_TEXT
+	give_up_button.focus_mode = FOCUS_NONE
+	give_up_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	give_up_button.visible = false
+	give_up_button.pressed.connect(_on_give_up_pressed)
+	details.add_child(give_up_button)
 	return details
 
 
 func bind(state: GameState) -> void:
 	var log_entries: Dictionary = {} if state == null else QuestLogModel.entries(state, player_id)
+	if state != null:
+		log_entries["jobs"] = JobsModel.entries(state, player_id)
 	if log_entries != _entries:
 		_entries = log_entries
 		_rebuild_list()
@@ -140,6 +173,8 @@ func bind(state: GameState) -> void:
 
 ## Shows quest `quest_id` in the details and selects its row.
 func select(quest_id: StringName) -> void:
+	if quest_id != selected:
+		give_up_button.text = GIVE_UP_TEXT
 	selected = quest_id
 	var row: int = _row_ids.find(quest_id) if not quest_id.is_empty() else -1
 	if row >= 0 and not list.is_selected(row):
@@ -164,7 +199,7 @@ func row_of(quest_id: StringName) -> int:
 
 
 func _entry(quest_id: StringName) -> Dictionary:
-	for key: String in ["active", "completed"]:
+	for key: String in ["active", "jobs", "completed"]:
 		for e: Dictionary in _entries.get(key, []):
 			if e["quest_id"] == quest_id:
 				return e
@@ -183,23 +218,34 @@ func _rebuild_list() -> void:
 		list.set_item_tooltip_enabled(row, false)
 		list.set_item_custom_fg_color(row, TEXT_COLOR)
 		_row_ids.append(e["quest_id"])
+	if active.is_empty() and completed.is_empty():
+		_add_line(EMPTY_TEXT, MUTED_COLOR)
+	_add_line(JobsModel.HEADING, HIGHLIGHT_COLOR)
+	var jobs: Array = _entries.get("jobs", [])
+	for e: Dictionary in jobs:
+		var job_row: int = list.add_item(str(e["title"]), READY_ICON if e["ready"] else blank_icon())
+		list.set_item_tooltip_enabled(job_row, false)
+		list.set_item_custom_fg_color(job_row, TEXT_COLOR)
+		_row_ids.append(e["quest_id"])
+	if jobs.is_empty():
+		_add_line(JobsModel.NONE_TEXT, MUTED_COLOR)
 	if not completed.is_empty():
-		var heading: int = list.add_item(COMPLETED_HEADING, null, false)
-		list.set_item_custom_fg_color(heading, HIGHLIGHT_COLOR)
-		list.set_item_tooltip_enabled(heading, false)
-		_row_ids.append(&"")
+		_add_line(COMPLETED_HEADING, HIGHLIGHT_COLOR)
 		for e: Dictionary in completed:
 			var row: int = list.add_item(str(e["title"]), blank_icon())
 			list.set_item_tooltip_enabled(row, false)
 			list.set_item_custom_fg_color(row, MUTED_COLOR)
 			_row_ids.append(e["quest_id"])
-	if active.is_empty() and completed.is_empty():
-		var empty: int = list.add_item(EMPTY_TEXT, null, false)
-		list.set_item_custom_fg_color(empty, MUTED_COLOR)
-		list.set_item_tooltip_enabled(empty, false)
-		_row_ids.append(&"")
 	list.force_update_list_size()
 	list.get_v_scroll_bar().value = scroll
+
+
+## A row that is no quest and cannot be picked: a heading or "none".
+func _add_line(text: String, color: Color) -> void:
+	var row: int = list.add_item(text, null, false)
+	list.set_item_custom_fg_color(row, color)
+	list.set_item_tooltip_enabled(row, false)
+	_row_ids.append(&"")
 
 
 func _show_details() -> void:
@@ -211,11 +257,20 @@ func _show_details() -> void:
 		for label: Label in [title_label, giver_label, description_label, return_label]:
 			label.text = ""
 		track_button.visible = false
+		portrait.visible = false
+		give_up_button.visible = false
 		return
 	var font: Font = TextWrap.theme_font()
 	var font_size: int = TextWrap.theme_font_size()
-	title_label.text = TextWrap.wrap(str(_details["title"]), font, font_size, DETAILS_WIDTH)
-	giver_label.text = "From the %s" % _details["giver"]
+	var job_npc: StringName = JobsModel.npc_of(selected)
+	var names_width: int = DETAILS_WIDTH
+	portrait.visible = not job_npc.is_empty()
+	give_up_button.visible = portrait.visible
+	if portrait.visible:
+		portrait.show_face(job_npc, Portraits.HAPPY if _details["ready"] else Portraits.NEUTRAL)
+		names_width -= PortraitBox.SIZE + PORTRAIT_GAP
+	title_label.text = TextWrap.wrap(str(_details["title"]), font, font_size, names_width)
+	giver_label.text = TextWrap.wrap("From the %s" % _details["giver"], font, font_size, names_width)
 	description_label.text = TextWrap.wrap(str(_details["description"]), font, font_size, DETAILS_WIDTH)
 	var objectives: Array = _details["objectives"]
 	for i: int in objectives.size():
@@ -223,7 +278,7 @@ func _show_details() -> void:
 	return_label.text = str(_details["return_text"])
 	return_label.visible = not return_label.text.is_empty()
 	_show_rewards(_details["rewards"], font, font_size)
-	var active: bool = not _details["done"]
+	var active: bool = not _details["done"] and job_npc.is_empty()
 	track_button.visible = active
 	track_button.disabled = _details["tracked"]
 	track_button.text = TRACKED_TEXT if _details["tracked"] else TRACK_TEXT
@@ -286,6 +341,19 @@ func _on_item_selected(row: int) -> void:
 		select(selected)
 		return
 	select(_row_ids[row])
+
+
+func _on_give_up_pressed() -> void:
+	var npc_id: StringName = JobsModel.npc_of(selected)
+	if npc_id.is_empty() or _details.is_empty():
+		return
+	if give_up_button.text != GIVE_UP_SURE:
+		give_up_button.text = GIVE_UP_SURE
+		return
+	give_up_button.text = GIVE_UP_TEXT
+	var cmd: DropJobCommand = DropJobCommand.new(npc_id)
+	cmd.player_id = player_id
+	command_requested.emit(cmd)
 
 
 func _on_track_pressed() -> void:

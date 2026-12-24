@@ -87,6 +87,10 @@ var predicting: PlayerController = null
 var boss_bar: BossBar = null
 var coop_message: CoopMessage = null
 var coop_news: CoopNews = CoopNews.new()
+## The jobs taken (JobsModel.tracker()), under the quest tracker, and their messages, which
+## the quest ping shows when it is free and the player talks to nobody.
+var job_tracker: QuestTracker = null
+var job_news: JobNews = JobNews.new()
 
 var _save_toast_left: float = 0.0
 
@@ -111,6 +115,15 @@ func _ready() -> void:
 	add_child(quest_toast)
 	quest_ping = QuestPing.new()
 	add_child(quest_ping)
+	job_tracker = QuestTracker.new()
+	job_tracker.name = "JobTracker"
+	add_child(job_tracker)
+	job_news.local_id = player_id
+	GameServer.job_taken.connect(job_news.taken)
+	GameServer.job_dropped.connect(job_news.dropped)
+	GameServer.job_progress.connect(job_news.progress)
+	GameServer.job_ready.connect(job_news.ready)
+	GameServer.job_completed.connect(job_news.completed)
 	save_toast = HudMessage.new()
 	save_toast.name = "SaveToast"
 	save_toast.hide()
@@ -149,6 +162,11 @@ func _exit_tree() -> void:
 		GameServer.world_saved.disconnect(_on_world_saved)
 		GameServer.player_joined.disconnect(coop_news.player_joined)
 		GameServer.player_left.disconnect(coop_news.player_left)
+		GameServer.job_taken.disconnect(job_news.taken)
+		GameServer.job_dropped.disconnect(job_news.dropped)
+		GameServer.job_progress.disconnect(job_news.progress)
+		GameServer.job_ready.disconnect(job_news.ready)
+		GameServer.job_completed.disconnect(job_news.completed)
 
 
 func _process(delta: float) -> void:
@@ -156,6 +174,7 @@ func _process(delta: float) -> void:
 	quest_toast.advance(delta)
 	quest_ping.advance(delta)
 	coop_news.advance(delta)
+	job_news.advance(delta)
 	if save_toast.visible:
 		_save_toast_left -= delta
 		if _save_toast_left <= 0.0:
@@ -202,6 +221,9 @@ func _update() -> void:
 	coop_message.show_lines(coop_news.lines(), CoopNews.sleep_line(state), CoopNews.hint(state, player_id))
 	if track_quests:
 		quest_tracker.set_quest(QuestLogModel.tracker_quest(state, player_id))
+		job_tracker.set_quest(JobsModel.tracker(state, player_id))
+	if not quest_ping.visible and player.dialogue_npc == 0:
+		quest_ping.ping(job_news.take())
 	_layout()
 	_update_prompt(state, player)
 
@@ -252,11 +274,13 @@ func _layout() -> void:
 	var clock_size: Vector2i = _fit(clock)
 	clock.position = Vector2(screen.x - MARGIN - clock_size.x, MARGIN)
 	var right_bottom: int = MARGIN + clock_size.y
-	if quest_tracker.visible:
-		var quest_size: Vector2i = Vector2i(quest_tracker.get_combined_minimum_size())
+	for tracker: QuestTracker in [quest_tracker, job_tracker]:
+		if not tracker.visible:
+			continue
+		var quest_size: Vector2i = Vector2i(tracker.get_combined_minimum_size())
 		quest_size.x = maxi(quest_size.x, clock_size.x)
-		quest_tracker.size = Vector2(quest_size)
-		quest_tracker.position = Vector2(screen.x - MARGIN - quest_size.x, right_bottom + GAP)
+		tracker.size = Vector2(quest_size)
+		tracker.position = Vector2(screen.x - MARGIN - quest_size.x, right_bottom + GAP)
 		right_bottom += GAP + quest_size.y
 	hotbar.position = Vector2(floori((screen.x - hotbar.items_width()) / 2.0),
 			screen.y - MARGIN - int(hotbar.size.y))

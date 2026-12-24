@@ -231,6 +231,7 @@ static func tracker_quest(state: GameState, player_id: int) -> Dictionary:
 static func selection(log_entries: Dictionary, wanted: StringName) -> StringName:
 	var all: Array = []
 	all.append_array(log_entries.get("active", []))
+	all.append_array(log_entries.get("jobs", []))
 	all.append_array(log_entries.get("completed", []))
 	for e: Dictionary in all:
 		if e["quest_id"] == wanted and not wanted.is_empty():
