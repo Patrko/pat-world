@@ -82,7 +82,7 @@ func drawn_feet() -> Vector2:
 
 func _update(delta: float, fraction: float, player: PlayerState) -> void:
 	super(delta, fraction, player)
-	var head_top: int = -visual.art_height()
+	var head_top: int = -head_height()
 	if sleep_bubble.visible:
 		head_top -= SleepBubble.HEIGHT_PX
 	label.set_baseline(Vector2(0, NpcView.label_baseline(head_top, false) - label_lift))

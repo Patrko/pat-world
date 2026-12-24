@@ -15,6 +15,11 @@ const CLAY: StringName = &"clay"
 const SNOWY_PINE: StringName = &"snowy_pine"
 const SNOWBERRY_BUSH: StringName = &"snowberry_bush"
 const FROST_CRYSTAL_ROCK: StringName = &"frost_crystal_rock"
+const CHARRED_TREE: StringName = &"charred_tree"
+const OBSIDIAN_ROCK: StringName = &"obsidian_rock"
+const SULFUR_VENT: StringName = &"sulfur_vent"
+const FIRE_FLOWER: StringName = &"fire_flower"
+const CACTUS: StringName = &"cactus"
 
 
 ## Every node id, sorted.
@@ -44,4 +49,4 @@ static func biomes(id: StringName) -> Array[int]:
 
 
 static func is_tree(id: StringName) -> bool:
-	return id == OAK_TREE or id == PINE_TREE or id == SNOWY_PINE
+	return id == OAK_TREE or id == PINE_TREE or id == SNOWY_PINE or id == CHARRED_TREE

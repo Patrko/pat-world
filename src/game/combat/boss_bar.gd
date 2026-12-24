@@ -78,7 +78,7 @@ static func should_show(entity: EntityState, def: EnemyDef, player: PlayerState)
 	if EnemyAI.target_of(entity) == player.id:
 		return true
 	var range_px: float = float(SHOW_RANGE_TILES * WorldMap.TILE_SIZE)
-	return entity.hp < def.hp and entity.position.distance_to(player.position) <= range_px
+	return entity.hp < Enemies.max_hp(entity) and entity.position.distance_to(player.position) <= range_px
 
 
 ## Filled pixels of the bar for `p_hp` of `p_max_hp` (as EnemyHpBar.fill_width).
@@ -104,10 +104,10 @@ func update_from(state: GameState, player_id: int, delta: float) -> void:
 	if boss.id != boss_id:
 		boss_id = boss.id
 		title = def.display_name if not def.display_name.is_empty() else String(def.id)
-		max_hp = maxi(def.hp, 1)
 		hp = boss.hp
 		trail_hp = float(boss.hp)
 		_trail_hold = 0.0
+	max_hp = Enemies.max_hp(boss)
 	if boss.hp < hp:
 		_trail_hold = TRAIL_HOLD_SECONDS
 	hp = boss.hp

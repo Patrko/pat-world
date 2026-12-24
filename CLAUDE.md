@@ -15,7 +15,8 @@ Godot is not on PATH: always call it through `tools/godot.sh` (console binary).
   `tools/godot.sh --headless --path . --quit` (no `ERROR` / `SCRIPT ERROR` lines)
 - Build the Windows game: `tools/godot.sh --headless --path . --export-release Windows build/PatWorld.exe`.
   For a new release raise `config/version` in `project.godot` and both versions in `export_presets.cfg`;
-  the GitHub release file must stay named `PatWorld.exe` (README.md links to it)
+  the GitHub release file must stay named `PatWorld.exe` (README.md links to it). Friend codes need
+  one file in `extras/`, which is not in git: `docs/BUILD.md`
 - Regenerate placeholder art: `tools/godot.sh --headless --path . -s tools/gen_placeholder_art.gd`
 
 ## Rules

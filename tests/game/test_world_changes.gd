@@ -145,7 +145,8 @@ func test_every_structure_has_art_matching_its_frames() -> void:
 		if def.connect_group == &"wall" or def.connect_group == &"fence":
 			assert_true(StructureLooks.kind_of(id) == StructureLooks.KIND_AUTOTILE
 					or StructureLooks.kind_of(id) == StructureLooks.KIND_DOOR, "%s autotiles" % id)
-		if def.light_radius_tiles > 0:
+		# The dragon egg glows by its state, not all the time (EggsView).
+		if def.light_radius_tiles > 0 and id != Pets.EGG:
 			assert_true(StructureLooks.is_animated(id), "light source %s burns (animated)" % id)
 
 

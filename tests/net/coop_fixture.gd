@@ -5,11 +5,17 @@ extends RefCounted
 ## folder; call close() at the end.
 
 const GameServerScript: GDScript = preload("res://src/game/autoload/game_server.gd")
+## A friend code; it leads to the host of the fixture (or to `code_port`), never to the internet.
+const CODE: String = "some-words-for-tests"
 const STEP: float = 1.0 / float(ClockState.TICKS_PER_SECOND)
 
 var folder: String = "user://test_coop_%d" % OS.get_process_id()
 var host: Node
 var friends: Array[Node] = []
+## Where CODE leads to when it is not the host itself (a TcpRelay).
+var code_port: int = 0
+## Called again and again while time passes (lets a TcpRelay work).
+var meanwhile: Callable = func() -> void: pass
 
 
 ## A host with an unsaved new world, or with the running game of `p_host`; opened as "Host".
@@ -30,20 +36,30 @@ func make_server(token_name: String = "") -> Node:
 	server.set("host_address", "127.0.0.1")
 	server.set("store", SaveStore.new(folder.path_join("worlds")))
 	server.set("token_path", folder.path_join("token_%s.bin" % token_name))
+	server.set("make_friend_codes", false)
+	server.set("code_link", func(_code: String) -> NetLink: return link())
 	return server
 
 
-## A friend that starts joining as `player_name`; `token_name` = which computer it is.
-func start_join(player_name: String, token_name: String = "") -> Node:
+## A client's link to the host's SocketLink, without a tunnel.
+func link() -> SocketLink:
+	var port: int = code_port if code_port > 0 else (host.call("net_host") as NetHost).socket_port()
+	return SocketLink.to(func(_number: int) -> SocketClientWire:
+		return SocketClientWire.new("localhost", "127.0.0.1", port, false))
+
+
+## A friend that starts joining as `player_name`; `token_name` = which computer it is; with the
+## friend code, or with the address.
+func start_join(player_name: String, token_name: String = "", by_code: bool = false) -> Node:
 	var friend: Node = make_server(player_name if token_name.is_empty() else token_name)
 	friends.append(friend)
-	friend.call("join", "127.0.0.1", host.call("host_port"), player_name)
+	friend.call("join", CODE if by_code else "127.0.0.1", host.call("host_port"), player_name)
 	return friend
 
 
 ## A friend that is in the world.
-func join(player_name: String, token_name: String = "") -> Node:
-	var friend: Node = start_join(player_name, token_name)
+func join(player_name: String, token_name: String = "", by_code: bool = false) -> Node:
+	var friend: Node = start_join(player_name, token_name, by_code)
 	pump_until(func() -> bool: return state_of(friend) != null)
 	return friend
 
@@ -62,6 +78,7 @@ func pump(ticks: int = 1) -> void:
 		host.call("_process", STEP)
 		for friend: Node in friends:
 			friend.call("_process", STEP)
+		meanwhile.call()
 		OS.delay_msec(1)
 
 
@@ -86,6 +103,7 @@ func differences() -> String:
 		while state_of(friend).tick < target.tick and Time.get_ticks_msec() < end:
 			host.call("net_host").call("poll", 0.0, target)
 			friend.call("_process", STEP / 4.0)
+			meanwhile.call()
 			OS.delay_msec(1)
 		if state_of(friend).tick != target.tick:
 			return "a friend is at tick %d, the host at %d" % [state_of(friend).tick, target.tick]

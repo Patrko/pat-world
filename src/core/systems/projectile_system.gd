@@ -11,6 +11,8 @@ extends System
 ##   "flies_over": bool      (only turret shots) nothing on the map stops it;
 ##   "blast_radius": float   (only bombs) it hits nobody on its way but explodes where it
 ##                           ends (Blast, player team), whatever ended it.
+##   "effect": String, "effect_chance": float, "effect_ticks": float   only when a hit puts
+##                           a status effect on the target (set_effect).
 ## Numbers are floats (whole values for owner/power), as they come back from a JSON save.
 ##
 ## Each tick, in ascending entity id, a projectile flies min(speed, range_left) pixels,
@@ -40,6 +42,9 @@ const KEY_CRIT_CHANCE: String = "crit_chance"
 const KEY_RANGE_LEFT: String = "range_left"
 const KEY_FLIES_OVER: String = "flies_over"
 const KEY_BLAST_RADIUS: String = "blast_radius"
+const KEY_EFFECT: String = "effect"
+const KEY_EFFECT_CHANCE: String = "effect_chance"
+const KEY_EFFECT_TICKS: String = "effect_ticks"
 
 const SUBSTEP_PX: float = 2.0
 const PROJECTILE_RADIUS_PX: float = 1.0
@@ -77,6 +82,24 @@ static func spawned_event(entity: EntityState) -> GameEvent:
 		"entity_id": entity.id, "def_id": entity.def_id, "position": entity.position,
 		"velocity": entity.velocity, "team": team_of(entity), "owner": owner_of(entity),
 	}, _event_player(entity))
+
+
+## Makes a hit of `entity` put `effect` on the target (&"" = nothing). Changes state.
+static func set_effect(entity: EntityState, effect: StringName, chance: float, ticks: int) -> void:
+	if effect.is_empty():
+		return
+	entity.data[KEY_EFFECT] = String(effect)
+	entity.data[KEY_EFFECT_CHANCE] = chance
+	entity.data[KEY_EFFECT_TICKS] = float(ticks)
+
+
+static func _effect_of_hit(state: GameState, entity: EntityState, target: RefCounted, hit: Array[GameEvent],
+		by: int) -> Array[GameEvent]:
+	if not entity.data.has(KEY_EFFECT):
+		return [] as Array[GameEvent]
+	return StatusEffects.from_hit(state, target, hit, SerialUtil.to_string_name(entity.data[KEY_EFFECT]),
+			SerialUtil.to_float(entity.data.get(KEY_EFFECT_CHANCE), 1.0),
+			SerialUtil.to_int(entity.data.get(KEY_EFFECT_TICKS), 0), by)
 
 
 static func team_of(entity: EntityState) -> StringName:
@@ -145,23 +168,29 @@ func _advance(state: GameState, entity: EntityState) -> Array[GameEvent]:
 			if enemy != null:
 				entity.position = p
 				var attacker: int = owner_of(entity)
-				events.append_array(Combat.hit_enemy(state, attacker if state.players.has(attacker) else 0, enemy,
-						power_of(entity), crit_chance_of(entity), dir))
+				var by: int = attacker if state.players.has(attacker) else 0
+				var hit: Array[GameEvent] = Combat.hit_enemy(state, by, enemy, power_of(entity), crit_chance_of(entity), dir)
+				events.append_array(hit)
+				events.append_array(_effect_of_hit(state, entity, enemy, hit, by))
 				events.append(_remove(state, entity, "hit"))
 				return events
 			var animal: EntityState = Animals.huntable_at(state, p, PROJECTILE_RADIUS_PX + Combat.GEOMETRY_EPSILON)
 			if animal != null:
 				entity.position = p
-				events.append_array(Animals.hurt(state, owner_of(entity) if state.players.has(owner_of(entity)) else 0,
-						animal, power_of(entity), crit_chance_of(entity), dir))
+				var hunter: int = owner_of(entity) if state.players.has(owner_of(entity)) else 0
+				var wound: Array[GameEvent] = Animals.hurt(state, hunter, animal, power_of(entity), crit_chance_of(entity), dir)
+				events.append_array(wound)
+				events.append_array(_effect_of_hit(state, entity, animal, wound, hunter))
 				events.append(_remove(state, entity, "hit"))
 				return events
 		elif team == TEAM_ENEMY:
 			var player: PlayerState = _player_at(state, p)
 			if player != null:
 				entity.position = p
-				events.append_array(Combat.damage_player(state, player.id, power_of(entity),
-						p - dir * SOURCE_BEHIND_PX, state.rng.stream(Combat.RNG_STREAM)))
+				var hit: Array[GameEvent] = Combat.damage_player(state, player.id, power_of(entity),
+						p - dir * SOURCE_BEHIND_PX, state.rng.stream(Combat.RNG_STREAM))
+				events.append_array(hit)
+				events.append_array(_effect_of_hit(state, entity, player, hit, 0))
 				events.append(_remove(state, entity, "hit"))
 				return events
 	entity.position = start + dir * travel

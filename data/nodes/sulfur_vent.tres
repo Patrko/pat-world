@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"sulfur_vent"
+biomes = Array[StringName]([&"ash", &"basalt"])
+tool_kind = &"pickaxe"
+min_tier = 1
+base_hits = 6
+drops = Array[Dictionary]([{
+"item_id": &"sulfur",
+"max": 3,
+"min": 1
+}])
+regrow_days = 5.0

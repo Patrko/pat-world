@@ -31,6 +31,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	GameServer.make_friend_codes = false
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.trim_prefix("--out=")
@@ -271,7 +272,7 @@ func _buffs() -> void:
 	await _shot("buffs")
 	hud.buff_bar.hover(-1)
 	hud.buff_bar.set_process(true)
-	# The status effects and the heat, as the list hands them over when the simulation has them.
+	# All status effects and the heat at once.
 	hud.set_process(false)
 	var list: Array[Dictionary] = hud.effect_list.update(_state, _player)
 	var seconds: int = 3

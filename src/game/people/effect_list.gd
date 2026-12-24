@@ -5,8 +5,7 @@ extends RefCounted
 ## began, which the shrinking ring needs and the state does not have.
 ##
 ## update() gives one {id, icon, name, text, fraction, seconds, good} per effect; `seconds`
-## -1 = until something else ends it. Status effects (PlayerState.effects) and the heat
-## (class Heat) are read by name, so this also runs with a simulation that has neither.
+## -1 = until something else ends it. Status effects: StatusEffects; heat: Heat.is_hot().
 
 const STATUS: Dictionary[StringName, Array] = {
 	&"burning": ["Burning", "You lose health. Water puts it out."],
@@ -19,13 +18,9 @@ const HOT: StringName = &"hot"
 const HOT_NAME: String = "Too hot"
 const HOT_TEXT: String = "You get hungry twice as fast. Wear something cool, or wait for the night."
 const HOT_ICON: Texture2D = preload("res://assets/placeholder/ui/icon_sun.png")
-const HEAT_CLASS: StringName = &"Heat"
 
 ## Effect id -> ticks it had when it began.
 var _totals: Dictionary[StringName, int] = {}
-
-static var _heat: GDScript = null
-static var _heat_known: bool = false
 
 
 func update(state: GameState, player: PlayerState) -> Array[Dictionary]:
@@ -37,14 +32,13 @@ func update(state: GameState, player: PlayerState) -> Array[Dictionary]:
 		running[key] = true
 		out.append(_entry(key, UiAssets.effect_icon(buff["icon"]), buff["name"], ContentDB.buff(id).description,
 				buff["ticks"], _known_total(id, buff["ticks"]), true))
-	var effects: Dictionary = SerialUtil.to_dict(player.get(&"effects"))
 	for id: StringName in STATUS:
-		if not effects.has(id):
+		if not StatusEffects.has(player, id):
 			continue
-		var ticks: int = (effects[id] as Vector2i).x
+		var ticks: int = StatusEffects.ticks_left(player, id)
 		running[id] = true
 		out.append(_entry(id, UiAssets.effect_icon(id), STATUS[id][0], STATUS[id][1], ticks, ticks, false))
-	if is_hot(state, player.id):
+	if Heat.is_hot(state, player.id):
 		out.append({"id": HOT, "icon": HOT_ICON, "name": HOT_NAME, "text": HOT_TEXT, "fraction": 1.0, "seconds": -1,
 				"good": false})
 	for id: StringName in _totals.keys():
@@ -68,13 +62,3 @@ static func _known_total(id: StringName, ticks: int) -> int:
 		if def.buff == id and def.buff_ticks >= ticks and (out == 0 or def.buff_ticks < out):
 			out = def.buff_ticks
 	return maxi(out, ticks)
-
-
-## Heat.is_hot(state, player_id); false without that class.
-static func is_hot(state: GameState, player_id: int) -> bool:
-	if not _heat_known:
-		_heat_known = true
-		for entry: Dictionary in ProjectSettings.get_global_class_list():
-			if entry["class"] == HEAT_CLASS:
-				_heat = load(str(entry["path"])) as GDScript
-	return _heat != null and bool(_heat.call(&"is_hot", state, player_id))

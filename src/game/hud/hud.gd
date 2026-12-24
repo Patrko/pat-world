@@ -138,6 +138,7 @@ func _ready() -> void:
 	coop_news.local_id = player_id
 	GameServer.player_joined.connect(coop_news.player_joined)
 	GameServer.player_left.connect(coop_news.player_left)
+	GameServer.friend_code_changed.connect(_on_friend_code_changed)
 	GameServer.hotbar_changed.connect(_on_hotbar_changed)
 	GameServer.inventory_changed.connect(_on_inventory_changed)
 	GameServer.player_respawned.connect(_on_player_respawned)
@@ -172,6 +173,11 @@ func _exit_tree() -> void:
 		GameServer.job_progress.disconnect(job_news.progress)
 		GameServer.job_ready.disconnect(job_news.ready)
 		GameServer.job_completed.disconnect(job_news.completed)
+		GameServer.friend_code_changed.disconnect(_on_friend_code_changed)
+
+
+func _on_friend_code_changed() -> void:
+	coop_news.friend_code_changed(GameServer.friend_code_status())
 
 
 func _process(delta: float) -> void:
@@ -249,8 +255,7 @@ static func skill_cooldown_fraction(player: PlayerState, slot: int, fraction: fl
 
 
 func _update_prompt(state: GameState, player: PlayerState) -> void:
-	var target: Dictionary = Interaction.target(state, player_id) if predicting == null \
-			else Interaction.target_at(state, player_id, predicting.target_tile())
+	var target: Dictionary = TargetFinder.find(state, player_id, predicting)
 	var facing: Vector2i = player.facing if predicting == null else predicting.facing
 	var tile: Vector2i = target["tile"]
 	var verb: String = "" if not HudModel.shows_prompt(player) \
@@ -266,6 +271,9 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 	var bottom_right: Vector2i = Vector2i((to_screen * Vector2(world_bounds.end)).round())
 	var bounds: Rect2i = Rect2i(top_left, bottom_right - top_left)
 	var clear_above: bool = target["kind"] == Interaction.KIND_NPC
+	# An animal's bubble and hearts are above it; a rider's own horse has none.
+	if target["kind"] == Interaction.KIND_ANIMAL and target.get("action") != Interaction.ACTION_DISMOUNT:
+		clear_above = true
 	var pos: Vector2i = HudModel.prompt_position(bounds, prompt_size, facing, _screen_size(), clear_above)
 	var side: StringName = HudModel.prompt_side(facing, clear_above)
 	prompt.position = Vector2(pos)

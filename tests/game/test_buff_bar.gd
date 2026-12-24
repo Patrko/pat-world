@@ -55,7 +55,26 @@ func test_every_status_effect_has_words_and_a_picture() -> void:
 	for id: StringName in EffectList.STATUS:
 		assert_not_null(UiAssets.effect_icon(id), id)
 		assert_true(String(EffectList.STATUS[id][1]).ends_with("."))
-	assert_false(EffectList.is_hot(_fx.state, 1), "grass is not hot")
+
+
+func test_status_effects_and_the_heat_of_the_simulation() -> void:
+	for id: StringName in StatusEffects.IDS:
+		assert_true(EffectList.STATUS.has(id), "words for %s" % id)
+	StatusEffects.apply(_fx.player, StatusEffects.POISONED, 10 * TPS)
+	var poisoned: Dictionary = _list.update(_fx.state, _fx.player)[0]
+	assert_eq(poisoned["name"], "Poisoned")
+	assert_eq(poisoned["seconds"], 10)
+	assert_eq(poisoned["fraction"], 1.0)
+	assert_false(poisoned["good"])
+	StatusEffects.clear(_fx.player)
+	assert_true(_list.update(_fx.state, _fx.player).is_empty(), "grass is not hot")
+	var map: WorldMap = _fx.state.world.map
+	_fx.state.clock.tick_in_day = ClockState.ticks_at(12, 0)
+	map.terrain.fill(Terrain.ASH)
+	var hot: Array[Dictionary] = _list.update(_fx.state, _fx.player)
+	assert_eq(hot.size(), 1)
+	assert_eq(hot[0]["id"], EffectList.HOT)
+	assert_eq(hot[0]["seconds"], -1)
 
 
 func test_the_ring_empties_clockwise() -> void:

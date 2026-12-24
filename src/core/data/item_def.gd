@@ -18,7 +18,8 @@ const TIER_STONE: int = 2
 const TIER_COPPER: int = 3
 const TIER_IRON: int = 4
 const TIER_FROST: int = 5
-const MAX_TIER: int = TIER_FROST
+const TIER_OBSIDIAN: int = 6
+const MAX_TIER: int = TIER_OBSIDIAN
 
 ## Unique id; also the file name (data/items/<id>.tres).
 @export var id: StringName = &""
@@ -49,6 +50,16 @@ const MAX_TIER: int = TIER_FROST
 @export var block_fraction: float = 0.0
 ## Protection from the cold while equipped (Warmth); 0 = none.
 @export var warmth: int = 0
+## Protection from the heat (Heat): while equipped, or while carried for an item without an
+## equip_slot; 0 = none.
+@export var cooling: int = 0
+## Status effects (StatusEffects.IDS) its wearer cannot get.
+@export var resists: Array[StringName] = []
+## Weapons and ammunition: the status effect a hit puts on the target (&"" = none), the
+## chance of it (0..1] and how long it lasts.
+@export var effect: StringName = &""
+@export var effect_chance: float = 1.0
+@export var effect_ticks: int = 0
 ## Hunger restored when used.
 @export var food_value: float = 0.0
 ## HP restored when used.
@@ -106,6 +117,11 @@ func validate() -> PackedStringArray:
 		out.append("block_fraction %s outside 0..1" % str(block_fraction))
 	if equip_slot == &"shield" and block_fraction <= 0.0:
 		out.append("a shield needs block_fraction > 0")
+	for problem: String in validate_effect(effect, effect_chance, effect_ticks):
+		out.append(problem)
+	for resisted: StringName in resists:
+		if not StatusEffects.IDS.has(resisted):
+			out.append("unknown effect \"%s\" in resists" % resisted)
 	if arc_degrees > 360.0:
 		out.append("arc_degrees %s > 360" % str(arc_degrees))
 	if not ammo_item.is_empty() and reach_px <= 0.0:
@@ -115,8 +131,23 @@ func validate() -> PackedStringArray:
 	if not ammo_like.is_empty() and category != &"ammo":
 		out.append("ammo_like on an item that is not ammo")
 	for value_name: String in ["damage", "arc_degrees", "reach_px", "swing_cooldown_ticks", "stamina_cost",
-			"defense", "warmth", "food_value", "heal_value", "use_ticks", "buff_ticks", "poison_ticks"]:
+			"defense", "warmth", "cooling", "effect_ticks", "food_value", "heal_value", "use_ticks", "buff_ticks",
+			"poison_ticks"]:
 		var value: float = get(value_name)
 		if value < 0.0 or not is_finite(value):
 			out.append("%s must be >= 0" % value_name)
+	return out
+
+
+## Problems with the effect of a weapon or an attack (empty when valid; &"" = no effect).
+static func validate_effect(p_effect: StringName, chance: float, ticks: int) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	if p_effect.is_empty():
+		return out
+	if not StatusEffects.IDS.has(p_effect):
+		out.append("unknown effect \"%s\"" % p_effect)
+	if not (chance > 0.0 and chance <= 1.0):
+		out.append("effect_chance %s outside 0..1" % str(chance))
+	if ticks < 1:
+		out.append("an effect needs effect_ticks >= 1")
 	return out

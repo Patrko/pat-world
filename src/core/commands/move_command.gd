@@ -16,7 +16,8 @@ extends Command
 ## knockback; see Motion) a move that passes the unknown/fainted/cardinal/finite checks
 ## is accepted and changes nothing (no correction). While blocking (Combat.is_blocking)
 ## the speed is WALK_SPEED * Combat.BLOCK_SPEED_FACTOR, sprint or not, and the player
-## does not count as sprinting.
+## does not count as sprinting. Status effects multiply the speed (StatusEffects.speed_factor);
+## a stunned player cannot change its position.
 ##
 ## Riding (PlayerState.mount) and buffs change the speed too, see speed_of(); a rider never
 ## counts as sprinting.
@@ -53,19 +54,21 @@ func _init(p_target_position: Vector2 = Vector2.ZERO, p_facing: Vector2i = Vecto
 	sprinting = p_sprinting
 
 
-## Movement speed in pixels per second (`p_blocking`: Combat.is_blocking(player)).
-static func speed(p_sprinting: bool, p_blocking: bool = false) -> float:
+## Movement speed in pixels per second (`p_blocking`: Combat.is_blocking(player);
+## `p_factor`: StatusEffects.speed_factor(player)).
+static func speed(p_sprinting: bool, p_blocking: bool = false, p_factor: float = 1.0) -> float:
 	if p_blocking:
-		return WALK_SPEED * Combat.BLOCK_SPEED_FACTOR
-	return WALK_SPEED * (SPRINT_MULTIPLIER if p_sprinting else 1.0)
+		return WALK_SPEED * Combat.BLOCK_SPEED_FACTOR * p_factor
+	return WALK_SPEED * (SPRINT_MULTIPLIER if p_sprinting else 1.0) * p_factor
 
 
-## Movement speed of `player` in pixels per second: on foot speed() times its buffs, on a
-## horse Riding.SPEED_FACTOR times the walking speed. The client's prediction uses this too.
+## Movement speed of `player` in pixels per second: on foot speed() times its buffs and
+## status effects, on a horse Riding.SPEED_FACTOR times the walking speed. The client's prediction uses this too.
 static func speed_of(player: PlayerState, p_sprinting: bool, p_blocking: bool = false) -> float:
+	var factor: float = StatusEffects.speed_factor(player)
 	if player.mount != 0:
-		return WALK_SPEED * Riding.SPEED_FACTOR
-	return speed(p_sprinting, p_blocking) * Buffs.speed_factor(player)
+		return WALK_SPEED * Riding.SPEED_FACTOR * factor
+	return speed(p_sprinting, p_blocking, factor) * Buffs.speed_factor(player)
 
 
 ## Longest step `player` may make with one MoveCommand for `p_ticks` ticks.
@@ -101,6 +104,8 @@ func validate(state: GameState) -> String:
 		return ""
 	if sprinting and player.stamina <= 0.0:
 		return "no stamina to sprint"
+	if player.position != target_position and StatusEffects.speed_factor(player) <= 0.0:
+		return "stunned"
 	if player.position.distance_to(target_position) > max_step_of(player, sprinting, ticks):
 		return "step too long"
 	var blocked: Array[Vector2i] = Collision.blocked_tiles(state, target_position, Collision.PLAYER_BOX)

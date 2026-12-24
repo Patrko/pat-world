@@ -71,6 +71,9 @@ var enemy_spawning: bool = true
 ## EnemyDef ids of the lair bosses that were killed (a set; the values are true): they
 ## never spawn again (LairBoss). Read it with is_boss_defeated().
 var defeated_bosses: Dictionary[StringName, bool] = {}
+## Tiles on fire (BurningGround) -> (GameState.tick at which the fire goes out, id of the
+## player who lit it; 0 = nobody).
+var burning_ground: Dictionary[Vector2i, Vector2i] = {}
 ## Tile coordinate -> what happened to the resource node there (only nodes that were
 ## hit or depleted have an entry): {"hits_taken": int, "depleted": bool,
 ## "regrow_tick": int}. regrow_tick is a ClockState.total_ticks() value; RegrowSystem
@@ -136,6 +139,7 @@ func frozen_copy() -> WorldState:
 	out.farm_day = farm_day
 	out.enemy_spawning = enemy_spawning
 	out.defeated_bosses = defeated_bosses.duplicate()
+	out.burning_ground = burning_ground.duplicate()
 	out.node_state = node_state.duplicate(true)
 	out.planted = planted.duplicate(true)
 	out.eggs = eggs.duplicate(true)
@@ -387,6 +391,7 @@ func to_dict() -> Dictionary:
 		"farm_day": farm_day,
 		"enemy_spawning": enemy_spawning,
 		"defeated_bosses": _id_set_to_array(defeated_bosses),
+		"burning_ground": _fires_to_dict(burning_ground),
 		"node_state": _node_state_to_dict(node_state),
 		"planted": _planted_to_dict(planted),
 		"eggs": _eggs_to_dict(eggs),
@@ -411,6 +416,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 	w.farm_day = SerialUtil.to_int(d.get("farm_day"), -1)
 	w.enemy_spawning = SerialUtil.to_bool(d.get("enemy_spawning"), true)
 	_id_set_from_array(SerialUtil.to_array(d.get("defeated_bosses")), w.defeated_bosses)
+	_fires_from_dict(SerialUtil.to_dict(d.get("burning_ground")), w.burning_ground)
 	_node_state_from_dict(SerialUtil.to_dict(d.get("node_state")), w.node_state)
 	_planted_from_dict(SerialUtil.to_dict(d.get("planted")), w.planted)
 	_eggs_from_dict(SerialUtil.to_dict(d.get("eggs")), w.eggs)
@@ -517,6 +523,20 @@ static func _int_map_from_dict(saved: Dictionary, out: Dictionary[Vector2i, int]
 		var tile: Vector2i = SerialUtil.vec2i_from_key(key)
 		if SerialUtil.vec2i_key(tile) == str(key):
 			out[tile] = SerialUtil.to_int(saved[key], 0)
+
+
+static func _fires_to_dict(fires: Dictionary[Vector2i, Vector2i]) -> Dictionary:
+	var out: Dictionary = {}
+	for tile: Vector2i in fires:
+		out[SerialUtil.vec2i_key(tile)] = SerialUtil.vec2i_to(fires[tile])
+	return out
+
+
+static func _fires_from_dict(saved: Dictionary, out: Dictionary[Vector2i, Vector2i]) -> void:
+	for key: Variant in saved:
+		var tile: Vector2i = SerialUtil.vec2i_from_key(key)
+		if SerialUtil.vec2i_key(tile) == str(key):
+			out[tile] = SerialUtil.vec2i_from(saved[key])
 
 
 static func _node_state_to_dict(entries: Dictionary[Vector2i, Dictionary]) -> Dictionary:

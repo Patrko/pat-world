@@ -19,12 +19,16 @@ const ITEM_IDS: Array[StringName] = [
 	&"snowberries", &"ice_gel", &"frost_pelt", &"frost_crystal", &"yeti_horn", &"frost_bar", &"frost_sword",
 	&"frost_axe", &"frost_pickaxe", &"frost_shield", &"fur_armor", &"lantern", &"snowberry_jam", &"hot_stew",
 	&"pumpkin", &"pumpkin_seeds", &"pumpkin_soup", &"ice_boulder",
+	&"obsidian", &"sulfur", &"fire_petal", &"cactus_fruit", &"obsidian_sword", &"obsidian_axe",
+	&"obsidian_pickaxe", &"dragon_scale", &"dragon_heart", &"dragon_egg", &"dragon_sword", &"dragon_armor",
+	&"cooling_charm", &"imp_fire",
 ]
 ## Recipes a quest reward unlocks (task 18); every other recipe is unlocked from the start.
 const LOCKED_RECIPES: Array[StringName] = [&"health_potion", &"iron_armor", &"iron_shield", &"goblin_spear"]
 const NODE_IDS: Array[StringName] = [
-	&"berry_bush", &"clay", &"copper_rock", &"fiber_grass", &"frost_crystal_rock", &"iron_rock", &"oak_tree",
-	&"pine_tree", &"rock", &"snowberry_bush", &"snowy_pine",
+	&"berry_bush", &"cactus", &"charred_tree", &"clay", &"copper_rock", &"fiber_grass", &"fire_flower",
+	&"frost_crystal_rock", &"iron_rock", &"oak_tree", &"obsidian_rock", &"pine_tree", &"rock",
+	&"snowberry_bush", &"snowy_pine", &"sulfur_vent",
 ]
 const CROP_IDS: Array[StringName] = [&"berry_bush", &"carrot", &"pumpkin", &"wheat"]
 ## The structures from before update 3; the new ones are in test_building_content.gd.
@@ -366,8 +370,9 @@ func test_value_validation() -> void:
 	assert_eq(node.validate().size(), 5, "%s" % "; ".join(node.validate()))
 
 
-const ENEMY_IDS: Array[StringName] = [&"cave_bat", &"forest_troll", &"frost_archer", &"frost_wolf", &"goblin",
-		&"ice_slime", &"skeleton", &"slime", &"wolf", &"yeti"]
+const ENEMY_IDS: Array[StringName] = [&"ash_wraith", &"cave_bat", &"dragon", &"ember_imp", &"fire_slime",
+		&"forest_troll", &"frost_archer", &"frost_wolf", &"goblin", &"ice_slime", &"lava_golem", &"scorpion",
+		&"skeleton", &"slime", &"wolf", &"yeti"]
 const SKILL_IDS: Array[StringName] = [&"lunge", &"power_strike", &"second_wind", &"spin_slash"]
 
 
@@ -394,7 +399,8 @@ func test_enemies_and_skills_load() -> void:
 	for id: StringName in ENEMY_IDS:
 		if ContentDB.enemy(id).lair_boss:
 			bosses[ContentDB.enemy(id).lair] = id
-	assert_eq(bosses, {WorldGen.LAIR_TROLL: &"forest_troll", WorldGen.LAIR_ICE_CAVE: &"yeti"}, "every lair has its boss")
+	assert_eq(bosses, {WorldGen.LAIR_TROLL: &"forest_troll", WorldGen.LAIR_ICE_CAVE: &"yeti",
+			WorldGen.LAIR_DRAGON_NEST: &"dragon"}, "every lair has its boss")
 	assert_eq(EnemyDef.attack_arc_degrees({"kind": &"melee"}), EnemyDef.DEFAULT_ARC_DEGREES, "arc default")
 	var shapes: Dictionary = {}
 	for id: StringName in SKILL_IDS:

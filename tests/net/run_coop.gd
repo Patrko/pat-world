@@ -13,6 +13,9 @@ extends SceneTree
 ##   desync   a friend's state is changed by force: one resync, then equal again
 ##   life     big world: late join, a killed friend, rejoin, a fifth player, the host quits
 ##   four     big world, four players playing: host time per tick and traffic
+##   code     big world, a friend code: Ann 60 +- 10 ms with stalls of 300 ms, Ben 200 +- 40 ms with
+##            stalls, both over SocketLink (TcpRelay), Cat on the same network over EnetLink
+##   codewalk prediction over SocketLink: only walking, the same delays
 ## --seconds= how long the host plays, --copies=TICKS the host checks a snapshot that often
 ## (tests that any state can be sent), --keep keeps the output files, --port= first port.
 ## Exit code 0 when everything was as expected.
@@ -22,6 +25,7 @@ const PEER: String = "tests/net/coop_peer.gd"
 var _folder: String = ""
 var _pids: Dictionary[String, int] = {}
 var _relays: Array[UdpRelay] = []
+var _tcp_relays: Array[TcpRelay] = []
 var _failures: Array[String] = []
 var _args: Dictionary[String, String] = {}
 var _host_port: int = 24700
@@ -49,6 +53,9 @@ func _run(case_name: String) -> void:
 	_pids.clear()
 	_killed.clear()
 	_relays.clear()
+	for relay: TcpRelay in _tcp_relays:
+		relay.close()
+	_tcp_relays.clear()
 	_seconds = float(_args.get("seconds", "50" if case_name == "quick" else "60"))
 	print("== %s, %d s" % [case_name, int(_seconds)])
 	var started: int = Time.get_ticks_msec()
@@ -96,6 +103,18 @@ func _run(case_name: String) -> void:
 			for friend: String in ["Ann", "Ben", "Cat"]:
 				_start_friend(friend, 40.0, 10.0, 0.01, [])
 			_play([])
+		"code":
+			_start_host(["--world=big"])
+			_start_code_friend("Ann", 30.0, 5.0, 7.0, ["--leave-at=30", "--back-at=34"])
+			_start_code_friend("Ben", 100.0, 20.0, 7.0, [])
+			_start_friend("Cat", 0.0, 0.0, 0.0, [])
+			_play([])
+		"codewalk":
+			_start_host(["--world=walk", "--bot=walk"])
+			_start_code_friend("Ann", 30.0, 5.0, 0.0, ["--bot=walk"])
+			_start_code_friend("Ben", 100.0, 20.0, 0.0, ["--bot=walk"])
+			_start_code_friend("Cat", 100.0, 20.0, 7.0, ["--bot=walk"])
+			_play([])
 		_:
 			_fail("unknown case")
 	_check(case_name)
@@ -126,6 +145,25 @@ func _start_friend(player_name: String, delay: float, jitter: float, loss: float
 	_start(player_name, ["--role=client", "--port=%d" % port, "--seconds=%d" % int(_seconds + 60.0)] + options)
 
 
+## The same with a friend code: TCP to the host's SocketLink; every `stall_every` seconds nothing comes
+## for 300 ms (0 = never).
+func _start_code_friend(player_name: String, delay: float, jitter: float, stall_every: float, options: Array) -> void:
+	var host_port: int = 0
+	var end: int = Time.get_ticks_msec() + 10000
+	while host_port == 0 and Time.get_ticks_msec() < end:
+		OS.delay_msec(50)
+		for line: String in FileAccess.get_file_as_string(_file("Host", "txt")).split("\n", false):
+			host_port = int(line.substr(2)) if line.begins_with("P ") else host_port
+	var relay: TcpRelay = TcpRelay.new()
+	relay.delay_ms = delay
+	relay.jitter_ms = jitter
+	relay.stall_every = stall_every
+	if host_port == 0 or relay.open(0, host_port) != OK:
+		_fail("no way to the host's SocketLink")
+	_tcp_relays.append(relay)
+	_start(player_name, ["--role=client", "--code", "--port=%d" % relay.port(), "--seconds=%d" % int(_seconds + 60.0)] + options)
+
+
 func _start(player_name: String, options: Array) -> void:
 	var arguments: Array[String] = ["--headless", "--path", ProjectSettings.globalize_path("res://"),
 			"--log-file", _file(player_name, "log"), "-s", PEER, "--", "--name=" + player_name,
@@ -145,6 +183,8 @@ func _play(plan: Array[Array]) -> void:
 	var last_look: int = 0
 	while true:
 		for relay: UdpRelay in _relays:
+			relay.poll()
+		for relay: TcpRelay in _tcp_relays:
 			relay.poll()
 		OS.delay_usec(500)
 		var now: int = Time.get_ticks_usec()
@@ -266,7 +306,7 @@ func _read(player_name: String) -> Dictionary:
 func _print_result(result: Dictionary) -> void:
 	for key: String in ["frame_ms", "snapshot_frame_ms", "sent_bytes_s", "received_bytes_s", "stalls", "worst_tick_gap_ms",
 			"max_waiting_frames", "corrections", "corrections_over_1px", "mean_correction_px", "max_correction_px", "snaps",
-			"forced_corrections", "worst_draw_speed_px_s", "activities", "events", "rejected", "bad_messages"]:
+			"forced_corrections", "worst_draw_speed_px_s", "activities", "events", "rejected", "bad_messages", "dropped_moves", "ping_ms"]:
 		if result.has(key) and (_args.has("verbose") or not ["events", "rejected", "activities"].has(key)):
 			var value: Variant = result[key]
 			print("      %s: %s" % [key, str(snappedf(value, 0.01)) if value is float else str(value)])

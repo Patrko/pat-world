@@ -68,6 +68,7 @@
 - `src/core/systems/system.gd` — `System` base: `tick(state) -> Array[GameEvent]`
 - `src/core/systems/clock_system.gd` — `ClockSystem`: advances clock, emits phase_changed / day_started
 - `src/core/systems/survival_system.gd` — `SurvivalSystem`: hunger/starvation/HP regen/stamina, `spend_stamina()`, faint → drop ~half the stacks as ground items → respawn after 60 ticks; tuning constants at top
+- `src/core/systems/heat.gd` — `Heat`: hot by day on ash and basalt without cooling, `is_hot(state, player_id)`
 - `src/core/systems/warmth.gd` — `Warmth`: cold on snow, `is_cold(state, player_id)` (clothing warmth or a campfire within 4 tiles), constants
 - `src/core/systems/presence.gd` — `Presence`: co-op names, player ids, enter/leave, `away_players`, `free_spot`
 - `src/core/systems/sleep_system.gd` — `SleepSystem`: players waiting in bed; skips the night when all living players sleep
@@ -108,6 +109,10 @@
 - `src/core/systems/combat.gd` — `Combat`: weapons/fists, sector-vs-circle hit test, `roll_damage` (stream `combat`), crits, `hit_enemy`, `kill_enemy` (loot stream `loot`, XP via `Progression.add_xp`), equipped weapon when the held item is not a weapon/tool, `damage_player`, block/shield rules, `fire`, `skill_strike`; tuning constants
 - `src/core/systems/motion.gd` — `Motion`: forced motion (dodge/lunge dash, knockback); pure `step_forced`/`step_forced_entity`/`predict_dodge` for client prediction
 - `src/core/systems/motion_system.gd` — `MotionSystem`: steps forced motion of players then enemies; lunge strike when its dash ends
+- `src/core/systems/status_effects.gd` — `StatusEffects`: burning, poisoned, frozen, stunned, wet on players and entities: `apply`, `has`, `ticks_left`, `clear`, `speed_factor`, `damage_factor`, `from_hit`
+- `src/core/systems/burning_ground.gd` — `BurningGround`: tiles that burn until a tick (`ignite`, `is_burning`)
+- `src/core/systems/enemy_powers.gd` — `EnemyPowers`: slimes that split, imps that teleport, wraiths that drift through walls
+- `src/core/systems/dragon_system.gd` — `DragonSystem`: the dragon's phases, attacks, flight, helpers, health per player (`phase_of`, `is_airborne`; event `danger_area`)
 - `src/core/systems/projectile_system.gd` — `ProjectileSystem`: `spawn`, teams player/enemy, flight in 2 px substeps, wall/hit/range removal
 - `src/core/systems/enemies.gd` — `Enemies`: `spawn(state, def_id, pos)`, `despawn`, `is_flying`, collision box from radius, `body_center`, `living`
 - `src/core/systems/enemy_ai.gd` — `EnemyAI`: AI memory keys and states (view-readable `ai.state/target/attack_id/windup_left/aim` via `state_of`/`target_of`/`attack_id_of`/`windup_left_of`/`aim_of`), line of sight, `nearest_player`, `steer`; `plan_path` (bounded BFS around obstacles when in range without sight or stalled)
@@ -138,10 +143,12 @@
 - `src/core/systems/interaction.gd` — `Interaction`: `target(state, player_id)` → `{tile, kind: structure/crop (+stage)/node/npc/dwelling/none, id}` in front of the feet
 - `src/core/worldgen/terrain.gd` — `Terrain`: terrain ids (deep/shallow water, sand, grass, forest, dirt, rocky), is_water/is_land helpers; override-only `TILLED_DRY`/`TILLED_WET` (`COUNT` = generated ids, `ALL_COUNT` = all)
 - `src/core/worldgen/node_types.gd` — `NodeTypes`: node id constants + blocks_movement/biomes read from ContentDB
+- `src/core/worldgen/ember_wastes.gd` — `EmberWastes` (version 3): ash/basalt/lava on the south border, its nodes, the alchemist and fisher dwellings, the dragon nest and its arena (`arena_rect`, `arena_floor`, `in_arena`)
 - `src/core/worldgen/world_map.gd` — `WorldMap`: generated base layer (terrain bytes, nodes, dwellings (bottom 3×2 solid, roof row walkable: `is_solid_footprint`), `lairs` by id, spawn, rings), walkability, tile↔world; not serialized
 - `src/core/worldgen/world_gen.gd` — `WorldGen.generate(seed, w, h, version)`: island → land mass → spawn → snow (version 2) → rings → nodes → dwellings → lairs; what a released version generates must never change; retries; tuning constants at top
 - `src/game/main.gd` — game scene root: WorldView built from the state (`build_world`), `GameServer.event` → `WorldView.apply_event`, CombatViews, BuildPreview, NightTint, LightLayer, Hud, PanelManager (`actions_blocked` while a panel is open), node visuals (node_depleted/regrown, node_state on load), PlayerController, PlayerView and GroundItemsView in entities_root, Camera2D (whole pixels, map limits, no smoothing), TargetOutline, DebugOverlay, WorldFeedback (task 14), `ground_items.animate` per frame, NpcsView in entities_root
 - `src/game/world/world_view.tscn`, `world_view.gd` — `WorldView`: ground, 7 dual-grid transition layers, ground overrides (tilled soil), `Floors` layer, y-sorted `Entities` (nodes, dwellings, lair, structures, crops; add character views to `entities_root`); `build_world(world)` draws a WorldState (removed nodes skipped); `apply_event(e)` redraws only changed tiles; `node_sprite`/`structure_sprite`/`crop_sprite`
+- `src/game/world/wastes_ground.gd` — `WastesGround`: flat stand-in colours over ash, basalt and lava until their tiles are drawn
 - `src/game/world/terrain_tiles.gd` — `TerrainTiles`: terrain TileSet built in code from terrain.png/json (water and deep-edge animation, variants weighted by `variant_weights` and picked by stable hash, `patterns` = large seamless blocks picked by world position, used by rocky ground and snow)
 - `src/game/world/dual_grid.gd` — `DualGrid`: pure dual-grid layout (material tree rooted at shallow water, tile codes, corner masks, display cells per layer, interior tiles)
 - `src/game/world/structure_looks.gd` — `StructureLooks`: structure id → sheet, frames, kind (autotile / door run+open / flame loop / still); `apply()` places a sprite bottom-centre; floor TileSet
@@ -150,6 +157,7 @@
 - `src/game/world/viewer_base.gd` — dev: test base written into a fresh state for the viewer's `base` shot
 - `src/game/world/build_preview.gd` — `BuildPreview`: drives PlacementGhost on the click tile (place) or a red dashed outline (hammer remove); `mode_for`, `ghost_valid`
 - `src/game/world/dashed_tile_outline.gd` — `DashedTileOutline`: unshaded 1 px dashed tile outline in any colour
+- `src/game/world/planted_trees.gd` — `PlantedTrees`: growth stage of a planted tree, events that redraw its tile
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...` (spawn, coast, deep_coast, dirt, forest_rocky, base, …); `--base` builds the test base
 - `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `art_rect()`/`set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`/`stop_action`/`release_windup`; signal `action_finished`
 - `src/game/anim/drop_shadow.gd` — `DropShadow`: view-drawn ground shadow (INK 35 % pixel ellipse, one cached texture per size), `create`/`create_behind`, `enemy_size(radius, flying)`, `follow_alpha`; first child of player/NPC/enemy views, behind ground item icons
@@ -161,14 +169,20 @@
 - `src/game/autoload/game_server.gd` — `GameServer` autoload: 20 Hz loop, `submit`, read-only `state`, event signals (hotbar, phase, day, rejected, position_corrected, fainted, respawned, starving, node_hit/depleted/regrown, items_gained, gather_failed, item_used, inventory_changed, item_crafted, farming events, structure_placed/removed, door_toggled, chest_opened, slept, combat signals (attack_swung, enemy_hit/killed, xp_gained, player_hit, dodged, block_changed, skill_used, projectile_*, enemy_spawned/despawned/windup/attacked/state_changed, boss_defeated, level_up, skill_unlocked, stat_spent, equipment_changed), story signals, world_loaded/world_saved); `new_game(name, seed)`, `load_world(slug)`, `save_now()`, autosave at dawn and on sleep; `pre_step` signal + `tick_fraction()` for client prediction/interpolation; dev auto-start on first use unless `autostart = false` (the menu sets it); `close_game()` (main menu), saves on window close when a world has a slot; `paused` (pause menu: no steps, no accumulator build-up; new_game/load_world unpause); co-op: `role`, `local_player_id`, `host_open`/`host_close`/`host_remove`, `join`/`leave`, `player_list()`, `predicted_position()`, co-op signals
 - `src/game/net/net_protocol.gd` — `NetProtocol`: messages, channels, reason codes, strict parsing
 - `src/game/net/{net_reader,net_writer,command_codec}.gd` — checked byte reading and writing; commands as bytes, allow-list and schemas (a new client command must be listed here)
+- `src/game/net/{net_link,enet_link,socket_link}.gd` — `NetLink`: what `NetHost`/`NetClient` know of a connection; `EnetLink` (UDP, addresses), `SocketLink` (WebSocket, friend codes: pings, limits for strangers, back-pressure)
+- `src/game/net/{socket_wire,socket_server_wire,socket_client_wire}.gd` — WebSocket framing by hand; the host's and the client's handshake (the client asks the relay's server, not the name servers)
+- `src/game/net/friend_code.gd` — `FriendCode`: code out of pasted text, strict; the only place that builds the relay's host name
+- `src/game/net/{tunnel_process,tunnel_program,tunnel_guard}.gd` — runs cloudflared for an open world and says when the code works; the pinned file (size, SHA-256) and unpacking it; no process outlives the game
+- `extras/README.md`, `addons/extras_export/`, `docs/BUILD.md`, `docs/CLOUDFLARED_LICENSE.txt` — the program that is not in git, putting it into the export, how to build
 - `src/game/net/{net_host,peer_input,rate_limit}.gd` — host side: connections, validation, move credit, limits, removed friends
 - `src/game/net/{net_client,client_world,move_prediction,playback_clock}.gd` — client side: joining, stepping by frames, resync, prediction, jitter buffer
 - `src/game/net/{net_snapshot,snapshot_job,snapshot_pack_job,snapshot_unpack_job}.gd` — state copy: checks, packing and unpacking on a thread
 - `src/game/net/net_identity.gd` — `NetIdentity`: private player token and its key
-- `src/game/coop/{coop_texts,lan_addresses,player_names}.gd` — `CoopTexts`: reason, status and message texts; `LanAddresses`: which own addresses to show, Tailscale first; `PlayerNames`: names in letters the font has
+- `src/game/coop/{coop_texts,lan_addresses,player_names}.gd` — `CoopTexts`: reason, status and message texts; `LanAddresses`: which own addresses to show, same Wi-Fi first; `PlayerNames`: names in letters the font has
 - `src/game/players/player_look.gd` — `PlayerLook`: tunic colour per player id, sheets and map markers
 - `src/game/players/{remote_players_view,remote_player_view,sleep_bubble}.gd` — the other players: movement between ticks, actions, name labels, "z z"
-- `src/game/menu/{join_panel,friends_panel}.gd` — Join Game screen; Open to friends / Friends screen (addresses, Copy, player list, Remove)
+- `src/game/menu/{join_panel,friends_panel}.gd` — Join Game screen; Open to friends / Friends screen (code, addresses, Copy, player list, Remove)
+- `src/game/coop/friend_code_box.gd` — `FriendCodeBox`: making / the code, large, with Copy code / why there is none with Try again
 - `src/game/hud/{coop_news,coop_message}.gd` — joined/left and "2/3 in bed" lines: rules and view
 - `src/game/player/game_controller.gd` — `GameController`: PlayerController with `movement_blocked` (pause menu open in co-op)
 - `src/game/dev/coop_check.gd/.tscn` — two-window host and friend check on 127.0.0.1 (`tools/godot.sh --path . --resolution 960x540 res://src/game/dev/coop_check.tscn`, `-- --shots`)
@@ -198,6 +212,12 @@
 - `src/game/npcs/npcs_view.gd` / `npc_view.gd` — `NpcsView` diffs NPC entities into `NpcView`s in entities_root: interpolated, walk/idle (desynced breathing), faces the player and loops `talk` while dialogue text reveals, bubble, name label, trader arrive fade-in / leave ghost
 - `src/game/npcs/npc_rules.gd` — `NpcRules`: bubble ("!" offer / "?" turn-in), label distance with hysteresis and fade, idle phase, talk rule, trader fades
 - `src/game/npcs/npc_bubble.gd` / `npc_name_label.gd` — code-drawn "!"/"?" bubble and outlined name label
+- `src/game/animals/animals_view.gd` / `animal_view.gd` — `AnimalsView`: one `AnimalView` per animal entity (interpolated, asleep off-screen), events → hits, hearts, puffs, attacks; `bounds_of()`, `view_of()`
+- `src/game/animals/animal_looks.gd` — `AnimalLooks`: pure: sheet, pose and mark of an animal, dragon egg frames and shaking
+- `src/game/animals/animal_bubble.gd` / `heart_burst.gd` — `AnimalBubble`: item bubble, taming hearts, feelings above an animal; `HeartBurst`: rising hearts
+- `src/game/animals/mount_rig.gd` — `MountRig`: horse and rider inside a PlayerView (`ride`), seats from `horse_saddled.json`, jump on and off
+- `src/game/animals/eggs_view.gd` — `EggsView`: frames and shaking of the dragon eggs in the world
+- `src/game/fishing/fishing_view.gd` — `FishingView`: rod, line, bobber, bite and caught fish of every player
 - `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven tint, white day, rose dusk, blue-violet night `#5464b8`, lilac dawn (`color_at(tick)`); lights add on top (`LightLayer`)
 - `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add, `LIGHT_BANDS` falloff) per `WorldState.light_sources()` entry plus an orange `Glow` (dithered `GLOW_BANDS` image from `make_glow_image`, reach `glow_tiles`, Mix + unshaded so overlaps cap at orange, grows outward with darkness, dithered rim) placed under the entities (`place_glows_under`; unplaced glows attach under a parent WorldView on entering the tree), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
 - `src/game/lighting/glow.gdshader` — orange ground pool of a light (unshaded mix; `growth` 0..1 spreads it from the flame with a dithered front)
@@ -206,6 +226,7 @@
 - `src/game/feedback/sprite_effects.gd` — `SpriteEffects`: pooled wobble/pop/squash on WorldView sprites by (target, tile), restored when done
 - `src/game/feedback/fx_sprites.gd` — `FxSprites`: pooled ghosts (fell/crumble/shrink/harvest), one-shot fx strips, item icons flying into the player
 - `src/game/feedback/world_feedback.gd` — `WorldFeedback`: world feedback wired to GameServer events, PanelManager.panel_changed and GroundItemsView.picked_up (gathering, depletion, regrowth, pickups and "+N item", structures, door, chest lid, farming, crop ripple, campfire embers); created by main.gd; `CHIP_COLORS` in the SPEC 9.1 palette; `canopy_y()` for tree leaf bursts
+- `src/game/feedback/outdoor_feedback.gd` / `treasure_pop.gd` — `OutdoorFeedback`: stumps, saplings, hatching, treasure; `TreasurePop`: the chest and its things
 - `src/game/items/ground_items_view.gd` — `GroundItemsView`: y-sorted icons for ground_item entities, diffed once per tick, 1 px bob; `animate(delta, feet)` per frame: spawn hop, cosmetic magnet; `note_pickup()` and `picked_up` signal (fly-in)
 - `src/game/combat/combat_views.gd` — `CombatViews`: owns enemy/projectile views and damage numbers; swing/skill arcs, hurt shake, +XP, telegraphs, boss bar + boss shake (created by main.gd)
 - `src/game/combat/enemies_view.gd` / `enemy_view.gd` — `EnemiesView` diffs state.entities into `EnemyView`s: interpolated sprite, walk/idle, hurt flash, death fade + poof, HP bar, `play_windup` (16b)
@@ -217,6 +238,7 @@
 - `src/game/combat/boss_bar.gd` — `BossBar` CanvasLayer: lair boss name + 120×4 HP bar top centre with damage trail; shown while engaged or damaged within 20 tiles
 - `src/game/combat/enemy_marker.gd` / `crumble_fx.gd` — "!" pop on notice, sweat drop on flee / skeleton bone chips at dawn
 - `src/game/debug/target_outline.gd` — `TargetOutline`: CREAM corner brackets with a UI_EDGE shadow around the target's sprite bounds (`target_bounds`, `bracket_rects`), 1 px pulse, unshaded, z 5
+- `src/game/debug/target_finder.gd` — `TargetFinder`: `Interaction.target()` for the views, looked up once per tick
 - `src/game/debug/debug_overlay.gd` — `DebugOverlay`: F3 debug text (off by default)
 - `src/game/dev/player_motion_check.tscn` + `.gd` — windowed check of the player's drawn motion (even steps, camera, facing/walk timing, gather swing) at any `--max-fps`; `-- --shots` saves `task8b_gather`
 - `src/game/dev/player_walk_demo.tscn` + `.gd` — capture target: player walks a square in the game scene
@@ -233,6 +255,7 @@
 - `src/game/dev/story_preview.gd` + `story_{dialogue,shop,questlog,map,tracker}.tscn` — task 19a screenshot scenes
 - `src/game/dev/story_input_check.gd/.tscn` — headless check: talk, choose, accept, shop, buy, J, M via pushed input
 - `src/game/dev/npc_demo.gd` + `npc_demo.tscn` — task 19b NPC scene; `-- --shots` saves `task19b_*`
+- `src/game/dev/animals_demo.gd` + `animals_demo{,_riding,_fishing,_growth,_play,_bench}.tscn` — herd, riders, fishers, eggs and saplings staged (`animals_*` screenshots), real commands (play), frame times with 48 animals (bench)
 - `src/game/dev/menu_input_check.gd/.tscn` — headless check: menu → settings screen by keys and mouse → new world → camera zooms (aim, map edge) → Esc/pause/save → quit to menu → delete broken save → load (tick/position match, no leaked connections)
 - `src/game/dev/settings_shots.tscn` — pictures of every settings tab in both menus, zooms, brightness, markers, big messages (`-- --out=<folder>`)
 - `src/game/dev/menu_preview.gd` + `menu_{main,new_world,load,settings,pause}.tscn` — task 21 screenshot scenes (temporary SaveStore with samples)
@@ -314,13 +337,16 @@
 - `tests/core/combat_fixture.gd` — `CombatFixture`: grass map, player facing right, enemy/hold/step helpers, AI helpers (`put_player`, `with_ai`, `engage`, `steps_until_state`)
 - `tests/core/test_{combat,player_defense,skills_and_bow,combat_fight}.gd` — task 15a rules; the scripted fight pins a hash
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
+- `tests/core/test_status_effects.gd`, `test_wastes_enemies.gd`, `test_dragon.gd` — effects, burning ground, heat; the wastes' special enemies; the dragon, with fights played by `dragon_fighter.gd` (`DragonFighter`)
 - `tests/core/test_warmth.gd`, `test_frozen_north.gd` — cold rule; Frozen North data and rules
 - `tests/core/test_progression.gd` — task 17a rules (curve, cap, skill unlock/auto-assign, stat points, equip/unequip, equipped weapon, XP sources)
 - `tests/core/npc_fixture.gd` — `NpcFixture`: 48×48 world with three dwellings, a lair and NPCs; `NpcFixture.new(seed, true)` adds the Ranger and the ice cave
 - `tests/core/test_ranger.gd` — Ranger chain through commands, greeting, Hermit hint, Farmer pumpkins, missing Ranger placed on load
 - `tests/core/test_multiplayer.gd` — rules with several players
 - `tests/core/test_new_world_pass.gd` — new world on three seeds: day 1, save/load, cold and warm walk into the snow, Ranger reached
-- `tests/net/run_coop.gd` — co-op network test with real processes (`tools/godot.sh --headless --path . -s tests/net/run_coop.gd`, options `-- --case=quick|lan|ping|stall|walk|desync|life|four --seconds=`); uses `coop_peer*.gd`, `coop_bot.gd`, `coop_camp.gd`, `udp_relay.gd`
+- `tests/net/run_coop.gd` — co-op network test with real processes (`tools/godot.sh --headless --path . -s tests/net/run_coop.gd`, options `-- --case=quick|lan|ping|stall|walk|desync|life|four|code|codewalk --seconds=`); uses `coop_peer*.gd`, `coop_bot.gd`, `coop_camp.gd`, `udp_relay.gd`
+- `tests/net/{test_socket_link,test_socket_strangers,test_friend_code,test_tunnel}.gd` — SocketLink on 127.0.0.1, abuse of the listener, code parsing, tunnel without internet (`fake_tunnel.gd`, `tunnel_parent.gd`, `tcp_relay.gd`)
+- `tests/net/run_internet.gd` — by hand only: a real friend code and two processes that play through the relay
 - `tests/net/coop_fixture.gd`, `test_coop_session.gd`, `test_coop_audio.gd` — host and friends in one process
 - `tests/game/test_coop_{texts,news,menus,scene}.gd`, `test_player_look.gd` — co-op texts, messages, menus, colours; `test_coop_scene` runs `run_scene_cases.gd` (`coop_scene_cases.gd`) in its own process
 - `tests/net/test_{command_codec,net_protocol,peer_input,state_hash,resync_copy}.gd` — codec, fuzz, snapshot, validation, prediction, jitter buffer, hash, swapping in a new copy
@@ -336,7 +362,8 @@
 - `tests/core/test_build_mode.gd`, `test_working_structures.gd`, `data/test_building_content.gd` — SPEC 11.5: build mode, roofs, health, rooms, saving / defences, farm pieces, teleporters / content
 - `tests/core/test_{animals,pets_and_riding,food_and_fishing,stumps}.gd`, `data/test_wildlife_data.gd` — animals, taming, pets, riding, buffs, fishing, treasure, stumps and saplings; `test_first_day_meal.gd` — bot hunts, cooks and eats on day 1
 - `tests/core/test_{crafting,farming,held_item_actions}.gd` — tasks 11 and 13 rules
-- `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash as before the data migration
+- `tests/core/worldgen/test_ember_wastes.gd` — the wastes, their dwellings, nest and arena over 24 seeds
+- `tests/core/worldgen/test_worldgen_unchanged.gd` — seeds 1 and 42 hash the same per version
 - `tests/fixtures/content/` — broken ContentDB fixtures (items, nodes, recipes, crops, structures, enemies, skills, ammo, story)
 - `tests/fixtures/saves/` — real save format 2 files for the migration tests
 - `tests/core/map_fixture.gd` — `MapFixture`: small hand-made maps for movement/survival/interaction tests
@@ -360,6 +387,7 @@
 - `tests/game/test_world_feedback.gd` — task 14: effect selection, curves, stagger, magnet/hop/fly, gain lines, pool reuse
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_npcs_view.gd` — task 19b: view sync, bubble rule, label fade, talk loop, trader ghost
+- `tests/game/test_animals_view.gd` / `test_mount_rig.gd` / `test_fishing_view.gd` / `test_planted_trees.gd` — animals, riders, fishing, saplings and stumps on the map
 - `tests/game/test_{world_list_model,new_world_model,settings,pause}.gd` — menu models, settings round trip, pause / Esc rules
 - `tests/game/test_{settings_panel,settings_effects,key_bindings}.gd` — settings screen, what the settings do in the views, keys and their names
 - `tests/game/test_art_v2.gd` — every id of SPEC 11 has its icon, sheet, marker or portrait, and sheets fit their lookups

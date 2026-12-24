@@ -36,6 +36,7 @@ func stage(state: GameState, player: PlayerState) -> void:
 
 
 func _run() -> void:
+	GameServer.make_friend_codes = false
 	HintStore.path = HINTS_PATH
 	await _frames(3)
 	var state: GameState = GameServer.state

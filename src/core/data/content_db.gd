@@ -14,7 +14,7 @@ extends RefCounted
 ## - a structure's item_id is an item whose `placeable` is that structure; when
 ##   structures are loaded, every item's `placeable` names a known structure;
 ## - a ranged weapon's ammo_item is a known item of category &"ammo";
-## - every enemy loot item and attack projectile_item exists; a lair has one boss;
+## - every enemy loot item, attack projectile_item and `summons` enemy exists; a lair has one boss;
 ## - the .tres text sets no property the class does not have (Godot would silently
 ##   ignore it, so a typo in a field name would go unnoticed);
 ## - story content (load_story(): NpcDef in data/npcs/, DialogueDef in data/dialogue/,
@@ -683,6 +683,10 @@ static func _load_enemies(db: ContentDB, dir: String) -> void:
 			if boss_of.has(def.lair):
 				db.errors.append("%s: lair \"%s\" already has the boss \"%s\"" % [path, def.lair, boss_of[def.lair]])
 			boss_of[def.lair] = def.id
+	for id: StringName in _sorted_ids(db.enemies.keys()):
+		var summons: StringName = db.enemies[id].summons
+		if not summons.is_empty() and not db.enemies.has(summons):
+			db.errors.append("%s: unknown enemy \"%s\" in summons" % [dir.path_join(String(id) + ".tres"), summons])
 
 
 static func _load_skills(db: ContentDB, dir: String) -> void:

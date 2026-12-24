@@ -28,6 +28,7 @@ func _make_player() -> PlayerState:
 	p.name = "Jörg"
 	p.sleeping = true
 	p.bed_tile = Vector2i(12, -4)
+	p.effects = {&"burning": Vector2i(31, 2), &"wet": Vector2i(7, 0)}
 	p.hp = 63
 	p.max_hp = 115
 	p.hunger = 73.123456789012345
@@ -138,6 +139,7 @@ func _make_world() -> WorldState:
 	w.farm_day = 17
 	w.enemy_spawning = false
 	w.gen_version = WorldGen.VERSION_ORIGINAL
+	w.burning_ground[Vector2i(-3, 9)] = Vector2i(123456, 2)
 	w.defeated_bosses[&"yeti"] = true
 	w.defeated_bosses[&"forest_troll"] = true
 	w.node_state[Vector2i(12, 40)] = WorldState.make_node_entry(3, false, 0)
@@ -169,6 +171,7 @@ func _assert_player_eq(a: PlayerState, b: PlayerState) -> void:
 	assert_eq(a.id, b.id, "id")
 	assert_eq(a.name, b.name, "name")
 	assert_eq([a.sleeping, a.bed_tile], [b.sleeping, b.bed_tile], "bed")
+	assert_eq(a.effects, b.effects, "effects")
 	assert_eq(a.position, b.position, "position")
 	assert_eq(a.facing, b.facing, "facing")
 	assert_eq(a.hp, b.hp, "hp")
@@ -300,6 +303,7 @@ func _assert_world_eq(a: WorldState, b: WorldState) -> void:
 	assert_eq(a.eggs, b.eggs, "eggs")
 	assert_eq(a.enemy_spawning, b.enemy_spawning, "enemy_spawning")
 	assert_eq(a.gen_version, b.gen_version, "gen_version")
+	assert_eq(a.burning_ground, b.burning_ground, "burning_ground")
 	assert_eq(a.defeated_bosses, b.defeated_bosses, "defeated_bosses")
 	assert_eq(a.to_dict()["defeated_bosses"], b.to_dict()["defeated_bosses"], "saved in a stable order")
 	assert_eq(a.node_state, b.node_state, "node_state")

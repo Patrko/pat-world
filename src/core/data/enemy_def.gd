@@ -22,22 +22,34 @@ extends Resource
 ##   "projectile_speed_px": float  projectile speed in px/s (projectile kind; optional,
 ##                            default DEFAULT_PROJECTILE_SPEED_PX, > 0);
 ##   "projectile_item": StringName  item the projectile is (projectile kind; its def_id,
-##                            for views; optional, default the attack id; must exist).
+##                            for views; optional, default the attack id; must exist);
+##   "effect": StringName     status effect (StatusEffects.IDS) a hit that is not blocked
+##                            by a shield puts on the player (optional);
+##   "effect_chance": float   chance of it (optional, default 1.0, (0, 1]);
+##   "effect_ticks": int      how long it lasts (required with "effect");
+##   "fire_ticks": int        the ground it hits burns this long (melee kind and the
+##                            dragon's fireballs; optional, BurningGround).
 ## Read them with the attack_* helpers.
 
 const ATTACK_MELEE: StringName = &"melee"
 const ATTACK_PROJECTILE: StringName = &"projectile"
 const ATTACK_KINDS: Array[StringName] = [ATTACK_MELEE, ATTACK_PROJECTILE]
 const ATTACK_KEYS: Array[String] = ["kind", "range_px", "windup_ticks", "cooldown_ticks", "id", "arc_degrees",
-		"power", "projectile_speed_px", "projectile_item"]
+		"power", "projectile_speed_px", "projectile_item", "effect", "effect_chance", "effect_ticks",
+		"fire_ticks"]
 const DEFAULT_ARC_DEGREES: float = 90.0
 ## Movement styles: walk (every tick), hop (bursts of hop_move_ticks moving, then
 ## hop_rest_ticks still), fly (every tick, over water but not over walls or blocking
-## nodes: Collision flying rules).
+## nodes: Collision flying rules), ghost (every tick, over and through everything, slower
+## inside walls, trees and houses: EnemyPowers.drift).
 const MOVE_WALK: StringName = &"walk"
 const MOVE_HOP: StringName = &"hop"
 const MOVE_FLY: StringName = &"fly"
-const MOVE_STYLES: Array[StringName] = [MOVE_WALK, MOVE_HOP, MOVE_FLY]
+const MOVE_GHOST: StringName = &"ghost"
+const MOVE_STYLES: Array[StringName] = [MOVE_WALK, MOVE_HOP, MOVE_FLY, MOVE_GHOST]
+## Values of `brain`: the system that runs the AI, &"" = EnemyAISystem.
+const BRAIN_DRAGON: StringName = &"dragon"
+const BRAINS: Array[StringName] = [&"", BRAIN_DRAGON]
 ## Number of difficulty rings (WorldGen.RING_RADII.size() + 1): spawn_weights length.
 const RING_COUNT: int = 4
 const DEFAULT_PROJECTILE_SPEED_PX: float = 120.0
@@ -97,6 +109,22 @@ const DEFAULT_PROJECTILE_SPEED_PX: float = 120.0
 ## (LairBoss), leashed to it, never respawned once defeated. &"" = not a boss. A boss's
 ## biomes and spawn_weights should be empty; a lair has one boss.
 @export var lair: StringName = &""
+## Status effects (StatusEffects.IDS) it cannot get.
+@export var immune: Array[StringName] = []
+## Fire jumps over to it from anything that burns near it (StatusEffects).
+@export var wooden: bool = false
+## Hits do not push it.
+@export var heavy: bool = false
+## When killed it leaves this many small ones of its kind (EnemyPowers.split); 0 = none.
+@export var split_count: int = 0
+## Teleports up to this many tiles away when it is hit or a player comes closer than
+## keep_min_px (EnemyPowers.try_blink), at most once per blink_cooldown_ticks; 0 = never.
+@export var blink_tiles: int = 0
+@export var blink_cooldown_ticks: int = 80
+## Who runs its AI: one of BRAINS.
+@export var brain: StringName = &""
+## EnemyDef id of the helpers it calls (the dragon, when it lands); &"" = none.
+@export var summons: StringName = &""
 
 ## True for a lair boss (`lair` set).
 var lair_boss: bool:
@@ -136,7 +164,7 @@ func validate() -> PackedStringArray:
 			out.append("attack %d: %s" % [i, problem])
 	for biome: StringName in biomes:
 		var terrain: int = Terrain.id_of(biome)
-		if not Terrain.is_generated(terrain):
+		if not Terrain.is_habitat(terrain):
 			out.append("unknown biome \"%s\"" % biome)
 	if pack_min < 1 or pack_max < pack_min:
 		out.append("bad pack size %d..%d" % [pack_min, pack_max])
@@ -163,6 +191,13 @@ func validate() -> PackedStringArray:
 		out.append("unknown lair \"%s\"" % lair)
 	if lair_boss and not (biomes.is_empty() and spawn_weights.is_empty()):
 		out.append("a lair boss has no biomes or spawn_weights")
+	for effect: StringName in immune:
+		if not StatusEffects.IDS.has(effect):
+			out.append("unknown effect \"%s\" in immune" % effect)
+	if split_count < 0 or blink_tiles < 0 or blink_cooldown_ticks < 1:
+		out.append("split_count and blink_tiles must be >= 0, blink_cooldown_ticks >= 1")
+	if not BRAINS.has(brain):
+		out.append("unknown brain \"%s\"" % brain)
 	return out
 
 
@@ -211,6 +246,13 @@ static func validate_attack(attack: Dictionary) -> PackedStringArray:
 		var item: Variant = attack["projectile_item"]
 		if not (item is String or item is StringName) or str(item).is_empty():
 			out.append("projectile_item must be a non-empty name")
+	if attack.has("fire_ticks") and (not attack["fire_ticks"] is int or attack_fire_ticks(attack) < 0):
+		out.append("fire_ticks must be an int >= 0")
+	if attack.has("effect"):
+		out.append_array(ItemDef.validate_effect(attack_effect(attack), attack_effect_chance(attack),
+				attack_effect_ticks(attack)))
+	elif attack.has("effect_chance") or attack.has("effect_ticks"):
+		out.append("effect_chance and effect_ticks need an effect")
 	return out
 
 
@@ -254,6 +296,22 @@ static func attack_projectile_speed(attack: Dictionary) -> float:
 
 static func attack_projectile_item(attack: Dictionary) -> StringName:
 	return SerialUtil.to_string_name(attack.get("projectile_item"), attack_id(attack))
+
+
+static func attack_effect(attack: Dictionary) -> StringName:
+	return SerialUtil.to_string_name(attack.get("effect"))
+
+
+static func attack_effect_chance(attack: Dictionary) -> float:
+	return SerialUtil.to_float(attack.get("effect_chance"), 1.0)
+
+
+static func attack_effect_ticks(attack: Dictionary) -> int:
+	return SerialUtil.to_int(attack.get("effect_ticks"), 0)
+
+
+static func attack_fire_ticks(attack: Dictionary) -> int:
+	return SerialUtil.to_int(attack.get("fire_ticks"), 0)
 
 
 static func _is_number(value: Variant) -> bool:

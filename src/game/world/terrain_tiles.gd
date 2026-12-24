@@ -45,6 +45,9 @@ const GROUND_MATERIALS: Dictionary = {
 	Terrain.DIRT: "dirt",
 	Terrain.ROCKY: "rocky",
 	Terrain.SNOW: "snow",
+	Terrain.ASH: "rocky",
+	Terrain.BASALT: "rocky",
+	Terrain.LAVA: "rocky",
 }
 
 var tile_set: TileSet = null

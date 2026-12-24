@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"obsidian_rock"
+biomes = Array[StringName]([&"basalt"])
+tool_kind = &"pickaxe"
+min_tier = 5
+base_hits = 12
+drops = Array[Dictionary]([{
+"item_id": &"obsidian",
+"max": 2,
+"min": 1
+}])
+regrow_days = 10.0

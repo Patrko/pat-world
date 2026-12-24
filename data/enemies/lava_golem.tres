@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/enemy_def.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"lava_golem"
+display_name = "Lava Golem"
+sprite = &"lava_golem"
+hp = 300
+strength = 34
+defense = 14
+agility = 2
+speed = 26.0
+sight_radius_px = 112.0
+body_radius_px = 10.0
+attacks = Array[Dictionary]([{
+"arc_degrees": 110.0,
+"cooldown_ticks": 44,
+"id": &"smash",
+"kind": &"melee",
+"power": 1.0,
+"range_px": 26.0,
+"windup_ticks": 22
+}, {
+"arc_degrees": 360.0,
+"cooldown_ticks": 70,
+"effect": &"burning",
+"effect_ticks": 60,
+"id": &"quake",
+"kind": &"melee",
+"power": 1.2,
+"range_px": 44.0,
+"windup_ticks": 34
+}])
+xp = 110
+loot = Array[Dictionary]([{
+"item_id": &"obsidian",
+"max": 4,
+"min": 2
+}, {
+"item_id": &"coal",
+"max": 3,
+"min": 1
+}, {
+"chance": 0.6,
+"item_id": &"iron_ore",
+"max": 3,
+"min": 1
+}])
+biomes = Array[StringName]([&"ash", &"basalt"])
+spawn_weights = Array[float]([0.0, 0.0, 0.6, 5.0])
+immune = Array[StringName]([&"burning", &"poisoned"])
+heavy = true

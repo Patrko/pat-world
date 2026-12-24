@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/data/node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"fire_flower"
+blocks_movement = false
+biomes = Array[StringName]([&"ash", &"basalt"])
+drops = Array[Dictionary]([{
+"item_id": &"fire_petal",
+"max": 2,
+"min": 1
+}])
+depleted_to = &"picked"
+regrow_days = 3.0
