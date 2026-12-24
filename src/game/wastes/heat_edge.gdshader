@@ -16,8 +16,8 @@ void fragment() {
 	vec2 size = 1.0 / SCREEN_PIXEL_SIZE;
 	vec2 pixel = floor(SCREEN_UV * size);
 	vec2 off = min(pixel, size - 1.0 - pixel);
-	float depth = 34.0 * level;
+	float depth = 24.0 * level;
 	float near = max(1.0 - off.x / max(depth, 1.0), 1.0 - off.y / max(depth * 0.7, 1.0));
 	float band = floor(clamp(near, 0.0, 1.0) * 3.0 + bayer(pixel)) / 3.0;
-	COLOR = vec4(tint.rgb, level > 0.0 ? band * 0.42 : 0.0);
+	COLOR = vec4(tint.rgb, level > 0.0 ? band * 0.34 : 0.0);
 }

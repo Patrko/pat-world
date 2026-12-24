@@ -192,6 +192,42 @@ func test_every_danger_area_is_drawn_as_big_as_the_rule_and_ends_with_the_strike
 		assert_true(checked.has(id), "%s: %s" % [id, checked])
 
 
+## Lightning, meteors and blasts: the same circles, also for who loads or joins in between.
+func test_the_circles_of_strikes_are_drawn_from_the_state() -> void:
+	_build()
+	var ticks: Dictionary[StringName, int] = {
+		Strikes.LIGHTNING: Strikes.LIGHTNING_TICKS, Strikes.METEOR: Meteors.WARN_TICKS, Strikes.BLAST: Elites.BLAST_TICKS}
+	var radii: Dictionary[StringName, float] = {
+		Strikes.LIGHTNING: Strikes.LIGHTNING_RADIUS_PX, Strikes.METEOR: Meteors.RADIUS_PX, Strikes.BLAST: Elites.BLAST_RADIUS_PX}
+	for kind: StringName in Strikes.KINDS:
+		f.state.world.events.strikes.clear()
+		_frame(1.0)
+		_frame(1.0)
+		var at: Vector2 = f.player.position + Vector2(90.4, 30.7)
+		var e: GameEvent = Strikes.mark(f.state, kind, at, radii[kind], ticks[kind], 10)
+		for i: int in 5:
+			_tick()
+		var areas: Array[DangerRules.Area] = DangerRules.strikes(f.state, 0.0)
+		assert_eq([areas.size(), _fx.danger.count(), _fx.falling.count()], [1, 1, 0], String(kind))
+		_check_shape(_fx.danger.shape_of(areas[0].key), e)
+		assert_true(areas[0].progress > 0.0 and areas[0].progress < 0.5, "%s fills up: %s" % [kind, areas[0].progress])
+		var copy: Array[DangerRules.Area] = DangerRules.strikes(f.reloaded(), 0.0)
+		assert_eq([copy.size(), copy[0].key, copy[0].radius, copy[0].progress], [1, areas[0].key, areas[0].radius, areas[0].progress])
+		_fx.resync()
+		assert_eq(_fx.danger.count(), 0)
+		_frame(0.0)
+		assert_eq(_fx.danger.count(), 1, "there again after a resync")
+		var landed: bool = false
+		for i: int in ticks[kind] + 2:
+			var left: float = 0.0 if landed else DangerRules.strikes(f.state, 0.0)[0].seconds_left
+			landed = not CombatFixture.of_type(_tick(), &"strike_landed").is_empty() or landed
+			if landed:
+				assert_almost_eq(left, TICK, 0.001)
+				assert_eq(_fx.danger.count(), 0, "over when it lands")
+				break
+		assert_true(landed, "%s landed" % kind)
+
+
 func test_the_area_fills_up_and_lights_up_at_the_strike() -> void:
 	_wake_dragon()
 	_build()

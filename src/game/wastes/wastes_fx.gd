@@ -23,6 +23,8 @@ const BREATH_SECONDS: float = 0.42
 const SHAKE_REACH: float = 220.0
 const IMP_FIRE: StringName = &"imp_fire"
 const FIRE_KINDS: Array[StringName] = [&"fire_slime", &"ember_imp", &"lava_golem"]
+## So many of them shine at night.
+const GLOWING_MAX: int = 3
 const ARMOR: StringName = &"dragon_armor"
 const ARMOR_SPARKS: float = 2.2
 
@@ -55,6 +57,8 @@ var update_usec: int = 0
 var _view_rect: Rect2 = Rect2()
 var _looked_tick: int = -1
 var _dragons: Array[EntityState] = []
+## Creatures of fire on the screen, up to GLOWING_MAX.
+var _glowing: Array[EntityState] = []
 ## Fire of the imps in the air: entity id -> where it was last.
 var _shots: Dictionary[int, Vector2] = {}
 
@@ -130,6 +134,7 @@ func resync() -> void:
 	statuses.clear()
 	_shots.clear()
 	_dragons.clear()
+	_glowing.clear()
 	_looked_tick = -1
 	ambience.rebuild(feedback.world_view.map)
 
@@ -144,7 +149,7 @@ func update(state: GameState, delta: float) -> void:
 	if state.tick != _looked_tick:
 		_looked_tick = state.tick
 		_look(state)
-	var areas: Array[DangerRules.Area] = []
+	var areas: Array[DangerRules.Area] = DangerRules.strikes(state, GameServer.tick_fraction())
 	for dragon: EntityState in _dragons:
 		areas.append_array(DangerRules.areas_of(dragon, state.tick, GameServer.tick_fraction()))
 	danger.update(areas, delta)
@@ -217,6 +222,7 @@ func shake_at(at: Vector2, pixels: int, seconds: float, reach: float = SHAKE_REA
 ## Once per tick: who matters here.
 func _look(state: GameState) -> void:
 	_dragons.clear()
+	_glowing.clear()
 	var flying: Dictionary[int, Vector2] = {}
 	for id: int in state.entities:
 		var entity: EntityState = state.entities[id]
@@ -225,6 +231,9 @@ func _look(state: GameState) -> void:
 				flying[id] = entity.position
 		elif entity.kind == EntityState.KIND_ENEMY and DangerRules.is_dragon(entity):
 			_dragons.append(entity)
+		elif entity.kind == EntityState.KIND_ENEMY and _glowing.size() < GLOWING_MAX and FIRE_KINDS.has(entity.def_id) \
+				and is_near(entity.position):
+			_glowing.append(entity)
 	for id: int in _shots:
 		if not flying.has(id) and is_near(_shots[id]):
 			var at: Vector2 = _shots[id] + Vector2(0, -ProjectileView.LIFT_PX)
@@ -241,6 +250,11 @@ func _hold_lights(state: GameState, areas: Array[DangerRules.Area]) -> void:
 				else FxLights.MIDDLE, FIRE, 0.75)
 	for i: int in mini(statuses.burning_at.size(), 2):
 		lights.hold(-8100 - i, statuses.burning_at[i] + Vector2(0, -8), FxLights.SMALL, FIRE, 0.8)
+	for enemy: EntityState in _glowing:
+		var view: EnemyView = combat.enemies.view_of(enemy.id)
+		if view != null:
+			ambient_lights.hold(enemy.id, view.position + Vector2(0, -6),
+					FxLights.MIDDLE if enemy.def_id == &"lava_golem" else FxLights.SMALL, FIRE, 0.5)
 	var held: int = 0
 	for id: int in _shots:
 		if held < 2 and state.entities.has(id) and is_near(_shots[id]):

@@ -1,12 +1,19 @@
 class_name DangerRules
 extends RefCounted
-## Which areas of the ground will hurt soon, read from the state of the dragon alone
+## Which areas of the ground will hurt soon, read from the state alone: areas_of() the dragon
 ## (DragonSystem): the wind-up of claw, tail and breath, the fireballs still in the air and
-## the circle it lands in. So a player who joins in the middle of the fight, or whose game was
+## the circle it lands in; strikes(): the circles of lightning, meteors and blasts (Strikes;
+## what comes down in them is drawn elsewhere). So a player who joins in the middle of the fight, or whose game was
 ## synced again, sees the same as the others. Static and pure; DangerAreas draws them.
 ##
 ## Every area has the centre, radius, direction and angle of its `danger_area` event, i.e. of
 ## the rule that hits, and the progress towards the strike.
+
+
+## How long each kind of strike is announced.
+const STRIKE_TICKS: Dictionary[StringName, int] = {
+	Strikes.LIGHTNING: Strikes.LIGHTNING_TICKS, Strikes.METEOR: Meteors.WARN_TICKS, Strikes.BLAST: Elites.BLAST_TICKS,
+}
 
 
 class Area:
@@ -23,7 +30,7 @@ class Area:
 	## 0..1, 1 at the strike.
 	var progress: float = 0.0
 	var seconds_left: float = 0.0
-	## Falls from the sky (a fireball).
+	## A fireball of the dragon that comes down on it.
 	var is_falling: bool = false
 
 	func is_circle() -> bool:
@@ -73,6 +80,21 @@ static func areas_of(e: EntityState, tick: int, fraction: float) -> Array[Area]:
 	return out
 
 
+## The circles in which something lands by itself (WorldEvents.strikes).
+static func strikes(state: GameState, fraction: float) -> Array[Area]:
+	var out: Array[Area] = []
+	for strike: Dictionary in state.world.events.strikes:
+		var area: Area = Area.new()
+		var hits_at: int = strike["tick"]
+		area.attack_id = strike["kind"]
+		area.center = strike["position"]
+		area.radius = strike["radius"]
+		area.key = Vector3i(roundi(area.center.x), roundi(area.center.y), -hits_at * Strikes.KINDS.size() - Strikes.KINDS.find(area.attack_id))
+		_set_time(area, ticks_to(hits_at, state.tick, fraction), STRIKE_TICKS.get(area.attack_id, Strikes.LIGHTNING_TICKS))
+		out.append(area)
+	return out
+
+
 ## Ticks (with the part of the next one) until the step that runs at state.tick `hits_at` is
 ## done, seen at `tick`.
 static func ticks_to(hits_at: int, tick: int, fraction: float) -> float:
@@ -100,7 +122,11 @@ static func _area(e: EntityState, attack: Dictionary, center: Vector2, ticks_lef
 	out.center = center
 	out.radius = EnemyDef.attack_range(attack)
 	out.arc_degrees = EnemyDef.attack_arc_degrees(attack)
-	var left: float = maxf(ticks_left, 0.0)
-	out.progress = clampf(1.0 - left / float(maxi(EnemyDef.attack_windup_ticks(attack), 1)), 0.0, 1.0)
-	out.seconds_left = left / float(ClockState.TICKS_PER_SECOND)
+	_set_time(out, ticks_left, EnemyDef.attack_windup_ticks(attack))
 	return out
+
+
+static func _set_time(area: Area, ticks_left: float, of_ticks: int) -> void:
+	var left: float = maxf(ticks_left, 0.0)
+	area.progress = clampf(1.0 - left / float(maxi(of_ticks, 1)), 0.0, 1.0)
+	area.seconds_left = left / float(ClockState.TICKS_PER_SECOND)
