@@ -26,11 +26,15 @@ const FOR_PLAYER: float = 1.0
 const FOR_HOME: float = 2.0
 ## Structure tile it hits [x, y], while it winds up.
 const KEY_SMASH: String = "smash"
+## Set while something stands in its way.
+const KEY_BLOCKED: String = "blocked"
 const KEY_GOAL: String = "goal"
 const KEY_NEAREST: String = "nearest"
 const KEY_STALLS: String = "stalls"
 
 const BASE_SHARE: int = 3
+## It looks at what is in front of it this often.
+const PROBE_TICKS: int = 4
 const GOAL_TICKS: int = 20
 const GOAL_RADIUS_PX: float = 80.0 * 16.0
 const HOME_REACHED: float = 24.0
@@ -38,10 +42,10 @@ const SMASH_FACTOR: float = 0.35
 const SMASH_REACH_PX: float = 5.0
 const STALL_CHECK_TICKS: int = 40
 const NEARER_PX: float = 10.0
-const PLAN_TICKS: int = 80
+const PLAN_TICKS: int = 120
 ## This near to its goal it looks for an open door or a hole before it breaks a wall.
 const HOLE_RADIUS_PX: float = 12.0 * 16.0
-const HOLE_PLAN_TICKS: int = 200
+const HOLE_PLAN_TICKS: int = 300
 const PLAN_AHEAD_PX: float = 96.0
 const PLAN_REACH_PX: float = 20.0
 const LOST_CHECKS: int = 15
@@ -98,12 +102,15 @@ func _start_notice(state: GameState, e: EntityState, def: EnemyDef, target_id: i
 
 
 func _forget_way(e: EntityState) -> void:
-	for key: String in [KEY_GOAL, KEY_NEAREST, KEY_STALLS, EnemyAI.KEY_PATH]:
+	for key: String in [KEY_GOAL, KEY_NEAREST, KEY_STALLS, KEY_BLOCKED, EnemyAI.KEY_PATH]:
 		e.ai.erase(key)
 
 
 func _wander(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberGenerator, look: bool,
 		was_hit: bool, can_move: bool, events: Array[GameEvent]) -> void:
+	var probes: bool = (state.tick + e.id) % PROBE_TICKS == 0
+	if not look and not was_hit and not probes and e.ai.has(KEY_BLOCKED):
+		return
 	if (look or was_hit) and _try_notice(state, e, def, look, was_hit, events):
 		return
 	if not e.ai.has(KEY_GOAL) or (state.tick + e.id) % GOAL_TICKS == 0:
@@ -124,8 +131,15 @@ func _wander(state: GameState, e: EntityState, def: EnemyDef, rng: RandomNumberG
 	var toward: Vector2 = to_goal / distance
 	if _follow_way(state, e, def):
 		return
+	if not probes:
+		if not e.ai.has(KEY_BLOCKED) and _hop_allows_move(e, def):
+			_move(state, e, def, rng, toward, minf(_step_px(e, def), distance))
+		return
 	var tile: Vector2i = blocking_tile(state, e, toward, stalls > 0)
-	if tile != Structures.NOWHERE:
+	if tile == Structures.NOWHERE:
+		e.ai.erase(KEY_BLOCKED)
+	else:
+		e.ai[KEY_BLOCKED] = 1.0
 		if distance <= HOLE_RADIUS_PX and _plan_way(state, e, center + to_goal, HOLE_PLAN_TICKS):
 			return
 		_face(e, WorldState.tile_center(tile) - center)
