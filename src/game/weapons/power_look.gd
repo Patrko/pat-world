@@ -28,6 +28,8 @@ const WHIRL_TURN_SECONDS: float = 0.06
 const WEAPON_SECONDS: float = 0.24
 const COMBO_SECONDS: float = 1.4
 const SHIMMER_SECONDS: float = 1.7
+## The state only changes with its ticks: how often the buffs are read again.
+const READ_SECONDS: float = 0.05
 const CRIT_COLOR: Color = Color("a050ff") # STAR
 const HAND_CORE: Color = Color("fff2be")
 const HAND_RIM: Color = Color("ff4d4d") # RED
@@ -59,6 +61,7 @@ var _weapon: Sprite2D = null
 var _blade: Sprite2D = null
 var _known: bool = false
 var _buff_ids: Array = []
+var _read_left: float = 0.0
 var _tramples: bool = false
 var _hits_harder: bool = false
 ## What the shader has now: [hidden, row of the shimmer, strength of the violet edge].
@@ -106,7 +109,10 @@ func size_now() -> float:
 func update(delta: float, player: PlayerState) -> void:
 	_time += delta
 	_size_time += delta
-	_read_buffs(player)
+	_read_left -= delta
+	if _read_left <= 0.0 or player == null or player.buffs.size() != _buff_ids.size():
+		_read_left = READ_SECONDS
+		_read_buffs(player)
 	var giant: bool = _tramples and not view.ride.is_riding()
 	if giant != is_giant or not _known:
 		is_giant = giant
@@ -119,16 +125,18 @@ func update(delta: float, player: PlayerState) -> void:
 	_update_whirl(delta, player != null and not player.fainted and SkillSystem.is_whirling(player))
 	_update_weapon(delta)
 	var draws: bool = is_strong or has_sure_crit or _combo_left > 0.0
+	if not draws and not _drew:
+		return
+	_drew = draws
 	# The combo and the glint show over a big enemy too; the glowing hands do not.
 	z_index = 1 if (_combo_left > 0.0 or has_sure_crit) and not is_strong else 0
 	# Drawn again only when a picture of it changes.
 	var now: Array = [draws, int(_time * 7.0) % 4 if is_strong else -1, int(_time * 10.0) % 8 if has_sure_crit else -1,
-			combo if _combo_left > 0.0 else -1, _combo_left > COMBO_SECONDS - 0.15, view.visual.get_facing(), _aim, is_whirling, is_giant, is_hidden_look]
-	if draws or _drew:
-		_drew = draws
-		if now != _drawn:
-			_drawn = now
-			queue_redraw()
+			combo if _combo_left > 0.0 else -1, _combo_left > COMBO_SECONDS - 0.15, view.visual.get_facing(), _aim, is_whirling, is_giant,
+			is_hidden_look]
+	if now != _drawn:
+		_drawn = now
+		queue_redraw()
 
 
 ## Which effects show depends only on which buffs there are: looked up when those change.
@@ -254,8 +262,10 @@ func _make_blade() -> void:
 
 func _update_weapon(delta: float) -> void:
 	_weapon_left -= delta
-	_weapon.visible = _weapon_left > 0.0 and not is_whirling
-	if not _weapon.visible:
+	var shows: bool = _weapon_left > 0.0 and not is_whirling
+	if shows != _weapon.visible:
+		_weapon.visible = shows
+	if not shows:
 		return
 	var age: float = WEAPON_SECONDS - _weapon_left
 	var turn: int = _weapon_turn
@@ -270,7 +280,9 @@ func _update_weapon(delta: float) -> void:
 	_weapon.position = ((Vector2(0, -8) + way * reach) * _weapon.scale.x).round()
 	_weapon.modulate.a = 0.35 if is_hidden_look else 1.0
 	# Behind the body when it points away from us.
-	view.move_child(_weapon, view.visual.get_index() if way.y < -0.5 else get_index())
+	var behind: bool = way.y < -0.5
+	if behind != (_weapon.get_index() < view.visual.get_index()):
+		view.move_child(_weapon, view.visual.get_index() if behind else get_index())
 
 
 func _draw() -> void:
