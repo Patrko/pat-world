@@ -62,7 +62,10 @@ func to_dict() -> Dictionary:
 	for key: String in _INTS:
 		out[key] = get(key)
 	out["wave_angle"] = wave_angle
-	out["fallen"] = Array(fallen)
+	# Array(fallen) would stay a typed array, which the network does not take.
+	var fallen_ids: Array = []
+	fallen_ids.append_array(fallen)
+	out["fallen"] = fallen_ids
 	var marks: Array = []
 	for strike: Dictionary in strikes:
 		marks.append({

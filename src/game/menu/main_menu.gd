@@ -8,7 +8,7 @@ extends Node
 ## - main: MainMenuPanel (Continue = the newest loadable world, hidden with none; New
 ##   World; Load World; Join Game; Settings; Quit) and a warning line for a failed Continue
 ##   or the end of a co-op connection (show_notice_next());
-## - new_world: NewWorldPanel; Create -> GameServer.new_game(name, seed) -> the game;
+## - new_world: NewWorldPanel; Create -> GameServer.new_game(name, seed, difficulty) -> the game;
 ## - load: LoadWorldPanel over SaveStore.list_worlds() (WorldListModel rows); Load ->
 ##   GameServer.load_world(slug) -> the game, or the error in the panel; Delete asks
 ##   (ConfirmDialog "Delete <name>? This cannot be undone.") -> SaveStore.delete_world;
@@ -296,10 +296,10 @@ func _on_main_action(action: StringName) -> void:
 			get_tree().quit()
 
 
-func _on_create(world_name: String, world_seed: int) -> void:
+func _on_create(world_name: String, world_seed: int, difficulty: StringName) -> void:
 	if _entering:
 		return
-	if GameServer.new_game(world_name, world_seed):
+	if GameServer.new_game(world_name, world_seed, difficulty):
 		_enter_game()
 		return
 	new_world_panel.set_error("Could not save the new world")

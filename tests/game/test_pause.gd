@@ -103,6 +103,25 @@ func test_escape_closes_a_panel_then_pauses_then_resumes() -> void:
 	assert_eq(_changes, [true, false] as Array[bool])
 
 
+func test_difficulty_is_sent_when_the_menu_closes() -> void:
+	_server.call("new_game", "", 1, Difficulty.HARD)
+	var state: GameState = _server.get("state")
+	assert_eq(state.world.events.difficulty, Difficulty.HARD, "chosen for the new world")
+	_menu.pause()
+	var button: Button = _menu.buttons[PauseMenu.ACTION_DIFFICULTY]
+	assert_eq(button.text, "Difficulty: Hard")
+	_menu.handle_action(PauseMenu.ACTION_DIFFICULTY)
+	assert_eq([button.text, _menu.status_label.text], ["Difficulty: Crazy", PauseMenu.DIFFICULTY_TEXT])
+	_menu.resume()
+	_server.call("_process", 0.06)
+	assert_eq(state.world.events.difficulty, Difficulty.CRAZY)
+	_menu.pause()
+	for i: int in Difficulty.IDS.size():
+		_menu.handle_action(PauseMenu.ACTION_DIFFICULTY)
+	assert_false(_menu.status_label.visible, "once around: nothing changes")
+	_menu.resume()
+
+
 func test_save_shows_the_result() -> void:
 	assert_true(_server.call("new_game", "Pause Test", 4))
 	_menu.pause()
