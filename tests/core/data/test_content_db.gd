@@ -27,7 +27,7 @@ const ITEM_IDS: Array[StringName] = [
 const LOCKED_RECIPES: Array[StringName] = [&"health_potion", &"iron_armor", &"iron_shield", &"goblin_spear"]
 const NODE_IDS: Array[StringName] = [
 	&"berry_bush", &"cactus", &"charred_tree", &"clay", &"copper_rock", &"fiber_grass", &"fire_flower",
-	&"frost_crystal_rock", &"iron_rock", &"oak_tree", &"obsidian_rock", &"pine_tree", &"rock",
+	&"frost_crystal_rock", &"iron_rock", &"meteor_rock", &"oak_tree", &"obsidian_rock", &"pine_tree", &"rock",
 	&"snowberry_bush", &"snowy_pine", &"sulfur_vent",
 ]
 const CROP_IDS: Array[StringName] = [&"berry_bush", &"carrot", &"pumpkin", &"wheat"]

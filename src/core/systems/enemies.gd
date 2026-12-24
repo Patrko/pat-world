@@ -14,6 +14,7 @@ extends RefCounted
 
 
 ## enemy_despawned reasons: crumbled at dawn (night-only kinds) / far from every player.
+## More: "tamed" (Pets), "smoke" (BloodMoon), "lost" (RaidSystem), "escaped" (Elites).
 const DESPAWN_DAWN: String = "dawn"
 const DESPAWN_FAR: String = "far"
 ## EntityState.data keys: "max_hp" (float) when it differs from EnemyDef.hp, and "minor"
@@ -24,7 +25,7 @@ const KEY_MINOR: String = "minor"
 const MINOR_XP_FACTOR: float = 0.25
 
 
-## Creates an enemy of `def_id` with its feet at `position`, full HP, and returns it;
+## Creates an enemy of `def_id` with its feet at `position`, full HP (Difficulty.hp), and returns it;
 ## null (and nothing created) for an unknown def.
 static func spawn(state: GameState, def_id: StringName, position: Vector2) -> EntityState:
 	var def: EnemyDef = ContentDB.enemy(def_id)
@@ -33,7 +34,9 @@ static func spawn(state: GameState, def_id: StringName, position: Vector2) -> En
 	var entity: EntityState = EntityState.new(state.next_entity_id, EntityState.KIND_ENEMY, def_id)
 	state.next_entity_id += 1
 	entity.position = position
-	entity.hp = def.hp
+	entity.hp = Difficulty.hp(state, def.hp)
+	if entity.hp != def.hp:
+		entity.data[KEY_MAX_HP] = float(entity.hp)
 	entity.radius = def.body_radius_px
 	state.entities[entity.id] = entity
 	return entity

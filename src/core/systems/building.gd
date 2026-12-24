@@ -198,7 +198,7 @@ static func station_near(state: GameState, player_position: Vector2, station: St
 			if not state.world.structures.has(tile):
 				continue
 			var def: StructureDef = state.world.structure_def_at(tile)
-			if def != null and def.station == station \
+			if def != null and def.station == station and not Campfires.is_out(state.world, tile) \
 					and WorldState.tile_center(tile).distance_to(feet) <= STATION_RANGE_TILES * WorldMap.TILE_SIZE:
 				return true
 	return false

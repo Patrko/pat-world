@@ -102,7 +102,8 @@ static func comes_first(state: GameState, there: Dictionary) -> bool:
 			return true
 		KIND_STRUCTURE:
 			var def: StructureDef = ContentDB.structure(SerialUtil.to_string_name(there["id"]))
-			return def != null and def.interact != StructureDef.INTERACT_NONE
+			var on: Vector2i = there["tile"]
+			return def != null and (def.interact != StructureDef.INTERACT_NONE or Campfires.is_out(state.world, on))
 		KIND_CROP:
 			var tile: Vector2i = there["tile"]
 			return Farming.is_mature(state, tile)
@@ -141,7 +142,10 @@ static func contents(state: GameState, tile: Vector2i) -> Dictionary:
 		return npc_result
 	if state.world.structures.has(tile):
 		var structure: Dictionary = state.world.structures[tile]
-		return _result(tile, KIND_STRUCTURE, SerialUtil.to_string_name(structure.get("id")))
+		var built: Dictionary = _result(tile, KIND_STRUCTURE, SerialUtil.to_string_name(structure.get("id")))
+		if Campfires.is_out(state.world, tile):
+			built["verb"] = Campfires.VERB_RELIGHT
+		return built
 	if state.world.crops.has(tile):
 		var crop: Dictionary = state.world.crops[tile]
 		var result: Dictionary = _result(tile, KIND_CROP, SerialUtil.to_string_name(crop.get("crop_id")))

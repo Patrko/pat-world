@@ -7,7 +7,7 @@ const RNG_STREAM: StringName = &"node_breaking"
 
 
 ## Breaks the live node on `tile` when its min_tier is at most `tier`: it is depleted like
-## after gathering and grows back; `player_id` (0 = nobody) gets the XP of gathering it.
+## after gathering and grows back (but for a NodeDef.single_use one); `player_id` (0 = nobody) gets the XP of gathering it.
 ## `node_depleted` {tile, node_id, depleted_to}, then XP. Nothing for anything else.
 static func break_node(state: GameState, player_id: int, tile: Vector2i, tier: int) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
@@ -18,6 +18,8 @@ static func break_node(state: GameState, player_id: int, tile: Vector2i, tier: i
 		return events
 	world.node_state[tile] = WorldState.make_node_entry(node.base_hits, true,
 			state.clock.total_ticks() + roundi(node.regrow_days * ClockState.TICKS_PER_DAY))
+	if node.single_use:
+		world.remove_node(tile)
 	_drop(state, player_id, node.drops, tile)
 	events.append(GameEvent.new(&"node_depleted",
 			{"tile": tile, "node_id": node_id, "depleted_to": node.depleted_to}, player_id))

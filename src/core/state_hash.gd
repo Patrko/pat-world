@@ -81,7 +81,7 @@ static func _content(state: GameState, part: StringName, slice: int) -> Array:
 			bosses.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 			out = [state.tick, state.next_entity_id, state.clock.to_dict(), state.rng.to_dict(), npcs, world.seed,
 					world.gen_version, world.width, world.height, world.farm_day, world.enemy_spawning, bosses,
-					world.structure_day, world.animal_day, world.burning_ground]
+					world.structure_day, world.animal_day, world.burning_ground, world.events.to_dict()]
 		&"players":
 			for player_id: int in state.players:
 				out.append(state.players[player_id].to_dict())

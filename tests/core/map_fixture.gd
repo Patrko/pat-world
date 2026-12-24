@@ -5,10 +5,12 @@ extends RefCounted
 
 
 ## A GameState with a `width` x `height` all-grass map and an RNG seeded `rng_seed`.
-## Enemy spawning (SpawnSystem) is off: tests that want it turn it on.
+## Enemy spawning (SpawnSystem) and the world events (WorldEvents.enabled) are off: tests
+## that want them turn them on.
 static func grass_state(width: int, height: int, rng_seed: int = 1) -> GameState:
 	var state: GameState = GameState.new()
 	state.world.enemy_spawning = false
+	state.world.events.enabled = false
 	state.world.seed = rng_seed
 	state.world.width = width
 	state.world.height = height

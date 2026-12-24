@@ -73,7 +73,7 @@ static func max_stamina_for(agi: int) -> float:
 	return MAX_STAMINA_BASE + MAX_STAMINA_PER_AGI * float(agi)
 
 
-## Gives player `player_id` `amount` XP from `source` (SOURCE_*). Nothing (no events)
+## Gives player `player_id` `amount` XP (more in a hard world, Difficulty.xp) from `source` (SOURCE_*). Nothing (no events)
 ## for an unknown player, amount <= 0, or a player at MAX_LEVEL. Events: `xp_gained`
 ## {amount, source}; then per level gained, in order: `level_up` {level, points (unspent
 ## stat points after this level-up)}, and per skill whose unlock_level is that level (in
@@ -87,6 +87,7 @@ static func add_xp(state: GameState, player_id: int, amount: int, source: String
 	var player: PlayerState = state.players[player_id]
 	if player.level >= MAX_LEVEL:
 		return events
+	amount = Difficulty.xp(state, amount)
 	player.xp += amount
 	events.append(GameEvent.new(&"xp_gained", {"amount": amount, "source": source}, player_id))
 	while player.level < MAX_LEVEL and player.xp >= xp_to_next(player.level):

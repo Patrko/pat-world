@@ -8,7 +8,8 @@ extends RefCounted
 ##   FAR_TICKS. Told to stay (E), it stays around that place.
 ## - A fighter (AnimalDef.fight_power) attacks the enemies that are after its owner within
 ##   FIGHT_RADIUS_TILES of the owner. The owner gets the kill. `pet_attacked` {entity_id,
-##   target, aim}.
+##   target, aim}. The raiders of a blood moon (RaidSystem) count as after the owner, and a
+##   fighter that stays goes for those that come near its place.
 ## - Enemies' melee strikes also hit companions that stand in them (strike()): `pet_hit`
 ##   {entity_id, damage, hp_left}. Without health it lies down (`pet_fell` {entity_id}, state
 ##   AnimalSystem.STATE_DOWN) and gets up after DOWN_TICKS with half its health (`pet_got_up`
@@ -27,6 +28,7 @@ const FAR_TILES: float = 8.0
 const FAR_TICKS: int = 160
 const FOLLOW_STOP_PX: float = 26.0
 const FIGHT_RADIUS_TILES: float = 9.0
+const DEFEND_RADIUS_TILES: float = 7.0
 ## 45 s.
 const DOWN_TICKS: int = 900
 const HEAL_TICKS: int = 60
@@ -92,7 +94,7 @@ static func def_for_enemy(enemy: EntityState) -> AnimalDef:
 ## True when `enemy` is weak enough to be tamed.
 static func is_weak(enemy: EntityState) -> bool:
 	var def: EnemyDef = Enemies.def_of(enemy)
-	return def != null and enemy.hp > 0 and float(enemy.hp) < float(def.hp) * WEAK_FRACTION
+	return def != null and enemy.hp > 0 and float(enemy.hp) < float(Enemies.max_hp(enemy)) * WEAK_FRACTION
 
 
 ## Turns weak `enemy` into `player`'s companion: `enemy_despawned` (reason "tamed"),
@@ -123,6 +125,8 @@ static func act(state: GameState, pet: EntityState, def: AnimalDef, events: Arra
 	if (state.tick + pet.id) % HEAL_TICKS == 0:
 		pet.hp = mini(pet.hp + 1, def.hp)
 	var owner: PlayerState = state.players.get(Animals.owner_of(pet), null)
+	if owner != null and Animals.is_staying(pet) and _defends(state, pet, def, owner, events):
+		return true
 	if owner == null or Animals.is_staying(pet) or Animals.is_baby(pet):
 		return false
 	if _is_lost(state, pet, owner):
@@ -160,12 +164,32 @@ static func _is_lost(state: GameState, pet: EntityState, owner: PlayerState) -> 
 	return state.tick - since >= FAR_TICKS
 
 
+## A fighter told to stay fights the raiders of a blood moon that come near it. True when it
+## does. Changes state.
+static func _defends(state: GameState, pet: EntityState, def: AnimalDef, owner: PlayerState,
+		events: Array[GameEvent]) -> bool:
+	if not state.world.events.moon_active or def.fight_power <= 0 or Animals.is_baby(pet):
+		return false
+	var best: EntityState = null
+	var best_distance: float = DEFEND_RADIUS_TILES * _TILE
+	for enemy: EntityState in Enemies.living(state):
+		var distance: float = enemy.position.distance_to(pet.position)
+		if distance < best_distance and RaidSystem.is_raider(enemy) \
+				and enemy.position.distance_to(Animals.home_of(pet)) <= FIGHT_RADIUS_TILES * _TILE:
+			best = enemy
+			best_distance = distance
+	if best == null:
+		return false
+	_fight(state, pet, def, owner, best, maxf(def.follow_speed, def.flee_speed) / _TPS, events)
+	return true
+
+
 ## The enemy nearest to `pet` that is after `owner` and near it, or null.
 static func _enemy_for(state: GameState, pet: EntityState, owner: PlayerState) -> EntityState:
 	var best: EntityState = null
 	var best_distance: float = INF
 	for enemy: EntityState in Enemies.living(state):
-		if EnemyAI.target_of(enemy) != owner.id or _PEACEFUL.has(enemy.ai_state) \
+		if (EnemyAI.target_of(enemy) != owner.id or _PEACEFUL.has(enemy.ai_state)) and not RaidSystem.is_raider(enemy) \
 				or enemy.position.distance_to(owner.position) > FIGHT_RADIUS_TILES * _TILE:
 			continue
 		var distance: float = enemy.position.distance_to(pet.position)

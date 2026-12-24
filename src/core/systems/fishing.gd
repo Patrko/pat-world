@@ -31,10 +31,9 @@ static func holds_rod(player: PlayerState) -> bool:
 	return def != null and def.tool_kind == ROD_KIND
 
 
-## True while it rains: fish bite sooner. There is no weather yet; this is the place to ask
-## for it.
-static func is_raining(_state: GameState) -> bool:
-	return false
+## True while it rains: fish bite sooner.
+static func is_raining(state: GameState) -> bool:
+	return Weather.is_rainy(state)
 
 
 ## The first water tile within RANGE_TILES of `player` in `direction` (zero = its facing)
