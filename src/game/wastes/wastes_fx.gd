@@ -414,7 +414,7 @@ func _dragon_strikes(dragon: EntityState, attack_id: StringName, center: Vector2
 		DragonSystem.CLAW:
 			for i: int in 3:
 				ArcFlash.swing(feedback.fx_layer, center, aim, arc * (0.9 - 0.12 * float(i)), reach - 9.0 * float(i),
-						CREAM if i == 0 else GOLD, 2.0 if i == 0 else 1.0, 0.16)
+						CREAM if i == 0 else GOLD, 2.0, 0.22)
 			dust_ring(center + aim * reach * 0.6, 8.0, 5)
 			shake_at(center, 2, 0.15)
 		DragonSystem.TAIL:

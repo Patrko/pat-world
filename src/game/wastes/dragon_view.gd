@@ -33,7 +33,8 @@ const DEATH_SECONDS: float = 2.4
 const LOOT_AT: float = 1.7
 const EMBER: Color = Color("ff8a1f")
 ## Alpha of the outline glow per phase.
-const GLOWS: Array[float] = [0.0, 0.0, 0.35, 0.7]
+const GLOWS: Array[float] = [0.0, 0.0, 0.2, 0.4]
+const ROAR_GLOW: float = 0.6
 const PHASE_FLASH_SECONDS: float = 1.4
 const STRIKES: Dictionary[StringName, float] = {
 	DragonSystem.CLAW: 0.3, DragonSystem.TAIL: 0.42, DragonSystem.BREATH: 0.7, DragonSystem.SHOCKWAVE: 0.5,
@@ -177,7 +178,7 @@ func die(_big: bool = false) -> void:
 	visual.set_loop_override(&"")
 	visual.play_action(DEATH_ACTION, DEATH_SECONDS)
 	visual.flash(Color.WHITE, BOSS_DEATH_FLASH_FRAMES)
-	_set_glow(1.0)
+	_set_glow(ROAR_GLOW)
 
 
 func update_visual(delta: float) -> void:
@@ -259,9 +260,9 @@ func _roar(with_pose: bool = true) -> void:
 func _show_glow() -> void:
 	var alpha: float = GLOWS[clampi(phase, 0, 3)]
 	if _phase_flash > 0.0:
-		alpha = 1.0
+		alpha = ROAR_GLOW
 	elif phase >= 3 and AccessOptions.allows_flashing():
-		alpha = 0.45 if int(_time * 3.0) % 2 == 0 else 0.7
+		alpha = 0.3 if int(_time * 3.0) % 2 == 0 else 0.45
 	_set_glow(alpha)
 
 
