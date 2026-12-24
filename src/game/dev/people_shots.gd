@@ -136,7 +136,7 @@ func _gifts() -> void:
 func _shop() -> void:
 	if not _wanted("shop"):
 		return
-	for who: Array in [[&"trader", 100], [&"smith", 0]]:
+	for who: Array in [[&"trader", 100], [&"smith", 0], [&"alchemist", 62]]:
 		await _start_talk(who[0], who[1])
 		var npc: EntityState = Npcs.entity_of(_state, who[0])
 		for i: int in _panels.dialogue_box.view()["choices"].size():

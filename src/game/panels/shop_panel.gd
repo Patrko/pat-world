@@ -23,7 +23,7 @@ const LIST_ROWS: int = 8
 const ROW_HEIGHT: int = 16
 const ROW_GAP: int = 1
 const ICON_SIZE: int = 16
-const NAME_WIDTH: int = 78
+const NAME_WIDTH: int = 86
 const HAVE_WIDTH: int = 18
 const PRICE_WIDTH: int = 18
 ## Buy rows: name and struck-through price share the room of the Sell rows' name and count.
