@@ -418,6 +418,7 @@
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_{people,people_jobs,people_bubbles,buff_bar,ping_view,hints}.gd` — portraits, hearts, gifts, prices; jobs; bubbles; buff bar; pings and map extras; tutorial hints
 - `tests/core/test_ping.gd` — PingCommand and DropJobCommand
+- `tests/net/test_people_coop.gd` — a mark reaches every player; two players talk at the same time with own hearts
 - `tests/game/test_npcs_view.gd` — task 19b: view sync, bubble rule, label fade, talk loop, trader ghost
 - `tests/game/test_animals_view.gd` / `test_mount_rig.gd` / `test_fishing_view.gd` / `test_planted_trees.gd` — animals, riders, fishing, saplings and stumps on the map
 - `tests/game/test_{world_list_model,new_world_model,settings,pause}.gd` — menu models, settings round trip, pause / Esc rules
