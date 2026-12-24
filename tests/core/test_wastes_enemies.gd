@@ -114,3 +114,59 @@ func test_spawns_in_the_wastes() -> void:
 		assert_eq(seen.has(&"lava_golem"), ring >= 2, "golems in ring %d" % ring)
 	state.world.map.terrain.fill(Terrain.LAVA)
 	assert_eq(SpawnSystem.pick_def(state, Vector2i(5, 5), rng), null)
+
+
+func test_lava_stops_walkers_but_not_fliers() -> void:
+	var f: CombatFixture = CombatFixture.new()
+	var tile: Vector2i = Vector2i(14, 10)
+	f.state.world.map.terrain[f.state.world.map.index_of(tile)] = Terrain.LAVA
+	var on_it: Vector2 = WorldMap.tile_to_world(tile)
+	assert_true(Collision.is_box_blocked(f.state, on_it, Collision.PLAYER_BOX), "nobody walks on lava")
+	assert_false(Collision.is_box_blocked(f.state, on_it, Collision.PLAYER_BOX, true), "but over it")
+	assert_false(Terrain.is_water(Terrain.LAVA) or Terrain.is_land(Terrain.LAVA))
+
+
+## Every node of the wastes with the tool it needs, and the tool that is not enough.
+func test_gathering_in_the_wastes() -> void:
+	var tile: Vector2i = Vector2i(11, 10)
+	var expected: Dictionary = {
+		&"charred_tree": [&"", &"stone_axe", [&"wood", &"coal"]],
+		&"obsidian_rock": [&"iron_pickaxe", &"frost_pickaxe", [&"obsidian"]],
+		&"sulfur_vent": [&"", &"iron_pickaxe", [&"sulfur"]],
+		&"fire_flower": [&"", &"wood", [&"fire_petal"]],
+		&"cactus": [&"", &"stone_axe", [&"cactus_fruit"]],
+	}
+	for node_id: StringName in expected:
+		var f: CombatFixture = CombatFixture.new()
+		_still_world(f)
+		MapFixture.set_node(f.state, tile, node_id)
+		var too_weak: StringName = expected[node_id][0]
+		if not too_weak.is_empty():
+			f.hold(too_weak)
+			assert_eq(CombatFixture.of_type(f.step(GatherCommand.new(tile)), &"gather_failed").size(), 1, "%s with %s" % [node_id, too_weak])
+			f.player.action_cooldown_ticks = 0
+		f.hold(expected[node_id][1])
+		var before: Dictionary = {}
+		for item: StringName in expected[node_id][2]:
+			before[item] = f.player.inventory.count_of(item)
+		for i: int in 60:
+			f.player.action_cooldown_ticks = 0
+			f.player.stamina = f.player.max_stamina
+			f.step(GatherCommand.new(tile))
+			if f.state.world.is_node_depleted(tile):
+				break
+		assert_true(f.state.world.is_node_depleted(tile), "%s gathered" % node_id)
+		for item: StringName in expected[node_id][2]:
+			assert_true(f.player.inventory.count_of(item) > before[item], "%s gives %s" % [node_id, item])
+
+
+func _still_world(f: CombatFixture) -> void:
+	f.state.world.enemy_spawning = false
+
+
+func test_gear_is_better_than_frost() -> void:
+	assert_true(ContentDB.item(&"obsidian_sword").damage > ContentDB.item(&"frost_sword").damage)
+	assert_true(ContentDB.item(&"dragon_sword").damage > ContentDB.item(&"obsidian_sword").damage)
+	assert_true(ContentDB.item(&"dragon_armor").defense > ContentDB.item(&"iron_armor").defense)
+	for kind: String in ["axe", "pickaxe"]:
+		assert_eq(ContentDB.item(StringName("obsidian_" + kind)).tool_tier, ItemDef.TIER_OBSIDIAN)
