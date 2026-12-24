@@ -23,11 +23,11 @@ const LIST_ROWS: int = 8
 const ROW_HEIGHT: int = 16
 const ROW_GAP: int = 1
 const ICON_SIZE: int = 16
-const NAME_WIDTH: int = 70
+const NAME_WIDTH: int = 78
 const HAVE_WIDTH: int = 18
 const PRICE_WIDTH: int = 18
 ## Buy rows: name and struck-through price share the room of the Sell rows' name and count.
-const OLD_PRICE_WIDTH: int = 18
+const OLD_PRICE_WIDTH: int = 20
 const COLUMN_GAP: int = 6
 const HINT_IDLE: String = "Hover a button to see the trade"
 

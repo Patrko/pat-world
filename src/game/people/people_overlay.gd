@@ -62,6 +62,7 @@ func _process(delta: float) -> void:
 	if state == null or state.world.map == null:
 		return
 	houses.update_houses(state, delta)
+	_hud.show_jobs = _panels.open_panel() in [PanelRules.NONE, PanelRules.DIALOGUE]
 	ping_board.advance(delta)
 	ping_view.show_pings(state, player_id, ping_board, get_viewport().get_canvas_transform(),
 			Vector2i(get_viewport().get_visible_rect().size), _hud.covered_rects(), delta)

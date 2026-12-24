@@ -198,3 +198,15 @@ func test_a_friend_sees_the_normal_price_struck_through() -> void:
 		struck += 1 if old is OldPrice and not (old as OldPrice).text.is_empty() else 0
 	assert_eq(struck, lower, "only where it is lower")
 	panel.free()
+
+
+func test_every_name_fits_in_the_shop() -> void:
+	var room: int = ShopPanel.NAME_WIDTH + mini(ShopPanel.HAVE_WIDTH - ShopPanel.OLD_PRICE_WIDTH, 0)
+	for shop_id: StringName in ContentDB.shop_ids():
+		for entry: Dictionary in ContentDB.shop(shop_id).entries:
+			var item: ItemDef = ContentDB.item(entry["item"])
+			if item == null:
+				continue
+			var width: int = ceili(TextWrap.theme_font().get_string_size(item.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					TextWrap.theme_font_size()).x)
+			assert_true(width <= room, "%s: %d of %d px" % [item.display_name, width, room])

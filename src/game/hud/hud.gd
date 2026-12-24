@@ -77,6 +77,8 @@ var quest_ping: QuestPing = null
 var save_toast: HudMessage = null
 ## Feeds the tracker from the state every frame; off for the UI gallery's samples.
 var track_quests: bool = true
+## False hides the jobs under the quest tracker: a window would cut them off (PeopleOverlay).
+var show_jobs: bool = true
 ## The world and NPC views the prompt reads its target's bracket bounds from (set by
 ## the main scene; null = the target tile).
 var world_view: WorldView = null
@@ -233,7 +235,7 @@ func _update() -> void:
 	coop_message.show_lines(coop_news.lines(), CoopNews.sleep_line(state), CoopNews.hint(state, player_id))
 	if track_quests:
 		quest_tracker.set_quest(QuestLogModel.tracker_quest(state, player_id))
-		job_tracker.set_quest(JobsModel.tracker(state, player_id))
+		job_tracker.set_quest(JobsModel.tracker(state, player_id) if show_jobs else {})
 	if not quest_ping.visible and player.dialogue_npc == 0:
 		quest_ping.ping(job_news.take())
 	_layout()
@@ -320,6 +322,8 @@ func _layout() -> void:
 	if buff_bar.visible:
 		buff_bar.position = Vector2(MARGIN, left_bottom)
 		left_bottom += int(buff_bar.size.y) + GAP
+	# The tip of an effect lies over the hint's place.
+	points_hint.modulate.a = 0.0 if buff_bar.tip.visible else 1.0
 	if points_hint.visible:
 		_fit(points_hint)
 		points_hint.position = Vector2(MARGIN, left_bottom)
