@@ -17,7 +17,7 @@ extends Node2D
 const SHADER: Shader = preload("res://src/game/weapons/power_look.gdshader")
 const GIANT_SCALE: float = 2.0
 const GROW_SIZES: Array[float] = [1.25, 1.75, 2.375, 1.875, 2.125, 2.0]
-const SHRINK_SIZES: Array[float] = [1.625, 1.25, 0.75, 1.125, 1.0]
+const SHRINK_SIZES: Array[float] = [1.625, 1.25, 0.875, 1.0]
 const SIZE_SECONDS: float = 0.055
 ## Whole-pixel stretch of the 16x24 cell along a pull: sideways 20x22, upright 14x28.
 const STRETCH_SIDE: Vector2 = Vector2(20.0 / 16.0, 22.0 / 24.0)
@@ -38,9 +38,9 @@ const HANDS: Dictionary[Vector2i, Array] = {
 	Vector2i.LEFT: [Vector2(-1, -5)], Vector2i.RIGHT: [Vector2(0, -5)],
 }
 ## Weapon pictures that point up instead of up and right.
-const UPRIGHT: Array[StringName] = [ItemDef.STYLE_BOLT, ItemDef.STYLE_GRAPPLE]
+const UPRIGHT: Array[StringName] = [ItemDef.STYLE_BOLT]
 ## Thrown from the hand: nothing is left in it.
-const EMPTY_HANDED: Array[StringName] = [&"", ItemDef.STYLE_BOMB, ItemDef.STYLE_BOOMERANG]
+const EMPTY_HANDED: Array[StringName] = [&"", ItemDef.STYLE_BOMB, ItemDef.STYLE_BOOMERANG, ItemDef.STYLE_GRAPPLE]
 
 var view: PlayerView = null
 var is_giant: bool = false
@@ -55,7 +55,7 @@ var steps: int = 0
 
 var _material: ShaderMaterial = null
 var _weapon: Sprite2D = null
-var _blades: Array[Sprite2D] = []
+var _blade: Sprite2D = null
 var _known: bool = false
 var _size_time: float = 99.0
 var _time: float = 0.0
@@ -113,6 +113,8 @@ func update(delta: float, player: PlayerState) -> void:
 	_update_whirl(delta, player != null and not player.fainted and SkillSystem.is_whirling(player))
 	_update_weapon(delta)
 	var draws: bool = is_strong or has_sure_crit or _combo_left > 0.0
+	# The combo and the glint show over a big enemy too; the glowing hands do not.
+	z_index = 1 if (_combo_left > 0.0 or has_sure_crit) and not is_strong else 0
 	if draws or _drew:
 		_drew = draws
 		queue_redraw()
@@ -192,40 +194,34 @@ func _update_combo(delta: float, hits: int) -> void:
 
 
 func _update_whirl(delta: float, whirling: bool) -> void:
-	if whirling and _blades.is_empty():
-		_make_blades()
+	if whirling and _blade == null:
+		_make_blade()
 	is_whirling = whirling
-	for blade: Sprite2D in _blades:
-		blade.visible = whirling
+	if _blade != null:
+		_blade.visible = whirling
 	if not whirling:
 		_whirl_time = 0.0
 		return
 	_whirl_time += delta
 	view.visual.set_facing(WHIRL_FACINGS[int(_whirl_time / WHIRL_TURN_SECONDS) % 4])
 	var sheet: FxSheet = FxSheet.of(&"whirlwind")
-	var frame: int = int(_whirl_time * sheet.fps) % sheet.frames
-	# A giant turns inside two rings, one over the other.
-	_blades[0].region_rect = sheet.region(frame)
-	_blades[1].region_rect = sheet.region((frame + 3) % sheet.frames)
-	_blades[1].visible = is_giant
-	_blades[1].position = Vector2(0, -22)
+	_blade.region_rect = sheet.region(int(_whirl_time * sheet.fps) % sheet.frames)
+	_blade.position = Vector2(0, -7) if is_giant else Vector2.ZERO
 
 
-func _make_blades() -> void:
+func _make_blade() -> void:
 	var sheet: FxSheet = FxSheet.of(&"whirlwind")
-	for i: int in 2:
-		var blade: Sprite2D = Sprite2D.new()
-		blade.name = "Blades%d" % i
-		blade.texture = sheet.texture
-		blade.region_enabled = true
-		blade.region_rect = sheet.region(0)
-		blade.centered = false
-		blade.offset = -Vector2(sheet.anchor) - Vector2(0, 3)
-		blade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		blade.material = material
-		blade.z_index = 1
-		view.add_child(blade)
-		_blades.append(blade)
+	_blade = Sprite2D.new()
+	_blade.name = "Blades"
+	_blade.texture = sheet.texture
+	_blade.region_enabled = true
+	_blade.region_rect = sheet.region(0)
+	_blade.centered = false
+	_blade.offset = -Vector2(sheet.anchor) - Vector2(0, 3)
+	_blade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_blade.material = material
+	_blade.z_index = 1
+	view.add_child(_blade)
 
 
 func _update_weapon(delta: float) -> void:
@@ -267,11 +263,13 @@ func _draw_hands(big: float) -> void:
 	for i: int in hands.size():
 		var at: Vector2 = (hands[i] as Vector2) * big
 		var swell: bool = (phase + i * 2) % 4 < 2
-		var arm: float = 3.0 if swell else 2.0
-		draw_rect(Rect2(at - Vector2(arm, 1), Vector2(arm * 2.0, 2)), Color(HAND_RIM, 0.75))
-		draw_rect(Rect2(at - Vector2(1, arm), Vector2(2, arm * 2.0)), Color(HAND_RIM, 0.75))
-		draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), Color(HAND_WARM, 0.8))
-		draw_rect(Rect2(at - Vector2(1, 1), Vector2(2, 2)), HAND_CORE)
+		var arm: float = 2.0 if swell else 1.0
+		draw_rect(Rect2(at - Vector2(arm, 0), Vector2(arm * 2.0 + 1.0, 1)), Color(HAND_RIM, 0.8))
+		draw_rect(Rect2(at - Vector2(0, arm), Vector2(1, arm * 2.0 + 1.0)), Color(HAND_RIM, 0.8))
+		draw_rect(Rect2(at - Vector2.ONE, Vector2(3, 3)), Color(HAND_WARM, 0.85))
+		draw_rect(Rect2(at, Vector2.ONE), HAND_CORE)
+		# A spark rises from the fist.
+		draw_rect(Rect2(at + Vector2(1.0 - float((phase + i) % 3), -2.0 - float(phase)), Vector2.ONE), HAND_RIM if phase > 1 else HAND_WARM)
 
 
 ## A four-pointed star with arms of `arm` px.

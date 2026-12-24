@@ -6,6 +6,7 @@ extends Node2D
 ## that moves and is called every frame (it goes out in the frame it is not). A full pool
 ## takes over the weakest. View only.
 
+const GLOW_SHADER: Shader = preload("res://src/game/weapons/fx_glow.gdshader")
 const COUNT: int = 8
 ## Radius of each size in pixels, and the look for all of them.
 const SMALL: int = 0
@@ -48,7 +49,7 @@ func _init() -> void:
 			_light_textures.append(LightLayer.make_texture(radius))
 			_glow_textures.append(ImageTexture.create_from_image(LightLayer.make_glow_image(radius)))
 		_glow_material = ShaderMaterial.new()
-		_glow_material.shader = LightLayer.GLOW_SHADER
+		_glow_material.shader = GLOW_SHADER
 	for i: int in COUNT:
 		var entry: Entry = Entry.new()
 		entry.light = PointLight2D.new()

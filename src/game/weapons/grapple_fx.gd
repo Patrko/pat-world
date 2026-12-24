@@ -101,7 +101,7 @@ func advance(delta: float) -> void:
 
 
 func _catch(rope: Rope) -> void:
-	var at: Vector2 = rope.hook + LIFT
+	var at: Vector2 = _claw(rope)
 	fx.glow.strip(&"lightning_hit", at, 0.0, 0.0, 1)
 	fx.air.ring(at, 2.0, 9.0, Color("fff6e0"), 1.0, 0.15)
 	var tile: Vector2i = WorldMap.world_to_tile(rope.hook)

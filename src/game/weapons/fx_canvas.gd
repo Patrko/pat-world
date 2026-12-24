@@ -47,6 +47,8 @@ class Item:
 	## Part of the life after which it fades.
 	var fade_from: float = 0.5
 	var scale: float = 1.0
+	## Pixels left out at every side of the cell (only the middle of the picture).
+	var inset: int = 0
 	var bolt: BoltShape = null
 	var serial: int = 0
 
@@ -214,6 +216,7 @@ func _take(kind: int, at: Vector2, seconds: float, delay: float) -> Item:
 	out.velocity = Vector2.ZERO
 	out.color = Color.WHITE
 	out.scale = 1.0
+	out.inset = 0
 	out.fade_from = 0.5
 	out.sheet = null
 	out.texture = null
@@ -250,8 +253,9 @@ func _draw_item(item: Item) -> void:
 	match item.kind:
 		STRIP, DECAL:
 			var index: int = item.frame + mini(int(item.t * item.fps), item.count - 1)
-			draw_texture_rect_region(item.sheet.texture, Rect2(at - Vector2(item.sheet.anchor) * item.scale,
-					Vector2(item.sheet.cell) * item.scale), item.sheet.region(index), color)
+			var part_px: Rect2 = item.sheet.region(index).grow(-float(item.inset))
+			var corner: Vector2 = Vector2.ONE * float(item.inset) - Vector2(item.sheet.anchor)
+			draw_texture_rect_region(item.sheet.texture, Rect2(at + corner * item.scale, part_px.size * item.scale), part_px, color)
 		RING:
 			var eased: float = 1.0 - (1.0 - done) * (1.0 - done)
 			draw_ring(self, at, roundf(lerpf(item.from_radius, item.to_radius, eased)), color, item.width, item.gaps, 0.0)

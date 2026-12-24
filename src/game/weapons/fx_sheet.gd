@@ -30,6 +30,16 @@ static func of(p_id: StringName) -> FxSheet:
 			_table = SerialUtil.to_dict((json.data as Dictionary).get("fx"))
 	var entry: Dictionary = SerialUtil.to_dict(_table.get(String(p_id)))
 	var path: String = ART + str(entry.get("image", ""))
+	if entry.is_empty() and FxStrip.texture_of(p_id) != null:
+		# An older strip of 16x16 cells (dust_puff), centred.
+		var plain: FxSheet = FxSheet.new()
+		plain.id = p_id
+		plain.texture = FxStrip.texture_of(p_id)
+		plain.frames = maxi(FxStrip.frame_count(p_id), 1)
+		plain.columns = plain.frames
+		plain.fps = 15.0
+		_cache[p_id] = plain
+		return plain
 	if entry.is_empty() or not ResourceLoader.exists(path):
 		push_error("FxSheet: no effect strip '%s'" % p_id)
 		return null

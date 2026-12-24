@@ -24,8 +24,8 @@ const WOOD_SPOT: Vector2i = Vector2i(56, 12)
 ## Nodes around WOOD_SPOT.
 const WOOD: Dictionary[Vector2i, StringName] = {
 	Vector2i(5, 0): &"oak_tree", Vector2i(6, 1): &"rock", Vector2i(5, 2): &"berry_bush", Vector2i(7, 0): &"oak_tree",
-	Vector2i(6, -1): &"rock", Vector2i(-6, 0): &"oak_tree", Vector2i(-3, -3): &"rock", Vector2i(-2, -3): &"rock",
-	Vector2i(-1, -3): &"iron_rock", Vector2i(2, 4): &"berry_bush", Vector2i(3, 4): &"berry_bush",
+	Vector2i(6, -1): &"rock", Vector2i(-6, 0): &"oak_tree", Vector2i(-2, -5): &"rock", Vector2i(-2, -3): &"rock",
+	Vector2i(-2, -4): &"iron_rock", Vector2i(2, 4): &"berry_bush", Vector2i(3, 4): &"berry_bush",
 	Vector2i(4, 4): &"fiber_grass", Vector2i(5, 4): &"berry_bush", Vector2i(6, 4): &"berry_bush",
 }
 const BAG: Array[StringName] = [&"fire_staff", &"ice_staff", &"lightning_staff", &"bomb", &"boomerang", &"crossbow", &"war_hammer",
@@ -266,7 +266,7 @@ func _make_stages() -> void:
 	s.enemies = [[&"goblin", Vector2(22, 2)], [&"slime", Vector2(-20, 8)]]
 	s.acts = [[0.05, _attack(right)]]
 	s = _stage("star_sword", &"star_sword", [0.12, 0.65, 1.18, 1.26, 1.34, 1.42])
-	s.enemies = [[&"yeti", Vector2(24, 2)], [&"goblin", Vector2(96, 0)]]
+	s.enemies = [[&"yeti", Vector2(16, 2)], [&"goblin", Vector2(96, 0)]]
 	s.acts = [[0.05, _attack(right)], [0.6, _attack(right)], [1.15, _attack(right)]]
 	s = _stage("pickaxe", &"star_pickaxe", [0.08, 0.16, 0.28])
 	s.in_wood = true

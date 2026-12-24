@@ -205,7 +205,7 @@ func twinkle(at: Vector2, life: float, is_bright: bool) -> void:
 
 func frost_puff(at: Vector2) -> void:
 	for i: int in 3:
-		var puff: FxCanvas.Item = air.part(&"meteor_trail", at + scatter(4.0), 2, 3, 0.35, 0.05 * float(i))
+		var puff: FxCanvas.Item = air.strip(WorldFeedback.DUST_FX, at + scatter(4.0), 0.05 * float(i))
 		if puff != null:
 			puff.color = Color(0.75, 0.92, 1.0, 0.8)
 			puff.velocity = scatter(10.0) + Vector2(0, -8)
@@ -261,7 +261,9 @@ func _update_player(player: PlayerState, view: PlayerView, delta: float) -> void
 	_steps[player.id] = view.power.steps
 	if view.power.is_giant:
 		_flatten(view.position)
-	var last: Vector2 = _streak_from.get(player.id, view.position)
+	if not _streak_from.has(player.id):
+		_streak_from[player.id] = view.position
+	var last: Vector2 = _streak_from[player.id]
 	var way: Vector2 = view.position - last
 	if way.length() < SPEED_STREAK_PX:
 		return
@@ -336,8 +338,6 @@ func _on_event(e: GameEvent) -> void:
 			if caster != null and at.is_finite():
 				caster.play_swing(at - caster.position)
 				glow.ring(caster.position + Vector2(0, -float(caster.head_height()) - 4.0), 8.0, 2.0, Color("ffd23f"), 1.0, 0.25)
-		&"skill_struck":
-			_on_skill_struck(e)
 		&"shadow_stepped":
 			_shadow_step(e)
 
@@ -390,7 +390,10 @@ func _slam(player_id: int, radius: float) -> void:
 	if not is_near(center, radius):
 		return
 	ground.strip(&"hammer_slam", center)
-	ground.decal(&"hammer_slam", 5, center, 1.1, 0.25, 0.3)
+	# Only the cracks of the picture stay.
+	var cracks: FxCanvas.Item = ground.decal(&"hammer_slam", 4, center, 1.4, 0.3, 0.3)
+	if cracks != null:
+		cracks.inset = 18
 	ground.ring(center, radius * 0.4, radius, Color("fff6e0"), 2.0, 0.2)
 	ground.ring(center, radius * 0.2, radius * 0.9, Color("f5c080"), 1.0, 0.32, 0.05)
 	for i: int in 6:
@@ -430,7 +433,7 @@ func _lightning(e: GameEvent) -> void:
 						Color("6fd0ff") if is_wet else Color("ffd23f"), Vector2.ONE)
 		elif flashes:
 			glow.strip(&"lightning_hit", points[i])
-		lights.flash(points[i], FxLights.MIDDLE, Color("fff2be"), 0.25)
+		lights.flash(points[i], FxLights.MIDDLE, Color("ffb020"), 0.25, 0.7)
 
 
 func _on_grapple(e: GameEvent) -> void:
@@ -453,11 +456,11 @@ func _drink(player_id: int, buff: StringName) -> void:
 	var head: Vector2 = view.position + Vector2(0, -14)
 	for i: int in 6:
 		var out: Vector2 = Vector2.from_angle(TAU * float(i) / 6.0)
-		var puff: FxCanvas.Item = air.part(&"meteor_trail", head + out * Vector2(6, 4), 2, 3, 0.4 + 0.05 * float(i % 3))
+		var puff: FxCanvas.Item = air.strip(WorldFeedback.DUST_FX, head + out * Vector2(9, 6), 0.03 * float(i % 3), 10.0)
 		if puff != null:
-			puff.color = Color(color.lerp(Color.WHITE, 0.25), 0.9)
+			puff.color = color.lerp(Color.WHITE, 0.2)
 			puff.velocity = out * Vector2(16, 9) + Vector2(0, -10)
-	air.ring(view.position + Vector2(0, -2), 5.0, 17.0, color, 2.0, 0.3)
+	ground.ring(view.position + Vector2(0, -3), 5.0, 17.0, color, 1.0, 0.3)
 	for i: int in 8:
 		spark(head + scatter(7.0), Vector2(0, -rng.randf_range(12.0, 34.0)), rng.randf_range(0.4, 0.8), color)
 	lights.flash(view.position, FxLights.SMALL, color, 0.35, 0.7)
@@ -471,16 +474,6 @@ func _buff_over(player_id: int, buff: StringName) -> void:
 	if buff == &"giant" or buff == &"invisible":
 		for i: int in 4:
 			feedback.fx.strip(WorldFeedback.DUST_FX, view.position + scatter(10.0))
-
-
-func _on_skill_struck(e: GameEvent) -> void:
-	var skill: SkillDef = ContentDB.skill(SerialUtil.to_string_name(e.data.get("skill_id")))
-	var view: PlayerView = view_of(e.player_id)
-	if skill == null or view == null or skill.shape != SkillDef.SHAPE_WHIRL or not is_near(view.position):
-		return
-	var player: PlayerState = GameServer.state.players.get(e.player_id, null) if GameServer.state != null else null
-	var reach: float = skill.reach_px * (Buffs.reach_factor(player) if player != null else 1.0)
-	ground.ring(Interaction.feet_center(view.position), reach * 0.7, reach, Color("ffd23f"), 1.0, 0.16)
 
 
 ## A dark puff where the player was and where he comes out, and shadows on the way.
@@ -497,7 +490,8 @@ func _shadow_step(e: GameEvent) -> void:
 	var big: float = view.power.size_now() if view != null else 1.0
 	for i: int in 2:
 		var at: Vector2 = from if i == 0 else to
-		air.strip(&"shadow_smoke", at, 0.05 * float(i)).scale = 2.0 if big > 1.5 else 1.0
+		# In front of the empty place, behind the one who comes out.
+		(air if i == 0 else ground).strip(&"shadow_smoke", at, 0.05 * float(i)).scale = 2.0 if big > 1.5 else 1.0
 		for k: int in 7:
 			spark(at + scatter(7.0) + Vector2(0, -8), scatter(18.0) + Vector2(0, -16), rng.randf_range(0.3, 0.55),
 					Color("a050ff") if k % 2 == 0 else Color("5a2ca0"))

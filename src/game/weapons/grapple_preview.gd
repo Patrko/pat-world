@@ -7,7 +7,7 @@ extends Node2D
 ## only.
 
 const GOOD: Color = Color("fff6e0") # CREAM
-const LAND: Color = Color("5de05a") # GREEN
+const LAND: Color = Color("ffd23f") # GOLD
 const BAD: Color = Color("8c9cc8") # STONE
 const INK: Color = Color("1a1230")
 const DOT_EVERY: int = 6
@@ -46,7 +46,7 @@ static func is_wanted(player: PlayerState) -> bool:
 func update(state: GameState, player: PlayerState, feet: Vector2, drawn: Vector2, point: Vector2, delta: float) -> void:
 	_time += delta
 	var aim: Vector2 = CombatInput.aim(feet, point)
-	if aim == Vector2.ZERO or player.forced_ticks_left > 0:
+	if aim == Vector2.ZERO or player.forced_ticks_left > 0 or player.action_cooldown_ticks > 0:
 		visible = false
 		return
 	var key: Array = [state.tick, feet, aim]

@@ -31,6 +31,7 @@ const HOT_COLOR: Color = Color(1.0, 0.35, 0.25, 0.85)
 const WHITE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.95)
 const SPIN_FPS: float = 20.0
 const TRAIL_PX: float = 9.0
+const BOLT_TRAIL_PX: float = 4.0
 const FUSE_SPARKS: Array[Color] = [Color("ffd23f"), Color("fff6e0"), Color("ff8a1f")]
 
 var view: ProjectileView = null
@@ -171,11 +172,11 @@ func _trail(_delta: float) -> void:
 	if style == ItemDef.STYLE_FIREBALL:
 		fx.lights.hold(view.entity_id, view.position, FxLights.MIDDLE, BlastFx.FIRE_COLOR)
 	elif BRIGHT.has(style):
-		fx.lights.hold(view.entity_id, view.position, FxLights.SMALL, Color("6fd0ff") if style == ItemDef.STYLE_SHARDS
-				else BlastFx.STAR_COLOR, 0.7)
+		fx.lights.hold(view.entity_id, view.position, FxLights.SMALL, Color("2050e0") if style == ItemDef.STYLE_SHARDS
+				else BlastFx.STAR_COLOR, 0.6)
 	if not _trail_from.is_finite():
 		_trail_from = at
-	if at.distance_to(_trail_from) < TRAIL_PX:
+	if at.distance_to(_trail_from) < (BOLT_TRAIL_PX if style == ItemDef.STYLE_BOLT else TRAIL_PX):
 		return
 	var back: Vector2 = (_trail_from - at).normalized()
 	match style:
