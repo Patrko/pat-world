@@ -3,7 +3,7 @@ extends RefCounted
 ## The elite enemies on the map (SPEC 11.7): gives every EnemyView of one its EliteLook, read
 ## from the state, so it is right after loading or joining. Swift ones leave a trail, coins
 ## glitter off a golden one, a vampire's healing shows in green, and enemies that leave by
-## themselves go up in smoke or in a puff. View only.
+## themselves go up in smoke or in a puff. NameLayout keeps their names apart. View only.
 
 const HEAL_COLOR: Color = Color("5de05a")
 const TRAIL_SECONDS: float = 0.07
@@ -26,6 +26,8 @@ var view: Rect2 = Rect2()
 
 ## Tint of the rings (unshaded).
 var shine: Color = Color.WHITE
+
+var names: NameLayout = NameLayout.new()
 
 var _looks: Dictionary[int, EliteLook] = {}
 var _tick: int = -1
@@ -82,11 +84,38 @@ func update(state: GameState, p_view: Rect2, delta: float) -> void:
 			sprinkle(body.body_center(), 1)
 
 
+## Places the names, after the camera and the HUD: the enemies nearest to `player_at` (world)
+## first, on a screen of `screen` px, clear of `taken` (screen). `to_screen`: the camera.
+func place_names(player_at: Vector2, to_screen: Transform2D, screen: Vector2, taken: Array[Rect2i]) -> void:
+	if _looks.is_empty():
+		return
+	var to_world: Transform2D = to_screen.affine_inverse()
+	var seen: Rect2 = to_world * Rect2(Vector2.ZERO, screen)
+	var boxes: Dictionary[int, Rect2] = {}
+	var distances: Dictionary[int, float] = {}
+	for id: int in _looks:
+		var look: EliteLook = _looks[id]
+		if not look.view.is_dying() and seen.has_point(look.view.body_center()):
+			boxes[id] = Rect2(look.view.position + look.name_box.position, look.name_box.size)
+			distances[id] = player_at.distance_to(look.view.position)
+	var used: Array[Rect2] = []
+	for rect: Rect2i in taken:
+		used.append(to_world * Rect2(rect))
+	var spots: Dictionary[int, Vector2] = names.place(boxes, distances,
+			to_world * Rect2(Vector2.ZERO, screen).grow(-NameLayout.MARGIN), used)
+	for id: int in _looks:
+		if spots.has(id):
+			_looks[id].show_name(spots[id])
+		else:
+			_looks[id].tag.visible = false
+
+
 func look_of(entity_id: int) -> EliteLook:
 	return _looks.get(entity_id, null)
 
 
 func resync() -> void:
+	names.clear()
 	_tick = -1
 
 

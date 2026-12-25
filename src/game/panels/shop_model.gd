@@ -73,6 +73,25 @@ static func row(state: GameState, player_id: int, npc_entity_id: int, shop: Shop
 	}
 
 
+## `rows` (view()'s Sell column) in the order the window shows them when it opens: what the
+## player holds first, then the rest, both in shop order. As entry indices.
+static func sell_order(rows: Array) -> Array[int]:
+	var held: Array[int] = []
+	var rest: Array[int] = []
+	for shop_row: Dictionary in rows:
+		(held if SerialUtil.to_int(shop_row.get("have"), 0) > 0 else rest).append(SerialUtil.to_int(shop_row.get("entry"), -1))
+	return held + rest
+
+
+## `rows` in the order `entries` (sell_order()); rows that are not in it come last.
+static func ordered(rows: Array, entries: Array[int]) -> Array:
+	var out: Array = []
+	for entry: int in entries:
+		out.append_array(rows.filter(func(shop_row: Dictionary) -> bool: return shop_row["entry"] == entry))
+	out.append_array(rows.filter(func(shop_row: Dictionary) -> bool: return not entries.has(shop_row["entry"])))
+	return out
+
+
 ## The TradeCommand of `shop_row`'s button for `count` items with NPC `npc_entity_id`.
 static func trade_command(shop_row: Dictionary, count: int, npc_entity_id: int, player_id: int) -> TradeCommand:
 	var cmd: TradeCommand = TradeCommand.new(npc_entity_id, SerialUtil.to_int(shop_row.get("entry"), -1), count,

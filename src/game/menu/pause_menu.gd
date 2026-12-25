@@ -12,8 +12,9 @@ extends CanvasLayer
 ## dev game), Settings (the shared SettingsPanel), "Save and quit to menu" ("Quit to
 ## menu" for an unsaved game), Quit game, and a status line: the result of Save
 ## ("Saved" / "Save failed: <reason>").
-## "Difficulty: Normal" goes to the next one (SPEC 11.7); SetDifficultyCommand is sent when
-## the menu closes. A client does not have it.
+## The difficulty (SPEC 11.7) is a choice like those of the settings (SettingsRow: an arrow to
+## each side of the value); SetDifficultyCommand is sent when the menu closes. A client only
+## reads it, as a plain line.
 ## Co-op (task 27b), by GameServer.role: "Open to friends" (offline) or "Friends" (the
 ## FriendsPanel; host, client) sits between Save and Settings. While the world is open to
 ## friends or a friend's, it runs on behind the menu: the title is "Menu" with a muted line
@@ -43,6 +44,9 @@ const BUTTON_WIDTH: int = 156
 const ITEM_WIDTH: int = BUTTON_WIDTH - 2 * 8
 ## The status line wraps at this width (centred in the column).
 const STATUS_WIDTH: int = 132
+## The difficulty's name and value: with the arrows as wide as the items.
+const DIFFICULTY_NAME_WIDTH: int = 54
+const DIFFICULTY_VALUE_WIDTH: int = 52
 const SCREEN_PAUSE: StringName = &"pause"
 const SCREEN_FRIENDS: StringName = &"friends"
 const SCREEN_SETTINGS: StringName = &"settings"
@@ -78,6 +82,9 @@ var friends_panel: FriendsPanel = null
 var settings_panel: SettingsPanel = null
 var confirm: ConfirmDialog = null
 var buttons: Dictionary[StringName, Button] = {}
+var difficulty_row: SettingsRow = null
+## The difficulty of a friend's world.
+var difficulty_label: Label = null
 var screen: StringName = SCREEN_PAUSE
 ## What the last finished action did (tests, the input check): ACTION_* or "".
 var last_action: StringName = &""
@@ -130,6 +137,9 @@ func _init() -> void:
 	running_label.visible = false
 	column.add_child(running_label)
 	for action: StringName in ACTIONS:
+		if action == ACTION_DIFFICULTY:
+			_build_difficulty(column)
+			continue
 		var button: MenuItemButton = MenuItemButton.new("", ITEM_WIDTH)
 		button.name = str(action).to_pascal_case()
 		button.pressed.connect(handle_action.bind(action))
@@ -157,6 +167,22 @@ func _init() -> void:
 	confirm.confirmed.connect(_on_answered.bind(true))
 	confirm.cancelled.connect(_on_answered.bind(false))
 	root.add_child(confirm)
+
+
+func _build_difficulty(column: VBoxContainer) -> void:
+	difficulty_row = SettingsRow.new([ACTION_DIFFICULTY, "Difficulty", SettingsTabs.KIND_CHOICE, ""])
+	difficulty_row.name_label.custom_minimum_size.x = DIFFICULTY_NAME_WIDTH
+	difficulty_row.value_button.custom_minimum_size.x = DIFFICULTY_VALUE_WIDTH
+	difficulty_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	difficulty_row.step_requested.connect(_on_difficulty_step)
+	difficulty_row.noticed.connect(_on_difficulty_noticed)
+	column.add_child(difficulty_row)
+	buttons[ACTION_DIFFICULTY] = difficulty_row.value_button
+	difficulty_label = MenuUi.label("")
+	difficulty_label.name = "DifficultyLabel"
+	difficulty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	difficulty_label.visible = false
+	column.add_child(difficulty_label)
 
 
 func _enter_tree() -> void:
@@ -271,9 +297,7 @@ func handle_action(action: StringName) -> void:
 		ACTION_SETTINGS:
 			show_screen(SCREEN_SETTINGS)
 		ACTION_DIFFICULTY:
-			_difficulty = Difficulty.next(_difficulty)
-			_refresh_buttons()
-			_set_status("" if _difficulty == _world_difficulty() else DIFFICULTY_TEXT, false)
+			_choose_difficulty(Difficulty.next(_difficulty))
 		ACTION_QUIT_TO_MENU, ACTION_QUIT_GAME:
 			_quit(action)
 	last_action = action
@@ -296,7 +320,42 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if is_open():
+		if difficulty_label.visible:
+			_show_difficulty()
 		_layout()
+
+
+func _on_difficulty_step(_id: StringName, step: int, wrap: bool) -> void:
+	if wrap:
+		handle_action(ACTION_DIFFICULTY)
+		return
+	_armed = &""
+	_choose_difficulty(Difficulty.IDS[clampi(Difficulty.IDS.find(_difficulty) + step, 0, Difficulty.IDS.size() - 1)])
+	last_action = ACTION_DIFFICULTY
+
+
+## The mouse moves the focus here, as on the other items.
+func _on_difficulty_noticed(_row: Control) -> void:
+	var value: Button = buttons[ACTION_DIFFICULTY]
+	if value.is_visible_in_tree() and not value.has_focus():
+		value.grab_focus()
+
+
+## Only who runs the world chooses.
+func _choose_difficulty(id: StringName) -> void:
+	if _role() == GameServer.ROLE_CLIENT:
+		return
+	_difficulty = id
+	_refresh_buttons()
+	_set_status("" if _difficulty == _world_difficulty() else DIFFICULTY_TEXT, false)
+
+
+func _show_difficulty() -> void:
+	var is_client: bool = _role() == GameServer.ROLE_CLIENT
+	difficulty_row.visible = not is_client
+	difficulty_label.visible = is_client
+	difficulty_row.show_choice(Difficulty.title(_difficulty), Difficulty.IDS.find(_difficulty), Difficulty.IDS.size())
+	difficulty_label.text = "Difficulty: %s" % Difficulty.title(_world_difficulty())
 
 
 func _server() -> Node:
@@ -362,8 +421,7 @@ func _refresh_buttons() -> void:
 	running_label.visible = running
 	world_label.visible = role != GameServer.ROLE_CLIENT
 	buttons[ACTION_SAVE].visible = PauseRules.can_save(role)
-	buttons[ACTION_DIFFICULTY].visible = role != GameServer.ROLE_CLIENT
-	buttons[ACTION_DIFFICULTY].text = "Difficulty: %s" % Difficulty.title(_difficulty)
+	_show_difficulty()
 	buttons[ACTION_FRIENDS].text = PauseRules.friends_text(role)
 	var game: Node = _server()
 	var world_name: String = "" if game == null else str(game.get(&"current_world_name"))

@@ -69,12 +69,17 @@ func show_value(settings: SettingsModel, screen: Vector2i) -> void:
 	if slider != null:
 		slider.set_value_no_signal(settings.get(id))
 		percent_label.text = text
-		return
+	elif kind == SettingsTabs.KIND_CHOICE:
+		show_choice(text, SettingsTabs.choice_index(settings, id, screen), SettingsTabs.choices(id, screen).size())
+	else:
+		value_button.text = text
+
+
+## Shows `text`, value `index` of the `count` values of this choice.
+func show_choice(text: String, index: int, count: int) -> void:
 	value_button.text = text
-	if kind == SettingsTabs.KIND_CHOICE:
-		var i: int = SettingsTabs.choice_index(settings, id, screen)
-		before_button.disabled = i == 0
-		after_button.disabled = i >= SettingsTabs.choices(id, screen).size() - 1
+	before_button.disabled = index <= 0
+	after_button.disabled = index >= count - 1
 
 
 func _value(width: int) -> Button:

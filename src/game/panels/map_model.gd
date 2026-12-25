@@ -6,7 +6,8 @@ extends RefCounted
 ## terrain_image(): the generated island at 1 px per tile in the art palette's terrain
 ## colours (TERRAIN_COLORS), with tree nodes (gathered with an axe) and rock nodes
 ## (pickaxe) as darker dots; dwellings and lairs are not drawn (they only appear as
-## markers). Rendered once per map: it follows the generated layer, not later changes.
+## markers). Rendered once per map: it follows the generated layer, not later changes. The
+## dragon's arena gets a natural outline (ArenaShore).
 ##
 ## markers(), in draw order (the player on top):
 ## - each boss lair, once the player has reached it: a reach quest objective for it is
@@ -86,7 +87,7 @@ static func terrain_image(map: WorldMap) -> Image:
 	for terrain: int in 256:
 		paint.append((TERRAIN_COLORS.get(terrain, UNKNOWN_COLOR) as Color).to_rgba32())
 	var at: int = 0
-	for terrain: int in map.terrain:
+	for terrain: int in ArenaShore.terrain_of(map):
 		var rgba: int = paint[terrain]
 		bytes[at] = rgba >> 24
 		bytes[at + 1] = (rgba >> 16) & 255

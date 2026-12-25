@@ -397,7 +397,7 @@ func _texts(items: Dictionary) -> void:
 	var head: float = float(player_view.head_height()) if player_view.visual != null else 16.0
 	var anchor: Vector2 = player_view.position - Vector2(0, head + 2.0)
 	for line: String in FeedbackRules.gain_lines(items):
-		numbers.add_text(line, DamageNumbers.MUTED, anchor, TEXT_LIFE_SECONDS, TEXT_RISE_PX)
+		numbers.add_message(line, anchor, TEXT_LIFE_SECONDS, TEXT_RISE_PX)
 
 
 func _fly_items(items: Dictionary, from: Vector2) -> void:

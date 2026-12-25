@@ -43,7 +43,10 @@ func _open_menu(server: Node) -> FriendsPanel:
 func _items() -> Array[String]:
 	var out: Array[String] = []
 	for action: StringName in PauseMenu.ACTIONS:
-		if _menu.buttons[action].visible:
+		if action == PauseMenu.ACTION_DIFFICULTY:
+			if _menu.difficulty_row.visible:
+				out.append("Difficulty: %s" % _menu.buttons[action].text)
+		elif _menu.buttons[action].visible:
 			out.append(_menu.buttons[action].text)
 	return out
 
@@ -58,6 +61,15 @@ func test_items_of_a_client() -> void:
 	var ann: Node = _coop.join("Ann")
 	var panel: FriendsPanel = _open_menu(ann)
 	assert_eq(_items(), ["Resume", "Friends", "Settings", "Leave game", "Quit game"] as Array[String], "no Save")
+	assert_true(_menu.difficulty_label.visible, "a plain line: the friend's world has a difficulty too")
+	assert_eq(_menu.difficulty_label.text, "Difficulty: Normal")
+	_menu.handle_action(PauseMenu.ACTION_DIFFICULTY)
+	_menu.difficulty_row.after_button.pressed.emit()
+	assert_eq(_menu.buttons[PauseMenu.ACTION_DIFFICULTY].text, "Normal", "only the host changes it")
+	CoopFixture.state_of(ann).world.events.difficulty = Difficulty.HARD
+	_menu._process(0.0)
+	assert_eq(_menu.difficulty_label.text, "Difficulty: Hard", "the host changed it while the menu is open")
+	CoopFixture.state_of(ann).world.events.difficulty = Difficulty.NORMAL
 	assert_eq(_menu.title_label.text, "Menu")
 	assert_true(_menu.running_label.visible)
 	assert_eq(_menu.running_label.text, "The world keeps running")

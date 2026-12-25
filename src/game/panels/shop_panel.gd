@@ -16,7 +16,8 @@ extends GamePanel
 ## button does ("Buy 5 Arrows for 10 coins") or, when it is disabled, why ("Not enough
 ## coins"); disabled buttons carry the reason as their tooltip too.
 ## bind() runs every tick; rows are updated in place while the shop's entries stay the
-## same (a purchase never rebuilds the lists or loses the hover).
+## same (a purchase never rebuilds the lists or loses the hover). The Sell column starts with
+## what the player holds; its order is made when the window opens (start()) and stays.
 
 const COIN_ICON: Texture2D = preload("res://assets/placeholder/ui/icon_coin.png")
 const LIST_ROWS: int = 8
@@ -46,6 +47,9 @@ var row_widgets: Dictionary[String, Dictionary] = {}
 var _npc: int = 0
 var _view: Dictionary = {}
 var _rows_key: Array = []
+## Entries of the Sell column from top to bottom; made at the first bind() after start().
+var _sell_order: Array[int] = []
+var _is_new: bool = true
 ## Hovered button: [row key, count]; empty = none.
 var _hover: Array = []
 
@@ -146,6 +150,12 @@ func set_npc(npc_entity_id: int) -> void:
 	_view = {}
 	_rows_key = []
 	_hover = []
+	start()
+
+
+## The window opens: the Sell column is put in order again, from its top.
+func start() -> void:
+	_is_new = true
 
 
 ## NPC entity whose shop is shown.
@@ -160,6 +170,12 @@ func view() -> Dictionary:
 
 func bind(state: GameState) -> void:
 	var shop_view: Dictionary = {} if state == null else ShopModel.view(state, player_id, _npc)
+	if not shop_view.is_empty():
+		if _is_new:
+			_is_new = false
+			_sell_order = ShopModel.sell_order(shop_view["sell"])
+			(lists[false].get_parent() as ScrollContainer).scroll_vertical = 0
+		shop_view["sell"] = ShopModel.ordered(shop_view["sell"], _sell_order)
 	if shop_view == _view:
 		return
 	_view = shop_view

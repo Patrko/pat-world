@@ -95,6 +95,10 @@ func update(state: GameState, to_screen: Transform2D, screen: Vector2, delta: fl
 	smoke.update(state.world, view, delta)
 	_shine(delta)
 	event_hud.update(state, GameServer.local_player_id, Vector2i(screen), fraction, delta)
+	var taken: Array[Rect2i] = []
+	if event_hud.hud != null:
+		taken = event_hud.hud.covered_rects()
+	elites.place_names(player_view.position, to_screen, screen, taken)
 
 
 ## GameServer.state is another object now (co-op resync).

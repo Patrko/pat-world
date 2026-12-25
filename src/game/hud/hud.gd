@@ -40,6 +40,10 @@ extends CanvasLayer
 ## level-up toast waits until the quest toast is gone. Both keep below the co-op message and
 ## the notices of world events (event_rects).
 ##
+## The level-up toast and the messages at the player's head ("+2 Wood", `numbers`) keep apart
+## as well: a toast that comes when some are there takes a place clear of them and stays in it;
+## while it shows, new ones and those the camera moves towards it stop at its edge.
+##
 ## Every frame, after the main scene moved the camera (process_priority
 ## PROCESS_PRIORITY): stats, starving warning, clock, prompt and fainted message from
 ## the state. The prompt shows HudModel.interaction_verb() for Interaction.target() at
@@ -88,6 +92,8 @@ var npcs_view: NpcsView = null
 ## Co-op client: the controller whose predicted tile and facing the prompt uses (set by the
 ## main scene); null = the state's.
 var predicting: PlayerController = null
+## The texts in the world, for the messages at the player's head (set by the main scene).
+var numbers: DamageNumbers = null
 ## True while a panel is open: no prompt sticks out from under it.
 var panel_open: bool = false
 ## True in build mode, whose bar takes the hotbar's place: no hotbar, no prompt.
@@ -116,6 +122,9 @@ var clock_side: int = 0
 var _rider_at: Vector2 = Vector2.INF
 var _rider_since: int = 0
 var _save_toast_left: float = 0.0
+## Where the level-up toast stands, from its usual place, while it shows.
+var _level_shift: int = 0
+var _level_shown: bool = false
 
 
 ## A new HUD instance (hud.tscn).
@@ -384,8 +393,49 @@ func _layout() -> void:
 ## The quest and level-up toasts, centred horizontally: the lower one centred on the
 ## upper third line (where one toast alone sits, clear of the player at the screen
 ## centre), the quest toast GAP px above the level-up toast when both show; further down when
-## something is there already (_push_toasts()).
+## something is there already (_push_toasts()). For the level-up toast's place among the
+## messages see _level_shift_for().
 func _layout_toasts(screen: Vector2i) -> void:
+	var shows_level: bool = level_toast.visible and level_toast.modulate.a > 0.0
+	if not shows_level:
+		_level_shift = 0
+	elif not _level_shown:
+		_level_shift = _level_shift_for(screen)
+	_level_shown = shows_level
+	_place_toasts(screen, _level_shift)
+	if numbers == null:
+		return
+	var to_world: Transform2D = get_viewport().get_canvas_transform().affine_inverse()
+	var blocked: Array[Rect2] = []
+	if shows_level:
+		for toast: Control in [level_toast, quest_toast]:
+			if toast.visible:
+				blocked.append(to_world * toast.get_rect().grow(1.0))
+	numbers.keep_clear(blocked, (to_world * Vector2(0, MARGIN)).y)
+
+
+## How far from its usual place a new level-up toast stands: the first of here, above the
+## messages at the player's head and below the player where it covers none of them.
+func _level_shift_for(screen: Vector2i) -> int:
+	var area: Rect2 = numbers.message_area() if numbers != null else Rect2()
+	if not area.has_area():
+		return 0
+	area = get_viewport().get_canvas_transform() * area
+	_place_toasts(screen, 0)
+	var usual: Rect2 = level_toast.get_rect()
+	var below: float = maxf(area.end.y, screen.y / 2.0 + 4.0) + GAP
+	for top: float in [usual.position.y, floorf(area.position.y) - GAP - usual.size.y, ceilf(below)]:
+		if top < MARGIN or top + usual.size.y + GAP > hotbar.position.y:
+			continue
+		var shift: int = int(top - usual.position.y)
+		_place_toasts(screen, shift)
+		if [level_toast, quest_toast].all(func(toast: Control) -> bool:
+			return not toast.visible or not toast.get_rect().grow(1.0).intersects(area)):
+			return shift
+	return 0
+
+
+func _place_toasts(screen: Vector2i, level_shift: int) -> void:
 	var y: int = floori(screen.y / 3.0)
 	var below: Control = null
 	for toast: Control in [level_toast, quest_toast]:
@@ -394,6 +444,10 @@ func _layout_toasts(screen: Vector2i) -> void:
 		var fitted: Vector2i = _fit(toast)
 		var stands_alone: bool = below == null or AccessOptions.big_messages
 		var top: int = y - floori(fitted.y / 2.0) if stands_alone else int(below.position.y) - GAP - fitted.y
+		if toast == level_toast:
+			top += level_shift
+		elif level_shift != 0 and top < MARGIN and not stands_alone:
+			top = int(below.get_rect().end.y) + GAP
 		toast.position = Vector2(floori((screen.x - fitted.x) / 2.0), maxi(top, MARGIN))
 		below = toast
 	_push_toasts()

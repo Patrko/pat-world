@@ -13,6 +13,8 @@ static var _unshaded: CanvasItemMaterial = null
 var power: StringName = &""
 var view: EnemyView = null
 var tag: NameTag = null
+## The place of the name where it belongs, seen from the feet (NameLayout moves it).
+var name_box: Rect2 = Rect2()
 var _sheet: FxSheet = null
 var _sprite: Sprite2D = null
 var _time: float = 0.0
@@ -44,7 +46,14 @@ func setup(p_view: EnemyView, entity: EntityState) -> void:
 	tag = NameTag.new(Elites.title(entity), EliteLooks.name_color(power))
 	tag.position = Vector2(0, EnemyHpBar.offset_for(body.art_height()).y - NAME_GAP)
 	view.add_child(tag)
+	name_box = Rect2(tag.position + tag.box.position, tag.box.size)
 	view.name_room = NAME_ROOM
+
+
+## Shows the name with its box's top-left corner at `corner` (world).
+func show_name(corner: Vector2) -> void:
+	tag.visible = true
+	tag.position = corner - view.position - tag.box.position
 
 
 ## The ring shines in the dark: `color` instead of the night tint.
