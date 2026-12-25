@@ -78,6 +78,8 @@ func start(world: String, day: int) -> void:
 	enabled = not world.is_empty()
 	if enabled:
 		guide.start(world, day)
+	if hud != null and hud.buff_bar != null:
+		hud.buff_bar.start(world)
 
 
 func _process(delta: float) -> void:

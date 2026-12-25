@@ -35,11 +35,11 @@ entries = Array[Dictionary]([{
 "sell": 50
 }, {
 "item": &"slime_gel",
-"buy": 0,
+"buy": 6,
 "sell": 2
 }, {
 "item": &"wolf_pelt",
-"buy": 0,
+"buy": 14,
 "sell": 5
 }, {
 "item": &"goblin_spear",
@@ -51,7 +51,7 @@ entries = Array[Dictionary]([{
 "sell": 40
 }, {
 "item": &"ice_gel",
-"buy": 0,
+"buy": 10,
 "sell": 4
 }, {
 "item": &"frost_pelt",
@@ -81,4 +81,8 @@ entries = Array[Dictionary]([{
 "item": &"boomerang",
 "buy": 45,
 "sell": 12
+}, {
+"item": &"bone",
+"buy": 5,
+"sell": 1
 }])

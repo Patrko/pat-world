@@ -3,8 +3,10 @@ extends Control
 ## The effects on the local player (SPEC 11.3, 11.7), in a row under the HUD's bars: an icon
 ## each, in a ring that shrinks clockwise as the time runs out, green for good ones and red
 ## for bad ones. The last ENDING_SECONDS the icon softly fades in and out (not with "reduce
-## flashing"). Pointing at one tells its name, the time left and what it does; one that
-## begins tells its name for ANNOUNCE_SECONDS.
+## flashing"). Pointing at one tells its name, the time left and what it does. An effect that
+## comes for the first time in this world tells it by itself, for ANNOUNCE_SECONDS, also when
+## it is over sooner; never again after that (start(), HintStore), and not at all without
+## tutorial hints.
 ##
 ## View only: show_effects() every frame with a list of {id, icon: Texture2D, name, text,
 ## fraction 0..1, seconds (-1 = no end), good} (EffectList). It takes no clicks: the mouse
@@ -17,7 +19,7 @@ const ICON: int = 12
 const ENDING_SECONDS: int = 10
 const PULSE_SECONDS: float = 1.0
 const PULSE_ALPHA: float = 0.4
-const ANNOUNCE_SECONDS: float = 2.5
+const ANNOUNCE_SECONDS: float = 4.0
 const TIP_WIDTH: int = 130
 ## SPEC 9.3: panel fill and edge, and the bars' green and red.
 const EDGE: Color = Color("0e0a1c")
@@ -34,8 +36,12 @@ var _effects: Array[Dictionary] = []
 var _time: float = 0.0
 ## Index of the effect the mouse is on, or -1.
 var _hovered: int = -1
-var _announced: StringName = &""
-var _announce_left: float = 0.0
+## The effects that still tell about themselves, the first one now, as they were last.
+var _news: Array[Dictionary] = []
+var _news_left: float = 0.0
+## The effects this player knows in world `_world` (a HintStore key; "" = nothing is stored).
+var _known: Dictionary[StringName, bool] = {}
+var _world: String = ""
 var _started: bool = false
 var _drawn: Array = []
 
@@ -63,14 +69,31 @@ func _init() -> void:
 	rows.add_child(tip_text)
 
 
+## Starts in world `world` (HintStore.world_key()) with the effects seen there.
+func start(world: String) -> void:
+	_world = world
+	_known = HintStore.load_effects(world)
+
+
 func show_effects(effects: Array[Dictionary]) -> void:
 	for effect: Dictionary in effects:
-		if _started and _index_of(effect["id"]) < 0:
-			_announced = effect["id"]
-			_announce_left = ANNOUNCE_SECONDS
+		var id: StringName = effect["id"]
+		if _known.has(id):
+			continue
+		_known[id] = true
+		HintStore.save_effects(_world, _known)
+		# The hint about the heat says the same.
+		if id != EffectList.HOT and _started and GameSettings.settings.tutorial_hints:
+			_news.append(effect)
+			if _news.size() == 1:
+				_news_left = ANNOUNCE_SECONDS
 	_started = true
 	_effects = effects
-	visible = not effects.is_empty()
+	for i: int in _news.size():
+		var at: int = _index_of(_news[i]["id"])
+		if at >= 0:
+			_news[i] = _effects[at]
+	visible = not effects.is_empty() or not _news.is_empty()
 	custom_minimum_size = Vector2(bar_size(effects.size()))
 	size = custom_minimum_size
 	_update_tip()
@@ -147,7 +170,11 @@ func hover(index: int) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_announce_left = maxf(_announce_left - delta, 0.0)
+	if not _news.is_empty():
+		_news_left -= delta
+		if _news_left <= 0.0:
+			_news.pop_front()
+			_news_left = ANNOUNCE_SECONDS
 	if not visible or not is_inside_tree():
 		return
 	var at: int = effect_at(get_local_mouse_position()) if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE else -1
@@ -157,16 +184,21 @@ func _process(delta: float) -> void:
 
 
 func _update_tip() -> void:
-	var index: int = _hovered if _hovered >= 0 and _hovered < _effects.size() \
-			else (_index_of(_announced) if _announce_left > 0.0 else -1)
-	tip.visible = index >= 0
-	if index < 0:
+	var effect: Dictionary = {}
+	var seconds: int = -1
+	if _hovered >= 0 and _hovered < _effects.size():
+		effect = _effects[_hovered]
+		seconds = effect["seconds"]
+	elif not _news.is_empty():
+		effect = _news[0]
+		seconds = effect["seconds"] if _index_of(effect["id"]) >= 0 else -1
+	tip.visible = not effect.is_empty()
+	if effect.is_empty():
 		return
-	var effect: Dictionary = _effects[index]
-	tip_title.text = ("%s  %s" % [effect["name"], time_text(effect["seconds"])]).strip_edges()
+	tip_title.text = ("%s  %s" % [effect["name"], time_text(seconds)]).strip_edges()
 	tip_text.text = TextWrap.wrap(str(effect["text"]), TextWrap.theme_font(), TextWrap.theme_font_size(), TIP_WIDTH)
 	tip.reset_size()
-	tip.position = Vector2(0, size.y + GAP)
+	tip.position = Vector2(0, maxf(size.y, CELL) + GAP)
 
 
 func _index_of(id: StringName) -> int:

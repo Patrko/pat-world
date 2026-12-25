@@ -23,6 +23,8 @@ extends GamePanel
 const TITLE: String = "Quests"
 const COMPLETED_HEADING: String = "Completed"
 const EMPTY_TEXT: String = "No quests yet"
+## In place of a quest while nobody was asked for one yet.
+const START_TEXT: String = "A few people live far out on this island. Find their houses and talk to them: they need help, and they give good things for it."
 const LIST_SIZE: Vector2i = Vector2i(118, 168)
 const DETAILS_WIDTH: int = 150
 const COLUMN_GAP: int = 6
@@ -165,10 +167,13 @@ func bind(state: GameState) -> void:
 	var log_entries: Dictionary = {} if state == null else QuestLogModel.entries(state, player_id)
 	if state != null:
 		log_entries["jobs"] = JobsModel.entries(state, player_id)
-	if log_entries != _entries:
+	var is_new: bool = log_entries != _entries or _row_ids.is_empty()
+	if is_new:
 		_entries = log_entries
 		_rebuild_list()
 	select(QuestLogModel.selection(_entries, selected))
+	if is_new and _details.is_empty():
+		_show_details()
 
 
 ## Shows quest `quest_id` in the details and selects its row.
@@ -256,6 +261,8 @@ func _show_details() -> void:
 	if _details.is_empty():
 		for label: Label in [title_label, giver_label, description_label, return_label]:
 			label.text = ""
+		if _row_ids.all(func(id: StringName) -> bool: return id.is_empty()):
+			description_label.text = TextWrap.wrap(START_TEXT, TextWrap.theme_font(), TextWrap.theme_font_size(), DETAILS_WIDTH)
 		track_button.visible = false
 		portrait.visible = false
 		give_up_button.visible = false

@@ -65,7 +65,8 @@ static func target(state: GameState, player_id: int) -> Dictionary:
 ## 6. an animal in front to pet or to tell to stay or follow;
 ## 7. an NPC close by (the result is what the tile holds, contents());
 ## 8. a wild animal in front that can be tamed, to look what it likes;
-## 9. whatever else the tile holds.
+## 9. with nothing there, the teleporter under the feet;
+## 10. whatever else the tile holds.
 static func target_at(state: GameState, player_id: int, tile: Vector2i) -> Dictionary:
 	var player: PlayerState = state.players.get(player_id, null)
 	var there: Dictionary = contents(state, tile)
@@ -89,9 +90,19 @@ static func target_at(state: GameState, player_id: int, tile: Vector2i) -> Dicti
 		if animal == null and Npcs.nearest_in_reach(state, player) == null:
 			animal = Animals.in_front(state, player, Animals.LOOKING)
 	if animal == null:
-		return there
+		return _under_feet(state, player, there)
 	var action: StringName = Animals.action_for(state, player, animal)
 	return _animal_result(tile, animal, action, Animals.verb_of(animal, action))
+
+
+## `there`, or the teleporter `player` stands on when there is nothing in front and nobody to
+## talk to: after a jump the same key goes back.
+static func _under_feet(state: GameState, player: PlayerState, there: Dictionary) -> Dictionary:
+	var feet: Vector2i = WorldMap.world_to_tile(feet_center(player.position))
+	if there["kind"] != KIND_NONE or Teleporters.link_of(state.world, feet) == Teleporters.NO_LINK \
+			or Npcs.nearest_in_reach(state, player) != null:
+		return there
+	return contents(state, feet)
 
 
 ## True when what is on a tile (a contents() result) goes before the animals: an NPC, a

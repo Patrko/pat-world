@@ -94,6 +94,8 @@ static func streak_place(screen: Vector2i, taken: Array[Rect2i]) -> Vector2i:
 func _right(screen: Vector2i) -> int:
 	if hud == null or AccessOptions.big_messages:
 		return screen.x
+	if hud.save_toast.visible:
+		return int(hud.save_toast.position.x)
 	return int(badge.position.x) if badge.visible else int(hud.clock.position.x)
 
 

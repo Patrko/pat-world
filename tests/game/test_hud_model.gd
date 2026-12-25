@@ -194,6 +194,13 @@ func test_prompt_moves_away_from_the_player() -> void:
 			Vector2i(248 - PROMPT.x, 120 - ABOVE - PROMPT.y), "facing left: right-aligned")
 
 
+func test_the_sign_of_an_animal_goes_by_where_it_stands() -> void:
+	assert_eq(HudModel.direction_to(Vector2(3, -14), Vector2i.RIGHT), Vector2i.UP, "above, although the player looks right")
+	assert_eq(HudModel.direction_to(Vector2(-9, 4), Vector2i.UP), Vector2i.LEFT)
+	assert_eq(HudModel.direction_to(Vector2(2, 9), Vector2i.UP), Vector2i.DOWN)
+	assert_eq(HudModel.direction_to(Vector2.ZERO, Vector2i.LEFT), Vector2i.LEFT)
+
+
 func test_npc_prompt_keeps_clear_of_the_bubble_and_label() -> void:
 	var npc: Rect2i = Rect2i(234, 104, 12, 32)
 	assert_eq(HudModel.prompt_position(npc, PROMPT, Vector2i.RIGHT, SCREEN, true),
