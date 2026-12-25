@@ -498,6 +498,17 @@ func test_floats_and_tag_like_strings_survive_save_text() -> void:
 	assert_true(text.contains("6101.0") and text.contains("1.5"), "simple floats stay readable")
 
 
+## StateHash compares floats bit by bit: a loaded world must have the same -0.0 as the running one
+## (a goblin that walks around something, "detour_dir").
+func test_minus_zero_survives_the_save() -> void:
+	var zero: float = Vector2.ZERO.x # worked out: GDScript makes one constant of -0.0 and 0.0
+	var zeros: Array = [zero * -1.0, zero]
+	assert_ne(var_to_bytes(zeros[0]), var_to_bytes(zeros[1]), "two different zeros")
+	var text: String = JSON.stringify(SerialUtil.json_safe(zeros), "", false, true)
+	assert_eq(var_to_bytes(SerialUtil.from_json_safe(JSON.parse_string(text))), var_to_bytes(zeros))
+	assert_true(text.contains(",0.0"), "a plain zero stays readable")
+
+
 func test_save_keeps_dictionary_order() -> void:
 	var state: GameState = GameState.create(3)
 	for id: int in [12, 3, 100, 7]:
