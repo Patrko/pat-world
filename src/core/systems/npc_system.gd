@@ -86,7 +86,7 @@ static func _find_inside(state: GameState, player_ids: Array[int]) -> Array[Game
 		var door: Vector2 = WorldMap.tile_to_world(npc.home_tile)
 		for player_id: int in player_ids:
 			var player: PlayerState = state.players[player_id]
-			if Interaction.feet_center(player.position).distance_to(door) <= radius:
+			if not player.found_npcs.has(npc_id) and Interaction.feet_center(player.position).distance_to(door) <= radius:
 				events.append_array(Npcs.mark_found_inside(player, npc))
 	return events
 

@@ -27,6 +27,7 @@ func _init() -> void:
 
 
 func _exit_tree() -> void:
+	SoundBank.finish()
 	silence()
 	_let_go()
 

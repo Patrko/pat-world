@@ -26,6 +26,8 @@ const SOURCE: String = "job"
 ## Gives every NPC that has none for today its job of the day, in NPC id order. Changes
 ## state.
 static func draw_daily(state: GameState) -> void:
+	if not _has_undrawn(state):
+		return
 	var npc_ids: Array[StringName] = _sorted(state.npcs.keys())
 	for npc_id: StringName in npc_ids:
 		var npc: NpcState = state.npcs[npc_id]
@@ -40,6 +42,13 @@ static func draw_daily(state: GameState) -> void:
 			options.erase(npc.job_id)
 		npc.job_id = &"" if options.is_empty() \
 				else options[state.rng.stream(RNG_STREAM).randi_range(0, options.size() - 1)]
+
+
+static func _has_undrawn(state: GameState) -> bool:
+	for npc_id: StringName in state.npcs:
+		if state.npcs[npc_id].job_day != state.clock.day:
+			return true
+	return false
 
 
 ## STATUS_* of NPC `npc_id`'s job for `player`: the one it took, else today's. Pure.

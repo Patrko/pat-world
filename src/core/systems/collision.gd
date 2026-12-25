@@ -27,15 +27,22 @@ const PLAYER_BOX: Vector2 = Vector2(10.0, 6.0)
 const _TILE: float = float(WorldMap.TILE_SIZE)
 
 
-## True when a body cannot stand on `tile`. Hot path (movement, AI, line of sight): the
-## node and structure rules are only asked for tiles that have one.
+## True when a body cannot stand on `tile`. Hot path (movement, AI, line of sight): few calls,
+## and the node and structure rules are only asked for tiles that have one.
 static func is_tile_blocked(state: GameState, tile: Vector2i) -> bool:
-	var map: WorldMap = state.world.map
-	if map == null or not map.in_bounds(tile):
+	var world: WorldState = state.world
+	var map: WorldMap = world.map
+	if map == null or tile.x < 0 or tile.y < 0 or tile.x >= map.width or tile.y >= map.height:
 		return true
-	if not Terrain.is_land(map.terrain[tile.y * map.width + tile.x]):
+	var ground: int = map.terrain[tile.y * map.width + tile.x]
+	if ground != Terrain.GRASS and not Terrain.is_land(ground):
 		return true
-	return _blocked_by_things(state, map, tile)
+	# _blocked_by_things() written out.
+	if (map.nodes.has(tile) or world.planted.has(tile)) and world.node_blocks(tile):
+		return true
+	if world.structures.has(tile) and world.structure_blocks(tile):
+		return true
+	return map.solid_footprints().has(tile)
 
 
 ## True when a flying body cannot be over `tile`: outside the map, the solid part of a
@@ -43,18 +50,18 @@ static func is_tile_blocked(state: GameState, tile: Vector2i) -> bool:
 ## tiles block sight (EnemyAI.has_line_of_sight) and projectiles.
 static func is_tile_blocked_flying(state: GameState, tile: Vector2i) -> bool:
 	var map: WorldMap = state.world.map
-	if map == null or not map.in_bounds(tile):
+	if map == null or tile.x < 0 or tile.y < 0 or tile.x >= map.width or tile.y >= map.height:
 		return true
-	return _blocked_by_things(state, map, tile)
+	return _blocked_by_things(state.world, map, tile)
 
 
 ## Footprints, blocking nodes and blocking structures on an in-bounds `tile`.
-static func _blocked_by_things(state: GameState, map: WorldMap, tile: Vector2i) -> bool:
-	if map.is_solid_footprint(tile):
+static func _blocked_by_things(world: WorldState, map: WorldMap, tile: Vector2i) -> bool:
+	if (map.nodes.has(tile) or world.planted.has(tile)) and world.node_blocks(tile):
 		return true
-	if (map.nodes.has(tile) or state.world.planted.has(tile)) and state.world.node_blocks(tile):
+	if world.structures.has(tile) and world.structure_blocks(tile):
 		return true
-	return state.world.structures.has(tile) and state.world.structure_blocks(tile)
+	return map.solid_footprints().has(tile)
 
 
 ## is_tile_blocked(), or is_tile_blocked_flying() for a flying body.
@@ -106,9 +113,11 @@ static func blocked_tiles(state: GameState, pos: Vector2, box: Vector2) -> Array
 ## True when the box of a body at `pos` overlaps any blocked tile (flying rules when
 ## `flying`).
 static func is_box_blocked(state: GameState, pos: Vector2, box: Vector2, flying: bool = false) -> bool:
-	for tile: Vector2i in tiles_under(pos, box):
-		if is_tile_blocked_for(state, tile, flying):
-			return true
+	var r: Rect2 = body_rect(pos, box)
+	for ty: int in range(_first_cell(r.position.y), _last_cell(r.end.y) + 1):
+		for tx: int in range(_first_cell(r.position.x), _last_cell(r.end.x) + 1):
+			if is_tile_blocked_for(state, Vector2i(tx, ty), flying):
+				return true
 	return false
 
 
@@ -123,69 +132,73 @@ static func move_and_slide(state: GameState, pos: Vector2, motion: Vector2, box:
 	if not (pos.is_finite() and motion.is_finite() and box.is_finite()):
 		return pos
 	var out: Vector2 = pos
-	out.x = _sweep_x(state, out, motion.x, box, flying)
-	out.y = _sweep_y(state, out, motion.y, box, flying)
+	var r: Rect2 = Rect2(pos.x - box.x * 0.5, pos.y - box.y, box.x, box.y)
+	# Most steps stay on the tiles the body is on: then nothing can be in the way.
+	if ceili(r.end.x / _TILE) == ceili((r.end.x + motion.x) / _TILE) \
+			and floori(r.position.x / _TILE) == floori((r.position.x + motion.x) / _TILE):
+		out.x = pos.x + motion.x
+	else:
+		out.x = _sweep_x(state, out, motion.x, box, flying)
+	if ceili(r.end.y / _TILE) == ceili((r.end.y + motion.y) / _TILE) \
+			and floori(r.position.y / _TILE) == floori((r.position.y + motion.y) / _TILE):
+		out.y = pos.y + motion.y
+	else:
+		out.y = _sweep_y(state, out, motion.y, box, flying)
 	return out
 
 
 ## New x after moving the box at `pos` by `dx` along x.
 static func _sweep_x(state: GameState, pos: Vector2, dx: float, box: Vector2, flying: bool) -> float:
-	if dx == 0.0:
-		return pos.x
 	var half: float = box.x * 0.5
-	var r: Rect2 = body_rect(pos, box)
-	var row_first: int = _first_cell(r.position.y)
-	var row_last: int = _last_cell(r.end.y)
+	var r: Rect2 = Rect2(pos.x - half, pos.y - box.y, box.x, box.y)
 	if dx > 0.0:
 		var right: float = r.end.x
-		var col_from: int = _last_cell(right) + 1
-		var col_to: int = _last_cell(right + dx)
+		var col_from: int = ceili(right / _TILE)
+		var col_to: int = ceili((right + dx) / _TILE) - 1
 		for col: int in range(col_from, col_to + 1):
-			if _column_blocked(state, col, row_first, row_last, flying):
+			if _column_blocked(state, col, r, flying):
 				return col * _TILE - half
 		return pos.x + dx
 	var left: float = r.position.x
-	var col_start: int = _first_cell(left) - 1
-	var col_end: int = _first_cell(left + dx)
+	var col_start: int = floori(left / _TILE) - 1
+	var col_end: int = floori((left + dx) / _TILE)
 	for col: int in range(col_start, col_end - 1, -1):
-		if _column_blocked(state, col, row_first, row_last, flying):
+		if _column_blocked(state, col, r, flying):
 			return (col + 1) * _TILE + half
 	return pos.x + dx
 
 
 ## New y after moving the box at `pos` by `dy` along y.
 static func _sweep_y(state: GameState, pos: Vector2, dy: float, box: Vector2, flying: bool) -> float:
-	if dy == 0.0:
-		return pos.y
-	var r: Rect2 = body_rect(pos, box)
-	var col_first: int = _first_cell(r.position.x)
-	var col_last: int = _last_cell(r.end.x)
+	var r: Rect2 = Rect2(pos.x - box.x * 0.5, pos.y - box.y, box.x, box.y)
 	if dy > 0.0:
 		var bottom: float = r.end.y
-		var row_from: int = _last_cell(bottom) + 1
-		var row_to: int = _last_cell(bottom + dy)
+		var row_from: int = ceili(bottom / _TILE)
+		var row_to: int = ceili((bottom + dy) / _TILE) - 1
 		for row: int in range(row_from, row_to + 1):
-			if _row_blocked(state, row, col_first, col_last, flying):
+			if _row_blocked(state, row, r, flying):
 				return row * _TILE
 		return pos.y + dy
 	var top: float = r.position.y
-	var row_start: int = _first_cell(top) - 1
-	var row_end: int = _first_cell(top + dy)
+	var row_start: int = floori(top / _TILE) - 1
+	var row_end: int = floori((top + dy) / _TILE)
 	for row: int in range(row_start, row_end - 1, -1):
-		if _row_blocked(state, row, col_first, col_last, flying):
+		if _row_blocked(state, row, r, flying):
 			return (row + 1) * _TILE + box.y
 	return pos.y + dy
 
 
-static func _column_blocked(state: GameState, col: int, row_first: int, row_last: int, flying: bool) -> bool:
-	for row: int in range(row_first, row_last + 1):
+## True when something is in the way in column `col` beside body `r`.
+static func _column_blocked(state: GameState, col: int, r: Rect2, flying: bool) -> bool:
+	for row: int in range(_first_cell(r.position.y), _last_cell(r.end.y) + 1):
 		if is_tile_blocked_for(state, Vector2i(col, row), flying):
 			return true
 	return false
 
 
-static func _row_blocked(state: GameState, row: int, col_first: int, col_last: int, flying: bool) -> bool:
-	for col: int in range(col_first, col_last + 1):
+## True when something is in the way in row `row` above or below body `r`.
+static func _row_blocked(state: GameState, row: int, r: Rect2, flying: bool) -> bool:
+	for col: int in range(_first_cell(r.position.x), _last_cell(r.end.x) + 1):
 		if is_tile_blocked_for(state, Vector2i(col, row), flying):
 			return true
 	return false

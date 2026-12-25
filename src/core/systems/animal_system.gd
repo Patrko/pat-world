@@ -91,16 +91,24 @@ func tick(state: GameState) -> Array[GameEvent]:
 	if (state.tick + 1) % SLOW_TICKS == 0:
 		events.append_array(Pets.hatch(state))
 		events.append_array(Animals.breed(state))
+	# Looked up once: every animal asks for them.
+	var holding: Dictionary[StringName, Array] = _players_holding(state)
+	var runners: Array[PlayerState] = _runners(state)
 	for animal: EntityState in Animals.all(state):
-		if Animals.rider_of(animal) == 0 and animal.forced_ticks_left <= 0:
-			_act(state, animal, events)
+		if animal.forced_ticks_left > 0:
+			continue
+		if _is_resting(animal, state.tick, holding, runners):
+			animal.velocity = Vector2.ZERO
+		elif Animals.rider_of(animal) == 0:
+			_act(state, animal, holding, runners, events)
 	if world.enemy_spawning and (state.tick + 1) % SPAWN_TICKS == 0:
 		events.append_array(despawn_far(state))
 		if not state.clock.is_night():
+			var enclosed: Dictionary[Vector2i, bool] = {}
 			for player_id: int in _player_ids(state):
 				var player: PlayerState = state.players[player_id]
 				if EnemyAI.is_valid_target(player):
-					events.append_array(spawn_around(state, player))
+					events.append_array(spawn_around(state, player, enclosed))
 	return events
 
 
@@ -118,8 +126,26 @@ func _new_days(state: GameState) -> Array[GameEvent]:
 
 # --- Behaviour --------------------------------------------------------------------------
 
-func _act(state: GameState, animal: EntityState, events: Array[GameEvent]) -> void:
-	var def: AnimalDef = Animals.def_of(animal)
+## True for an animal that stands or eats until later: _act() would do nothing. (Only a runner
+## could startle a wild one, only its food call a tamed one; companions always have something to
+## do.) Most animals of a world, most of the time.
+static func _is_resting(animal: EntityState, tick_now: int, holding: Dictionary[StringName, Array],
+		runners: Array[PlayerState]) -> bool:
+	if animal.ai_state != STATE_IDLE and animal.ai_state != STATE_EAT:
+		return false
+	var until: Variant = animal.ai.get(KEY_UNTIL)
+	if not until is float or tick_now >= int(until):
+		return false
+	if not Animals.is_tamed(animal):
+		return not animal.ai.has(KEY_FLEE_UNTIL) \
+				and (runners.is_empty() or (tick_now + animal.id) % EnemyAI.SIGHT_CHECK_TICKS != 0)
+	var def: AnimalDef = ContentDB.animal(animal.def_id)
+	return def != null and not def.companion and not holding.has(def.food) and Animals.rider_of(animal) == 0
+
+
+func _act(state: GameState, animal: EntityState, holding: Dictionary[StringName, Array],
+		runners: Array[PlayerState], events: Array[GameEvent]) -> void:
+	var def: AnimalDef = ContentDB.animal(animal.def_id)
 	if def == null:
 		return
 	var tamed: bool = Animals.is_tamed(animal)
@@ -129,7 +155,7 @@ func _act(state: GameState, animal: EntityState, events: Array[GameEvent]) -> vo
 		animal.velocity = Vector2.ZERO
 		return
 	if tamed:
-		var caller: PlayerState = _caller(state, animal, def)
+		var caller: PlayerState = _caller(holding, animal, def)
 		if caller != null:
 			walk_to(state, animal, caller.position, CALL_STOP_PX, maxf(def.flee_speed, def.speed) / _TPS, def.flying)
 			animal.ai_state = STATE_FOLLOW
@@ -145,9 +171,9 @@ func _act(state: GameState, animal: EntityState, events: Array[GameEvent]) -> vo
 		animal.ai_state = STATE_FLEE
 		Animals.set_home(animal, animal.position)
 		return
-	if def.shy and (state.tick + animal.id) % EnemyAI.SIGHT_CHECK_TICKS == 0 \
+	if def.shy and not runners.is_empty() and (state.tick + animal.id) % EnemyAI.SIGHT_CHECK_TICKS == 0 \
 			and EnemyAI.get_int(animal, KEY_CALM_UNTIL) <= state.tick:
-		var runner: PlayerState = _runner_near(state, animal)
+		var runner: PlayerState = _runner_near(runners, animal)
 		if runner != null:
 			start_flee(state, animal, runner.position, SHY_FLEE_TICKS)
 	wander(state, animal, def, WILD_RADIUS_TILES)
@@ -254,16 +280,12 @@ static func walk_to(state: GameState, animal: EntityState, goal: Vector2, stop_p
 
 
 ## The nearest player within CALL_RADIUS_TILES who holds the food of tamed `animal`.
-static func _caller(state: GameState, animal: EntityState, def: AnimalDef) -> PlayerState:
-	if not def.is_tameable():
+static func _caller(holding: Dictionary[StringName, Array], animal: EntityState, def: AnimalDef) -> PlayerState:
+	if not holding.has(def.food) or not def.is_tameable():
 		return null
 	var best: PlayerState = null
 	var best_distance: float = CALL_RADIUS_TILES * _TILE
-	for player_id: int in _player_ids(state):
-		var player: PlayerState = state.players[player_id]
-		var stack: ItemStack = player.inventory.get_slot(player.hotbar_index)
-		if stack == null or stack.item_id != def.food or not EnemyAI.is_valid_target(player):
-			continue
+	for player: PlayerState in holding[def.food]:
 		var distance: float = player.position.distance_to(animal.position)
 		if distance < best_distance:
 			best = player
@@ -271,19 +293,42 @@ static func _caller(state: GameState, animal: EntityState, def: AnimalDef) -> Pl
 	return best
 
 
-## A player who sprints or rides within SHY_RADIUS_TILES.
-static func _runner_near(state: GameState, animal: EntityState) -> PlayerState:
+## The players (not fainted) by the item in their hand, in ascending id.
+static func _players_holding(state: GameState) -> Dictionary[StringName, Array]:
+	var out: Dictionary[StringName, Array] = {}
 	for player_id: int in _player_ids(state):
 		var player: PlayerState = state.players[player_id]
-		var runs: bool = (player.is_sprinting or player.mount != 0) and player.last_move_tick >= state.tick - 1
-		if runs and player.position.distance_to(animal.position) <= SHY_RADIUS_TILES * _TILE:
+		var stack: ItemStack = player.inventory.get_slot(player.hotbar_index)
+		if stack == null or not EnemyAI.is_valid_target(player):
+			continue
+		if not out.has(stack.item_id):
+			out[stack.item_id] = []
+		out[stack.item_id].append(player)
+	return out
+
+
+## The players who sprint or ride, in ascending id.
+static func _runners(state: GameState) -> Array[PlayerState]:
+	var out: Array[PlayerState] = []
+	for player_id: int in _player_ids(state):
+		var player: PlayerState = state.players[player_id]
+		if (player.is_sprinting or player.mount != 0) and player.last_move_tick >= state.tick - 1:
+			out.append(player)
+	return out
+
+
+## One of `runners` within SHY_RADIUS_TILES.
+static func _runner_near(runners: Array[PlayerState], animal: EntityState) -> PlayerState:
+	for player: PlayerState in runners:
+		if player.position.distance_to(animal.position) <= SHY_RADIUS_TILES * _TILE:
 			return player
 	return null
 
 
 static func is_near_player(state: GameState, pos: Vector2, radius_tiles: float) -> bool:
+	var radius: float = radius_tiles * _TILE
 	for player_id: int in state.players:
-		if state.players[player_id].position.distance_to(pos) <= radius_tiles * _TILE:
+		if state.players[player_id].position.distance_to(pos) <= radius:
 			return true
 	return false
 
@@ -318,8 +363,10 @@ static func count_near(state: GameState, pos: Vector2) -> int:
 	return count
 
 
-## Tries to bring one group near `player` (class comment). Changes state.
-static func spawn_around(state: GameState, player: PlayerState) -> Array[GameEvent]:
+## Tries to bring one group near `player` (class comment); `enclosed`: the Enclosure results of
+## this tick so far. Changes state.
+static func spawn_around(state: GameState, player: PlayerState,
+		enclosed: Dictionary[Vector2i, bool] = {}) -> Array[GameEvent]:
 	var room: int = CAP - count_near(state, player.position)
 	if room <= 0:
 		return []
@@ -329,9 +376,9 @@ static func spawn_around(state: GameState, player: PlayerState) -> Array[GameEve
 		var tile: Vector2i = WorldMap.world_to_tile(player.position + Vector2.from_angle(rng.randf() * TAU) * distance)
 		var def: AnimalDef = pick_def(state, tile, rng)
 		if def == null or is_near_player(state, WorldMap.tile_to_world(tile), MIN_DISTANCE_TILES) \
-				or not is_spawn_tile(state, def, tile):
+				or not is_spawn_tile(state, def, tile, enclosed):
 			continue
-		return _spawn_group(state, def, tile, room, rng)
+		return _spawn_group(state, def, tile, room, rng, enclosed)
 	return []
 
 
@@ -344,6 +391,7 @@ static func place_start_groups(state: GameState) -> Array[GameEvent]:
 	var start: Vector2 = WorldMap.tile_to_world(map.spawn_tile)
 	var reachable: PackedByteArray = Treasure.reachable_tiles(map)
 	var seen: Dictionary[StringName, bool] = {}
+	var enclosed: Dictionary[Vector2i, bool] = {}
 	var groups: int = 0
 	for i: int in START_TRIES:
 		if groups >= START_GROUPS:
@@ -357,16 +405,16 @@ static func place_start_groups(state: GameState) -> Array[GameEvent]:
 		var def: AnimalDef = pick_def(state, tile, rng)
 		if def == null or (seen.has(def.id) and i < START_TRIES / 2.0) or (groups < 2 and def.shy):
 			continue
-		if not is_spawn_tile(state, def, tile):
+		if not is_spawn_tile(state, def, tile, enclosed):
 			continue
 		seen[def.id] = true
 		groups += 1
-		events.append_array(_spawn_group(state, def, tile, CAP, rng))
+		events.append_array(_spawn_group(state, def, tile, CAP, rng, enclosed))
 	return events
 
 
 static func _spawn_group(state: GameState, def: AnimalDef, tile: Vector2i, room: int,
-		rng: RandomNumberGenerator) -> Array[GameEvent]:
+		rng: RandomNumberGenerator, enclosed: Dictionary[Vector2i, bool]) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var tiles: Array[Vector2i] = [tile]
 	var size: int = mini(rng.randi_range(def.group_min, def.group_max), room)
@@ -375,7 +423,7 @@ static func _spawn_group(state: GameState, def: AnimalDef, tile: Vector2i, room:
 		if tiles.size() >= size:
 			break
 		var other: Vector2i = tile + SpawnSystem.PACK_OFFSETS[(first + k) % SpawnSystem.PACK_OFFSETS.size()]
-		if is_spawn_tile(state, def, other):
+		if is_spawn_tile(state, def, other, enclosed):
 			tiles.append(other)
 	for t: Vector2i in tiles:
 		var animal: EntityState = Animals.spawn(state, def.id,
@@ -410,7 +458,8 @@ static func pick_def(state: GameState, tile: Vector2i, rng: RandomNumberGenerato
 
 ## True when a wild animal of `def` can appear on `tile`: its ground, room for its body,
 ## no floor, not walled in. Pure.
-static func is_spawn_tile(state: GameState, def: AnimalDef, tile: Vector2i) -> bool:
+static func is_spawn_tile(state: GameState, def: AnimalDef, tile: Vector2i,
+		enclosed: Dictionary[Vector2i, bool] = {}) -> bool:
 	var world: WorldState = state.world
 	if not world.map.in_bounds(tile) or not def.biome_ids.has(world.terrain_at(tile)) \
 			or world.has_structure_or_floor(tile) or world.map.is_footprint(tile):
@@ -418,4 +467,4 @@ static func is_spawn_tile(state: GameState, def: AnimalDef, tile: Vector2i) -> b
 	var box: Vector2 = Enemies.box_for_radius(def.body_radius_px)
 	if Collision.is_box_blocked(state, LairBoss.feet_on_tile(tile, box), box):
 		return false
-	return not Enclosure.is_enclosed(state, tile)
+	return not Enclosure.is_enclosed(state, tile, enclosed)

@@ -29,6 +29,13 @@ and `filemap.md` is updated for added or moved files.
   idle (2), walk (4), attack (3), hurt (1). Enemies that don't face directions use one row.
   Each sheet has a sidecar `<id>.json` describing cell size, rows and frame ranges per action.
 - Enemy wind-up frames are the first attack frame held; the animation agent controls timing.
+- Since 2.0 many sheets have other cells and actions (animals 32×32 with `eat`, babies and pets
+  24×24, the dragon with aliases): read cell, anchor and actions from the sidecar, never assume them.
+- `_over` sheets (`horse_saddled_over`) are drawn over the rider. `_big` effects are for large bodies.
+- Portraits: 160×32, five 32×32 cells per NPC.
+- `ui/map_markers.png` and `ui/shape_markers.png`: 11×11 cells in one row. A key that is in both
+  gets its own shape with "Colour-blind markers" on (SPEC 11.9).
+- The parts of the generator are in `tools/art/`, one file per theme.
 
 ## Phase 1: foundation
 

@@ -79,14 +79,20 @@ var jobs: Dictionary[StringName, JobDef] = {}
 var animals: Dictionary[StringName, AnimalDef] = {}
 var buffs: Dictionary[StringName, BuffDef] = {}
 var loot_tables: Dictionary[StringName, LootTableDef] = {}
-## Animal ids, sorted: the order the rules go over them (animal_ids() without a copy).
+## Ids of the kinds the rules go over all the time, sorted (animal_ids(), enemy_ids(), npc_ids()).
+## Read-only.
 var sorted_animal_ids: Array[StringName] = []
+var sorted_enemy_ids: Array[StringName] = []
+var sorted_npc_ids: Array[StringName] = []
 ## Seed item id -> crop id.
 var crop_by_seed: Dictionary[StringName, StringName] = {}
 ## Validation problems found by load_from(), "<path>: <problem>".
 var errors: PackedStringArray = PackedStringArray()
 
 static var _default: ContentDB = null
+## Only for _unknown_fields().
+static var _key_pattern: RegEx = null
+static var _known_fields: Dictionary[Script, Dictionary] = {}
 
 
 ## The registry for data/, loaded (and its problems logged) on first call.
@@ -101,14 +107,17 @@ static func get_default() -> ContentDB:
 	return _default
 
 
+# item() to buff() are asked for many times per tick: they only call get_default() when nothing
+# is loaded yet.
+
 ## Item definition `id`, or null when unknown.
 static func item(id: StringName) -> ItemDef:
-	return get_default().item_def(id)
+	return (_default if _default != null else get_default()).items.get(id, null)
 
 
 ## Node definition `id`, or null when unknown.
 static func node(id: StringName) -> NodeDef:
-	return get_default().node_def(id)
+	return (_default if _default != null else get_default()).nodes.get(id, null)
 
 
 ## Recipe definition `id`, or null when unknown.
@@ -128,12 +137,12 @@ static func crop_for_seed(item_id: StringName) -> CropDef:
 
 ## Structure definition `id`, or null when unknown.
 static func structure(id: StringName) -> StructureDef:
-	return get_default().structure_def(id)
+	return (_default if _default != null else get_default()).structures.get(id, null)
 
 
 ## Enemy definition `id`, or null when unknown.
 static func enemy(id: StringName) -> EnemyDef:
-	return get_default().enemy_def(id)
+	return (_default if _default != null else get_default()).enemies.get(id, null)
 
 
 ## Skill definition `id`, or null when unknown.
@@ -143,7 +152,7 @@ static func skill(id: StringName) -> SkillDef:
 
 ## NPC definition `id`, or null when unknown.
 static func npc(id: StringName) -> NpcDef:
-	return get_default().npcs.get(id, null)
+	return (_default if _default != null else get_default()).npcs.get(id, null)
 
 
 ## Dialogue definition `id`, or null when unknown.
@@ -186,12 +195,12 @@ static func jobs_of(npc_id: StringName) -> Array[JobDef]:
 
 ## Animal definition `id`, or null when unknown.
 static func animal(id: StringName) -> AnimalDef:
-	return get_default().animals.get(id, null)
+	return (_default if _default != null else get_default()).animals.get(id, null)
 
 
 ## Buff definition `id`, or null when unknown.
 static func buff(id: StringName) -> BuffDef:
-	return get_default().buffs.get(id, null)
+	return (_default if _default != null else get_default()).buffs.get(id, null)
 
 
 ## Loot table `id`, or null when unknown.
@@ -211,7 +220,7 @@ static func buff_ids() -> Array[StringName]:
 
 ## All NPC ids, sorted.
 static func npc_ids() -> Array[StringName]:
-	return _sorted_ids(get_default().npcs.keys())
+	return get_default().sorted_npc_ids
 
 
 ## All quest ids, sorted.
@@ -256,7 +265,7 @@ static func structure_ids() -> Array[StringName]:
 
 ## All enemy ids, sorted.
 static func enemy_ids() -> Array[StringName]:
-	return _sorted_ids(get_default().enemies.keys())
+	return get_default().sorted_enemy_ids
 
 
 ## All skill ids, sorted.
@@ -404,6 +413,8 @@ func load_story(npcs_dir: String, dialogue_dir: String, quests_dir: String, shop
 			errors.append("%s: duplicate npc id \"%s\"" % [path, def.id])
 			continue
 		npcs[def.id] = def
+	sorted_npc_ids = _sorted_ids(npcs.keys())
+	sorted_npc_ids.make_read_only()
 	for path: String in _tres_paths(quests_dir, errors):
 		var def: QuestDef = _load_def(path, errors) as QuestDef
 		if def == null:
@@ -532,6 +543,7 @@ func load_wildlife(animals_dir: String, buffs_dir: String, loot_dir: String) -> 
 			continue
 		animals[def.id] = def
 	sorted_animal_ids = _sorted_ids(animals.keys())
+	sorted_animal_ids.make_read_only()
 	for item_id: StringName in _sorted_ids(items.keys()):
 		var item_def_: ItemDef = items[item_id]
 		if not item_def_.buff.is_empty() and not buffs.has(item_def_.buff):
@@ -685,7 +697,9 @@ static func _load_enemies(db: ContentDB, dir: String) -> void:
 			if boss_of.has(def.lair):
 				db.errors.append("%s: lair \"%s\" already has the boss \"%s\"" % [path, def.lair, boss_of[def.lair]])
 			boss_of[def.lair] = def.id
-	for id: StringName in _sorted_ids(db.enemies.keys()):
+	db.sorted_enemy_ids = _sorted_ids(db.enemies.keys())
+	db.sorted_enemy_ids.make_read_only()
+	for id: StringName in db.sorted_enemy_ids:
 		var summons: StringName = db.enemies[id].summons
 		if not summons.is_empty() and not db.enemies.has(summons):
 			db.errors.append("%s: unknown enemy \"%s\" in summons" % [dir.path_join(String(id) + ".tres"), summons])
@@ -817,29 +831,31 @@ static func _unknown_fields(path: String, def: Resource) -> Array[String]:
 	if not FileAccess.file_exists(path):
 		return out
 	var text: String = FileAccess.get_file_as_string(path)
-	if text.is_empty():
+	var start: int = text.find("[resource]")
+	if start < 0:
 		return out
-	var known: Dictionary[String, bool] = {}
-	for prop: Dictionary in def.get_property_list():
-		var usage: int = prop["usage"]
-		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			known[str(prop["name"])] = true
-	var key_pattern: RegEx = RegEx.create_from_string("^([A-Za-z_][A-Za-z0-9_/]*) = ")
-	var in_resource: bool = false
-	for line: String in text.split("\n"):
-		if line.begins_with("["):
-			in_resource = line.begins_with("[resource]")
-			continue
-		if not in_resource:
-			continue
-		var m: RegExMatch = key_pattern.search(line)
-		if m == null:
-			continue
+	var known: Dictionary[String, bool] = _fields_of(def)
+	if _key_pattern == null:
+		_key_pattern = RegEx.create_from_string("(?m)^([A-Za-z_][A-Za-z0-9_/]*) = ")
+	for m: RegExMatch in _key_pattern.search_all(text, start):
 		var key: String = m.get_string(1)
 		if known.has(key) or _BUILTIN_FIELDS.has(key) or key.begins_with("metadata/"):
 			continue
 		out.append(key)
 	return out
+
+
+## The names of the script variables of `def`, looked up once per kind of definition.
+static func _fields_of(def: Resource) -> Dictionary[String, bool]:
+	var script: Script = def.get_script()
+	if not _known_fields.has(script):
+		var known: Dictionary[String, bool] = {}
+		for prop: Dictionary in def.get_property_list():
+			var usage: int = prop["usage"]
+			if usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				known[str(prop["name"])] = true
+		_known_fields[script] = known
+	return _known_fields[script]
 
 
 static func _sorted_ids(keys: Array) -> Array[StringName]:

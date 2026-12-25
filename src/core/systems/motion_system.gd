@@ -29,11 +29,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 		events.append(GameEvent.new(&"skill_struck",
 				{"skill_id": skill_id, "aim": direction, "position": player.position}, player_id))
 		events.append_array(Combat.skill_strike(state, player, skill, direction))
-	var entity_ids: Array[int] = []
-	entity_ids.assign(state.entities.keys())
-	entity_ids.sort()
-	for entity_id: int in entity_ids:
-		var entity: EntityState = state.entities.get(entity_id)
-		if entity != null and entity.forced_ticks_left > 0:
+	for entity: EntityState in state.sorted_entities():
+		if entity.forced_ticks_left > 0:
 			Motion.advance_entity(state, entity)
 	return events

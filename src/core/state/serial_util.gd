@@ -55,8 +55,10 @@ static func to_bool(value: Variant, fallback: bool = false) -> bool:
 
 
 static func to_string_name(value: Variant, fallback: StringName = &"") -> StringName:
-	if value is String or value is StringName:
-		return StringName(str(value))
+	if value is StringName:
+		return value
+	if value is String:
+		return StringName(value)
 	return fallback
 
 
@@ -161,7 +163,9 @@ static func json_safe(value: Variant) -> Variant:
 		return out_array
 	if value is float:
 		var f: float = value
-		if is_finite(f) and JSON.stringify(f, "", false, true).to_float() == f:
+		# JSON writes -0.0 as 0.0, and the two are equal; only 1 / f tells them apart.
+		var minus_zero: bool = f == 0.0 and 1.0 / f < 0.0
+		if is_finite(f) and not minus_zero and JSON.stringify(f, "", false, true).to_float() == f:
 			return f
 		var bytes: PackedByteArray = PackedByteArray()
 		bytes.resize(8)

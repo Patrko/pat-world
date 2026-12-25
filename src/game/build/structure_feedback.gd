@@ -290,4 +290,4 @@ static func hint_for(command: StringName, reason: String) -> String:
 func _on_command_rejected(who: int, command: StringName, reason: String) -> void:
 	var text: String = hint_for(command, reason)
 	if who == feedback.player_id and not text.is_empty() and feedback.panels != null:
-		feedback.panels.show_toast(text)
+		(feedback.panels as PanelManager).show_toast(text)

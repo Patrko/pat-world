@@ -115,8 +115,10 @@ static func _make_lava(map: WorldMap, hot: Array[Vector2i]) -> void:
 		map.terrain[map.index_of(tile)] = Terrain.LAVA
 	var ground: PackedByteArray = PackedByteArray()
 	ground.resize(map.terrain.size())
+	var terrain: PackedByteArray = map.terrain
 	for i: int in ground.size():
-		ground[i] = 1 if Terrain.is_land(map.terrain[i]) else 0
+		if terrain[i] >= Terrain.SAND and terrain[i] != Terrain.LAVA: # Terrain.is_land()
+			ground[i] = 1
 	var reached: PackedByteArray = WorldGen._flood(ground, map.width, map.height, map.index_of(map.spawn_tile))
 	for i: int in ground.size():
 		if ground[i] == 1 and reached[i] == 0:
@@ -135,7 +137,7 @@ static func _all_wastes(map: WorldMap, rect: Rect2i) -> bool:
 static func wastes_share(map: WorldMap) -> float:
 	var land: int = 0
 	for t: int in map.terrain:
-		if Terrain.is_land(t):
+		if t >= Terrain.SAND and t != Terrain.LAVA: # Terrain.is_land()
 			land += 1
 	var wastes: int = map.terrain.count(Terrain.ASH) + map.terrain.count(Terrain.BASALT)
 	return 0.0 if land == 0 else float(wastes) / float(land)
@@ -232,8 +234,10 @@ static func _dwelling_sites(map: WorldMap, npc: StringName, reachable: PackedByt
 	var terrain: int = Terrain.ASH if npc == WorldGen.NPC_ALCHEMIST else Terrain.SAND
 	var mask: PackedByteArray = PackedByteArray()
 	mask.resize(map.terrain.size())
+	var ground: PackedByteArray = map.terrain
 	for i: int in mask.size():
-		mask[i] = 1 if map.terrain[i] == terrain else 0
+		if ground[i] == terrain:
+			mask[i] = 1
 	var out: Array[Rect2i] = []
 	for rect: Rect2i in WorldGen._footprint_candidates(map, mask, WorldGen._summed_area(mask, map.width, map.height),
 			land_sat, reachable, WorldGen.DWELLING_SIZE, min_distance):
@@ -308,9 +312,11 @@ static func _search(sites: Dictionary[StringName, Array], order: Array[StringNam
 	return [] as Array[Rect2i]
 
 
+## Every dwelling has the same size, so the distance of the corners is that of the centres.
 static func _keeps_apart(rect: Rect2i, others: Array[Rect2i]) -> bool:
+	var at: Vector2i = rect.position
 	for other: Rect2i in others:
-		if WorldGen.rect_center(rect).distance_to(WorldGen.rect_center(other)) < WorldGen.DWELLING_MIN_APART:
+		if (at - other.position).length() < WorldGen.DWELLING_MIN_APART:
 			return false
 	return true
 

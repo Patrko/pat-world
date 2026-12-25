@@ -70,7 +70,7 @@ func test_nobody_hurts_a_tamed_animal() -> void:
 	var cow: EntityState = _animal(&"cow", Vector2(14, 0), 1)
 	assert_true(CombatFixture.of_type(f.step(AttackCommand.new(Vector2.RIGHT)), &"animal_hit").is_empty())
 	assert_eq(cow.hp, 28)
-	assert_null(Animals.huntable_at(f.state, Enemies.body_center(cow), 2.0), "arrows fly past it")
+	assert_null(Animals.huntable_at(Animals.all(f.state), Enemies.body_center(cow), 2.0), "arrows fly past it")
 
 
 func test_a_hit_scares_the_whole_herd_but_not_the_others() -> void:

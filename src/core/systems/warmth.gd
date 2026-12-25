@@ -50,6 +50,8 @@ static func is_near_campfire(state: GameState, pos: Vector2) -> bool:
 	for y: int in range(first.y, last.y + 1):
 		for x: int in range(first.x, last.x + 1):
 			var tile: Vector2i = Vector2i(x, y)
+			if not state.world.structures.has(tile):
+				continue
 			var def: StructureDef = state.world.structure_def_at(tile)
 			if def != null and (def.warms or def.station == RecipeDef.STATION_CAMPFIRE) \
 					and not Campfires.is_out(state.world, tile) \

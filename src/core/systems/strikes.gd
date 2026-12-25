@@ -76,8 +76,8 @@ static func split_tree(state: GameState, tile: Vector2i, rng: RandomNumberGenera
 	if not is_tree(node_id):
 		return events
 	var node: NodeDef = ContentDB.node(node_id)
-	state.world.node_state[tile] = WorldState.make_node_entry(node.base_hits, true,
-			state.clock.total_ticks() + roundi(node.regrow_days * ClockState.TICKS_PER_DAY))
+	state.world.set_node_entry(tile, WorldState.make_node_entry(node.base_hits, true,
+			state.clock.total_ticks() + roundi(node.regrow_days * ClockState.TICKS_PER_DAY)))
 	for drop: Array in Gathering.roll_drop_list(node.drops, rng):
 		var item_id: StringName = drop[0]
 		var count: int = drop[1]

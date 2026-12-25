@@ -86,7 +86,7 @@ func test_a_stump_left_alone_grows_back_even_after_a_hit() -> void:
 	f.hold(&"wooden_axe")
 	f.step(GatherCommand.new(T))
 	assert_eq(f.state.world.node_state[T][WorldState.KEY_STUMP_HITS], 1)
-	f.state.world.node_state[T]["regrow_tick"] = f.state.clock.total_ticks() + 2
+	f.state.world.set_node_entry(T, WorldState.make_node_entry(4, true, f.state.clock.total_ticks() + 2, 1))
 	var events: Array[GameEvent] = f.steps(5)
 	assert_eq(CombatFixture.of_type(events, &"node_regrown").size(), 1)
 	assert_eq(f.state.world.live_node_at(T), &"oak_tree")
@@ -120,7 +120,7 @@ func test_a_sapling_becomes_a_tree_like_any_other() -> void:
 			[&"pine_tree" if ContentDB.node(&"pine_tree").biome_ids.has(Terrain.GRASS) else &"oak_tree", true, false])
 	assert_eq(_plant_at(T), "resource node in the way")
 	assert_eq(world.node_state[T]["regrow_tick"] - world.planted[T]["planted_tick"], 3 * ClockState.TICKS_PER_DAY)
-	world.node_state[T]["regrow_tick"] = f.state.clock.total_ticks() + 1
+	world.set_node_entry(T, WorldState.make_node_entry(0, true, f.state.clock.total_ticks() + 1))
 	var events: Array[GameEvent] = f.steps(3)
 	assert_eq(CombatFixture.of_type(events, &"node_regrown").size(), 1)
 	assert_eq([world.is_sapling(T), Collision.is_tile_blocked(f.state, T)], [false, true])

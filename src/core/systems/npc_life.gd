@@ -248,9 +248,9 @@ static func _work(state: GameState, npc: EntityState, def: NpcDef, home: Vector2
 		npc.ai[KEY_ENTRY] = float(hour)
 		npc.ai[KEY_SPOT] = 0.0
 		npc.ai[KEY_WAIT] = float(rng.randi_range(WORK_MIN_TICKS, WORK_MAX_TICKS))
-	var spots: Array[int] = NpcDef.entry_spots(entry)
+	var spots: Array = SerialUtil.to_array(entry.get("spots"))
 	var at: int = SerialUtil.to_int(npc.ai.get(KEY_SPOT), 0) % spots.size()
-	var spot: Dictionary = def.work_spots[spots[at]]
+	var spot: Dictionary = def.work_spots[SerialUtil.to_int(spots[at], -1)]
 	if not walk(state, npc, def, home + NpcDef.spot_offset(spot), index):
 		return
 	npc.facing = NpcDef.spot_facing(spot)

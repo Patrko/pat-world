@@ -179,14 +179,12 @@ func tick(state: GameState) -> Array[GameEvent]:
 	player_ids.sort()
 	for player_id: int in player_ids:
 		_run(state, state.players[player_id], events)
-	var entity_ids: Array[int] = []
-	for entity_id: int in state.entities:
-		if not state.entities[entity_id].effects.is_empty():
-			entity_ids.append(entity_id)
-	entity_ids.sort()
-	for entity_id: int in entity_ids:
-		var entity: EntityState = state.entities.get(entity_id, null)
-		if entity != null and BODY_KINDS.has(entity.kind):
+	var affected: Array[EntityState] = []
+	for entity: EntityState in state.sorted_entities():
+		if not entity.effects.is_empty():
+			affected.append(entity)
+	for entity: EntityState in affected:
+		if state.entities.has(entity.id) and BODY_KINDS.has(entity.kind):
 			_run(state, entity, events)
 	return events
 

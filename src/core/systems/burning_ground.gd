@@ -70,11 +70,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 		var tile: Vector2i = WorldMap.world_to_tile(Interaction.feet_center(player.position))
 		if fires.has(tile):
 			events.append_array(StatusEffects.apply(player, StatusEffects.BURNING, STAND_BURN_TICKS, fires[tile].y))
-	var entity_ids: Array[int] = []
-	entity_ids.assign(state.entities.keys())
-	entity_ids.sort()
-	for entity_id: int in entity_ids:
-		var entity: EntityState = state.entities[entity_id]
+	for entity: EntityState in state.sorted_entities():
 		if not StatusEffects.BODY_KINDS.has(entity.kind):
 			continue
 		var tile: Vector2i = WorldMap.world_to_tile(Enemies.body_center(entity))

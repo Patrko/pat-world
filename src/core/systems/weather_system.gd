@@ -110,10 +110,9 @@ func _wet_bodies(state: GameState, events: Array[GameEvent]) -> void:
 			var player: PlayerState = state.players[player_id]
 			if Weather.is_rained_on(state, WorldMap.world_to_tile(Interaction.feet_center(player.position))):
 				events.append_array(StatusEffects.apply(player, StatusEffects.WET, WET_TICKS))
-	for entity_id: int in state.entities:
-		if (state.tick + entity_id) % WET_EVERY_TICKS != 0:
+	for entity: EntityState in state.sorted_entities():
+		if (state.tick + entity.id) % WET_EVERY_TICKS != 0:
 			continue
-		var entity: EntityState = state.entities[entity_id]
 		if StatusEffects.BODY_KINDS.has(entity.kind) \
 				and Weather.is_rained_on(state, WorldMap.world_to_tile(Enemies.body_center(entity))):
 			events.append_array(StatusEffects.apply(entity, StatusEffects.WET, WET_TICKS))

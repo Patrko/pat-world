@@ -135,6 +135,7 @@ const PROJECTILE_EXTRA_RANGE_PX: float = 32.0
 const _TPS: float = float(ClockState.TICKS_PER_SECOND)
 const _TILE: float = float(WorldMap.TILE_SIZE)
 const _PATH_DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
+const _NO_WAY: Vector2i = Vector2i(-1000000, -1000000)
 
 
 ## Fresh AI memory for `entity` at state.tick `tick`: idle at `home` for a random time
@@ -248,7 +249,7 @@ static func leash_px(def: EnemyDef) -> float:
 
 ## The point enemies aim at and measure to on a player: its feet centre.
 static func player_center(player: PlayerState) -> Vector2:
-	return Interaction.feet_center(player.position)
+	return player.position - Vector2(0.0, Collision.PLAYER_BOX.y * 0.5) # Interaction.feet_center()
 
 
 ## True when the player can be noticed, targeted and hit: not fainted, HP > 0.
@@ -312,12 +313,13 @@ static func nearest_player(state: GameState, from: Vector2, radius: float, need_
 	var best_dist: float = INF
 	for player_id: int in state.players:
 		var player: PlayerState = state.players[player_id]
-		if not is_valid_target(player) or (looking != null and Stealth.is_hidden_from(player, looking)):
-			continue
-		var dist: float = from.distance_to(player_center(player))
+		var center: Vector2 = player.position - Vector2(0.0, Collision.PLAYER_BOX.y * 0.5) # player_center()
+		var dist: float = from.distance_to(center)
 		if dist > radius or dist > best_dist or (dist == best_dist and player_id > best.id):
 			continue
-		if need_sight and not has_line_of_sight(state, from, player_center(player)):
+		if not is_valid_target(player) or (looking != null and Stealth.is_hidden_from(player, looking)):
+			continue
+		if need_sight and not has_line_of_sight(state, from, center):
 			continue
 		best = player
 		best_dist = dist
@@ -329,19 +331,17 @@ static func nearest_player(state: GameState, from: Vector2, radius: float, need_
 ## When that moves less than STUCK_FRACTION of the step it tries the two perpendicular
 ## directions (the side that last worked first) and keeps the one that moves for
 ## DETOUR_TICKS ticks (not with `detour` false: then it only slides). A frozen enemy takes
-## shorter steps (StatusEffects), a ghost goes through things (EnemyPowers.drift). Sets position,
+## shorter steps (StatusEffects). Not for ghosts: EnemyPowers.drift(). Sets position,
 ## velocity (the displacement) and facing. Changes state.
 static func steer(state: GameState, entity: EntityState, direction: Vector2, distance: float,
 		flying: bool, detour: bool = true) -> void:
 	var start: Vector2 = entity.position
-	distance *= StatusEffects.speed_factor(entity)
+	if not entity.effects.is_empty():
+		distance *= StatusEffects.speed_factor(entity)
 	if distance <= 0.0 or direction.length_squared() < 0.000001:
 		entity.velocity = Vector2.ZERO
 		return
-	if EnemyPowers.is_ghost(entity):
-		EnemyPowers.drift(state, entity, direction, distance)
-		return
-	var box: Vector2 = Enemies.box_of(entity)
+	var box: Vector2 = Vector2(entity.radius * 2.0, entity.radius) if entity.radius > 0.0 else Collision.PLAYER_BOX
 	var want: Vector2 = direction
 	var detour_left: int = get_int(entity, KEY_DETOUR_LEFT) if detour else 0
 	if detour_left > 0:
@@ -394,7 +394,12 @@ static func plan_path(state: GameState, entity: EntityState, target_center: Vect
 			start_found = true
 	if not start_found:
 		return out
+	# Most bodies fit on one tile: every tile is then asked for once, and needs no cache.
+	var one_tile: bool = cells == Vector2i.ONE
+	var half: Vector2 = Vector2(cells) * 0.5
+	# Where each position was reached from; _NO_WAY for one that is not free.
 	var parents: Dictionary[Vector2i, Vector2i] = {start: start}
+	var explored: int = 1
 	var queue: Array[Vector2i] = [start]
 	var head: int = 0
 	var goal: Vector2i = start
@@ -402,18 +407,26 @@ static func plan_path(state: GameState, entity: EntityState, target_center: Vect
 	while head < queue.size():
 		var anchor: Vector2i = queue[head]
 		head += 1
-		var c: Vector2 = _anchor_center(anchor, cells)
+		var c: Vector2 = (Vector2(anchor) + half) * _TILE # _anchor_center()
 		if c.distance_to(target_center) <= reach and has_line_of_sight(state, c, target_center):
 			goal = anchor
 			goal_found = true
 			break
+		if explored >= PATH_MAX_NODES:
+			continue
 		for dir: Vector2i in _PATH_DIRS:
 			var next: Vector2i = anchor + dir
-			if parents.size() >= PATH_MAX_NODES or parents.has(next) \
-					or not _anchor_free(state, next, cells, flying, blocked):
+			if parents.has(next):
+				continue
+			if (Collision.is_tile_blocked_flying(state, next) if flying else Collision.is_tile_blocked(state, next)) \
+					if one_tile else not _anchor_free(state, next, cells, flying, blocked):
+				parents[next] = _NO_WAY
 				continue
 			parents[next] = anchor
 			queue.append(next)
+			explored += 1
+			if explored >= PATH_MAX_NODES:
+				break
 	if not goal_found:
 		return out
 	var anchor: Vector2i = goal
@@ -437,10 +450,9 @@ static func _anchor_free(state: GameState, anchor: Vector2i, cells: Vector2i, fl
 	for y: int in cells.y:
 		for x: int in cells.x:
 			var tile: Vector2i = anchor + Vector2i(x, y)
-			var hit: Variant = blocked.get(tile)
-			if hit == null:
-				hit = Collision.is_tile_blocked_for(state, tile, flying)
-				blocked[tile] = hit
-			if hit:
+			if not blocked.has(tile):
+				blocked[tile] = Collision.is_tile_blocked_flying(state, tile) if flying \
+						else Collision.is_tile_blocked(state, tile)
+			if blocked[tile]:
 				return false
 	return true

@@ -32,7 +32,8 @@
 - `src/core/rng_service.gd` — `RngService`: named seeded RNG streams (FNV-1a 64), serializable
 - `src/core/state/serial_util.gd` — `SerialUtil`: JSON-safe encode/decode (vectors, "x,y" keys, ints, 64-bit hex); `json_safe`/`from_json_safe` for exact floats in JSON text
 - `src/core/state/game_state.gd` — `GameState`: root aggregate (world, players, entities, clock, rng, tick), save `VERSION`; `away_players` (friends not in the world), `OWNER_ID`
-- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), `enemy_spawning`, `gen_version` (worldgen rules of this world), `defeated_bosses` (`is_boss_defeated(id)`), typed crops, `tilled_idle_days`, `farm_day`; cached `map` (not saved) + `regenerate_map()`
+- `src/core/state/entity_lists.gd` — `EntityLists`: the entities by id and by kind, worked out once per change (a cache; use `GameState.sorted_entities()`, `entities_of(kind)`, `enemy_kinds()`)
+- `src/core/state/world_state.gd` — `WorldState`: seed, size, tile overrides, `node_state` (hits/depleted/regrow) + node helpers, structures (`make_structure_entry`, `structure_at`, `structures_near`, `structure_blocks`, `container_at`, `light_sources`), floors layer, `removed_nodes` (use `node_id_at`, not `map.node_at`), `enemy_spawning`, `gen_version` (worldgen rules of this world), `defeated_bosses` (`is_boss_defeated(id)`), typed crops, `tilled_idle_days`, `farm_day`; write `node_state` with `set_node_entry()` (keeps `next_regrow_tick()` right); cached `map` (not saved) + `regenerate_map()`
 - `src/core/state/world_events.gd` — `WorldEvents` (`WorldState.events`): difficulty, weather, blood moon, waves, meteors, marked `strikes`
 - `src/core/state/structure_index.gd` — `StructureIndex`: tiles of the working structures per `StructureDef.work`, row by row (a cache; `WorldState.working_structures()`)
 - `src/core/state/npc_state.gd` — `NpcState`: per-NPC entity id, home tile, trader schedule day
@@ -108,7 +109,7 @@
 - `src/core/systems/troughs.gd` — `Troughs.take_food()` / `has_food()`: animals eating from a feeding trough
 - `src/core/systems/teleporters.gd` — `Teleporters`: colours (links), partner, arrival spot, jump
 - `src/core/systems/sleep.gd` — `Sleep`: bed rules (dusk/night, no enemy within 10 tiles), spawn point next to the bed, clock skip to 06:00 with events once
-- `src/core/systems/enclosure.gd` — `Enclosure.is_enclosed(state, tile)`: 4-neighbour flood fill over walkable tiles, gives up at 512 → false
+- `src/core/systems/enclosure.gd` — `Enclosure.is_enclosed(state, tile, known = {})`: 4-neighbour flood fill over walkable tiles, gives up at 512 → false; `known` shares results within one tick
 - `src/core/systems/combat.gd` — `Combat`: weapons/fists, sector-vs-circle hit test, `roll_damage` (stream `combat`), crits, `hit_enemy`, `kill_enemy` (loot stream `loot`, XP via `Progression.add_xp`), equipped weapon when the held item is not a weapon/tool, `damage_player`, block/shield rules, `fire`, `skill_strike`; tuning constants
 - `src/core/systems/motion.gd` — `Motion`: forced motion (dodge/lunge dash, knockback); pure `step_forced`/`step_forced_entity`/`predict_dodge` for client prediction
 - `src/core/systems/motion_system.gd` — `MotionSystem`: steps forced motion of players then enemies; lunge strike when its dash ends
@@ -339,13 +340,14 @@
 - `src/game/audio/event_sounds.gd` — `EventSounds`: the sounds of version 2.0 (animals, fishing, building, weapons, weather, people), delays, loops that follow things; `event_rules.gd` — tables: which event makes which sound
 - `src/game/audio/ambience_player.gd` — fading ambience beds, dull inside a room; `ambience_rules.gd` — which bed at which place, weather and time
 - `src/game/audio/menu_audio.gd`, `ui_sounds.gd` — main menu sound; button, slider and focus sounds
-- `src/game/audio/music_deck.gd` — autoload `MusicDeck`, crossfading music player; `effect_player.gd` — voice pool, pan, loops; `sound_bank.gd` — ids, files, streams
+- `src/game/audio/music_deck.gd` — autoload `MusicDeck`, crossfading music player; `effect_player.gd` — voice pool, pan, loops; `sound_bank.gd` — ids, files, streams (`preload_all()` loads in the background)
 - `src/game/audio/{music_rules,music_fader,spatial_rules,voice_limiter,footstep_rules,sound_rules}.gd` — pure rules behind the above
 - `src/game/dev/audio_check.tscn` — checks that sound reaches the buses; `menu_pause_settings.tscn` — Settings-in-pause screenshot
 - `src/game/dev/snow_preview.gd` + `snow_{day,cabin,cave,fight,creatures,night,crops,inventory,crafting,map}.tscn` — Frozen North screenshot scenes (seed 42)
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`, `faded`, `framed`
 - `src/game/ui/text_wrap.gd` — `TextWrap`: word wrap at a pixel width for the 5×7 font
 - `src/game/menu/main_menu.tscn`, `main_menu.gd` — `MainMenu`: backdrop (dimmed) + PAT WORLD logo + screens (main / new world / load / settings), Continue, delete confirm, Esc back; sets GameServer.autostart = false
+- `src/game/menu/game_scene_loader.gd` — `GameSceneLoader`: loads main.tscn in the background while the menu is open
 - `src/game/menu/main_menu_panel.gd` — `MainMenuPanel`: Continue (+ caption), New World, Load World, Settings, Quit as MenuItemButtons, no box; Join Game
 - `src/game/menu/menu_backdrop.gd` — `MenuBackdrop`: hand-built night camp scene (WorldView, characters, NightTint, lights, embers)
 - `src/game/menu/menu_ui.gd` — `MenuUi`: label/button/box builders, whole-pixel placement, DIM_COLOR
@@ -410,6 +412,7 @@
 - `tests/core/combat_fixture.gd` — `CombatFixture`: grass map, player facing right, enemy/hold/step helpers, AI helpers (`put_player`, `with_ai`, `engage`, `steps_until_state`)
 - `tests/core/test_{combat,player_defense,skills_and_bow,combat_fight}.gd` — task 15a rules; the scripted fight pins a hash
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
+- `tests/core/test_lookups.gd` — everything kept to save time (entity lists, footprints, regrowth, floods, resting animals, waiting raiders) says the same as working it out again
 - `tests/core/test_status_effects.gd`, `test_wastes_enemies.gd`, `test_dragon.gd` — effects, burning ground, heat; the wastes' special enemies; the dragon, with fights played by `dragon_fighter.gd` (`DragonFighter`)
 - `tests/core/test_{weather,meteors,elites,difficulty,blood_moon}.gd` — world events (elites: kill streaks too; difficulty: what NPCs know too); `test_blood_moon_night.gd` — whole nights with a bot on 3 seeds; `test_raid_perf.gd` — 40 raiders bench
 - `tests/core/test_weapons.gd`, `test_potions.gd`, `test_big_skills.gd`, `test_weapon_balance.gd` — special weapons, potions, level 12-18 skills; damage table and bot fights
@@ -452,6 +455,7 @@
 - `tests/game/test_dual_grid.gd`, `test_terrain_tiles.gd` — dual-grid layout rules; terrain TileSet build
 - `tests/game/test_event_sounds.gd` — every core event has a sound or a reason for none; delays, loops, swarms
 - `tests/game/test_audio_{files,rules,director}.gd` — audio files within limits, pure rules, events to sounds
+- `tests/game/test_background_loading.gd` — sounds and the game scene loaded in the background are there when wanted
 - `tests/game/test_art_stand_ins.gd` — every node, enemy, structure and crop shows something
 - `tests/game/test_stats_panel.gd` — cold badge: only while `Warmth.is_cold`, fades without blinking
 - `tests/game/test_art_warmup.gd` — every enemy and animal is among the pictures loaded early

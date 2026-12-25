@@ -45,9 +45,8 @@ static func style_of(entity: EntityState) -> StringName:
 
 ## The boomerang player `player_id` has in the air, or null. Pure.
 static func boomerang_of(state: GameState, player_id: int) -> EntityState:
-	for entity_id: int in state.entities:
-		var entity: EntityState = state.entities[entity_id]
-		if entity.kind == EntityState.KIND_PROJECTILE and style_of(entity) == ItemDef.STYLE_BOOMERANG \
+	for entity: EntityState in state.entities_of(EntityState.KIND_PROJECTILE):
+		if style_of(entity) == ItemDef.STYLE_BOOMERANG \
 				and ProjectileSystem.owner_of(entity) == player_id:
 			return entity
 	return null
@@ -216,7 +215,7 @@ static func _advance_shot(state: GameState, entity: EntityState) -> Array[GameEv
 	var travel: float = minf(speed, left)
 	var steps: int = maxi(1, ceili(travel / ProjectileSystem.SUBSTEP_PX))
 	var start: Vector2 = entity.position
-	var bodies: Array[EntityState] = hittable(state)
+	var bodies: Array[EntityState] = ProjectileSystem.in_reach(hittable(state), start, travel)
 	var explodes: bool = _blast_radius(entity) > 0.0
 	var hit_ids: Array = SerialUtil.to_array(entity.data.get(KEY_HIT_IDS))
 	for i: int in steps + 1:
@@ -281,7 +280,7 @@ static func _advance_boomerang(state: GameState, entity: EntityState) -> Array[G
 	var dir: Vector2 = entity.velocity / speed
 	var steps: int = maxi(1, ceili(travel / ProjectileSystem.SUBSTEP_PX))
 	var start: Vector2 = entity.position
-	var bodies: Array[EntityState] = hittable(state)
+	var bodies: Array[EntityState] = ProjectileSystem.in_reach(hittable(state), start, travel)
 	var hit_ids: Array = SerialUtil.to_array(entity.data.get(KEY_HIT_IDS))
 	var turns: bool = false
 	for i: int in steps + 1:

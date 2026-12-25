@@ -83,6 +83,8 @@ var burning_ground: Dictionary[Vector2i, Vector2i] = {}
 ## KEY_STUMP_HITS: int (Stumps; on a picked bush 1 = trodden flat, is_trodden()).
 var node_state: Dictionary[Vector2i, Dictionary] = {}
 const KEY_STUMP_HITS: String = "stump_hits"
+## Later than any moment of the game (next_regrow_tick()).
+const MAX_TICK: int = 9223372036854775807
 ## Trees planted by players (Stumps): tile -> {"node_id": StringName, "planted_tick": int
 ## (ClockState.total_ticks()), "grown": bool}. Such a node is like a generated one
 ## everywhere (node_id_at() reports it); until it is grown it is a sapling: depleted in
@@ -101,6 +103,10 @@ var map: WorldMap = null
 
 ## Which structures do something on their own; a cache of `structures`, never saved.
 var _working: StructureIndex = StructureIndex.new()
+## The earliest regrow_tick in `node_state` and the number of entries it was looked up for
+## (-1 = look again); a cache, never saved.
+var _next_regrow: int = 0
+var _next_regrow_count: int = -1
 
 
 func _init(p_seed: int = 0) -> void:
@@ -209,7 +215,7 @@ func node_id_at(tile: Vector2i) -> StringName:
 		return SerialUtil.to_string_name(planted[tile].get("node_id"))
 	if map == null or removed_nodes.has(tile):
 		return &""
-	return map.node_at(tile)
+	return map.nodes.get(tile, &"")
 
 
 ## Removes the resource node on `tile` for good (its node_state entry too): it never
@@ -221,12 +227,31 @@ func remove_node(tile: Vector2i) -> void:
 	node_state.erase(tile)
 
 
+## Writes `entry` (make_node_entry()) for the node on `tile`. Everything that changes a
+## regrow_tick goes through here, or next_regrow_tick() misses it.
+func set_node_entry(tile: Vector2i, entry: Dictionary) -> void:
+	node_state[tile] = entry
+	_next_regrow_count = -1
+
+
+## The first moment (total ticks) at which a depleted node may grow back, so RegrowSystem does
+## not go over all of them every tick; MAX_TICK when there is none.
+func next_regrow_tick() -> int:
+	if _next_regrow_count != node_state.size():
+		_next_regrow_count = node_state.size()
+		_next_regrow = MAX_TICK
+		for tile: Vector2i in node_state:
+			if is_node_depleted(tile):
+				_next_regrow = mini(_next_regrow, SerialUtil.to_int(node_state[tile].get("regrow_tick"), 0))
+	return _next_regrow
+
+
 ## Plants tree `node_id` on `tile` as a sapling that is grown at `grow_tick` (total ticks);
 ## a generated node there is gone for good. Changes the world; only for commands.
 func plant_node(tile: Vector2i, node_id: StringName, now: int, grow_tick: int) -> void:
 	remove_node(tile)
 	planted[tile] = make_planted_entry(node_id, now, false)
-	node_state[tile] = make_node_entry(0, true, grow_tick)
+	set_node_entry(tile, make_node_entry(0, true, grow_tick))
 
 
 ## True while the tree planted on `tile` has not grown yet.
@@ -252,13 +277,13 @@ static func make_structure_entry(id: StringName) -> Dictionary:
 func structure_id_at(tile: Vector2i) -> StringName:
 	if not structures.has(tile):
 		return &""
-	return SerialUtil.to_string_name(structures[tile].get(KEY_ID))
+	var id: Variant = structures[tile].get(KEY_ID)
+	return id if id is StringName else SerialUtil.to_string_name(id)
 
 
 ## Definition of the object-layer structure on `tile`, or null (none, or unknown id).
 func structure_def_at(tile: Vector2i) -> StructureDef:
-	var id: StringName = structure_id_at(tile)
-	return null if id.is_empty() else ContentDB.structure(id)
+	return ContentDB.structure(structure_id_at(tile)) if structures.has(tile) else null
 
 
 ## Id of the floor on `tile`; &"" when none.
@@ -319,7 +344,9 @@ func is_door_open(tile: Vector2i) -> bool:
 ## True when the object-layer structure on `tile` blocks movement: its StructureDef
 ## blocks, and it is not an open door. Floors and unknown ids never block.
 func structure_blocks(tile: Vector2i) -> bool:
-	var def: StructureDef = structure_def_at(tile)
+	if not structures.has(tile):
+		return false
+	var def: StructureDef = ContentDB.structure(structure_id_at(tile))
 	if def == null or not def.blocks:
 		return false
 	return not (def.interact == StructureDef.INTERACT_DOOR and is_door_open(tile))
@@ -377,7 +404,7 @@ func node_blocks(tile: Vector2i) -> bool:
 	var def: NodeDef = ContentDB.node(id)
 	if def == null:
 		return false
-	if is_node_depleted(tile):
+	if node_state.has(tile) and is_node_depleted(tile):
 		return def.depleted_blocks and not is_trodden(tile)
 	return def.blocks_movement
 

@@ -16,8 +16,8 @@ static func break_node(state: GameState, player_id: int, tile: Vector2i, tier: i
 	var node: NodeDef = ContentDB.node(node_id) if not node_id.is_empty() else null
 	if node == null or not Gathering.can_gather(node, tier):
 		return events
-	world.node_state[tile] = WorldState.make_node_entry(node.base_hits, true,
-			state.clock.total_ticks() + roundi(node.regrow_days * ClockState.TICKS_PER_DAY))
+	world.set_node_entry(tile, WorldState.make_node_entry(node.base_hits, true,
+			state.clock.total_ticks() + roundi(node.regrow_days * ClockState.TICKS_PER_DAY)))
 	if node.single_use:
 		world.remove_node(tile)
 	_drop(state, player_id, node.drops, tile)

@@ -71,8 +71,18 @@ func tick(state: GameState) -> Array[GameEvent]:
 	return super.tick(state)
 
 
-func _runs(_state: GameState, entity: EntityState) -> bool:
-	return is_raider(entity)
+func _init() -> void:
+	for_raiders = true
+
+
+## True for a raider before a wall that does nothing in this tick: it neither looks nor tries again
+## (_wander()), stands still and was not hit. Most of them, most of the time.
+static func is_waiting(state: GameState, e: EntityState) -> bool:
+	if not e.ai.has(KEY_BLOCKED) or e.ai_state != EnemyAI.STATE_WANDER:
+		return false
+	var turn: int = state.tick + e.id
+	return turn % EnemyAI.SIGHT_CHECK_TICKS != 0 and turn % PROBE_TICKS != 0 and e.velocity == Vector2.ZERO \
+			and e.ai.get(EnemyAI.KEY_LAST_HP) == float(e.hp)
 
 
 # --- Instead of idling, wandering and going home ----------------------------------------
@@ -221,7 +231,10 @@ func _follow_way(state: GameState, e: EntityState, def: EnemyDef) -> bool:
 	var to_waypoint: Vector2 = SerialUtil.vec2_from(path[0]) - e.position
 	var step: float = minf(_step_px(e, def), to_waypoint.length())
 	var start: Vector2 = e.position
-	EnemyAI.steer(state, e, to_waypoint / to_waypoint.length(), step, Enemies.is_flying(e), false)
+	if def.move_style == EnemyDef.MOVE_GHOST:
+		EnemyPowers.drift(state, e, to_waypoint / to_waypoint.length(), step)
+	else:
+		EnemyAI.steer(state, e, to_waypoint / to_waypoint.length(), step, def.move_style == EnemyDef.MOVE_FLY, false)
 	if e.position.distance_to(start) < step * EnemyAI.STUCK_FRACTION:
 		e.ai.erase(EnemyAI.KEY_PATH)
 	return true
@@ -247,19 +260,24 @@ static func blocking_tile(state: GameState, e: EntityState, toward: Vector2, any
 	if def == null or def.move_style == EnemyDef.MOVE_GHOST or state.world.structures.is_empty():
 		return Structures.NOWHERE
 	var center: Vector2 = Enemies.body_center(e)
-	var half: Vector2 = Enemies.box_of(e) * 0.5 + Vector2(SMASH_REACH_PX, SMASH_REACH_PX)
-	var ahead: Array[Vector2] = [Vector2(signf(toward.x) * half.x, 0.0), Vector2(0.0, signf(toward.y) * half.y)]
-	if absf(toward.y) > absf(toward.x):
-		ahead.reverse()
-	for i: int in ahead.size():
+	var box: Vector2 = Enemies.box_of(e)
+	var half: Vector2 = box * 0.5 + Vector2(SMASH_REACH_PX, SMASH_REACH_PX)
+	var upright: bool = absf(toward.y) > absf(toward.x)
+	for i: int in 2:
 		# Not what it only walks along.
 		if i == 1 and minf(absf(toward.x), absf(toward.y)) < 0.35:
-			continue
+			break
+		# The way it goes most first, then the other one.
+		var ahead: Vector2 = Vector2(0.0, signf(toward.y) * half.y) if upright == (i == 0) \
+				else Vector2(signf(toward.x) * half.x, 0.0)
 		# The middle of its front, then the two corners.
-		var side: Vector2 = Enemies.box_of(e) * 0.45 * (Vector2.DOWN if ahead[i].x != 0.0 else Vector2.RIGHT)
-		for offset: Vector2 in [Vector2.ZERO, side, -side]:
-			var tile: Vector2i = WorldMap.world_to_tile(center + ahead[i] + offset)
-			if state.world.structure_blocks(tile) and (anything or is_barrier(state.world.structure_def_at(tile))):
+		var front: Vector2 = center + ahead
+		var side: Vector2 = box * 0.45 * (Vector2.DOWN if ahead.x != 0.0 else Vector2.RIGHT)
+		for point: Vector2 in [front, front + side, front - side]:
+			var tile: Vector2i = WorldMap.world_to_tile(point)
+			if not state.world.structures.has(tile) or not state.world.structure_blocks(tile):
+				continue
+			if anything or is_barrier(state.world.structure_def_at(tile)):
 				return tile
 	return Structures.NOWHERE
 

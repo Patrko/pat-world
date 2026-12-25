@@ -50,13 +50,13 @@ static func box_for_radius(radius: float) -> Vector2:
 ## Collision box of `entity`: from its radius, Collision.PLAYER_BOX when it has none.
 static func box_of(entity: EntityState) -> Vector2:
 	if entity.radius > 0.0:
-		return box_for_radius(entity.radius)
+		return Vector2(entity.radius * 2.0, entity.radius)
 	return Collision.PLAYER_BOX
 
 
 ## Centre of `entity`'s body circle (and of its collision box).
 static func body_center(entity: EntityState) -> Vector2:
-	return entity.position - Vector2(0.0, box_of(entity).y * 0.5)
+	return entity.position - Vector2(0.0, (entity.radius if entity.radius > 0.0 else Collision.PLAYER_BOX.y) * 0.5)
 
 
 ## Full HP of `entity`: its own, else its EnemyDef's (for HP bars and the AI).
@@ -96,14 +96,14 @@ static func despawn(state: GameState, entity: EntityState, reason: String) -> Ga
 	return GameEvent.new(&"enemy_despawned", {"entity_id": entity.id, "def_id": entity.def_id, "reason": reason})
 
 
-## Living enemies (HP > 0), in ascending entity id.
+## Living enemies (HP > 0), in ascending entity id. Read-only: duplicate it to change it.
 static func living(state: GameState) -> Array[EntityState]:
-	var out: Array[EntityState] = []
-	var ids: Array[int] = []
-	ids.assign(state.entities.keys())
-	ids.sort()
-	for entity_id: int in ids:
-		var entity: EntityState = state.entities[entity_id]
-		if entity.kind == EntityState.KIND_ENEMY and entity.hp > 0:
-			out.append(entity)
-	return out
+	var enemies: Array[EntityState] = state.entities_of(EntityState.KIND_ENEMY)
+	for enemy: EntityState in enemies:
+		if enemy.hp <= 0:
+			return enemies.filter(_is_living)
+	return enemies
+
+
+static func _is_living(enemy: EntityState) -> bool:
+	return enemy.hp > 0

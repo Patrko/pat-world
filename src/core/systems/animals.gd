@@ -97,17 +97,9 @@ static func def_of(animal: EntityState) -> AnimalDef:
 	return ContentDB.animal(animal.def_id)
 
 
-## Every animal, in ascending entity id (a companion that is down too).
+## Every animal, in ascending entity id (a companion that is down too). Read-only.
 static func all(state: GameState) -> Array[EntityState]:
-	var ids: Array[int] = []
-	for entity_id: int in state.entities:
-		if state.entities[entity_id].kind == EntityState.KIND_ANIMAL:
-			ids.append(entity_id)
-	ids.sort()
-	var out: Array[EntityState] = []
-	for entity_id: int in ids:
-		out.append(state.entities[entity_id])
-	return out
+	return state.entities_of(EntityState.KIND_ANIMAL)
 
 
 ## The animal with entity id `entity_id`, or null.
@@ -121,7 +113,8 @@ static func owner_of(animal: EntityState) -> int:
 
 
 static func is_tamed(animal: EntityState) -> bool:
-	return owner_of(animal) != 0
+	var owner: Variant = animal.data.get(KEY_OWNER)
+	return (int(owner) if owner is float else SerialUtil.to_int(owner, 0)) != 0
 
 
 static func is_baby(animal: EntityState) -> bool:
@@ -144,7 +137,8 @@ static func is_saddled(animal: EntityState) -> bool:
 
 ## Id of the player riding it; 0 = nobody.
 static func rider_of(animal: EntityState) -> int:
-	return _int(animal, KEY_RIDER)
+	var rider: Variant = animal.data.get(KEY_RIDER)
+	return int(rider) if rider is float else SerialUtil.to_int(rider, 0)
 
 
 static func is_staying(animal: EntityState) -> bool:
@@ -257,10 +251,12 @@ static func strike(state: GameState, player: PlayerState, direction: Vector2, re
 
 ## The huntable animal whose body touches `p` within `margin` px (nearest, then lowest id),
 ## or null: projectiles.
-static func huntable_at(state: GameState, p: Vector2, margin: float) -> EntityState:
+static func huntable_at(animals: Array[EntityState], p: Vector2, margin: float) -> EntityState:
 	var best: EntityState = null
 	var best_distance: float = INF
-	for animal: EntityState in huntable(state):
+	for animal: EntityState in animals:
+		if not is_huntable(animal) or animal.invulnerable_ticks > 0:
+			continue
 		var distance: float = p.distance_to(Enemies.body_center(animal))
 		if distance <= animal.radius + margin and distance < best_distance:
 			best = animal

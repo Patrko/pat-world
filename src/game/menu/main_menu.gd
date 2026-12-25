@@ -31,7 +31,6 @@ extends Node
 ## Screen `which` (SCREEN_*) is shown now.
 signal screen_changed(which: StringName)
 
-const GAME_SCENE: String = "res://main.tscn"
 const SCREEN_MAIN: StringName = &"main"
 const SCREEN_NEW_WORLD: StringName = &"new_world"
 const SCREEN_LOAD: StringName = &"load"
@@ -90,6 +89,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	GameSceneLoader.finish()
 	if GameServer.joining.is_connected(_on_joining):
 		GameServer.joining.disconnect(_on_joining)
 		GameServer.joined.disconnect(_on_joined)
@@ -149,6 +149,16 @@ func _ready() -> void:
 	audio = MenuAudio.new()
 	audio.setup(self)
 	add_child(audio)
+	_load_game_ahead()
+
+
+## Once the menu is on screen, the game scene is loaded behind it.
+func _load_game_ahead() -> void:
+	var tree: SceneTree = get_tree()
+	for i: int in 2:
+		await tree.process_frame
+	if is_inside_tree() and tree.current_scene == self:
+		GameSceneLoader.request()
 
 
 ## Re-reads the saved worlds and updates Continue and the Load list.
@@ -371,7 +381,7 @@ func _focus_join() -> void:
 
 func _enter_game() -> void:
 	_entering = true
-	get_tree().change_scene_to_file(GAME_SCENE)
+	get_tree().change_scene_to_packed(GameSceneLoader.scene())
 
 
 func _on_delete(slug: String, world_name: String) -> void:

@@ -2,9 +2,9 @@ class_name SoundBank
 extends RefCounted
 ## The generated sounds (tools/gen_audio.gd, assets/audio/) by name: effect ids with
 ## their files, music track ids, the audio bus names, and the loaded streams. Streams load
-## on first use and stay loaded (all effects together are about 4 MB, a music track
-## about 0.4 MB QOA, the ambience beds 0.6 MB QOA). Levels between sounds are baked into the files, so there is no gain
-## table here. Static only.
+## in the background (preload_all()) or on first use, and stay loaded (all effects together
+## are about 4 MB, a music track about 0.4 MB QOA, the ambience beds 0.6 MB QOA). Levels
+## between sounds are baked into the files, so there is no gain table here. Static only.
 
 const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
@@ -278,6 +278,8 @@ const BED_PATH: String = "res://assets/audio/ambience/%s.wav"
 static var _effects: Dictionary[StringName, Array] = {}
 static var _tracks: Dictionary[StringName, AudioStream] = {}
 static var _beds: Dictionary[StringName, AudioStream] = {}
+## Files being loaded in the background (preload_all()) that nobody has fetched yet.
+static var _requested: Dictionary[String, bool] = {}
 
 
 ## The voice of animal `def_id`, calm or hurt; &"" when it has none.
@@ -308,7 +310,7 @@ static func effect(id: StringName) -> Array:
 		push_error("SoundBank: unknown effect '%s'" % id)
 	else:
 		for path: String in effect_paths(id):
-			var stream: AudioStream = load(path) as AudioStream
+			var stream: AudioStream = _load(path)
 			if stream != null:
 				streams.append(stream)
 	_effects[id] = streams
@@ -321,7 +323,7 @@ static func track(id: StringName) -> AudioStream:
 		if not TRACKS.has(id):
 			push_error("SoundBank: unknown track '%s'" % id)
 			return null
-		_tracks[id] = load(track_path(id)) as AudioStream
+		_tracks[id] = _load(track_path(id))
 	return _tracks[id]
 
 
@@ -331,16 +333,39 @@ static func bed(id: StringName) -> AudioStream:
 		if not BEDS.has(id):
 			push_error("SoundBank: unknown bed '%s'" % id)
 			return null
-		_beds[id] = load(BED_PATH % id) as AudioStream
+		_beds[id] = _load(BED_PATH % id)
 	return _beds[id]
 
 
-## Loads every effect and the `tracks` now (a scene's start), so the first use never
-## reads a file mid-game.
+## Starts loading the `tracks`, the ambience beds and every effect in the background (a scene's
+## start), so nothing waits for some 200 files, and the first use never reads one mid-game. A
+## sound that is wanted before it is there is waited for. The music comes first: it starts at once.
 static func preload_all(tracks: Array[StringName], with_beds: bool = false) -> void:
-	for id: StringName in EFFECTS:
-		effect(id)
-	for id: StringName in (BEDS if with_beds else [] as Array[StringName]):
-		bed(id)
 	for id: StringName in tracks:
-		track(id)
+		if not _tracks.has(id):
+			_request(track_path(id))
+	for id: StringName in (BEDS if with_beds else [] as Array[StringName]):
+		if not _beds.has(id):
+			_request(BED_PATH % id)
+	for id: StringName in EFFECTS:
+		if not _effects.has(id):
+			for path: String in effect_paths(id):
+				_request(path)
+
+
+## Fetches what is still loading in the background, before the game closes.
+static func finish() -> void:
+	for path: String in _requested:
+		ResourceLoader.load_threaded_get(path)
+	_requested.clear()
+
+
+static func _request(path: String) -> void:
+	if not _requested.has(path) and ResourceLoader.load_threaded_request(path) == OK:
+		_requested[path] = true
+
+
+static func _load(path: String) -> AudioStream:
+	if _requested.erase(path):
+		return ResourceLoader.load_threaded_get(path) as AudioStream
+	return load(path) as AudioStream

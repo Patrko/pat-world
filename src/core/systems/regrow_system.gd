@@ -17,9 +17,9 @@ const POSTPONE_TICKS: int = 20
 
 func tick(state: GameState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
-	if state.world.node_state.is_empty():
-		return events
 	var now: int = state.clock.total_ticks()
+	if state.world.node_state.is_empty() or now < state.world.next_regrow_tick():
+		return events
 	var due: Array[Vector2i] = []
 	for tile: Vector2i in state.world.node_state:
 		var entry: Dictionary = state.world.node_state[tile]
@@ -30,7 +30,9 @@ func tick(state: GameState) -> Array[GameEvent]:
 		var node_id: StringName = state.world.node_id_at(tile)
 		var node: NodeDef = ContentDB.node(node_id)
 		if node != null and node.blocks_movement and is_tile_occupied(state, tile):
-			state.world.node_state[tile]["regrow_tick"] = now + POSTPONE_TICKS
+			var later: Dictionary = state.world.node_state[tile]
+			later["regrow_tick"] = now + POSTPONE_TICKS
+			state.world.set_node_entry(tile, later)
 			continue
 		state.world.node_state.erase(tile)
 		if state.world.planted.has(tile):

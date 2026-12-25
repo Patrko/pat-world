@@ -27,8 +27,7 @@ func tick(state: GameState) -> Array[GameEvent]:
 					player.skill_cooldowns[skill_id] = left
 				else:
 					player.skill_cooldowns.erase(skill_id)
-	for entity_id: int in state.entities:
-		var entity: EntityState = state.entities[entity_id]
+	for entity: EntityState in state.sorted_entities():
 		if entity.invulnerable_ticks > 0:
 			entity.invulnerable_ticks -= 1
 	return []

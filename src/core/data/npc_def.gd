@@ -68,7 +68,8 @@ static func spot_act(spot: Dictionary) -> StringName:
 
 
 static func entry_hour(entry: Dictionary) -> int:
-	return SerialUtil.to_int(entry.get("hour"), -1)
+	var hour: Variant = entry.get("hour")
+	return hour if hour is int else SerialUtil.to_int(hour, -1)
 
 
 static func entry_do(entry: Dictionary) -> StringName:

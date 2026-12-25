@@ -4,9 +4,9 @@ extends TestCase
 ## tick; the median is what counts (task 28): a few ticks interrupted by other programs
 ## do not move it, as they do the average.
 ##
-## The limit: the median measured 726..764 us on an idle machine and 851..1367 us next to
-## two other busy Godot processes. 1500 us is a tenth above the slowest loaded run and
-## about twice an idle one, so a step that takes clearly more than twice as long fails.
+## The limit: the median measured 914..984 us alone (2.0), up to 2000 us next to five other busy
+## Godot processes. So when it fails in a run with others beside it, run this test alone: only that
+## counts. 1500 us is about half more than it takes alone.
 
 const TICKS: int = 2000
 const ENEMIES: int = 40

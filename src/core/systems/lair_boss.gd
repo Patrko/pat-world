@@ -50,6 +50,8 @@ static func is_boss(entity: EntityState) -> bool:
 
 ## The living boss of kind `def_id` on the map, or null.
 static func living_boss(state: GameState, def_id: StringName) -> EntityState:
+	if not state.enemy_kinds().has(def_id):
+		return null
 	for enemy: EntityState in Enemies.living(state):
 		if enemy.def_id == def_id:
 			return enemy
@@ -111,8 +113,11 @@ static func spawn_position(state: GameState, def: EnemyDef) -> Vector2:
 ## state.
 static func check_spawn(state: GameState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
+	if state.world.map == null:
+		return events
 	for lair_id: StringName in WorldGen.LAIR_IDS:
-		if not has_lair(state, lair_id) or not _player_near(state, home_center(state, lair_id)):
+		if not state.world.map.lairs.has(lair_id) or _is_far(state, state.world.map.lairs[lair_id]) \
+				or not has_lair(state, lair_id) or not _player_near(state, home_center(state, lair_id)):
 			continue
 		var def: EnemyDef = boss_def(lair_id)
 		if def == null or state.world.is_boss_defeated(def.id) or living_boss(state, def.id) != null:
@@ -124,6 +129,16 @@ static func check_spawn(state: GameState) -> Array[GameEvent]:
 		EnemyAI.init_ai(boss, pos, 0, state.rng.stream(SpawnSystem.RNG_STREAM), state.tick)
 		events.append(SpawnSystem.spawned_event(boss))
 	return events
+
+
+## True when every player is far beyond the reach of _player_near() for the lair on `lair`,
+## wherever around it its boss waits: the quick answer of nearly every tick.
+static func _is_far(state: GameState, lair: Rect2i) -> bool:
+	var corner: Vector2 = Vector2(lair.position) * _TILE
+	for player_id: int in state.players:
+		if state.players[player_id].position.distance_to(corner) <= SPAWN_RADIUS_TILES * _TILE * 5.0:
+			return false
+	return true
 
 
 ## True when a valid player's feet are within SPAWN_RADIUS_TILES tiles of `center`.
