@@ -273,7 +273,7 @@ fields and files side by side; nobody reformats or reorders shared files.
 - [x] **41b. Views: wastes, dragon, status effects** · game-animation · after 38.
 - [x] **41c. Views: weather, blood moon, meteors, elites, streak** · game-animation · after 37, 38.
 - [x] **42. Sound, part 2** · game-animation · after 37.
-- [ ] **43. Integration** · savvy-heavy · after all (no extra work for worlds from before 2.0: the user does not need them): co-op, soak, balance bot, performance.
+- [x] **43. Integration** · savvy-heavy · after all (no extra work for worlds from before 2.0: the user does not need them): co-op, soak, balance bot, performance.
 
 ## Later
 
