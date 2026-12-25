@@ -180,6 +180,42 @@ func test_a_resting_animal_misses_nothing() -> void:
 	assert_true(resting > 1000 and called > 1000, "both happen: %d resting, %d not" % [resting, called])
 
 
+## The same for a raider that stands before a wall.
+func test_a_waiting_raider_misses_nothing() -> void:
+	f = CombatFixture.new(3, 100)
+	f.state.clock.day = 9
+	f.state.clock.tick_in_day = ClockState.ticks_at(22)
+	f.put_player(WorldState.tile_center(Vector2i(50, 50)))
+	f.player.spawn_point = f.player.position
+	for i: int in range(-4, 5):
+		for tile: Vector2i in [Vector2i(50 + i, 46), Vector2i(50 + i, 54), Vector2i(46, 50 + i), Vector2i(54, 50 + i)]:
+			f.state.world.put_structure(tile, WorldState.make_structure_entry(&"wall"))
+	f.state.world.events.moon_active = true
+	for i: int in 20:
+		var def_id: StringName = [&"slime", &"wolf", &"goblin", &"cave_bat", &"skeleton"][i % 5]
+		RaidSystem.enlist(f.with_ai(f.enemy(def_id, f.center() + Vector2.from_angle(TAU * i / 20) * 120.0, 100000)))
+	var system: RaidSystem = RaidSystem.new()
+	var waiting: int = 0
+	var acting: int = 0
+	for tick: int in 300:
+		f.player.hp = 100
+		if tick % 20 == 0:
+			f.state.sorted_entities()[tick % 7].hp -= 1 # hit: it does not wait
+		for e: EntityState in Enemies.living(f.state):
+			if not RaidSystem.is_waiting(f.state, e):
+				acting += 1
+				continue
+			waiting += 1
+			var before: Dictionary = e.to_dict()
+			var events: Array[GameEvent] = []
+			system._tick_enemy(f.state, e, Enemies.def_of(e), f.state.rng.stream(EnemyAI.RNG_STREAM), events)
+			if e.to_dict() != before or not events.is_empty():
+				assert_eq(e.to_dict(), before, "%s, tick %d" % [e.def_id, tick])
+				return
+		f.step()
+	assert_true(waiting > 300 and acting > 300, "both happen: %d waiting, %d not" % [waiting, acting])
+
+
 # --- definitions ------------------------------------------------------------------------
 
 ## ContentHash covers every script variable of a definition. One that is filled in while playing

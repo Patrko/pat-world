@@ -135,6 +135,7 @@ const PROJECTILE_EXTRA_RANGE_PX: float = 32.0
 const _TPS: float = float(ClockState.TICKS_PER_SECOND)
 const _TILE: float = float(WorldMap.TILE_SIZE)
 const _PATH_DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
+const _NO_WAY: Vector2i = Vector2i(-1000000, -1000000)
 
 
 ## Fresh AI memory for `entity` at state.tick `tick`: idle at `home` for a random time
@@ -395,8 +396,10 @@ static func plan_path(state: GameState, entity: EntityState, target_center: Vect
 		return out
 	# Most bodies fit on one tile: every tile is then asked for once, and needs no cache.
 	var one_tile: bool = cells == Vector2i.ONE
+	var half: Vector2 = Vector2(cells) * 0.5
+	# Where each position was reached from; _NO_WAY for one that is not free.
 	var parents: Dictionary[Vector2i, Vector2i] = {start: start}
-	var taken: Dictionary[Vector2i, bool] = {}
+	var explored: int = 1
 	var queue: Array[Vector2i] = [start]
 	var head: int = 0
 	var goal: Vector2i = start
@@ -404,24 +407,25 @@ static func plan_path(state: GameState, entity: EntityState, target_center: Vect
 	while head < queue.size():
 		var anchor: Vector2i = queue[head]
 		head += 1
-		var c: Vector2 = _anchor_center(anchor, cells)
+		var c: Vector2 = (Vector2(anchor) + half) * _TILE # _anchor_center()
 		if c.distance_to(target_center) <= reach and has_line_of_sight(state, c, target_center):
 			goal = anchor
 			goal_found = true
 			break
-		if parents.size() >= PATH_MAX_NODES:
+		if explored >= PATH_MAX_NODES:
 			continue
 		for dir: Vector2i in _PATH_DIRS:
 			var next: Vector2i = anchor + dir
-			if parents.has(next) or taken.has(next):
+			if parents.has(next):
 				continue
-			if Collision.is_tile_blocked_for(state, next, flying) if one_tile \
-					else not _anchor_free(state, next, cells, flying, blocked):
-				taken[next] = true
+			if (Collision.is_tile_blocked_flying(state, next) if flying else Collision.is_tile_blocked(state, next)) \
+					if one_tile else not _anchor_free(state, next, cells, flying, blocked):
+				parents[next] = _NO_WAY
 				continue
 			parents[next] = anchor
 			queue.append(next)
-			if parents.size() >= PATH_MAX_NODES:
+			explored += 1
+			if explored >= PATH_MAX_NODES:
 				break
 	if not goal_found:
 		return out

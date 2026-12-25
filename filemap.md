@@ -411,7 +411,7 @@
 - `tests/core/combat_fixture.gd` — `CombatFixture`: grass map, player facing right, enemy/hold/step helpers, AI helpers (`put_player`, `with_ai`, `engage`, `steps_until_state`)
 - `tests/core/test_{combat,player_defense,skills_and_bow,combat_fight}.gd` — task 15a rules; the scripted fight pins a hash
 - `tests/core/test_{enemy_ai,spawn_system,lair_boss}.gd` — task 15b rules; `test_enemy_ai_perf.gd` — 40 enemies + 2 players bench (< 1 ms/tick)
-- `tests/core/test_lookups.gd` — everything kept to save time (entity lists, footprints, regrowth, floods, resting animals) says the same as working it out again
+- `tests/core/test_lookups.gd` — everything kept to save time (entity lists, footprints, regrowth, floods, resting animals, waiting raiders) says the same as working it out again
 - `tests/core/test_status_effects.gd`, `test_wastes_enemies.gd`, `test_dragon.gd` — effects, burning ground, heat; the wastes' special enemies; the dragon, with fights played by `dragon_fighter.gd` (`DragonFighter`)
 - `tests/core/test_{weather,meteors,elites,difficulty,blood_moon}.gd` — world events (elites: kill streaks too; difficulty: what NPCs know too); `test_blood_moon_night.gd` — whole nights with a bot on 3 seeds; `test_raid_perf.gd` — 40 raiders bench
 - `tests/core/test_weapons.gd`, `test_potions.gd`, `test_big_skills.gd`, `test_weapon_balance.gd` — special weapons, potions, level 12-18 skills; damage table and bot fights

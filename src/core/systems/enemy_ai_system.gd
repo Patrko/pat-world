@@ -77,16 +77,14 @@ extends System
 
 const _UNAWARE: Array[StringName] = [EnemyAI.STATE_IDLE, EnemyAI.STATE_WANDER]
 
+## During a blood moon the raiders belong to RaidSystem, which has true here, and everybody else
+## to the other systems.
+var for_raiders: bool = false
+
 
 ## True for the enemies this system runs.
 func _handles(def: EnemyDef) -> bool:
 	return def.brain.is_empty()
-
-
-## True for the enemies of _handles() this system runs during a blood moon (only asked then):
-## raiders belong to RaidSystem.
-func _runs(_state: GameState, entity: EntityState) -> bool:
-	return not entity.ai.has(RaidSystem.KEY_RAID)
 
 
 func tick(state: GameState) -> Array[GameEvent]:
@@ -105,13 +103,15 @@ func tick(state: GameState) -> Array[GameEvent]:
 			defs[def_id] = kind
 	for enemy: EntityState in enemies:
 		var def: EnemyDef = defs.get(enemy.def_id)
-		if def == null or not state.entities.has(enemy.id) or (moon and not _runs(state, enemy)):
+		if def == null or (moon and enemy.ai.has(RaidSystem.KEY_RAID) != for_raiders) or not state.entities.has(enemy.id):
 			continue
 		# Time slicing: an idle enemy only acts on its sight-check tick, unless it was just
 		# hit (a hit sets invulnerable_ticks) or is being knocked back.
 		if enemy.ai_state == EnemyAI.STATE_IDLE and (state.tick + enemy.id) % EnemyAI.SIGHT_CHECK_TICKS != 0 \
 				and enemy.invulnerable_ticks <= 0 and enemy.forced_ticks_left <= 0 \
 				and (night or not def.night_only):
+			continue
+		if for_raiders and night and RaidSystem.is_waiting(state, enemy):
 			continue
 		_tick_enemy(state, enemy, def, rng, events)
 	return events
