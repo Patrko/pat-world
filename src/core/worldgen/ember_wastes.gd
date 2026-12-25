@@ -52,6 +52,10 @@ const HUT_WATER_TILES: int = 4
 ## The other homes keep this far from the wastes where the island has room for it: everybody
 ## visits them in the first days, and scorpions and fire slimes are no company then.
 const HOME_WASTES_TILES: int = 16
+## Where it has not: who may live closer to them, one after the other. The Hermit, whom
+## everybody meets first, comes last.
+const HOMES_GIVE_WAY: Array[StringName] = [WorldGen.NPC_FISHER, WorldGen.NPC_RANGER, WorldGen.NPC_SMITH,
+		WorldGen.NPC_FARMER, WorldGen.NPC_HERMIT]
 ## Sites tried per dwelling (a random choice of all of them), and steps of the search for a
 ## set that keeps every distance.
 const SITES_PER_DWELLING: int = 160
@@ -184,8 +188,11 @@ static func place_dwellings(map: WorldMap, rng: RandomNumberGenerator, reachable
 	for npc: StringName in sites:
 		quiet[npc] = sites[npc] if npc == WorldGen.NPC_ALCHEMIST else _away_from_wastes(map, sites[npc], wastes_sat)
 	map.dwellings = _choose_sites(quiet, rng)
-	if map.dwellings.is_empty(): # a small island: better beside the wastes than nowhere
-		map.dwellings = _choose_sites(sites, rng)
+	for npc: StringName in HOMES_GIVE_WAY: # a small island: better beside the wastes than nowhere
+		if not map.dwellings.is_empty():
+			break
+		quiet[npc] = sites[npc]
+		map.dwellings = _choose_sites(quiet, rng)
 	if map.dwellings.is_empty():
 		map.problems.append("no room for every dwelling")
 		return
