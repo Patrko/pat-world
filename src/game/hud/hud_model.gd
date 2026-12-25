@@ -202,6 +202,16 @@ static func prompt_side(facing: Vector2i, clear_above: bool = false) -> StringNa
 	return PROMPT_BELOW if facing == Vector2i.DOWN else PROMPT_ABOVE
 
 
+## The direction (one of the four) in which something `offset` away lies; `fallback` for a
+## thing right here.
+static func direction_to(offset: Vector2, fallback: Vector2i) -> Vector2i:
+	if offset.is_zero_approx():
+		return fallback
+	if absf(offset.x) >= absf(offset.y):
+		return Vector2i.RIGHT if offset.x > 0.0 else Vector2i.LEFT
+	return Vector2i.DOWN if offset.y > 0.0 else Vector2i.UP
+
+
 ## Top-left screen position of the interaction prompt panel of `size` (its pointer not
 ## included) for a target whose bracket bounds (TargetOutline.target_bounds(), in
 ## screen pixels) are `bounds`, for a player facing `facing`, inside a screen of

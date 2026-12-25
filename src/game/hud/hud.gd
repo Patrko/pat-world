@@ -308,6 +308,10 @@ func _update_prompt(state: GameState, player: PlayerState) -> void:
 	# An animal's bubble and hearts are above it; a rider's own horse has none.
 	if target["kind"] == Interaction.KIND_ANIMAL and target.get("action") != Interaction.ACTION_DISMOUNT:
 		clear_above = true
+		# It need not stand exactly where the player looks: the sign keeps off the player.
+		var animal: EntityState = state.entities.get(target.get("entity_id", 0), null)
+		if animal != null:
+			facing = HudModel.direction_to(animal.position - player.position, facing)
 	var pos: Vector2i = HudModel.prompt_position(bounds, prompt_size, facing, _screen_size(), clear_above)
 	var side: StringName = HudModel.prompt_side(facing, clear_above)
 	prompt.position = Vector2(pos)
