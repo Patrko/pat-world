@@ -3,7 +3,7 @@ extends RefCounted
 ## The elite enemies on the map (SPEC 11.7): gives every EnemyView of one its EliteLook, read
 ## from the state, so it is right after loading or joining. Swift ones leave a trail, coins
 ## glitter off a golden one, a vampire's healing shows in green, and enemies that leave by
-## themselves go up in smoke or in a puff. View only.
+## themselves go up in smoke or in a puff. NameLayout keeps their names apart. View only.
 
 const HEAL_COLOR: Color = Color("5de05a")
 const TRAIL_SECONDS: float = 0.07
@@ -26,6 +26,8 @@ var view: Rect2 = Rect2()
 
 ## Tint of the rings (unshaded).
 var shine: Color = Color.WHITE
+
+var names: NameLayout = NameLayout.new()
 
 var _looks: Dictionary[int, EliteLook] = {}
 var _tick: int = -1
@@ -82,11 +84,42 @@ func update(state: GameState, p_view: Rect2, delta: float) -> void:
 			sprinkle(body.body_center(), 1)
 
 
+func has_names() -> bool:
+	return not _looks.is_empty()
+
+
+## Places the names, after the camera and the HUD: the enemies nearest to `player_at` (world)
+## first, on a screen of `screen` px, clear of `taken` (screen). `to_screen`: the camera.
+func place_names(player_at: Vector2, to_screen: Transform2D, screen: Vector2, taken: Array[Rect2i],
+		delta: float) -> void:
+	var to_world: Transform2D = to_screen.affine_inverse()
+	var seen: Rect2 = to_world * Rect2(Vector2.ZERO, screen)
+	var used: Array[Rect2] = []
+	for rect: Rect2i in taken:
+		used.append(to_world * Rect2(rect))
+	var wanted: Array[NameLayout.Name] = []
+	var looks: Array[EliteLook] = []
+	for look: EliteLook in _looks.values():
+		var label: NameLayout.Name = look.label
+		var feet: Vector2 = look.view.position
+		if look.has_name and seen.has_point(feet + look.middle):
+			label.box = Rect2(feet + look.name_corner, label.box.size)
+			label.distance = player_at.distance_to(feet)
+			wanted.append(label)
+			looks.append(look)
+		elif label.is_shown:
+			look.hide_name()
+	names.place(wanted, to_world * Rect2(Vector2.ZERO, screen).grow(-NameLayout.MARGIN), used, delta)
+	for look: EliteLook in looks:
+		look.show_name()
+
+
 func look_of(entity_id: int) -> EliteLook:
 	return _looks.get(entity_id, null)
 
 
 func resync() -> void:
+	names.clear()
 	_tick = -1
 
 

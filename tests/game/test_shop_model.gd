@@ -160,3 +160,44 @@ func test_panel_binds_rows_and_sends_trades() -> void:
 	panel.hover_button("", 0)
 	assert_eq(panel.hint_label.text, ShopPanel.HINT_IDLE)
 	panel.free()
+
+
+## Entries of the panel's Sell rows from top to bottom, as shown.
+func _shown_sell(panel: ShopPanel) -> Array[int]:
+	var out: Array[int] = []
+	for row: Node in panel.lists[false].get_children():
+		out.append(String(row.name).trim_prefix("Row_s").to_int())
+	return out
+
+
+func test_sell_starts_with_what_the_player_has() -> void:
+	_fx.player.inventory.set_slot(2, ItemStack.new(&"troll_tusk", 1))
+	var in_shop_order: Array[int] = []
+	for row: Dictionary in ShopModel.view(_fx.state, 1, _trader.id)["sell"]:
+		in_shop_order.append(row["entry"])
+	var panel: ShopPanel = ShopPanel.new()
+	panel.set_npc(_trader.id)
+	panel.bind(_fx.state)
+	var opened: Array[int] = _shown_sell(panel)
+	assert_eq(opened.slice(0, 2), [PELT, TUSK] as Array[int], "held first, in shop order")
+	assert_eq(opened.slice(2), in_shop_order.filter(func(e: int) -> bool: return e != PELT and e != TUSK), "then the rest")
+	assert_eq((panel.row_widgets["s%d" % PELT]["name"] as Label).theme_type_variation, &"")
+	assert_eq((panel.row_widgets["s%d" % opened[2]]["name"] as Label).theme_type_variation, &"LabelMuted", "dimmed")
+	# Every button trades the row it stands in.
+	var sent: Array[Command] = []
+	panel.command_requested.connect(func(cmd: Command) -> void: sent.append(cmd))
+	for i: int in opened.size():
+		(panel.lists[false].get_child(i).get_node("X1") as Button).pressed.emit()
+		assert_eq((sent[-1] as TradeCommand).entry_index, opened[i])
+		assert_false((sent[-1] as TradeCommand).buy)
+	# Selling the last one does not move anything, nor does getting something new.
+	_fx.run(sent[1])
+	assert_eq(_fx.player.inventory.count_of(&"troll_tusk"), 0, "the tusk is sold")
+	assert_eq(_fx.player.inventory.count_of(&"wolf_pelt"), 3)
+	_fx.player.inventory.set_slot(3, ItemStack.new(ShopDef.entry_item(ContentDB.shop(&"trader").entries[opened[-1]]), 1))
+	panel.bind(_fx.state)
+	assert_eq(_shown_sell(panel), opened, "the order stays while the shop is open")
+	panel.start()
+	panel.bind(_fx.state)
+	assert_eq(_shown_sell(panel).slice(0, 2), [PELT, opened[-1]] as Array[int], "opened again: put in order")
+	panel.free()

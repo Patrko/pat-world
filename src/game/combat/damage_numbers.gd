@@ -12,6 +12,10 @@ extends Node2D
 ## its box overlaps no number still showing. All numbers rise at the same speed, so ones
 ## that start apart stay apart.
 ##
+## Messages about the player (add_message(): "+N XP", "+N item") also stay clear of the
+## level-up toast (keep_clear(), called by the HUD every frame): what would run under it is
+## held at its edge, the others behind it.
+##
 ## Drawn above the world sprites (z_index) with an unshaded material, so the night tint
 ## leaves them readable, like the HUD. Positions are whole pixels. Add it to the world
 ## canvas (not y-sorted); anchors are world positions (bottom centre of the text).
@@ -53,11 +57,15 @@ class Entry:
 	var age: float = 0.0
 	var life: float = LIFE_SECONDS
 	var rise: float = RISE_PX
+	## Tells the player something, in contrast to a number on an enemy.
+	var is_message: bool = false
+	## How far keep_clear() moved it (whole pixels).
+	var aside: float = 0.0
 
 	## Box (world) at its current age: whole pixels.
 	func rect() -> Rect2:
 		var y_off: float = -floorf(rise * clampf(age / life, 0.0, 1.0))
-		var top_left: Vector2 = Vector2(roundf(start.x - size.x * 0.5), start.y - size.y + y_off)
+		var top_left: Vector2 = Vector2(roundf(start.x - size.x * 0.5), start.y - size.y + y_off + aside)
 		return Rect2(top_left, size)
 
 	func alpha() -> float:
@@ -71,6 +79,8 @@ class Entry:
 var show_damage: bool = true
 
 var _entries: Array[Entry] = []
+## The way keep_clear() moves messages now: 1 down, -1 up, 0 none is moved.
+var _way: int = 0
 
 
 func _init() -> void:
@@ -123,7 +133,14 @@ func add_damage(amount: int, crit: bool, anchor: Vector2) -> Entry:
 
 ## "+N XP" at `anchor` (muted text, slower).
 func add_xp(amount: int, anchor: Vector2) -> Entry:
-	return add_text("+%d XP" % amount, MUTED, anchor, XP_LIFE_SECONDS, XP_RISE_PX)
+	return add_message("+%d XP" % amount, anchor, XP_LIFE_SECONDS, XP_RISE_PX)
+
+
+## Something the player got, at `anchor` (muted text).
+func add_message(text: String, anchor: Vector2, life: float, rise: float) -> Entry:
+	var e: Entry = add_text(text, MUTED, anchor, life, rise)
+	e.is_message = true
+	return e
 
 
 ## Any floating text (outlined); stacked away from the texts still showing.
@@ -147,6 +164,55 @@ func live_rects() -> Array[Rect2]:
 	for e: Entry in _entries:
 		out.append(e.rect())
 	return out
+
+
+func messages() -> Array[Entry]:
+	return _entries.filter(func(e: Entry) -> bool: return e.is_message)
+
+
+## All the room the messages need until they are gone; an empty rect without any.
+func message_area() -> Rect2:
+	var out: Rect2 = Rect2()
+	for e: Entry in messages():
+		var room: Rect2 = e.rect()
+		room = room.grow_side(SIDE_TOP, ceilf(e.rise * (1.0 - clampf(e.age / e.life, 0.0, 1.0))))
+		out = room if not out.has_area() else out.merge(room)
+	return out
+
+
+## Moves the messages out of `blocked` (world), and out of each other's way then: all down or
+## all up, whichever is nearer when the first one is touched, but not above `top`. A moved
+## message does not come back.
+func keep_clear(blocked: Array[Rect2], top: float) -> void:
+	if blocked.is_empty() and _way == 0:
+		return
+	var moving: Array[Entry] = messages()
+	if not moving.any(func(e: Entry) -> bool: return e.aside != 0.0):
+		_way = 0
+		var is_hit: Callable = func(e: Entry) -> bool:
+			return blocked.any(func(rect: Rect2) -> bool: return rect.intersects(e.rect()))
+		if not moving.any(is_hit):
+			return
+		var wall: Rect2 = blocked[0]
+		for rect: Rect2 in blocked:
+			wall = wall.merge(rect)
+		var area: Rect2 = moving[0].rect()
+		var height: float = 0.0
+		for e: Entry in moving:
+			area = area.merge(e.rect())
+			height += e.size.y
+		_way = -1 if area.get_center().y < wall.get_center().y and wall.position.y - height >= top else 1
+	# From the toast outwards, so they keep their order.
+	moving.sort_custom(func(a: Entry, b: Entry) -> bool: return a.rect().position.y * _way < b.rect().position.y * _way)
+	var walls: Array[Rect2] = blocked.duplicate()
+	for e: Entry in moving:
+		for i: int in walls.size():
+			for wall: Rect2 in walls:
+				var box: Rect2 = e.rect()
+				if box.intersects(wall):
+					e.aside += ceilf(wall.end.y - box.position.y) if _way > 0 else floorf(wall.position.y - box.end.y)
+		walls.append(e.rect())
+	queue_redraw()
 
 
 func entries() -> Array[Entry]:

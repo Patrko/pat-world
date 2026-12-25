@@ -13,6 +13,15 @@ static var _unshaded: CanvasItemMaterial = null
 var power: StringName = &""
 var view: EnemyView = null
 var tag: NameTag = null
+## The name for NameLayout, and its top-left corner where it belongs, seen from the feet.
+var label: NameLayout.Name = NameLayout.Name.new()
+var name_corner: Vector2 = Vector2.ZERO
+## The middle of the body, seen from the feet.
+var middle: Vector2 = Vector2.ZERO
+## False once the enemy is dying.
+var has_name: bool = true
+var _name_offset: Vector2 = Vector2.ZERO
+var _name_shows: bool = false
 var _sheet: FxSheet = null
 var _sprite: Sprite2D = null
 var _time: float = 0.0
@@ -43,8 +52,32 @@ func setup(p_view: EnemyView, entity: EntityState) -> void:
 	view.move_child(self, body.get_index())
 	tag = NameTag.new(Elites.title(entity), EliteLooks.name_color(power))
 	tag.position = Vector2(0, EnemyHpBar.offset_for(body.art_height()).y - NAME_GAP)
+	# Until it has a place.
+	tag.visible = false
 	view.add_child(tag)
+	name_corner = tag.position + tag.box.position
+	label.box.size = tag.box.size
 	view.name_room = NAME_ROOM
+	middle = view.body_center() - view.position
+
+
+## Shows the name where NameLayout put it, or hides it.
+func show_name() -> void:
+	if label.is_shown != _name_shows:
+		_name_shows = label.is_shown
+		tag.visible = _name_shows
+	if not _name_shows:
+		return
+	var offset: Vector2 = label.spot - label.box.position
+	if offset != _name_offset:
+		_name_offset = offset
+		tag.position = name_corner - tag.box.position + offset
+
+
+func hide_name() -> void:
+	label.is_shown = false
+	_name_shows = false
+	tag.visible = false
 
 
 ## The ring shines in the dark: `color` instead of the night tint.
@@ -56,7 +89,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	if view.is_dying():
 		visible = false
-		tag.visible = false
+		has_name = false
+		hide_name()
 		return
 	var frame: int = _sheet.frame_at(_time)
 	if _sprite.frame != frame:

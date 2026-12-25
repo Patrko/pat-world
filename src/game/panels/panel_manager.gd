@@ -218,6 +218,7 @@ func open_shop(npc_entity_id: int) -> void:
 	if _open == PanelRules.SHOP:
 		_bind(state)
 	else:
+		shop_panel.start()
 		_set_open(PanelRules.SHOP)
 
 

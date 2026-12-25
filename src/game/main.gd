@@ -144,6 +144,7 @@ func _ready() -> void:
 	hud.world_view = world_view
 	hud.npcs_view = npcs_view
 	hud.boss_bar = combat_views.boss_bar
+	hud.numbers = combat_views.numbers
 	if GameServer.role == GameServer.ROLE_CLIENT:
 		hud.predicting = controller
 	add_child(hud)

@@ -223,3 +223,27 @@ func test_panel_renders_the_map_once_and_moves_markers() -> void:
 	assert_eq(panel.map_view.terrain, texture, "rendered once per map")
 	assert_eq(_marker(panel.map_view.markers(), &"player_up")["tile"], NpcFixture.PLAYER_TILE + Vector2i(2, 0))
 	panel.free()
+
+
+func test_the_arena_is_drawn_with_a_shore() -> void:
+	var map: WorldMap = WorldGen.generate(42)
+	var before: PackedByteArray = map.terrain.duplicate()
+	var drawn: PackedByteArray = ArenaShore.terrain_of(map)
+	assert_eq(map.terrain, before, "the world stays as it is")
+	assert_eq(ArenaShore.terrain_of(map), drawn, "the same every time")
+	var arena: Rect2i = EmberWastes.arena_rect(map.lair_rect(WorldGen.LAIR_DRAGON_NEST))
+	var near: Rect2i = arena.grow(ArenaShore.OUTSIDE)
+	var at_sea: int = 0
+	for i: int in drawn.size():
+		var tile: Vector2i = Vector2i(i % map.width, floori(float(i) / map.width))
+		if drawn[i] != before[i]:
+			assert_true(arena.has_point(tile) or (near.has_point(tile) and Terrain.is_water(before[i])), "only there: %s" % tile)
+		if not arena.has_point(tile) or drawn[i] != Terrain.BASALT:
+			continue
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			at_sea += int(drawn[i + way.x + way.y * map.width] == Terrain.WATER_DEEP)
+	assert_eq(at_sea, 0, "no bare rock beside the deep sea")
+	var middle: Vector2i = arena.get_center()
+	assert_eq(drawn[middle.y * map.width + middle.x], Terrain.BASALT, "still the dark ground of the dragon")
+	map.lairs.erase(WorldGen.LAIR_DRAGON_NEST)
+	assert_eq(ArenaShore.terrain_of(map), before, "no arena: nothing to do")
