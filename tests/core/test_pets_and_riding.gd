@@ -79,6 +79,14 @@ func test_only_one_pet_follows() -> void:
 	assert_eq(Pets.following(f.state, 1), first, "everybody has his own")
 
 
+## A wild one that was there before the pet it takes the place of (its id is lower).
+func test_a_new_pet_sends_the_old_one_home() -> void:
+	var penguin: EntityState = _animal(&"penguin", Vector2(-20, 0), 0)
+	var wolf: EntityState = _animal(&"wolf", Vector2(20, 0))
+	Animals.tame(f.state, penguin, 1)
+	assert_eq([Animals.is_staying(penguin), Animals.is_staying(wolf)], [false, true])
+
+
 func test_a_pet_far_away_comes_at_once() -> void:
 	var state: GameState = MapFixture.grass_state(100, 40, 2)
 	var player: PlayerState = MapFixture.add_player(state, Vector2(1400, 300))

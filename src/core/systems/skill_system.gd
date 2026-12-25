@@ -8,7 +8,7 @@ extends System
 ##   the melee weapon at hand (Combat.skill_strike); the player walks on meanwhile.
 ## - meteor: SkillDef.delay_ticks after the mark everything within reach_px of the aimed place
 ##   is hit (Blast.burst: enemies and wild animals) and gets the skill's effect.
-## A fainted player's skills end; a stunned one's whirl does.
+## A fainted player's skills end, those of one who leaves too (Presence); a stunned one's whirl does.
 ##
 ## Events: `skill_marked` {skill_id, position, radius, ticks} (a meteor will fall there);
 ## `skill_struck` {skill_id, aim, position} at every whirl hit and when the meteor lands (after
@@ -37,6 +37,15 @@ static func is_whirling(player: PlayerState) -> bool:
 		if skill != null and skill.shape == SkillDef.SHAPE_WHIRL:
 			return true
 	return false
+
+
+## Ends everything that runs, without the last hit: the player leaves. Changes state.
+static func stop_all(player: PlayerState) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	for skill_id: StringName in ContentDB.skill_ids():
+		if player.skill_ticks.has(skill_id):
+			_end(player, ContentDB.skill(skill_id), events)
+	return events
 
 
 func tick(state: GameState) -> Array[GameEvent]:

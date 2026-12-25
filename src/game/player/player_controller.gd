@@ -458,11 +458,12 @@ func step_input(state: GameState, player: PlayerState, input: TickInput) -> Arra
 
 ## Walking speed rule: blocking slows the walk (MoveCommand.speed). While a queued
 ## hotbar change may add or remove the shield, the raised flag alone decides: the slower
-## speed is always accepted.
+## speed is always accepted. A co-op client goes by what it sent (MovePrediction.shield).
 func _walk_blocking(player: PlayerState, hotbar_pending: bool) -> bool:
+	var raised: bool = _block_sent if remote else player.blocking
 	if hotbar_pending:
-		return player.blocking and CombatInput.can_act(player)
-	return Combat.is_blocking(player)
+		return raised and CombatInput.can_act(player)
+	return Combat.is_blocking_when(player, raised)
 
 
 func _unhandled_input(event: InputEvent) -> void:

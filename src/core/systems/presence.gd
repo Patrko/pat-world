@@ -79,7 +79,7 @@ static func enter(state: GameState, player_id: int, p_name: String) -> Array[Gam
 
 
 ## Takes player `player_id` out of the world: its dialogue and shop close, the shield drops, a
-## forced motion stops, it gets out of bed, and a fainted player respawns first (with the
+## forced motion and its skills stop, it gets out of bed, and a fainted player respawns first (with the
 ## usual losses, so leaving does not save the items). The rest of the character waits in
 ## away_players. Returns the events, last `player_left` {name}. Changes state.
 static func leave(state: GameState, player_id: int) -> Array[GameEvent]:
@@ -96,6 +96,7 @@ static func leave(state: GameState, player_id: int) -> Array[GameEvent]:
 	Motion.stop(player)
 	events.append_array(Riding.dismount(state, player, "left"))
 	events.append_array(Fishing.stop(player, "stopped"))
+	events.append_array(SkillSystem.stop_all(player))
 	var pet: EntityState = Pets.following(state, player_id)
 	if pet != null:
 		# It waits here until its owner is back.
