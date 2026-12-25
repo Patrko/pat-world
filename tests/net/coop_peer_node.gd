@@ -6,8 +6,11 @@ extends Node
 ## and at the end "R <json>" with counters and measurements.
 ##
 ## --role=host|client --port=N --out=FILE --folder=DIR --seconds=N --seed=N --name=TEXT
-## --bot=play|walk|none --world=camp|walk|big --hour=N --checks=TICKS
-## Client: --code (joins with a friend code: --port is the host's SocketLink), --leave-at=S --back-at=S (leaves and joins again), --corrupt-at=S (changes its own
+## --bot=play|walk|all|none --world=camp|walk|big, or a place of CoopLand (then the friends Ann, Ben
+## and Cat are the players 2 to 4 of that world) --hour=N --checks=TICKS --plan=NAME,... (what the
+## bots `all` do, else everything) --speed=N (game time runs N times as fast)
+## Client: --feel (after a hook, a shadow step, getting on a horse or a teleporter the bot stands still
+## for a moment, and how the character is drawn then is measured) --leave-every=S (stays about that long, leaves in whatever it does, comes back soon) --code (joins with a friend code: --port is the host's SocketLink), --leave-at=S --back-at=S (leaves and joins again), --corrupt-at=S (changes its own
 ## state behind the game's back), --delay=S (waits before joining), --token=NAME.
 ## --internet (run_internet.gd): the host makes a real friend code, tells it the friend through
 ## a file, and --seconds only count from the moment the friend is in (0 = end when the code works).
@@ -16,6 +19,7 @@ extends Node
 const FRAME_USEC: int = 16667
 ## The code for the other process; the friend deletes it.
 const CODE_FILE: String = "code"
+const FRIENDS: Array[String] = ["Ann", "Ben", "Cat"]
 
 var args: Dictionary[String, String] = {}
 var _server: Node
@@ -25,6 +29,20 @@ var _seconds: float = 0.0
 var _last_usec: int = 0
 var _ending: bool = false
 var _left: bool = false
+var _next_leave: float = 20.0
+var _belongings: Dictionary[int, Dictionary] = {}
+var _broken: Dictionary[String, bool] = {}
+var _feel: Dictionary[String, Array] = {}
+## Corrections of more than 4 px that went back where the last one came from.
+var _bounces: int = 0
+var _last_jump: Vector2 = Vector2.ZERO
+var _last_jump_at: float = -10.0
+## Types of the own player's events of this tick.
+var _own_events: PackedStringArray = PackedStringArray()
+var _own_tick: int = 0
+var _feel_type: String = ""
+var _feel_left: float = 0.0
+var _feel_path: Array[Vector2] = []
 var _started_join: float = 0.0
 var _check_every: int = 100
 var _last_check: int = -1
@@ -106,7 +124,8 @@ func _process(_delta: float) -> void:
 	_check_usec = 0
 	_bot_usec_before = 0 if _bot == null else _bot.spent_usec
 	var started: int = Time.get_ticks_usec()
-	_server.call("_process", delta)
+	# A goodbye takes its real time: the packets it waits for do not come faster.
+	_server.call("_process", delta * (1.0 if _left or _ending else float(args.get("speed", "1"))))
 	var spent: int = Time.get_ticks_usec() - started - _check_usec
 	if _bot != null:
 		spent -= _bot.spent_usec - _bot_usec_before
@@ -133,12 +152,14 @@ func _schedule() -> void:
 		if args.has("back-at") and _left and _joins == 1 and _started_join < float(args["back-at"]) \
 				and _seconds > float(args["back-at"]):
 			_join()
+		if args.has("leave-every"):
+			_come_and_go(float(args["leave-every"]))
 		if args.has("corrupt-at") and not _corrupted and _seconds > float(args["corrupt-at"]):
 			_corrupted = true
 			GameServer.state.players[1].inventory.set_slot(20, ItemStack.new(&"coin", 7))
 			_line("L corrupted at tick %d" % GameServer.state.tick)
 	if args.has("internet") and _joins == 0:
-		if _seconds > 1900.0:
+		if _seconds > float(args.get("code-wait", "1900")):
 			_line("L no code")
 			_finish()
 		return
@@ -147,20 +168,70 @@ func _schedule() -> void:
 		_finish()
 
 
+## Leaves when it is time and something is going on, comes back 1 to 8 seconds later.
+func _come_and_go(every: float) -> void:
+	if _joins == 0:
+		return
+	if not _left:
+		if GameServer.state == null or _seconds < _next_leave:
+			return
+		var player: PlayerState = GameServer.state.players[GameServer.local_player_id]
+		var doing: String = CoopRules.doing(GameServer.state, player)
+		var around: String = CoopRules.around(GameServer.state, player)
+		var special: bool = doing not in ["nothing", "a dash"] or around.contains(" in the air") \
+				or around.contains(" falling") or around.contains("dragon")
+		if not special and _seconds < _next_leave + 20.0:
+			return
+		_line("L leaving at tick %d during %s (%s) with %s" % [GameServer.state.tick, doing, around, _me_line()])
+		_left = true
+		_next_leave = _seconds + randf_range(1.0, 8.0)
+		_drop_bot()
+		GameServer.leave()
+	elif _seconds >= _next_leave:
+		_left = false
+		_next_leave = _seconds + every * randf_range(0.5, 1.5)
+		_join()
+
+
 func _open() -> void:
 	GameServer.new_game("Test world", int(args.get("seed", "7")))
 	var state: GameState = GameServer.state
 	var world: String = args.get("world", "camp")
-	CoopCamp.prepare(state, world != "walk")
+	var place: bool = CoopLand.PLACES.has(StringName(world))
+	if place:
+		CoopLand.prepare(state, StringName(world))
+	else:
+		CoopCamp.prepare(state, world != "walk")
 	if world == "big":
 		CoopCamp.develop(state)
 	if args.has("hour"):
 		state.clock.tick_in_day = ClockState.ticks_at(int(args["hour"].get_slice(":", 0)), int(args["hour"].get_slice(":", 1)))
 	var reason: StringName = GameServer.host_open(int(args["port"]), "Host")
 	_line("L host_open %s" % reason)
+	for i: int in FRIENDS.size() if place else 0:
+		var token: PackedByteArray = NetIdentity.load_token(args["folder"].path_join("token_%s.bin" % FRIENDS[i]))
+		GameServer.net_host().player_keys[NetIdentity.key_of(token)] = 2 + i
 	_line("P %d" % GameServer.net_host().socket_port())
 	GameServer.pre_step.connect(_check_host)
+	if place:
+		GameServer.player_left.connect(_remember)
+		GameServer.player_joined.connect(_compare)
 	_start_bot()
+
+
+## Host: what a friend owns is the same when it comes back.
+func _remember(player_id: int, _who: String) -> void:
+	if GameServer.state != null and GameServer.state.away_players.has(player_id):
+		_belongings[player_id] = CoopRules.belongings(GameServer.state.away_players[player_id])
+
+
+func _compare(player_id: int, _who: String) -> void:
+	if not _belongings.has(player_id):
+		return
+	var now: Dictionary = CoopRules.belongings(GameServer.state.players[player_id])
+	for key: String in now:
+		if now[key] != _belongings[player_id][key]:
+			_line("L broken: %s of player %d changed while it was away" % [key, player_id])
 
 
 func _join() -> void:
@@ -220,8 +291,14 @@ func _start_bot() -> void:
 	if args.get("bot", "play") == "none":
 		return
 	_bot = CoopBot.new()
+	if args.get("bot", "play") == "all":
+		var actor: CoopActor = CoopActor.new()
+		for plan: String in args.get("plan", "").split(",", false):
+			actor.brain.only.append(StringName(plan))
+		_bot.free()
+		_bot = actor
 	_bot.only_walk = args.get("bot", "play") == "walk"
-	_bot.rng.seed = hash(args.get("name", "Host") + args.get("seed", "7"))
+	_bot.rng.seed = hash(args.get("name", "Host") + args.get("seed", "7") + str(_joins))
 	add_child(_bot)
 	_drawn = Vector2.INF
 
@@ -234,6 +311,11 @@ func _drop_bot() -> void:
 
 func _check_host() -> void:
 	_check(GameServer.state)
+	if CoopLand.PLACES.has(StringName(args.get("world", "camp"))) and GameServer.state.tick % 200 == 0:
+		for problem: String in CoopRules.broken(GameServer.state):
+			if not _broken.has(problem):
+				_broken[problem] = true
+				_line("L broken: %s (tick %d)" % [problem, GameServer.state.tick])
 	if args.has("copies") and GameServer.state.tick % int(args["copies"]) == 0:
 		_check_copy(GameServer.state)
 
@@ -276,6 +358,7 @@ func _measure(ms: float, delta: float) -> void:
 		if _drawn != Vector2.INF:
 			_worst_draw_step = maxf(_worst_draw_step, _drawn.distance_to(at) / maxf(delta, 0.001))
 		_drawn = at
+		_feel_step(at, delta)
 	var side: Object = GameServer.net_host() if args["role"] == "host" else null
 	if side != null:
 		var host: NetHost = GameServer.net_host()
@@ -300,7 +383,40 @@ func _measure(ms: float, delta: float) -> void:
 			_pings.append(float(client.net.ping_ms()))
 
 
+## --feel: the way the own character is drawn from the moment the host's answer is here.
+func _feel_step(at: Vector2, delta: float) -> void:
+	if _feel_type.is_empty():
+		return
+	_feel_path.append(at)
+	_feel_left -= delta
+	if _feel_left > 0.0:
+		return
+	var way: Vector2 = _feel_path[-1] - _feel_path[0]
+	var back: float = 0.0
+	var step: float = 0.0
+	for i: int in range(1, _feel_path.size()):
+		var move: Vector2 = _feel_path[i] - _feel_path[i - 1]
+		back += maxf(-move.dot(way.normalized()), 0.0)
+		step = maxf(step, move.length())
+	if not _feel.has(_feel_type):
+		_feel[_feel_type] = []
+	# Pixels from start to end, pixels drawn in the wrong direction, the longest way in one picture.
+	_feel[_feel_type].append([roundi(way.length()), snappedf(back, 0.1), roundi(step)])
+	_feel_type = ""
+
+
 func _on_event(e: GameEvent) -> void:
+	if _own_tick != GameServer.state.tick:
+		_own_tick = GameServer.state.tick
+		_own_events.clear()
+	if e.player_id == GameServer.local_player_id:
+		_own_events.append(String(e.type))
+	if args.has("feel") and _bot != null and e.player_id == GameServer.local_player_id and _feel_type.is_empty() \
+			and [&"grapple_used", &"shadow_stepped", &"mounted", &"dismounted", &"player_teleported", &"dodged"].has(e.type):
+		_feel_type = String(e.type)
+		_feel_left = 0.8
+		_feel_path = [_drawn] as Array[Vector2]
+		(_bot as CoopActor).still_ticks = 16
 	_events[String(e.type)] = _events.get(String(e.type), 0) + 1
 
 
@@ -316,9 +432,15 @@ func _on_corrected(offset: Vector2, snap: bool) -> void:
 	_corrections.append(offset.length())
 	if offset.length() > 4.0:
 		var player: PlayerState = GameServer.state.players[GameServer.local_player_id]
-		_line("L correction of %.1f px at tick %d: fainted %s, blocking %s, stamina %.0f, %d moves waiting" % [offset.length(),
-				GameServer.state.tick, player.fainted, player.blocking, player.stamina,
-				GameServer.client_world().prediction.waiting()])
+		_line("L correction of %.1f px (%s) at tick %d: mount %d, effects %s, blocking %s, stamina %.0f, %d moves waiting; %s" % [offset.length(),
+				offset.round(), GameServer.state.tick, player.mount, player.effects.keys(), player.blocking, player.stamina,
+				GameServer.client_world().prediction.waiting(), ", ".join(_own_events)])
+		# There and back again: what a player would see as jumping.
+		if _seconds - _last_jump_at < 0.6 and _last_jump.dot(offset) < -0.5 * _last_jump.length() * offset.length():
+			_bounces += 1
+			_line("L bounce: %s after %s" % [offset.round(), _last_jump.round()])
+		_last_jump = offset
+		_last_jump_at = _seconds
 	if snap:
 		_snaps += 1
 
@@ -348,6 +470,8 @@ func _finish() -> void:
 	if not _pings.is_empty():
 		result["ping_ms"] = _spread(_pings)
 	result["pauses_ms"] = _pauses
+	result["feel"] = _feel
+	result["bounces"] = _bounces
 	if GameServer.state != null:
 		result["tick"] = GameServer.state.tick
 	_line("R " + JSON.stringify(result))

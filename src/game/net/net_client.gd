@@ -207,6 +207,11 @@ func send_command(cmd: Command) -> bool:
 	return true
 
 
+## The number of the last move or command sent.
+func last_seq() -> int:
+	return _seq
+
+
 ## Asks for a new copy of the state, because StateHash slot `slot` differs; not again while
 ## one is on its way.
 func request_resync(slot: int) -> void:

@@ -15,6 +15,8 @@ extends SceneTree
 ##   four     big world, four players playing: host time per tick and traffic
 ##   code     big world, a friend code: Ann 60 +- 10 ms with stalls of 300 ms, Ben 200 +- 40 ms with
 ##            stalls, both over SocketLink (TcpRelay), Cat on the same network over EnetLink
+##   all      everything of version 2.0 (CoopActor) in a world of CoopLand: --world=village|beach|moon|
+##            wastes|snow|dawn --seed= --friends=1..3 --net=lan|ping|far|code --plan= --speed= --hour= --feel
 ##   codewalk prediction over SocketLink: only walking, the same delays
 ## --seconds= how long the host plays, --copies=TICKS the host checks a snapshot that often
 ## (tests that any state can be sent), --keep keeps the output files, --port= first port.
@@ -109,6 +111,8 @@ func _run(case_name: String) -> void:
 			_start_code_friend("Ben", 100.0, 20.0, 7.0, [])
 			_start_friend("Cat", 0.0, 0.0, 0.0, [])
 			_play([])
+		"all":
+			_run_all()
 		"codewalk":
 			_start_host(["--world=walk", "--bot=walk"])
 			_start_code_friend("Ann", 30.0, 5.0, 0.0, ["--bot=walk"])
@@ -123,6 +127,31 @@ func _run(case_name: String) -> void:
 		print("   output in %s" % _folder)
 	else:
 		_remove(_folder)
+
+
+## Case `all`. The friends leave and come back at different times, one of them often.
+func _run_all() -> void:
+	var options: Array = ["--bot=all", "--world=" + _args.get("world", "village"), "--seed=" + _args.get("seed", "7"),
+			"--speed=" + _args.get("speed", "1"), "--plan=" + _args.get("plan", "")]
+	for option: String in ["hour", "feel"]:
+		if _args.has(option):
+			options.append("--%s=%s" % [option, _args[option]])
+	_start_host(options.duplicate())
+	for i: int in int(_args.get("friends", "2")):
+		var player_name: String = ["Ann", "Ben", "Cat"][i]
+		var own: Array = options.duplicate()
+		if i > 0:
+			own.append_array(["--leave-every=%d" % [90, 47][i - 1], "--delay=%d" % (3 * i)])
+		match _args.get("net", "ping"):
+			"lan":
+				_start_friend(player_name, 0.0, 0.0, 0.0, own)
+			"far":
+				_start_friend(player_name, 100.0, 25.0, 0.03, own)
+			"code":
+				_start_code_friend(player_name, [30.0, 100.0, 60.0][i], 15.0, 11.0, own)
+			_:
+				_start_friend(player_name, 40.0 + 20.0 * i, 12.0, 0.02, own)
+	_play([])
 
 
 func _start_host(options: Array) -> void:
@@ -259,6 +288,8 @@ func _check(case_name: String) -> void:
 	print("   Host:")
 	for line: String in host["lines"]:
 		print("      " + line)
+		if line.begins_with("broken"):
+			_fail(line)
 	_print_result(host["result"])
 	if resyncs != expected_resyncs:
 		_fail("%d resyncs, expected %d" % [resyncs, expected_resyncs])
@@ -306,7 +337,7 @@ func _read(player_name: String) -> Dictionary:
 func _print_result(result: Dictionary) -> void:
 	for key: String in ["frame_ms", "snapshot_frame_ms", "sent_bytes_s", "received_bytes_s", "stalls", "worst_tick_gap_ms",
 			"max_waiting_frames", "corrections", "corrections_over_1px", "mean_correction_px", "max_correction_px", "snaps",
-			"forced_corrections", "worst_draw_speed_px_s", "activities", "events", "rejected", "bad_messages", "dropped_moves", "ping_ms"]:
+			"forced_corrections", "worst_draw_speed_px_s", "activities", "events", "rejected", "bad_messages", "dropped_moves", "ping_ms", "feel", "bounces"]:
 		if result.has(key) and (_args.has("verbose") or not ["events", "rejected", "activities"].has(key)):
 			var value: Variant = result[key]
 			print("      %s: %s" % [key, str(snappedf(value, 0.01)) if value is float else str(value)])

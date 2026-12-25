@@ -69,10 +69,11 @@ static func set_following(state: GameState, pet: EntityState, follow: bool) -> A
 	var events: Array[GameEvent] = []
 	var owner: int = Animals.owner_of(pet)
 	if follow:
-		var other: EntityState = following(state, owner)
-		while other != null and other != pet:
-			events.append_array(set_following(state, other, false))
-			other = following(state, owner)
+		for other: EntityState in Animals.all(state):
+			var def: AnimalDef = Animals.def_of(other)
+			if other != pet and Animals.owner_of(other) == owner and not Animals.is_staying(other) \
+					and def != null and def.companion:
+				events.append_array(set_following(state, other, false))
 	pet.data[Animals.KEY_STAY] = not follow
 	if not follow:
 		Animals.set_home(pet, pet.position)

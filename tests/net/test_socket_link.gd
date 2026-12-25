@@ -144,6 +144,25 @@ func test_a_far_friend_with_a_line_that_stops_now_and_then() -> void:
 	assert_true((_host_side()._peers.keys()[0] as NetLink.Peer).ping_ms() >= 80, "host")
 
 
+## Both ends ping every two seconds. What a friend may send of that fills up again: else everybody
+## with a code was thrown out after 200 seconds.
+func test_the_pings_of_a_long_evening() -> void:
+	_coop = CoopFixture.new()
+	var ann: Node = _coop.join("Ann", "", true)
+	_watch(ann)
+	var ends: Array[SocketLink.SocketPeer] = [_host_side()._peers.keys()[0], (ann.call("client_world") as ClientWorld).net._peer]
+	for end: SocketLink.SocketPeer in ends:
+		end.controls = RateLimit.new(SocketLink.CONTROLS_PER_SECOND, 6.0)
+	for i: int in 15:
+		for end: SocketLink.SocketPeer in ends:
+			end.ping()
+		# Two for each end, and time for four.
+		var until: int = Time.get_ticks_msec() + 100
+		_coop.pump_until(func() -> bool: return Time.get_ticks_msec() >= until)
+	assert_eq(_signals, [] as Array[Array])
+	assert_eq([_host_side().bad_messages, _coop.differences()], [0, ""])
+
+
 func test_a_line_that_goes_dead_ends_for_both() -> void:
 	_through_relay(5.0, 0.0)
 	var ann: Node = _coop.join("Ann", "", true)

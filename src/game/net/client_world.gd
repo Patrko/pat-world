@@ -123,6 +123,8 @@ func submit(cmd: Command) -> void:
 		prediction.add(sim.state, player, seq, motion, move.sprinting)
 	elif not net.send_command(cmd):
 		push_warning("GameServer: a client cannot send the command %s." % cmd.type_name())
+	elif cmd is SetBlockCommand:
+		prediction.shield(net.last_seq(), (cmd as SetBlockCommand).active)
 
 
 func own_player() -> PlayerState:
