@@ -196,6 +196,8 @@ func _ready() -> void:
 	audio.watch_others(others)
 	audio.hints = people.hints.guide
 	add_child(audio)
+	# The pictures of everybody who can turn up later.
+	add_child(ArtWarmup.new())
 
 	_apply_settings(GameSettings.settings)
 	GameSettings.changed.connect(_apply_settings)

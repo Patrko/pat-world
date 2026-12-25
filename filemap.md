@@ -191,6 +191,7 @@
 - `src/game/world/planted_trees.gd` — `PlantedTrees`: growth stage of a planted tree, events that redraw its tile
 - `src/game/world/world_viewer.tscn`, `world_viewer.gd` — dev viewer: `-- --seed=N`, WASD pan, Z zoom 1×/¼×, `--bench`, `--shots=...` (spawn, coast, deep_coast, dirt, forest_rocky, base, …); `--base` builds the test base
 - `src/game/anim/animated_character.tscn` + `.gd` — `AnimatedCharacter`: character sheet view (SpriteFrames from `chars/<id>.png` + sidecar, cached per id), origin = feet; `art_rect()`/`set_facing`/`set_moving(speed_scale)`/`play_action`/`hold_windup`/`flash`/`set_faded`/`stop_action`/`release_windup`; signal `action_finished`
+- `src/game/anim/art_warmup.gd` — `ArtWarmup`: loads every creature and effect picture in the first seconds of a game, a little per frame, then frees itself
 - `src/game/anim/drop_shadow.gd` — `DropShadow`: view-drawn ground shadow (INK 35 % pixel ellipse, one cached texture per size), `create`/`create_behind`, `enemy_size(radius, flying)`, `follow_alpha`; first child of player/NPC/enemy views, behind ground item icons
 - `src/game/anim/flash.gdshader` — hit-flash shader (`flash_color`, alpha = strength), set only while flashing
 - `src/game/anim/interpolated_body.gd` — `InterpolatedBody`: smooth whole-pixel motion between 20 Hz ticks (`push_position(p, tick)`, `snap(p)`)
@@ -413,6 +414,7 @@
 - `tests/core/test_{weather,meteors,elites,difficulty,blood_moon}.gd` — world events (elites: kill streaks too; difficulty: what NPCs know too); `test_blood_moon_night.gd` — whole nights with a bot on 3 seeds; `test_raid_perf.gd` — 40 raiders bench
 - `tests/core/test_weapons.gd`, `test_potions.gd`, `test_big_skills.gd`, `test_weapon_balance.gd` — special weapons, potions, level 12-18 skills; damage table and bot fights
 - `tests/core/data/test_shop_loops.gd`, `test_recipes_reachable.gd` — no endless money; every recipe can be made
+- `tests/core/data/test_no_dead_ends.gd` — from an empty bag everything can be got, made, built and finished, also in a peaceful world
 - `tests/net/test_coop_weapons.gd` — a client uses every special weapon
 - `tests/core/test_warmth.gd`, `test_frozen_north.gd` — cold rule; Frozen North data and rules
 - `tests/core/test_progression.gd` — task 17a rules (curve, cap, skill unlock/auto-assign, stat points, equip/unequip, equipped weapon, XP sources)
@@ -449,6 +451,7 @@
 - `tests/game/test_audio_{files,rules,director}.gd` — audio files within limits, pure rules, events to sounds
 - `tests/game/test_art_stand_ins.gd` — every node, enemy, structure and crop shows something
 - `tests/game/test_stats_panel.gd` — cold badge: only while `Warmth.is_cold`, fades without blinking
+- `tests/game/test_art_warmup.gd` — every enemy and animal is among the pictures loaded early
 - `tests/game/test_interpolation.gd` / `test_animated_character.gd` / `test_character_motion.gd` / `test_player_view.gd` — InterpolatedBody, AnimatedCharacter, player view logic
 - `tests/game/test_world_changes.gd` — autotile masks, door runs, crop frames, event redraw sets, redraw without rebuild, placement ghost
 - `tests/game/test_light_layer.gd` — LightLayer per-tile updates, darkness curve, flicker bounds, banded texture
