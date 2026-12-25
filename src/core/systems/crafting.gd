@@ -100,21 +100,30 @@ static func available(state: GameState, player_id: int) -> Array:
 	var out: Array = []
 	if not state.players.has(player_id):
 		return out
+	# The panel asks for the whole list again and again: the station and what the player has
+	# are looked up once, not for every recipe.
 	var player: PlayerState = state.players[player_id]
+	var able: bool = not player.fainted and player.hp > 0
 	var ids: Array[StringName] = ContentDB.recipe_ids()
-	var by_station: Array[StringName] = []
+	var owned: Dictionary[StringName, int] = {}
+	for stack: ItemStack in player.inventory.slots:
+		if stack != null:
+			owned[stack.item_id] = owned.get(stack.item_id, 0) + stack.count
 	for station: StringName in RecipeDef.STATIONS:
+		var station_ok: bool = station_in_range(state, player.position, station)
 		for recipe_id: StringName in ids:
-			if ContentDB.recipe(recipe_id).station == station:
-				by_station.append(recipe_id)
-	for recipe_id: StringName in by_station:
-		var recipe: RecipeDef = ContentDB.recipe(recipe_id)
-		if not is_unlocked(player, recipe):
-			continue
-		out.append({
-			"recipe_id": recipe_id,
-			"craftable": check(state, player_id, recipe_id, 1).is_empty(),
-			"missing": missing_inputs(player.inventory, recipe, 1),
-			"station_ok": station_in_range(state, player.position, recipe.station),
-		})
+			var recipe: RecipeDef = ContentDB.recipe(recipe_id)
+			if recipe.station != station or not is_unlocked(player, recipe):
+				continue
+			var missing: Dictionary[StringName, int] = {}
+			for item_id: StringName in recipe.inputs:
+				var short: int = recipe.inputs[item_id] - owned.get(item_id, 0)
+				if short > 0:
+					missing[item_id] = short
+			out.append({
+				"recipe_id": recipe_id,
+				"craftable": able and station_ok and missing.is_empty() and outputs_fit(player.inventory, recipe),
+				"missing": missing,
+				"station_ok": station_ok,
+			})
 	return out
