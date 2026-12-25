@@ -181,6 +181,8 @@ func _build_difficulty(column: VBoxContainer) -> void:
 	difficulty_label = MenuUi.label("")
 	difficulty_label.name = "DifficultyLabel"
 	difficulty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	difficulty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	difficulty_label.custom_minimum_size = Vector2(0, SettingsRow.HEIGHT)
 	difficulty_label.visible = false
 	column.add_child(difficulty_label)
 
