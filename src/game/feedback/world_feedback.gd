@@ -82,7 +82,9 @@ var world_view: WorldView = null
 var player_view: PlayerView = null
 var ground_items: GroundItemsView = null
 var numbers: DamageNumbers = null
-var panels: PanelManager = null
+## The PanelManager. Only a Node here: with its class the main menu, whose backdrop uses this
+## script, would have to load every panel of the game before it shows.
+var panels: Node = null
 var camera: Camera2D = null
 var player_id: int = GameServer.local_player_id
 ## The other players' views (co-op); null = none.
@@ -127,7 +129,7 @@ func _init() -> void:
 ## Builds the pools under `p_world_view` and wires the views. Call once, before or
 ## after adding this node to the tree.
 func setup(p_world_view: WorldView, p_player_view: PlayerView, p_ground_items: GroundItemsView,
-		p_numbers: DamageNumbers, p_panels: PanelManager, p_camera: Camera2D) -> void:
+		p_numbers: DamageNumbers, p_panels: Node, p_camera: Camera2D) -> void:
 	world_view = p_world_view
 	player_view = p_player_view
 	ground_items = p_ground_items
@@ -159,7 +161,7 @@ func setup(p_world_view: WorldView, p_player_view: PlayerView, p_ground_items: G
 		ground_items.player_id = player_id
 		ground_items.picked_up.connect(_on_picked_up)
 	if panels != null:
-		panels.panel_changed.connect(_on_panel_changed)
+		panels.connect(&"panel_changed", _on_panel_changed)
 	rebuild_campfires()
 	if is_inside_tree():
 		_connect()
