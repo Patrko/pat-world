@@ -60,6 +60,24 @@ func test_it_changes_every_quarter_to_whole_day() -> void:
 	assert_true(seen[Weather.CLEAR] > seen[Weather.STORM])
 
 
+## Rain, storm and fog together take less than half of the time.
+func test_the_sky_is_clear_most_of_the_time() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5
+	_state.clock.day = 9
+	var e: WorldEvents = _state.world.events
+	e.moon_day = 50
+	var ticks: Dictionary[StringName, int] = {}
+	var all: int = 0
+	for i: int in 2000:
+		e.weather = WeatherSystem.draw(_state, rng)
+		var length: int = WeatherSystem.ticks_of(e.weather, rng)
+		ticks[e.weather] = ticks.get(e.weather, 0) + length
+		all += length
+	var clear: float = float(ticks[Weather.CLEAR]) / float(all)
+	assert_true(clear > 0.5 and clear < 0.65, "clear for %.2f of the time" % clear)
+
+
 func test_no_storm_on_day_one_nor_with_other_events() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	var storms: Callable = func() -> int:

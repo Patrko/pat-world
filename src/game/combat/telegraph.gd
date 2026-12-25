@@ -232,8 +232,12 @@ func _fill_sector(r: float, color: Color) -> void:
 	var points: int = maxi(6, int(r * (a1 - a0) * 0.5))
 	var poly: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
 	for i: int in points + 1:
-		poly.append((Vector2.from_angle(lerpf(a0, a1, float(i) / float(points))) * r).round())
-	draw_colored_polygon(poly, color)
+		var at: Vector2 = (Vector2.from_angle(lerpf(a0, a1, float(i) / float(points))) * r).round()
+		if at != poly[poly.size() - 1]:
+			poly.append(at)
+	# A few px in the first moment have no area on whole pixels.
+	if not Geometry2D.triangulate_polygon(poly).is_empty():
+		draw_colored_polygon(poly, color)
 
 
 ## 1 px outline of the sector (or circle) of radius `r`.

@@ -3,8 +3,9 @@ extends System
 ## Changes the weather and does what it does (SPEC 11.7; Weather has the rules for what falls
 ## where). Randomness only from the RNG stream RNG_STREAM.
 ##
-## - A weather lasts a quarter to a whole day, then another one is drawn (Weather.WEIGHTS,
-##   never the same twice in a row): `weather_changed` {weather}. A new world starts clear. No storm on day 1, in a
+## - A weather lasts a quarter to a whole day (clear sky at least half a day, anything else at
+##   most half a day: more than half of the time is fine), then another one is drawn
+##   (Weather.WEIGHTS, never the same twice in a row): `weather_changed` {weather}. A new world starts clear. No storm on day 1, in a
 ##   night with a blood moon or while meteors are on their way.
 ## - Rain and storm, where it rains and not under shelter: players, enemies and animals get
 ##   wet (StatusEffects.WET, which ends burning), dry fields are watered bit by bit
@@ -18,6 +19,8 @@ const RNG_STREAM: StringName = &"weather"
 @warning_ignore("integer_division")
 const MIN_TICKS: int = ClockState.TICKS_PER_DAY / 4
 const MAX_TICKS: int = ClockState.TICKS_PER_DAY
+@warning_ignore("integer_division")
+const HALF_DAY_TICKS: int = ClockState.TICKS_PER_DAY / 2
 
 ## Bodies in the rain are looked at this often (staggered) and stay wet for WET_TICKS after.
 const WET_EVERY_TICKS: int = 40
@@ -45,9 +48,10 @@ func tick(state: GameState) -> Array[GameEvent]:
 	var rng: RandomNumberGenerator = state.rng.stream(RNG_STREAM)
 	var now: int = state.clock.total_ticks()
 	if e.weather_until < 0:
-		e.weather_until = now + rng.randi_range(MIN_TICKS, MAX_TICKS)
+		e.weather_until = now + ticks_of(e.weather, rng)
 	elif now >= e.weather_until:
-		events.append(change(state, draw(state, rng), now + rng.randi_range(MIN_TICKS, MAX_TICKS)))
+		var next: StringName = draw(state, rng)
+		events.append(change(state, next, now + ticks_of(next, rng)))
 	if not Weather.is_rainy(state):
 		return events
 	_wet_bodies(state, events)
@@ -71,6 +75,11 @@ static func change(state: GameState, weather: StringName, until: int) -> GameEve
 	e.weather_until = until
 	e.lightning_tick = state.tick + LIGHTNING_MIN_TICKS
 	return GameEvent.new(&"weather_changed", {"weather": e.weather})
+
+
+## How long weather `id` lasts (class comment).
+static func ticks_of(id: StringName, rng: RandomNumberGenerator) -> int:
+	return rng.randi_range(HALF_DAY_TICKS, MAX_TICKS) if id == Weather.CLEAR else rng.randi_range(MIN_TICKS, HALF_DAY_TICKS)
 
 
 ## The next weather (class comment).

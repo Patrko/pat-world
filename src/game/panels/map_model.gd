@@ -79,21 +79,29 @@ const NUDGES: Array[Vector2i] = [
 
 ## The map as an RGB8 image, width x height px (class comment).
 static func terrain_image(map: WorldMap) -> Image:
+	# Some 65 000 tiles: the ground first, by numbers, then only the tiles with something on them.
 	var bytes: PackedByteArray = PackedByteArray()
 	bytes.resize(map.width * map.height * 3)
+	var paint: PackedInt32Array = PackedInt32Array()
+	for terrain: int in 256:
+		paint.append((TERRAIN_COLORS.get(terrain, UNKNOWN_COLOR) as Color).to_rgba32())
+	var at: int = 0
+	for terrain: int in map.terrain:
+		var rgba: int = paint[terrain]
+		bytes[at] = rgba >> 24
+		bytes[at + 1] = (rgba >> 16) & 255
+		bytes[at + 2] = (rgba >> 8) & 255
+		at += 3
 	var dots: Dictionary[StringName, Color] = node_colors()
-	var i: int = 0
-	for y: int in map.height:
-		for x: int in map.width:
-			var tile: Vector2i = Vector2i(x, y)
-			var color: Color = TERRAIN_COLORS.get(map.terrain_at(tile), UNKNOWN_COLOR)
-			var node_id: StringName = map.nodes.get(tile, &"")
-			if not node_id.is_empty() and dots.has(node_id):
-				color = dots[node_id]
-			bytes[i] = color.r8
-			bytes[i + 1] = color.g8
-			bytes[i + 2] = color.b8
-			i += 3
+	for tile: Vector2i in map.nodes:
+		var node_id: StringName = map.nodes[tile]
+		if not dots.has(node_id) or not map.in_bounds(tile):
+			continue
+		var color: Color = dots[node_id]
+		at = (tile.y * map.width + tile.x) * 3
+		bytes[at] = color.r8
+		bytes[at + 1] = color.g8
+		bytes[at + 2] = color.b8
 	return Image.create_from_data(map.width, map.height, false, Image.FORMAT_RGB8, bytes)
 
 

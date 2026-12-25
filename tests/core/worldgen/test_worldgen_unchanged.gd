@@ -4,7 +4,8 @@ extends TestCase
 ## change or put it into a new version; never edit a released version's values.
 ## Version 1: recorded from the first release (terrain, nodes and spawn: commit 6d2b655;
 ## dwellings and lair: commit d493647). Version 2: recorded when it was added (task 26a).
-## Version 3 (the Ember Wastes): recorded when it was added, for release 2.0.
+## Version 3 (the Ember Wastes): recorded for release 2.0, once more just before it, when the
+## homes moved away from the wastes (no released game had this version yet).
 
 const EXPECTED: Dictionary = {
 	WorldGen.VERSION_ORIGINAL: {
@@ -45,22 +46,22 @@ const EXPECTED: Dictionary = {
 	},
 	WorldGen.VERSION_EMBER_WASTES: {
 		1: {
-			"terrain": "82c8a20e795abdf346c0764924e91d6e96d85756ef2620360e255f2c6fdeed7d",
-			"nodes": "cba59ff11926026a527b028974cd161f48428f552dcc56e38b45652857c8da8c",
+			"terrain": "d3f9d7db8ea0552bf030f0cd5f83932a85759585d35528582f006fc9ac6cce63",
+			"nodes": "15a7d4c7cc6c9744457d5ea661858189d17716b3c7dd7c7f2db3edd2492fa8a2",
 			"node_count": 3524,
 			"spawn": Vector2i(126, 125),
-			"dwellings": {&"hermit": Vector2i(186, 118), &"smith": Vector2i(126, 204), &"farmer": Vector2i(39, 151),
-					&"ranger": Vector2i(185, 54), &"alchemist": Vector2i(212, 173), &"fisher": Vector2i(76, 46)},
-			"lairs": {&"lair": Vector2i(33, 80), &"ice_cave": Vector2i(148, 40), &"dragon_nest": Vector2i(39, 211)},
+			"dwellings": {&"hermit": Vector2i(34, 81), &"smith": Vector2i(218, 138), &"farmer": Vector2i(37, 144),
+					&"ranger": Vector2i(101, 37), &"alchemist": Vector2i(124, 196), &"fisher": Vector2i(179, 80)},
+			"lairs": {&"lair": Vector2i(228, 129), &"ice_cave": Vector2i(200, 62), &"dragon_nest": Vector2i(36, 208)},
 		},
 		42: {
-			"terrain": "19ae49e3413429e3c136da9eb45751f0768c19b55c46d3d4bb9801e0883a2b17",
-			"nodes": "fac53d5bb8ae7b250b7c78ee762aebd309f36ea14cb4df11a935422d56051cca",
-			"node_count": 3128,
+			"terrain": "b008f9d9b2faead1d83bf34e038758f1d40c8a17eeb287dd5165b8b3ce6c4ecd",
+			"nodes": "8c9c2a99be5f2ca7f1f58c55c02a6e5e1f6ff3a6192999ef94b0b272e583b181",
+			"node_count": 3123,
 			"spawn": Vector2i(128, 127),
-			"dwellings": {&"hermit": Vector2i(50, 169), &"smith": Vector2i(58, 108), &"farmer": Vector2i(180, 155),
-					&"ranger": Vector2i(94, 49), &"alchemist": Vector2i(108, 207), &"fisher": Vector2i(196, 85)},
-			"lairs": {&"lair": Vector2i(224, 165), &"ice_cave": Vector2i(165, 50), &"dragon_nest": Vector2i(58, 227)},
+			"dwellings": {&"hermit": Vector2i(51, 87), &"smith": Vector2i(195, 153), &"farmer": Vector2i(59, 148),
+					&"ranger": Vector2i(119, 42), &"alchemist": Vector2i(77, 217), &"fisher": Vector2i(196, 85)},
+			"lairs": {&"lair": Vector2i(224, 165), &"ice_cave": Vector2i(181, 56), &"dragon_nest": Vector2i(199, 225)},
 		},
 	},
 }

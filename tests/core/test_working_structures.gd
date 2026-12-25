@@ -359,6 +359,9 @@ func test_a_jump() -> void:
 	assert_eq(CombatFixture.of_type(events, &"player_teleported")[0].data,
 			{"from": from, "position": WorldMap.tile_to_world(far), "tile": T, "to_tile": far})
 	assert_eq(_c.player.position, WorldMap.tile_to_world(far))
+	assert_eq(Interaction.target(_state, 1)["tile"], far, "it stands on it: the key goes back")
+	var back: InteractCommand = HeldItemActions.interact_for(_state, 1, far + _c.player.facing) as InteractCommand
+	assert_eq(back.tile, far)
 	assert_eq(CombatFixture.rejection(_c.step(InteractCommand.new(far))), "teleporter is recharging")
 	_c.steps(600)
 	assert_eq(CombatFixture.rejection(_c.step(InteractCommand.new(far))), "")

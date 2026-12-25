@@ -213,7 +213,7 @@ func _evening() -> void:
 ## and sleeps once sleeping is allowed.
 func _go_to_bed() -> void:
 	_cook_meat()
-	b.stash(STASH)
+	b.stash(STASH if b.state.world.structure_id_at(_furnace) == &"furnace" else _unneeded())
 	b.travel(b.door_tile + Vector2i.DOWN)
 	if b.state.world.structure_id_at(b.door_tile) == &"door" and not b.state.world.is_door_open(b.door_tile):
 		b.interact(b.door_tile)
@@ -342,6 +342,11 @@ func _copper() -> void:
 	b.note("copper %d, stone %d, clay %d" % [b.count(&"copper_ore"), b.count(&"stone"), b.count(&"clay")])
 
 
+## STASH without what the furnace is made of and for: a night can come before it stands.
+func _unneeded() -> Array[StringName]:
+	return STASH.filter(func(id: StringName) -> bool: return id != &"copper_ore" and id != &"clay")
+
+
 func _smelt_copper() -> void:
 	b.travel(_workbench + Vector2i(-1, 1))
 	if b.state.world.structure_id_at(_furnace) != &"furnace":
@@ -351,7 +356,7 @@ func _smelt_copper() -> void:
 	b.gather(TREES, &"wood", 16, &"axe", 30.0)
 	b.craft(&"coal", 6)
 	# Room for what is made now.
-	b.stash(STASH.filter(func(id: StringName) -> bool: return id != &"copper_ore" and id != &"clay"))
+	b.stash(_unneeded())
 	b.craft(&"copper_bar", 5)
 	b.craft(&"copper_pickaxe")
 	b.craft(&"watering_can")

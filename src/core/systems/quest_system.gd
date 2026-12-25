@@ -70,7 +70,7 @@ static func process(state: GameState, events: Array[GameEvent]) -> Array[GameEve
 		if not player.quests.active.is_empty():
 			out.append_array(Quests.refresh(state, player))
 		if Jobs.has_any(player):
-			out.append_array(Jobs.refresh(player))
+			out.append_array(Jobs.refresh(state, player))
 	return out
 
 

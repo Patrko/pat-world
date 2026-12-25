@@ -111,6 +111,19 @@ func test_the_new_dwellings_stand_where_they_belong() -> void:
 		assert_true(water, "%s: the hut is near water" % _label(map))
 
 
+## Nobody a player visits in the first days lives beside scorpions and lava. (The Fisher does
+## on the few islands whose only good beach is there.)
+func test_the_first_homes_keep_away_from_the_wastes() -> void:
+	for map: WorldMap in _many():
+		for npc: StringName in [WorldGen.NPC_HERMIT, WorldGen.NPC_FARMER, WorldGen.NPC_SMITH, WorldGen.NPC_RANGER]:
+			var near: Rect2i = map.dwellings[npc].grow(EmberWastes.HOME_WASTES_TILES)
+			var wastes: int = 0
+			for y: int in range(maxi(near.position.y, 0), mini(near.end.y, map.height)):
+				for x: int in range(maxi(near.position.x, 0), mini(near.end.x, map.width)):
+					wastes += 1 if Terrain.is_wastes(map.terrain_at(Vector2i(x, y))) else 0
+			assert_eq(wastes, 0, "%s: wastes around the %s" % [_label(map), npc])
+
+
 ## Ring 3, and at least 14 x 14 clear basalt tiles one can walk to.
 func test_dragon_nest_and_its_arena() -> void:
 	for map: WorldMap in _many():

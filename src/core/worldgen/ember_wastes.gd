@@ -49,6 +49,13 @@ const CACTUS_CHANCE: float = 0.04
 const TOWER_BORDER_TILES: int = 12
 ## The Fisher's hut: whole footprint on the beach, water at most this many tiles away.
 const HUT_WATER_TILES: int = 4
+## The other homes keep this far from the wastes where the island has room for it: everybody
+## visits them in the first days, and scorpions and fire slimes are no company then.
+const HOME_WASTES_TILES: int = 16
+## Where it has not: who may live closer to them, one after the other. The Hermit, whom
+## everybody meets first, comes last.
+const HOMES_GIVE_WAY: Array[StringName] = [WorldGen.NPC_FISHER, WorldGen.NPC_RANGER, WorldGen.NPC_SMITH,
+		WorldGen.NPC_FARMER, WorldGen.NPC_HERMIT]
 ## Sites tried per dwelling (a random choice of all of them), and steps of the search for a
 ## set that keeps every distance.
 const SITES_PER_DWELLING: int = 160
@@ -173,26 +180,47 @@ static func place_nodes(map: WorldMap, rng: RandomNumberGenerator) -> void:
 static func place_dwellings(map: WorldMap, rng: RandomNumberGenerator, reachable: PackedByteArray,
 		masks: Array[PackedByteArray], sats: Array[PackedInt32Array]) -> void:
 	var sites: Dictionary[StringName, Array] = {}
-	var order: Array[StringName] = []
 	for npc: StringName in WorldGen.dwelling_npcs(WorldGen.VERSION_EMBER_WASTES):
-		var found: Array[Rect2i] = _dwelling_sites(map, npc, reachable, masks, sats)
-		if found.is_empty():
+		sites[npc] = _dwelling_sites(map, npc, reachable, masks, sats)
+		if sites[npc].is_empty():
 			map.problems.append("no site for the %s dwelling" % npc)
 			return
-		sites[npc] = _some_of(found, SITES_PER_DWELLING, rng)
+	var wastes_sat: PackedInt32Array = _wastes_sums(map)
+	var quiet: Dictionary[StringName, Array] = {}
+	for npc: StringName in sites:
+		quiet[npc] = sites[npc] if npc == WorldGen.NPC_ALCHEMIST else _away_from_wastes(map, sites[npc], wastes_sat)
+	map.dwellings = _choose_sites(quiet, rng)
+	for npc: StringName in HOMES_GIVE_WAY: # a small island: better beside the wastes than nowhere
+		if not map.dwellings.is_empty():
+			break
+		quiet[npc] = sites[npc]
+		map.dwellings = _choose_sites(quiet, rng)
+	if map.dwellings.is_empty():
+		map.problems.append("no room for every dwelling")
+		return
+	for npc: StringName in map.dwellings:
+		WorldGen._clear_nodes(map, map.dwellings[npc].grow(1))
+
+
+## One of `found` for each dwelling, far enough from each other; empty when there is no such set.
+static func _choose_sites(found: Dictionary[StringName, Array], rng: RandomNumberGenerator) -> Dictionary[StringName, Rect2i]:
+	var sites: Dictionary[StringName, Array] = {}
+	var order: Array[StringName] = []
+	for npc: StringName in found:
+		var all: Array[Rect2i] = []
+		all.assign(found[npc])
+		sites[npc] = _some_of(all, SITES_PER_DWELLING, rng)
 		order.append(npc)
 	var rank: Dictionary[StringName, int] = {}
 	for i: int in order.size():
 		rank[order[i]] = sites[order[i]].size() * 100 + i
 	order.sort_custom(func(a: StringName, b: StringName) -> bool: return rank[a] < rank[b])
 	var chosen: Array[Rect2i] = _search(sites, order)
-	if chosen.is_empty():
-		map.problems.append("no room for every dwelling")
-		return
+	var out: Dictionary[StringName, Rect2i] = {}
 	for npc: StringName in sites:
-		map.dwellings[npc] = chosen[order.find(npc)]
-	for npc: StringName in map.dwellings:
-		WorldGen._clear_nodes(map, map.dwellings[npc].grow(1))
+		if not chosen.is_empty():
+			out[npc] = chosen[order.find(npc)]
+	return out
 
 
 static func _dwelling_sites(map: WorldMap, npc: StringName, reachable: PackedByteArray,
@@ -217,6 +245,25 @@ static func _dwelling_sites(map: WorldMap, npc: StringName, reachable: PackedByt
 				or npc == WorldGen.NPC_FISHER and WorldGen._water_near(map, rect.position + Vector2i.ONE, HUT_WATER_TILES):
 			out.append(rect)
 	return out
+
+
+## The sites of `found` with no wastes within HOME_WASTES_TILES; all of them when there is none.
+static func _away_from_wastes(map: WorldMap, found: Array, wastes_sat: PackedInt32Array) -> Array:
+	var bounds: Rect2i = Rect2i(0, 0, map.width, map.height)
+	var out: Array[Rect2i] = []
+	for rect: Rect2i in found:
+		if WorldGen._rect_sum(wastes_sat, map.width, rect.grow(HOME_WASTES_TILES).intersection(bounds)) == 0:
+			out.append(rect)
+	return found if out.is_empty() else out
+
+
+## Summed areas of the tiles that belong to the wastes.
+static func _wastes_sums(map: WorldMap) -> PackedInt32Array:
+	var mask: PackedByteArray = PackedByteArray()
+	mask.resize(map.terrain.size())
+	for i: int in mask.size():
+		mask[i] = 1 if Terrain.is_wastes(map.terrain[i]) else 0
+	return WorldGen._summed_area(mask, map.width, map.height)
 
 
 ## True when land that is not part of the wastes lies within TOWER_BORDER_TILES tiles

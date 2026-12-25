@@ -183,8 +183,8 @@ static func turn_in(state: GameState, player_id: int, quest_id: StringName) -> A
 
 ## Re-evaluates the objectives that follow the world rather than events, for every
 ## active quest of `player` (by id): deliver (items held, capped at the count), reach
-## (stays done once reached) and kills of a lair boss that is already dead. Returns
-## the progress events. Changes state.
+## (stays done once reached) and kills of a lair boss that is already dead or of enemies a
+## peaceful world does not have. Returns the progress events. Changes state.
 static func refresh(state: GameState, player: PlayerState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	for quest_id: StringName in active_ids(player):
@@ -203,7 +203,7 @@ static func refresh(state: GameState, player: PlayerState) -> Array[GameEvent]:
 						events.append_array(set_progress(player, quest_id, i, 1))
 				QuestDef.OBJ_KILL:
 					var enemy: EnemyDef = ContentDB.enemy(target)
-					if enemy != null and enemy.lair_boss and state.world.is_boss_defeated(target):
+					if enemy != null and enemy.lair_boss and state.world.is_boss_defeated(target) or Difficulty.has_no(state, target):
 						events.append_array(set_progress(player, quest_id, i, count))
 	return events
 
