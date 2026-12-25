@@ -165,9 +165,15 @@ func take(state: GameState) -> Array[Command]:
 ## player has in `state` (no sprint without stamina), with collision. The client predicts
 ## with the same function. Pure.
 static func walk(state: GameState, player: PlayerState, from: Vector2, motion: Vector2, sprinting: bool) -> Vector2:
+	return walk_blocking(state, player, from, motion, sprinting, Combat.is_blocking(player))
+
+
+## walk() for a player who walks behind a raised shield or not, whatever `state` says.
+static func walk_blocking(state: GameState, player: PlayerState, from: Vector2, motion: Vector2, sprinting: bool,
+		blocking: bool) -> Vector2:
 	if motion == Vector2.ZERO:
 		return from
-	var speed: float = MoveCommand.speed_of(player, sprinting and player.stamina > 0.0, Combat.is_blocking(player))
+	var speed: float = MoveCommand.speed_of(player, sprinting and player.stamina > 0.0, blocking)
 	if speed <= 0.0:
 		return from
 	var step: Vector2 = motion.limit_length(speed / float(ClockState.TICKS_PER_SECOND) + 0.01)

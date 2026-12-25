@@ -97,6 +97,19 @@ func test_another_protocol_version_is_recognized() -> void:
 	assert_eq(NetProtocol.parse_hello(bytes).protocol, NetProtocol.PROTOCOL_VERSION + 1)
 
 
+## Version 1.0.0 (protocol 1) greets and reads refusals like this: other versions can only tell each
+## other apart while these bytes and numbers stay (tested with the real 1.0.0, both ways).
+func test_what_every_version_understands() -> void:
+	var greeting: PackedByteArray = PackedByteArray([1, 0x50, 0x57, 0x43, 0x4f, 1, 0, 5]) + "1.0.0".to_ascii_buffer()
+	greeting.resize(80)
+	var old: NetProtocol.Hello = NetProtocol.parse_hello(greeting)
+	assert_true(old != null and old.protocol == 1)
+	assert_eq(NetProtocol.hello(hello()).slice(0, 5), greeting.slice(0, 5))
+	assert_eq(NetProtocol.reason_code(NetProtocol.REASON_VERSION), 1)
+	assert_eq(NetProtocol.REASONS.slice(0, 11), [&"lost", &"version_mismatch", &"content_mismatch", &"full", &"bad_name",
+			&"already_connected", &"closed", &"timeout", &"kicked", &"left", &"bad_data"] as Array[StringName])
+
+
 func test_utf8_check() -> void:
 	for text: String in ["", "abc", "Jörg", "日本語", "\U01f600"]:
 		assert_true(NetReader.is_utf8(text.to_utf8_buffer()), text)

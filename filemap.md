@@ -422,7 +422,10 @@
 - `tests/core/test_ranger.gd` — Ranger chain through commands, greeting, Hermit hint, Farmer pumpkins, missing Ranger placed on load
 - `tests/core/test_multiplayer.gd` — rules with several players
 - `tests/core/test_new_world_pass.gd` — new world on three seeds: day 1, save/load, cold and warm walk into the snow, Ranger reached
-- `tests/net/run_coop.gd` — co-op network test with real processes (`tools/godot.sh --headless --path . -s tests/net/run_coop.gd`, options `-- --case=quick|lan|ping|stall|walk|desync|life|four|code|codewalk --seconds=`); uses `coop_peer*.gd`, `coop_bot.gd`, `coop_camp.gd`, `udp_relay.gd`
+- `tests/net/run_coop.gd` — co-op network test with real processes (`tools/godot.sh --headless --path . -s tests/net/run_coop.gd`, options `-- --case=quick|lan|ping|stall|walk|desync|life|four|code|all|codewalk --seconds=`); uses `coop_peer*.gd`, `coop_bot.gd`, `coop_camp.gd`, `udp_relay.gd`; case `all`: bots that do everything (below)
+- `tests/net/coop_brain.gd` — what a test player does: every activity of version 2.0, really carried out (`coop_actor.gd` plays it in a real process, `coop_monkey.gd` makes up commands), in the prepared worlds of `coop_land.gd` (village, beach, moon, wastes, snow, dawn); `coop_rules.gd` — what must be true in every world
+- `tests/net/run_shadow.gd` + `coop_shadow.gd`, `coop_diff.gd` — a co-op world without a network and faster than real time: four such players, two copies that only get the frames, compared every tick, first difference named down to the field (`-s tests/net/run_shadow.gd -- --world=moon --seed=7 --days=2`)
+- `tests/net/test_hostile_commands.gd` — a friend with a changed game: every command with nonsense in every situation
 - `tests/net/{test_socket_link,test_socket_strangers,test_friend_code,test_tunnel}.gd` — SocketLink on 127.0.0.1, abuse of the listener, code parsing, tunnel without internet (`fake_tunnel.gd`, `tunnel_parent.gd`, `tcp_relay.gd`)
 - `tests/net/run_internet.gd` — by hand only: a real friend code and two processes that play through the relay
 - `tests/net/coop_fixture.gd`, `test_coop_session.gd`, `test_coop_audio.gd` — host and friends in one process

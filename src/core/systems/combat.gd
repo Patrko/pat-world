@@ -473,7 +473,12 @@ static func active_shield(player: PlayerState) -> ItemDef:
 ## True while the player's block counts: shield raised, a shield at hand, not fainted, not
 ## riding, not stunned.
 static func is_blocking(player: PlayerState) -> bool:
-	return player.blocking and not player.fainted and player.hp > 0 and player.mount == 0 \
+	return is_blocking_when(player, player.blocking)
+
+
+## is_blocking(), if the shield were `raised` (a co-op client knows that before the state does).
+static func is_blocking_when(player: PlayerState, raised: bool) -> bool:
+	return raised and not player.fainted and player.hp > 0 and player.mount == 0 \
 			and active_shield(player) != null and not StatusEffects.has(player, StatusEffects.STUNNED)
 
 

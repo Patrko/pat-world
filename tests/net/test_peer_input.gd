@@ -141,7 +141,7 @@ func test_nothing_happens_for_a_player_who_is_not_there() -> void:
 ## Walks `ticks` ticks through a field of walls with `delay` ticks each way and up to
 ## `jitter` more, dodging every `dodge_every` ticks (0 = never). Returns [corrections, biggest].
 func _predict(ticks: int, delay: int, jitter: int, rng_seed: int, dodge_every: int = 0,
-		always_sprint: bool = false, dash: Command = null) -> Array:
+		always_sprint: bool = false, dash: Command = null, block_every: int = 0) -> Array:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = rng_seed
 	for i: int in 60:
@@ -164,8 +164,11 @@ func _predict(ticks: int, delay: int, jitter: int, rng_seed: int, dodge_every: i
 		while not to_host.is_empty() and to_host[0][0] <= tick:
 			var sent: Array = to_host.pop_front()
 			if sent[4]:
-				_input.add_command(sent[1], DodgeCommand.new(Vector2.RIGHT) if dash == null
-						else CommandRegistry.from_dict(dash.to_dict()))
+				if block_every > 0:
+					_input.add_command(sent[1], SetBlockCommand.new(sent[3]))
+				else:
+					_input.add_command(sent[1], DodgeCommand.new(Vector2.RIGHT) if dash == null
+							else CommandRegistry.from_dict(dash.to_dict()))
 			else:
 				_input.add_move(sent[1], sent[2], Vector2i.RIGHT, sent[3])
 		var commands: Array[Command] = _input.take(_c.state)
@@ -197,6 +200,11 @@ func _predict(ticks: int, delay: int, jitter: int, rng_seed: int, dodge_every: i
 		if dodge_every > 0 and tick % dodge_every == 0:
 			seq += 1
 			to_host.append([due, seq, Vector2.ZERO, false, true])
+		# A tap on the shield key: up, and down again two ticks later.
+		if block_every > 0 and tick % block_every in [0, 2]:
+			seq += 1
+			to_host.append([due, seq, Vector2.ZERO, tick % block_every == 0, true])
+			prediction.shield(seq, tick % block_every == 0)
 	return [corrections, biggest]
 
 
@@ -218,6 +226,19 @@ func test_prediction_knows_when_the_breath_runs_out() -> void:
 func test_prediction_with_dashes() -> void:
 	var result: Array = _predict(600, 3, 0, 9, 100)
 	assert_eq(result, [0, 0.0], "a dash is not an error, and walking after it is right again")
+
+
+func test_prediction_with_a_tap_on_the_shield() -> void:
+	for delay: int in [1, 3, 5]:
+		before_each()
+		_ann.equipment[&"shield"] = &"iron_shield"
+		var result: Array = _predict(600, delay, 0, 9, 0, false, null, 25)
+		assert_eq(result, [0, 0.0], "%d ticks away: not pulled back and forth" % delay)
+
+
+func test_prediction_when_the_shield_is_refused() -> void:
+	# No shield: the host says no, and the player walks on at full speed.
+	assert_eq(_predict(300, 3, 0, 9, 0, false, null, 25), [0, 0.0])
 
 
 func test_prediction_with_a_grapple_hook() -> void:
