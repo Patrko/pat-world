@@ -389,6 +389,25 @@ func test_a_giant_is_drawn_bigger_in_whole_pixels() -> void:
 	assert_eq(_views.elites.look_of(giant.id).tag.text, Elites.title(giant))
 
 
+func test_names_of_elites_keep_apart_on_the_screen() -> void:
+	var left: EntityState = _enemy(&"slime", FEET + Vector2(40, 0), Elites.BURNING)
+	var right: EntityState = _enemy(&"slime", FEET + Vector2(50, 0), Elites.EXPLOSIVE)
+	var far: EntityState = _enemy(&"slime", FEET + Vector2(900, 0), Elites.GOLDEN)
+	_build()
+	_run()
+	for zoom: float in [1.0, 1.5, 2.0]:
+		var screen: Vector2 = Vector2(480, 270)
+		var to_screen: Transform2D = Transform2D(0.0, Vector2(zoom, zoom), 0.0, screen / 2.0 - FEET * zoom)
+		_views.elites.place_names(FEET, to_screen, screen, [] as Array[Rect2i], 1.0)
+		var rects: Array[Rect2] = []
+		for enemy: EntityState in [left, right]:
+			var look: EliteLook = _views.elites.look_of(enemy.id)
+			assert_true(look.tag.visible)
+			rects.append(to_screen * Rect2(look.view.position + look.tag.position + look.tag.box.position, look.tag.box.size))
+		assert_false(rects[0].grow(-0.1).intersects(rects[1]), "zoom %s: %s" % [zoom, rects])
+		assert_false(_views.elites.look_of(far.id).tag.visible, "off the screen: no name")
+
+
 func test_an_elite_look_goes_with_its_enemy() -> void:
 	var elite: EntityState = _enemy(&"slime", FEET + Vector2(40, 0), Elites.SWIFT)
 	_build()

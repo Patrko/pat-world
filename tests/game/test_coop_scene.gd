@@ -1,5 +1,6 @@
 extends TestCase
-## Runs the cases of coop_scene_cases.gd (the game scene as a co-op client's screen) in a
+## Runs the cases of coop_scene_cases.gd (the game scene as a co-op client's screen) and
+## hud_scene_cases.gd in a
 ## Godot of their own, because they need a running scene tree (run_scene_cases.gd), and
 ## reports each one that failed.
 

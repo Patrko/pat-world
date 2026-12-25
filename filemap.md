@@ -224,9 +224,9 @@
 - `src/game/panels/character_panel.gd` — `CharacterPanel` (K): level/XP, stats with [+], derived values, equipment slots, skills with Q/R assignment
 - `src/game/panels/character_model.gd` — `CharacterModel`: pure model (core Progression/Combat statics); [+] and skill-assign commands
 - `src/game/panels/dialogue_model.gd` / `dialogue_box.gd` — `DialogueModel` (offered choices, keys 1-8, formatting, typewriter); `DialogueBox`: bottom box over the hotbar (portrait, typewriter, numbered choices)
-- `src/game/panels/shop_model.gd` / `shop_panel.gd` — `ShopModel` (rows, prices, button states and reasons, TradeCommand); `ShopPanel`: Buy/Sell columns, coin prices, x1/x5
+- `src/game/panels/shop_model.gd` / `shop_panel.gd` — `ShopModel` (rows, prices, button states and reasons, TradeCommand); `ShopPanel`: Buy/Sell columns, coin prices, x1/x5; Sell starts with what the player holds, in the order of the moment the window opens
 - `src/game/panels/quest_log_model.gd` / `quest_log_panel.gd` — `QuestLogModel` (sorting, objective texts, return marker, rewards, tracker quest, toast/ping lines); `QuestLogPanel` (J): list + details + Track
-- `src/game/panels/map_model.gd` / `map_view.gd` / `map_panel.gd` — `MapModel` (1 px/tile terrain image, marker rules: found NPCs, trader while present, lair once reached); `MapView`; `MapPanel` (M) with legend; friend markers and legend
+- `src/game/panels/map_model.gd` / `map_view.gd` / `map_panel.gd` — `MapModel` (1 px/tile terrain image, marker rules: found NPCs, trader while present, lair once reached); `MapView`; `MapPanel` (M) with legend; friend markers and legend; `arena_shore.gd` = `ArenaShore`: the dragon's arena gets a natural outline on the map only
 - `src/game/panels/panel_rules.gd` — `PanelRules`: panel ids (incl. CHARACTER/K), key→panel rules, chest close rule, toast text
 - `src/game/panels/slot_actions.gd` / `slot_ref.gd` — slot-to-command mapping (move/container move/split/drop/hotbar key, equip/unequip, click, right-click) and slot addresses (player/chest/equipment)
 - `src/game/panels/item_info.gd` — tooltip lines and placement
@@ -240,7 +240,7 @@
 - `src/game/hud/hud_model.gd` — `HudModel`: pure HUD helpers (clock text in 10-minute steps, sun/moon, interaction verbs, hotbar binding, objective counts, prompt placement); prompt placement off the target's bracket bounds (`prompt_position`, `prompt_side`, `prompt_pointer`)
 - `src/game/hud/structure_verbs.gd` — `StructureVerbs`: prompt words that depend on the piece's state (honey ready, teleporter partner, hammer in hand)
 - `src/game/hud/{stats_panel,clock_panel,quest_tracker,hotbar,skill_slot,interaction_prompt,hud_message}.gd` — HUD components built in code (`SkillSlot.set_cooldown(fraction)` radial sweep); stats = badges + bars (no panel), clock pill, hotbar = 8 separate slots with raised selection, Q/R with key letters, prompt with pointer
-- `src/game/hud/level_toast.gd` / `points_hint.gd` — "Level N!" / "New skill" toast; "[K] N stat points" hint with a short pulse
+- `src/game/hud/level_toast.gd` / `points_hint.gd` — "Level N!" / "New skill" toast; "[K] N stat points" hint with a short pulse; the HUD keeps the toast and the "+N item" messages apart (`Hud._level_shift_for`, `DamageNumbers.keep_clear`)
 - `src/game/hud/quest_toast.gd` / `quest_ping.gd` — "Quest complete!" toast with rewards; quiet progress note under the tracker
 - `src/game/npcs/npcs_view.gd` / `npc_view.gd` — `NpcsView` diffs NPC entities into `NpcView`s in entities_root: interpolated, walk/idle (desynced breathing), faces the player and loops `talk` while dialogue text reveals, bubble, name label, trader arrive fade-in / leave ghost
 - `src/game/npcs/npc_rules.gd` — `NpcRules`: bubble ("!" offer / "?" turn-in), label distance with hysteresis and fade, idle phase, talk rule, trader fades
@@ -298,7 +298,7 @@
 - `src/game/events/strikes_fx.gd` — `StrikesFx`: lightning, falling meteors, craters, split trees, glow of meteor rocks, on the pools of `WeaponFx`; `sky_flash.gd` = the light over the view, at most one a second; `strike_shadows.gd`
 - `src/game/events/moon_look.gd` — `MoonLook`: the red of the blood moon, badge text, direction and age of a wave; `shooting_stars.gd` = the sky of a meteor shower
 - `src/game/events/event_hud.gd` — `EventHud` (CanvasLayer 5): `event_notices.gd` (queue and texts), `notice_panel.gd`, `moon_badge.gd`, `wave_arrow.gd`, `streak_view.gd`, `event_art.gd` (icons)
-- `src/game/events/elites_view.gd` — `ElitesView`: an `EliteLook` (ring, tint, giant size, `name_tag.gd`) per elite, `elite_looks.gd` + `elite.gdshader`, `body_ghosts.gd` = after-images and enemies that vanish in smoke, golden glitter, heal numbers
+- `src/game/events/elites_view.gd` — `ElitesView`: an `EliteLook` (ring, tint, giant size, `name_tag.gd`) per elite, `elite_looks.gd` + `elite.gdshader`, `body_ghosts.gd` = after-images and enemies that vanish in smoke, golden glitter, heal numbers; `name_layout.gd` = `NameLayout`: keeps the names apart, on the screen and off the HUD
 - `src/game/events/fire_smoke.gd` — `FireSmoke`: smoke of campfires the rain put out
 - `src/game/dev/events_demo.gd` + `.tscn` — a stage per weather, blood moon, elite, streak and strike: `EVENTS_SHOT`, `EVENTS_DIR` (pictures), `EVENTS_BENCH=1` (cost)
 - `src/game/debug/target_outline.gd` — `TargetOutline`: CREAM corner brackets with a UI_EDGE shadow around the target's sprite bounds (`target_bounds`, `bracket_rects`), 1 px pulse, unshaded, z 5
@@ -429,7 +429,7 @@
 - `tests/net/{test_socket_link,test_socket_strangers,test_friend_code,test_tunnel}.gd` — SocketLink on 127.0.0.1, abuse of the listener, code parsing, tunnel without internet (`fake_tunnel.gd`, `tunnel_parent.gd`, `tcp_relay.gd`)
 - `tests/net/run_internet.gd` — by hand only: a real friend code and two processes that play through the relay
 - `tests/net/coop_fixture.gd`, `test_coop_session.gd`, `test_coop_audio.gd` — host and friends in one process
-- `tests/game/test_coop_{texts,news,menus,scene}.gd`, `test_player_look.gd` — co-op texts, messages, menus, colours; `test_coop_scene` runs `run_scene_cases.gd` (`coop_scene_cases.gd`) in its own process
+- `tests/game/test_coop_{texts,news,menus,scene}.gd`, `test_player_look.gd` — co-op texts, messages, menus, colours; `test_coop_scene` runs `run_scene_cases.gd` (`coop_scene_cases.gd`) in its own process; `hud_scene_cases.gd` (level-up message against item messages) runs there too
 - `tests/net/test_{command_codec,net_protocol,peer_input,state_hash,resync_copy}.gd` — codec, fuzz, snapshot, validation, prediction, jitter buffer, hash, swapping in a new copy
 - `tests/update/` — updater: rules, installer with a crash after every step; `test_update_flow` runs `run_update_flow.gd` (`update_flow_cases.gd`) in its own process against `release_server.gd` on 127.0.0.1 (`LocalUpdateSource` exists only here)
 - `tests/core/test_ranger_playthrough.gd` — `PlaythroughBot` plays the Ranger chain in a real version 2 world (`PLAYTHROUGH_SEED`, `PLAYTHROUGH_TRACE=1`)
@@ -470,7 +470,7 @@
 - `tests/game/test_build_views.gd` — floors with edges, roofs, cracks, frames of working pieces, cost of a base of 600 pieces
 - `tests/game/test_build_menu_panel.gd`, `test_build_mode.gd` — build menu model and keys; build mode: lines, rate, reasons, co-op waiting, leaving (as a real client: `coop_scene_cases.gd`)
 - `tests/game/test_structure_feedback.gd` — health bars, chips, collapse, teleport effects, lamp looks, prompts, container panel sizes
-- `tests/game/test_event_views.gd` — world events on screen: weather per place, fades, shelter, blood moon, notices, streak, elites, strikes, doused fires, loading in the middle, state never changed
+- `tests/game/test_event_views.gd` — world events on screen: weather per place, fades, shelter, blood moon, notices, streak, elites, strikes, doused fires, loading in the middle, state never changed; `test_name_layout.gd` = names of elites
 - `tests/game/test_weapon_fx.gd` — weapons, potions and skills on screen: pools, resync, hidden and giant looks, charges, hook preview, explosions; the two-player case is in `coop_scene_cases.gd`
 - `tests/game/test_{dialogue_model,shop_model,quest_log_model,map_model,story_panels}.gd` — task 19a UI
 - `tests/game/test_{people,people_jobs,people_bubbles,buff_bar,ping_view,hints}.gd` — portraits, hearts, gifts, prices; jobs; bubbles; buff bar; pings and map extras; tutorial hints

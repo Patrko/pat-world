@@ -84,30 +84,34 @@ func update(state: GameState, p_view: Rect2, delta: float) -> void:
 			sprinkle(body.body_center(), 1)
 
 
+func has_names() -> bool:
+	return not _looks.is_empty()
+
+
 ## Places the names, after the camera and the HUD: the enemies nearest to `player_at` (world)
 ## first, on a screen of `screen` px, clear of `taken` (screen). `to_screen`: the camera.
-func place_names(player_at: Vector2, to_screen: Transform2D, screen: Vector2, taken: Array[Rect2i]) -> void:
-	if _looks.is_empty():
-		return
+func place_names(player_at: Vector2, to_screen: Transform2D, screen: Vector2, taken: Array[Rect2i],
+		delta: float) -> void:
 	var to_world: Transform2D = to_screen.affine_inverse()
 	var seen: Rect2 = to_world * Rect2(Vector2.ZERO, screen)
-	var boxes: Dictionary[int, Rect2] = {}
-	var distances: Dictionary[int, float] = {}
-	for id: int in _looks:
-		var look: EliteLook = _looks[id]
-		if not look.view.is_dying() and seen.has_point(look.view.body_center()):
-			boxes[id] = Rect2(look.view.position + look.name_box.position, look.name_box.size)
-			distances[id] = player_at.distance_to(look.view.position)
 	var used: Array[Rect2] = []
 	for rect: Rect2i in taken:
 		used.append(to_world * Rect2(rect))
-	var spots: Dictionary[int, Vector2] = names.place(boxes, distances,
-			to_world * Rect2(Vector2.ZERO, screen).grow(-NameLayout.MARGIN), used)
-	for id: int in _looks:
-		if spots.has(id):
-			_looks[id].show_name(spots[id])
-		else:
-			_looks[id].tag.visible = false
+	var wanted: Array[NameLayout.Name] = []
+	var looks: Array[EliteLook] = []
+	for look: EliteLook in _looks.values():
+		var label: NameLayout.Name = look.label
+		var feet: Vector2 = look.view.position
+		if look.has_name and seen.has_point(feet + look.middle):
+			label.box = Rect2(feet + look.name_corner, label.box.size)
+			label.distance = player_at.distance_to(feet)
+			wanted.append(label)
+			looks.append(look)
+		elif label.is_shown:
+			look.hide_name()
+	names.place(wanted, to_world * Rect2(Vector2.ZERO, screen).grow(-NameLayout.MARGIN), used, delta)
+	for look: EliteLook in looks:
+		look.show_name()
 
 
 func look_of(entity_id: int) -> EliteLook:
