@@ -322,7 +322,7 @@ func _pings() -> void:
 		var boss: EnemyDef = LairBoss.boss_def(lair_id)
 		if boss != null:
 			bosses.append(boss.id)
-			_state.world.defeated_bosses[boss.id] = true
+			LairBoss.mark_defeated(_state, boss)
 	_player.inventory.set_slot(14, Treasure.make_map(_state, _player.position))
 	Animals.spawn(_state, &"wolf", _player.position + Vector2(40, 60), 1)
 	Animals.spawn(_state, &"horse", _player.position + Vector2(-300, 90), 1)

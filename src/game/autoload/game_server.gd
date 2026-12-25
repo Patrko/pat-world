@@ -156,7 +156,7 @@ signal enemy_windup(entity_id: int, attack_id: StringName, ticks: int)
 signal enemy_attacked(entity_id: int, attack_id: StringName)
 ## Enemy `entity_id`'s AI state changed (EnemyAI.STATE_*).
 signal enemy_state_changed(entity_id: int, state: StringName)
-## The lair boss `def_id` was killed; it never respawns.
+## The lair boss `def_id` was killed. (One that comes back later: event `boss_returned`.)
 signal boss_defeated(def_id: StringName)
 ## A player found NPC `npc_id` (entity `entity_id`, home tile `home_tile`): mark it on the map.
 signal npc_found(player_id: int, npc_id: StringName, entity_id: int, home_tile: Vector2i)

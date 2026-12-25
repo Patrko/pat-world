@@ -456,11 +456,26 @@ nodes = Array[Dictionary]([{
 "speaker": &"ranger",
 "text": "Still here. Still watching. You?",
 "variants": [{
+"text": "Smoke over the wastes again. The dragon's back in its nest. You know the way.",
+"conditions": [{
+"type": &"boss_back",
+"boss": &"dragon",
+"value": true
+}, {
+"type": &"day_mod",
+"every": 2,
+"is": 0
+}]
+}, {
 "text": "Dragon's gone. Saw the smoke stop. Didn't need to ask who.",
 "conditions": [{
 "type": &"boss_defeated",
 "boss": &"dragon",
 "value": true
+}, {
+"type": &"boss_back",
+"boss": &"dragon",
+"value": false
 }, {
 "type": &"day_mod",
 "every": 2,

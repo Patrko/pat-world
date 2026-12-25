@@ -315,6 +315,16 @@ func test_only_the_own_survival_has_a_notice() -> void:
 	assert_null(EventNotices.notice_of(GameEvent.new(&"weather_changed", {}), 1))
 
 
+func test_the_notice_that_the_dragon_is_back() -> void:
+	var notice: EventNotices.Notice = EventNotices.notice_of(GameEvent.new(&"boss_returned", {"def_id": &"dragon"}), 1)
+	assert_eq(notice.title, "The dragon is back")
+	var panel: NoticePanel = NoticePanel.new()
+	assert_true(panel.show_notice(notice, 1.0))
+	assert_eq(panel.icon.texture, UiAssets.map_marker(&"dragon_nest"))
+	assert_eq(panel.icon.custom_minimum_size, panel.icon.texture.get_size() * 2.0)
+	panel.free()
+
+
 func test_a_notice_keeps_clear_of_the_moon_beside_the_clock() -> void:
 	var place: Vector2 = EventHud.notice_place(Vector2i(188, 27), Vector2i(480, 270), 4, 318)
 	assert_true(place.x + 188.0 < 318.0)

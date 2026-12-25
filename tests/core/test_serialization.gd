@@ -142,6 +142,7 @@ func _make_world() -> WorldState:
 	w.burning_ground[Vector2i(-3, 9)] = Vector2i(123456, 2)
 	w.defeated_bosses[&"yeti"] = true
 	w.defeated_bosses[&"forest_troll"] = true
+	w.boss_returns[&"dragon"] = 987654
 	w.node_state[Vector2i(12, 40)] = WorldState.make_node_entry(3, false, 0)
 	w.node_state[Vector2i(-4, 2)] = WorldState.make_node_entry(8, true, 123456789)
 	w.node_state[Vector2i(-5, 2)] = WorldState.make_node_entry(8, true, 123456789, 2)
@@ -325,6 +326,7 @@ func _assert_world_eq(a: WorldState, b: WorldState) -> void:
 	assert_eq(a.gen_version, b.gen_version, "gen_version")
 	assert_eq(a.burning_ground, b.burning_ground, "burning_ground")
 	assert_eq(a.defeated_bosses, b.defeated_bosses, "defeated_bosses")
+	assert_eq(a.boss_returns, b.boss_returns, "boss_returns")
 	assert_eq(a.to_dict()["defeated_bosses"], b.to_dict()["defeated_bosses"], "saved in a stable order")
 	assert_eq(a.node_state, b.node_state, "node_state")
 	for tile: Vector2i in a.node_state:

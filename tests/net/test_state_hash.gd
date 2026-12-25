@@ -25,6 +25,7 @@ func test_a_change_is_noticed_and_named() -> void:
 		[&"rules", func() -> void: state.rng.stream(&"loot").randi()],
 		[&"rules", func() -> void: state.next_entity_id += 1],
 		[&"rules", func() -> void: state.world.defeated_bosses[&"yeti"] = true],
+		[&"rules", func() -> void: state.world.boss_returns[&"yeti"] = 5],
 		[&"players", func() -> void: state.players[1].hunger -= 0.000001],
 		[&"players", func() -> void: state.players[1].inventory.set_slot(20, ItemStack.new(&"wood", 1))],
 		[&"entities", func() -> void: enemy.position.x += 0.001],

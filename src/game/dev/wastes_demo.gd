@@ -57,7 +57,7 @@ func _ready() -> void:
 	GameServer.new_game("", WORLD_SEED)
 	var state: GameState = GameServer.state
 	state.world.enemy_spawning = false
-	state.world.defeated_bosses[&"dragon"] = true
+	LairBoss.mark_defeated(state, ContentDB.enemy(&"dragon"))
 	_home = LairBoss.home_center(state, WorldGen.LAIR_DRAGON_NEST)
 	var player: PlayerState = state.players[1]
 	_equip(player)

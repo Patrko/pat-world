@@ -599,6 +599,8 @@ must load with everything it had; old worlds get every feature except the new la
   phases by health: claw and tail sweep; fire breath cone that leaves burning ground;
   takes off, shadow circles, fireballs rain in marked circles, then lands with a shock
   wave and summons imps. Drops `dragon_scale`, `dragon_heart`, `dragon_egg` (always one).
+  5 days after it was beaten it is back in its nest (a notice tells everyone), with all its
+  loot; its quest and what people remember stay done. The troll and the yeti stay dead.
 - Gear: `obsidian_sword`/`_axe`/`_pickaxe`, `dragon_sword` (burns), `dragon_armor` (no heat,
   no burning), `cooling_charm`.
 - NPC `alchemist` in a tower at the edge of the wastes (potions, sulfur, bombs) and `fisher` in

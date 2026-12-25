@@ -68,6 +68,9 @@ static func condition_met(state: GameState, player: PlayerState, cond: Dictionar
 		DialogueDef.CONDITION_BOSS_DEFEATED:
 			return state.world.is_boss_defeated(SerialUtil.to_string_name(cond.get("boss"))) \
 					== SerialUtil.to_bool(cond.get("value"), true)
+		DialogueDef.CONDITION_BOSS_BACK:
+			return LairBoss.is_back(state, ContentDB.enemy(SerialUtil.to_string_name(cond.get("boss")))) \
+					== SerialUtil.to_bool(cond.get("value"), true)
 		DialogueDef.CONDITION_LEVEL:
 			return player.level >= SerialUtil.to_int(cond.get("min"), 1)
 		DialogueDef.CONDITION_FLAG:

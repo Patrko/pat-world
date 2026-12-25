@@ -70,9 +70,12 @@ var farm_day: int = -1
 ## every real world; hand-made test maps (MapFixture) turn it off. The lair bosses
 ## (LairBoss) do not depend on it.
 var enemy_spawning: bool = true
-## EnemyDef ids of the lair bosses that were killed (a set; the values are true): they
-## never spawn again (LairBoss). Read it with is_boss_defeated().
+## EnemyDef ids of the lair bosses that were ever killed (a set; the values are true), also
+## of one that is back since (LairBoss). Read it with is_boss_defeated().
 var defeated_bosses: Dictionary[StringName, bool] = {}
+## Defeated lair bosses that will be back (EnemyDef.returns_after_days) ->
+## ClockState.total_ticks() from which they may be. LairBoss removes the entry then.
+var boss_returns: Dictionary[StringName, int] = {}
 ## Tiles on fire (BurningGround) -> (GameState.tick at which the fire goes out, id of the
 ## player who lit it; 0 = nobody).
 var burning_ground: Dictionary[Vector2i, Vector2i] = {}
@@ -149,6 +152,7 @@ func frozen_copy() -> WorldState:
 	out.farm_day = farm_day
 	out.enemy_spawning = enemy_spawning
 	out.defeated_bosses = defeated_bosses.duplicate()
+	out.boss_returns = boss_returns.duplicate()
 	out.burning_ground = burning_ground.duplicate()
 	out.node_state = node_state.duplicate(true)
 	out.planted = planted.duplicate(true)
@@ -158,7 +162,7 @@ func frozen_copy() -> WorldState:
 	return out
 
 
-## True when the lair boss `def_id` (EnemyDef id) was killed.
+## True when the lair boss `def_id` (EnemyDef id) was ever killed.
 func is_boss_defeated(def_id: StringName) -> bool:
 	return defeated_bosses.has(def_id)
 
@@ -429,6 +433,7 @@ func to_dict() -> Dictionary:
 		"farm_day": farm_day,
 		"enemy_spawning": enemy_spawning,
 		"defeated_bosses": _id_set_to_array(defeated_bosses),
+		"boss_returns": _boss_returns_to_dict(boss_returns),
 		"burning_ground": _fires_to_dict(burning_ground),
 		"node_state": _node_state_to_dict(node_state),
 		"planted": _planted_to_dict(planted),
@@ -455,6 +460,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 	w.farm_day = SerialUtil.to_int(d.get("farm_day"), -1)
 	w.enemy_spawning = SerialUtil.to_bool(d.get("enemy_spawning"), true)
 	_id_set_from_array(SerialUtil.to_array(d.get("defeated_bosses")), w.defeated_bosses)
+	_boss_returns_from_dict(SerialUtil.to_dict(d.get("boss_returns")), w.boss_returns)
 	_fires_from_dict(SerialUtil.to_dict(d.get("burning_ground")), w.burning_ground)
 	_node_state_from_dict(SerialUtil.to_dict(d.get("node_state")), w.node_state)
 	_planted_from_dict(SerialUtil.to_dict(d.get("planted")), w.planted)
@@ -697,6 +703,21 @@ static func _id_set_from_array(saved: Array, out: Dictionary[StringName, bool]) 
 		var id: StringName = SerialUtil.to_string_name(value)
 		if not id.is_empty():
 			out[id] = true
+
+
+static func _boss_returns_to_dict(returns: Dictionary[StringName, int]) -> Dictionary:
+	var out: Dictionary = {}
+	for id: StringName in returns:
+		out[String(id)] = returns[id]
+	return out
+
+
+## Fills `out` from a saved id -> tick map, skipping empty ids.
+static func _boss_returns_from_dict(saved: Dictionary, out: Dictionary[StringName, int]) -> void:
+	for key: Variant in saved:
+		var id: StringName = SerialUtil.to_string_name(key)
+		if not id.is_empty():
+			out[id] = maxi(SerialUtil.to_int(saved[key], 0), 0)
 
 
 static func _sorted_tiles(keys: Array) -> Array[Vector2i]:

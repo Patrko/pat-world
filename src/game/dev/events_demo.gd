@@ -23,7 +23,7 @@ const STILL: Array[StringName] = [&"EnemyAISystem", &"RaidSystem", &"SpawnSystem
 const SHOTS: Array[StringName] = [&"clear", &"rain", &"rain_zoom15", &"rain_zoom2", &"rain_night", &"rain_inside", &"storm",
 		&"fog", &"fog_zoom2", &"snow", &"ash", &"moon_dusk", &"moon_start", &"moon_wave", &"moon_waves", &"moon_over", &"meteors",
 		&"bolt", &"bolt_tree", &"meteor", &"meteor_rock", &"blast",
-		&"elites", &"elites_big", &"elites_night", &"elites_move", &"streak3", &"streak5", &"streak_big", &"notice_big", &"fires", &"busy"]
+		&"elites", &"elites_big", &"elites_night", &"elites_move", &"streak3", &"streak5", &"streak_big", &"notice_big", &"dragon_back", &"fires", &"busy"]
 const AREA: Rect2i = Rect2i(-13, -8, 27, 16)
 const BENCH_ENEMIES: int = 20
 const BENCH_SECONDS: float = 5.0
@@ -202,6 +202,8 @@ func _send_later(id: StringName) -> void:
 				_strike(Strikes.BLAST, enemy.position - _player.position, 40.0, 20)
 		&"moon_dusk", &"notice_big":
 			_send(&"blood_moon_coming", {"night": _state.clock.day})
+		&"dragon_back":
+			_send(&"boss_returned", {"def_id": &"dragon"})
 		&"moon_start":
 			_send(&"blood_moon_started", {"night": _state.clock.day})
 		&"moon_wave", &"moon_waves":

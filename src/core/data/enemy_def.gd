@@ -106,9 +106,11 @@ const DEFAULT_PROJECTILE_SPEED_PX: float = 120.0
 ## spawned by the spawn rules.
 @export var spawn_weights: Array[float] = []
 ## Lair id (WorldGen.LAIR_IDS) this enemy is the boss of: spawned once at that lair
-## (LairBoss), leashed to it, never respawned once defeated. &"" = not a boss. A boss's
-## biomes and spawn_weights should be empty; a lair has one boss.
+## (LairBoss), leashed to it; once defeated it is gone, for good or for returns_after_days.
+## &"" = not a boss. A boss's biomes and spawn_weights should be empty; a lair has one boss.
 @export var lair: StringName = &""
+## In-game days after which a defeated lair boss is back at its lair (LairBoss); 0 = never.
+@export var returns_after_days: int = 0
 ## Status effects (StatusEffects.IDS) it cannot get.
 @export var immune: Array[StringName] = []
 ## Fire jumps over to it from anything that burns near it (StatusEffects).
@@ -191,6 +193,8 @@ func validate() -> PackedStringArray:
 		out.append("unknown lair \"%s\"" % lair)
 	if lair_boss and not (biomes.is_empty() and spawn_weights.is_empty()):
 		out.append("a lair boss has no biomes or spawn_weights")
+	if returns_after_days < 0 or (returns_after_days > 0 and not lair_boss):
+		out.append("returns_after_days must be >= 0, and 0 for all but lair bosses")
 	for effect: StringName in immune:
 		if not StatusEffects.IDS.has(effect):
 			out.append("unknown effect \"%s\" in immune" % effect)

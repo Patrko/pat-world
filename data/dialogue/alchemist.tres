@@ -299,6 +299,10 @@ nodes = Array[Dictionary]([{
 "type": &"boss_defeated",
 "boss": &"dragon",
 "value": true
+}, {
+"type": &"boss_back",
+"boss": &"dragon",
+"value": false
 }]
 }],
 "choices": [{
@@ -372,11 +376,26 @@ nodes = Array[Dictionary]([{
 "speaker": &"alchemist",
 "text": "Singed! But in a good way! Do you know how many colours there are? I found two new ones, and one of them bites!",
 "variants": [{
+"text": "The dragon is BACK! Or it has a very angry cousin! My eyebrows were just growing in again! Same nest, same teeth!",
+"conditions": [{
+"type": &"boss_back",
+"boss": &"dragon",
+"value": true
+}, {
+"type": &"day_mod",
+"every": 2,
+"is": 0
+}]
+}, {
 "text": "It's so QUIET without the dragon! I keep saying 'hush' to nobody! Want to see something bubble?",
 "conditions": [{
 "type": &"boss_defeated",
 "boss": &"dragon",
 "value": true
+}, {
+"type": &"boss_back",
+"boss": &"dragon",
+"value": false
 }, {
 "type": &"day_mod",
 "every": 2,

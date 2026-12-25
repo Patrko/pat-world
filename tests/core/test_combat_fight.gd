@@ -35,7 +35,9 @@ extends TestCase
 ## the slime's 5 XP, its events), and there are new keys (WorldState "events", PlayerState
 ## "kill_streak", "kill_streak_until"). With the streak off and the keys removed the hash
 ## 11e78277f963d9a0 comes out again.
-const FIGHT_HASH: String = "461014b83f10ab02"
+## Re-pinned for the returning dragon: only the new key WorldState "boss_returns" changed it
+## (with that key removed the hash 461014b83f10ab02 comes out again).
+const FIGHT_HASH: String = "921c458da9c1e553"
 
 
 ## The third kill (the slime) counts double.

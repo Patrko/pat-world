@@ -6,7 +6,7 @@ extends RefCounted
 ## Static; SpawnSystem calls check_spawn() every tick, Combat.kill_enemy() calls
 ## on_killed().
 ##
-## - Spawns once: when the lair's boss was never defeated (WorldState.defeated_bosses),
+## - Spawns when the lair's boss may be there (may_appear(): never defeated, or back),
 ##   none is alive, and a valid player (not fainted) has its feet within
 ##   SPAWN_RADIUS_TILES tiles of the lair centre (the dragon: of the middle of its arena,
 ##   where it appears). It stands at spawn_position() (the lair
@@ -24,8 +24,12 @@ extends RefCounted
 ##   "slam":    the same kind of circle, 48 px, 32-tick wind-up, 1.4 x power;
 ##   "boulder": throws an ice_boulder projectile up to 144 px, 22-tick wind-up.
 ## - Death: its loot and XP (big) like any enemy (Combat.kill_enemy), then
-##   its id goes into WorldState.defeated_bosses and `boss_defeated` {def_id, entity_id}; it never
-##   respawns.
+##   its id goes into WorldState.defeated_bosses and `boss_defeated` {def_id, entity_id}.
+## - Most never come back. One with EnemyDef.returns_after_days (the dragon) is back after
+##   that many in-game days (WorldState.boss_returns), as soon as no player is within the
+##   distance at which it would appear: `boss_returned` {def_id} (global). It is then met and
+##   fought like the first time, with all its loot; it stays in defeated_bosses, so quests,
+##   the map and what people say about the deed do not change.
 
 const SPAWN_RADIUS_TILES: float = 12.0
 ## Rings of tiles around the lair searched for a free spawn spot.
@@ -109,18 +113,47 @@ static func spawn_position(state: GameState, def: EnemyDef) -> Vector2:
 	return Vector2.INF
 
 
+## True when boss `def` was defeated and is at its lair again.
+static func is_back(state: GameState, def: EnemyDef) -> bool:
+	return def != null and def.returns_after_days > 0 and state.world.is_boss_defeated(def.id) \
+			and not state.world.boss_returns.has(def.id)
+
+
+## True when boss `def` waits at its lair: never defeated, or back.
+static func may_appear(state: GameState, def: EnemyDef) -> bool:
+	return not state.world.is_boss_defeated(def.id) or is_back(state, def)
+
+
+## Lets the bosses whose days are over come back (class comment). Changes state.
+static func _check_returns(state: GameState) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	if state.world.boss_returns.is_empty():
+		return events
+	var now: int = state.clock.total_ticks()
+	for lair_id: StringName in WorldGen.LAIR_IDS:
+		var def: EnemyDef = boss_def(lair_id)
+		if def == null or state.world.boss_returns.get(def.id, now + 1) > now:
+			continue
+		if has_lair(state, lair_id) and _player_near(state, home_center(state, lair_id)):
+			continue
+		state.world.boss_returns.erase(def.id)
+		events.append(GameEvent.new(&"boss_returned", {"def_id": def.id}))
+	return events
+
+
 ## Spawns every boss the rules of the class comment allow. Returns the events. Changes
 ## state.
 static func check_spawn(state: GameState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	if state.world.map == null:
 		return events
+	events.append_array(_check_returns(state))
 	for lair_id: StringName in WorldGen.LAIR_IDS:
 		if not state.world.map.lairs.has(lair_id) or _is_far(state, state.world.map.lairs[lair_id]) \
 				or not has_lair(state, lair_id) or not _player_near(state, home_center(state, lair_id)):
 			continue
 		var def: EnemyDef = boss_def(lair_id)
-		if def == null or state.world.is_boss_defeated(def.id) or living_boss(state, def.id) != null:
+		if def == null or not may_appear(state, def) or living_boss(state, def.id) != null:
 			continue
 		var pos: Vector2 = spawn_position(state, def)
 		if not pos.is_finite():
@@ -150,12 +183,19 @@ static func _player_near(state: GameState, center: Vector2) -> bool:
 	return false
 
 
+## Boss `def` is defeated now, and back after its days if it is one that returns. Changes state.
+static func mark_defeated(state: GameState, def: EnemyDef) -> void:
+	state.world.defeated_bosses[def.id] = true
+	if def.returns_after_days > 0:
+		state.world.boss_returns[def.id] = state.clock.total_ticks() + def.returns_after_days * ClockState.TICKS_PER_DAY
+
+
 ## Called by Combat.kill_enemy for every killed enemy: for a boss, marks it defeated and
 ## returns `boss_defeated` {def_id, entity_id} (global). Changes state.
 static func on_killed(state: GameState, enemy: EntityState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	if not is_boss(enemy):
 		return events
-	state.world.defeated_bosses[enemy.def_id] = true
+	mark_defeated(state, Enemies.def_of(enemy))
 	events.append(GameEvent.new(&"boss_defeated", {"def_id": enemy.def_id, "entity_id": enemy.id}))
 	return events

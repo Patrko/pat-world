@@ -6,6 +6,7 @@ extends RefCounted
 
 const TOPIC_MOON: StringName = &"moon"
 const TOPIC_METEORS: StringName = &"meteors"
+const TOPIC_BOSS: StringName = &"boss"
 const LONG_SECONDS: float = 7.0
 const SHORT_SECONDS: float = 3.5
 const MAX_WAITING: int = 3
@@ -15,8 +16,9 @@ const FADE_SECONDS: float = 0.25
 class Notice:
 	extends RefCounted
 	var topic: StringName = &""
-	## Name in ui/weather.png.
+	## Name in ui/weather.png, or a map marker with is_marker.
 	var icon: StringName = &""
+	var is_marker: bool = false
 	var title: String = ""
 	var text: String = ""
 	var is_alarm: bool = false
@@ -86,6 +88,14 @@ static func notice_of(e: GameEvent, player_id: int) -> Notice:
 			return _make(TOPIC_MOON, &"clear", "You made it!", "A chest waits beside your bed.", false)
 		&"meteor_shower_coming":
 			return _make(TOPIC_METEORS, &"meteor", "Shooting stars tonight", "Some will land. Keep out of the circles\nand look for glowing rocks.", false)
+		&"boss_returned":
+			var boss: EnemyDef = ContentDB.enemy(SerialUtil.to_string_name(e.data.get("def_id")))
+			if boss == null:
+				return null
+			var back: Notice = _make(TOPIC_BOSS, boss.lair, "The %s is back" % boss.display_name.to_lower(),
+					"It guards its lair again,\nand new treasure.", false)
+			back.is_marker = true
+			return back
 	return null
 
 

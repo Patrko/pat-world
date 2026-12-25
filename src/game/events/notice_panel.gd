@@ -4,7 +4,7 @@ extends PanelContainer
 ## for something good) and a line or two under it. Twice as big with "Bigger messages".
 ## View only: show_notice() every frame; EventHud places it.
 
-const ICON_SIZE: int = 24
+const ICON_SCALE: float = 2.0
 ## It comes down this many pixels while it fades in.
 const DROP: int = 4
 
@@ -25,7 +25,6 @@ func _init() -> void:
 	icon = TextureRect.new()
 	icon.mouse_filter = MOUSE_FILTER_IGNORE
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
 	icon.size_flags_vertical = SIZE_SHRINK_CENTER
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	row.add_child(icon)
@@ -48,7 +47,8 @@ func show_notice(notice: EventNotices.Notice, alpha: float) -> bool:
 	if notice != _shown or _big != AccessOptions.big_messages:
 		_shown = notice
 		_big = AccessOptions.big_messages
-		icon.texture = EventArt.weather_icon(notice.icon)
+		icon.texture = UiAssets.map_marker(notice.icon) if notice.is_marker else EventArt.weather_icon(notice.icon)
+		icon.custom_minimum_size = icon.texture.get_size() * ICON_SCALE if icon.texture != null else Vector2.ZERO
 		title_label.theme_type_variation = &"LabelWarning" if notice.is_alarm else &"LabelHighlight"
 		AccessOptions.show_message(title_label, notice.title)
 		AccessOptions.show_message(text_label, notice.text)

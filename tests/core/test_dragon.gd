@@ -61,9 +61,74 @@ func test_it_waits_in_the_middle_of_its_arena() -> void:
 	var home: Vector2 = LairBoss.home_center(f.state, WorldGen.LAIR_DRAGON_NEST)
 	assert_eq(EnemyAI.home_of(dragon), home)
 	assert_true(EmberWastes.arena_floor(NEST).has_point(WorldMap.world_to_tile(home)))
-	f.state.world.defeated_bosses[&"dragon"] = true
+	LairBoss.mark_defeated(f.state, ContentDB.enemy(&"dragon"))
 	f.state.entities.clear()
-	assert_true(CombatFixture.of_type(f.steps(5), &"enemy_spawned").is_empty(), "never again once defeated")
+	assert_true(CombatFixture.of_type(f.steps(5), &"enemy_spawned").is_empty(), "gone once defeated")
+
+
+func _days_pass(days: int) -> void:
+	f.state.clock.day += days
+
+
+func test_it_is_back_after_its_days_and_leaves_its_loot_again() -> void:
+	var home: Vector2 = LairBoss.home_center(f.state, WorldGen.LAIR_DRAGON_NEST)
+	var near: Vector2 = f.player.position
+	var days: int = ContentDB.enemy(&"dragon").returns_after_days
+	assert_true(days >= 1)
+	Combat.kill_enemy(f.state, dragon, 1)
+	f.state.entities.clear()
+	f.put_player(Vector2(30, 30))
+	_days_pass(days - 1)
+	assert_true(CombatFixture.of_type(f.steps(5), &"boss_returned").is_empty(), "not yet")
+	f.put_player(near)
+	assert_true(CombatFixture.of_type(f.steps(5), &"enemy_spawned").is_empty(), "the nest is empty")
+	_days_pass(1)
+	var events: Array[GameEvent] = f.steps(40)
+	assert_true(CombatFixture.of_type(events, &"boss_returned").is_empty(), "not while somebody stands in its arena")
+	assert_true(CombatFixture.of_type(events, &"enemy_spawned").is_empty())
+	f.put_player(Vector2(30, 30))
+	events = CombatFixture.of_type(f.steps(5), &"boss_returned")
+	assert_eq(events.size(), 1, "said once")
+	assert_eq([events[0].data, events[0].player_id], [{"def_id": &"dragon"}, 0], "to everybody")
+	assert_true(f.state.world.is_boss_defeated(&"dragon"), "the deed stays done")
+	assert_null(LairBoss.living_boss(f.state, &"dragon"), "it appears when somebody comes")
+	f.put_player(near)
+	assert_eq(CombatFixture.of_type(f.steps(5), &"enemy_spawned").size(), 1)
+	dragon = LairBoss.living_boss(f.state, &"dragon")
+	assert_eq([dragon.hp, EnemyAI.home_of(dragon)], [Enemies.max_hp(dragon), home])
+	test_loot_is_worth_it()
+	assert_false(LairBoss.is_back(f.state, ContentDB.enemy(&"dragon")), "and gone again")
+	assert_eq(f.state.world.boss_returns.size(), 1, "until the next time")
+
+
+func test_the_wait_goes_on_after_loading() -> void:
+	Combat.kill_enemy(f.state, dragon, 1)
+	f.state.entities.clear()
+	f.put_player(Vector2(30, 30))
+	_days_pass(ContentDB.enemy(&"dragon").returns_after_days - 1)
+	var other: Simulation = Simulation.new(f.reloaded())
+	assert_eq(other.state.world.boss_returns, f.state.world.boss_returns)
+	for state: GameState in [f.state, other.state]:
+		assert_false(LairBoss.is_back(state, ContentDB.enemy(&"dragon")))
+		state.clock.day += 1
+	f.step()
+	other.step()
+	assert_true(LairBoss.is_back(other.state, ContentDB.enemy(&"dragon")))
+	assert_eq(StateHash.of_state(other.state), StateHash.of_state(f.state))
+
+
+func test_people_know_that_it_is_back() -> void:
+	var gone: Dictionary = {"type": &"boss_back", "boss": &"dragon", "value": false}
+	var back: Dictionary = {"type": &"boss_back", "boss": &"dragon"}
+	assert_false(Dialogue.condition_met(f.state, f.player, back), "never beaten is not back")
+	LairBoss.mark_defeated(f.state, ContentDB.enemy(&"dragon"))
+	assert_true(Dialogue.condition_met(f.state, f.player, gone))
+	f.state.world.boss_returns.clear()
+	assert_true(Dialogue.condition_met(f.state, f.player, back))
+	assert_false(Dialogue.condition_met(f.state, f.player, gone))
+	f.state.world.defeated_bosses[&"forest_troll"] = true
+	back["boss"] = &"forest_troll"
+	assert_false(Dialogue.condition_met(f.state, f.player, back), "the troll stays dead")
 
 
 func test_phases_have_their_attacks() -> void:

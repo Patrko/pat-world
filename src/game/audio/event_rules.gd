@@ -67,6 +67,7 @@ const AT_ENTITY: Dictionary[StringName, StringName] = {
 const FOR_ALL: Dictionary[StringName, StringName] = {
 	&"blood_moon_coming": SoundBank.BLOOD_MOON_COMING,
 	&"meteor_shower_coming": SoundBank.STAR_SHOWER,
+	&"boss_returned": SoundBank.DRAGON_ROAR,
 }
 ## Events EventSounds handles one by one.
 const SPECIAL: Array[StringName] = [

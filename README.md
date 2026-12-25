@@ -32,7 +32,8 @@ link above and use the new file from now on. After that, updates come by themsel
   or a penguin that comes along.
 - **A build menu** with more than 50 things: roofs, windows, paths, lamps, cannons, a teleporter and more.
 - **Blood moons.** Every few nights the monsters come for your base. Build walls and traps before that.
-- **The Ember Wastes** in the south, with lava, new monsters and a dragon.
+- **The Ember Wastes** in the south, with lava, new monsters and a dragon that comes back some days
+  after you beat it.
 - **Weather, meteors and elite monsters,** and new weapons: bombs, magic staffs, a boomerang, a grappling hook.
 - **People with a life of their own.** They work, go home at night, like presents, have small jobs for
   you and stand still while you trade. Two new ones: the Alchemist and the Fisher.

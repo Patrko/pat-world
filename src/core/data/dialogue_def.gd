@@ -21,7 +21,9 @@ extends Resource
 ##   has_item     {item, count (default 1)}: the player holds at least count
 ##   npc_found    {npc}: the player has found that NPC
 ##   boss_defeated {boss, value (default true)}: whether lair boss `boss` (an EnemyDef id)
-##                was defeated equals value
+##                was ever defeated equals value
+##   boss_back    {boss, value (default true)}: whether that boss was defeated and is at its
+##                lair again (EnemyDef.returns_after_days) equals value
 ##   level        {min}: player level >= min
 ##   flag         {flag, set (default true)}: the player's dialogue flag is (not) set
 ##   place        {place}: this world's map has that place (a dwelling or lair id,
@@ -56,6 +58,7 @@ const CONDITION_QUEST: StringName = &"quest"
 const CONDITION_HAS_ITEM: StringName = &"has_item"
 const CONDITION_NPC_FOUND: StringName = &"npc_found"
 const CONDITION_BOSS_DEFEATED: StringName = &"boss_defeated"
+const CONDITION_BOSS_BACK: StringName = &"boss_back"
 const CONDITION_LEVEL: StringName = &"level"
 const CONDITION_FLAG: StringName = &"flag"
 const CONDITION_PLACE: StringName = &"place"
@@ -74,7 +77,7 @@ const CONDITION_HUNGRY: StringName = &"hungry"
 const CONDITION_DAY: StringName = &"day"
 const CONDITION_DAY_MOD: StringName = &"day_mod"
 const CONDITIONS: Array[StringName] = [CONDITION_QUEST, CONDITION_HAS_ITEM, CONDITION_NPC_FOUND,
-		CONDITION_BOSS_DEFEATED, CONDITION_LEVEL, CONDITION_FLAG, CONDITION_PLACE, CONDITION_FRIENDSHIP,
+		CONDITION_BOSS_DEFEATED, CONDITION_BOSS_BACK, CONDITION_LEVEL, CONDITION_FLAG, CONDITION_PLACE, CONDITION_FRIENDSHIP,
 		CONDITION_PRESENT, CONDITION_JOB, CONDITION_WOKEN, CONDITION_TIME, CONDITION_SKY, CONDITION_BLOOD_MOON,
 		CONDITION_WEARS, CONDITION_HOLDS, CONDITION_PET, CONDITION_HURT, CONDITION_HUNGRY, CONDITION_DAY,
 		CONDITION_DAY_MOD]
@@ -183,7 +186,7 @@ static func collect_references(entries: Array[Dictionary]) -> Dictionary:
 		for key: String in ["quest", "item", "npc", "shop"]:
 			if entry.has(key):
 				out[key + "s"].append(SerialUtil.to_string_name(entry.get(key)))
-		if type_of(entry) == CONDITION_BOSS_DEFEATED:
+		if type_of(entry) in [CONDITION_BOSS_DEFEATED, CONDITION_BOSS_BACK]:
 			out["bosses"].append(SerialUtil.to_string_name(entry.get("boss")))
 	return out
 
@@ -253,7 +256,7 @@ static func check_condition(cond: Dictionary, where: String) -> PackedStringArra
 				out.append("%s: has_item count < 1" % where)
 		CONDITION_NPC_FOUND:
 			_require(cond, "npc", where, out)
-		CONDITION_BOSS_DEFEATED:
+		CONDITION_BOSS_DEFEATED, CONDITION_BOSS_BACK:
 			_require(cond, "boss", where, out)
 		CONDITION_LEVEL:
 			if SerialUtil.to_int(cond.get("min"), 0) < 1:
