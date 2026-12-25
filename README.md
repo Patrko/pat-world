@@ -5,7 +5,7 @@ island, alone or with up to 3 friends.
 
 ## [⬇️ Click here to download Pat World for Windows](https://github.com/Patrko/pat-world/releases/latest/download/PatWorld.exe)
 
-It is one file (about 114 MB). There is nothing to install.
+It is one file (about 140 MB). There is nothing to install.
 
 1. Click the link above and wait for **PatWorld.exe** to download.
 2. Open your **Downloads** folder and double-click **PatWorld.exe**.
@@ -15,7 +15,8 @@ It is one file (about 114 MB). There is nothing to install.
 If your browser says the file is not commonly downloaded, choose **Keep**.
 
 ![The main menu](docs/readme/menu.png)
-![A new world](docs/readme/world.png)
+![A base with animals, a field and a cannon](docs/readme/world.png)
+![The dragon in the Ember Wastes](docs/readme/dragon.png)
 
 ## Updates
 
