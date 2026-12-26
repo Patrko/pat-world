@@ -11,7 +11,12 @@ config_version=5
 [application]
 
 config/name="Pat World"
-config/version="2.0.0"
+config/version="2.1.0"
+config/icon="res://assets/placeholder/ui/icon.png"
+config/windows_native_icon="res://assets/placeholder/ui/icon.ico"
+boot_splash/bg_color=Color(0.043137256, 0.03137255, 0.1254902, 1)
+boot_splash/image="res://assets/placeholder/ui/splash.png"
+boot_splash/use_filter=false
 run/main_scene="res://src/game/menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

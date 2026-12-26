@@ -174,7 +174,8 @@ NPCs are rare: the world feels empty, and finding someone is an event.
 
 ### 4.13 Screens and UI
 
-- Main menu: New world (name + optional seed), Continue, Load world, Settings, Quit.
+- Main menu: New world (name + optional seed), Continue, Load world, Join game, What's new,
+  Settings, Quit.
 - Overworld HUD: Health/Hunger/Stamina bars (top left), clock and day (top right),
   active quest tracker (right), hotbar (bottom center), interaction prompt above the
   target.
@@ -342,7 +343,10 @@ hunger `AMBER`/hi `#ffd27a`/lo `#c87010`; stamina `#5de05a`/hi `#b8ff90`/lo `#2f
   views, not baked: `INK` at 35 %, ~11×4 for characters, scaled by body radius for
   enemies, small for items; flying enemies get a smaller shadow on the ground below.
 - Night: blue-violet tint (darkest `#5464b8`, warm rose dusk, lilac dawn) instead of
-  grey; lights are warm orange and additive so pools read orange, never green.
+  grey. Lights (2.1) are soft: one smooth fall-off from the flame to nothing at the rim, no
+  rings and no dither. They give the ground its daylight colours back with a golden tone and
+  add a small orange bloom at the flame; where lights overlap they blend and never burn out.
+  Fires breathe slowly, by a few per cent (steady with "less flashing").
 - Interaction target: four 4 px `CREAM` corner brackets with a 1 px `UI_EDGE` shadow
   around the target's sprite bounds (replaces the dashed outline).
 
@@ -361,10 +365,17 @@ hunger `AMBER`/hi `#ffd27a`/lo `#c87010`; stamina `#5de05a`/hi `#b8ff90`/lo `#2f
   muted above each slot, dark sweep while cooling down.
 - Interaction prompt: small panel, `[E]` in gold then the verb in cream, a 3 px pointer
   under it.
-- Title screen: generated "PAT WORLD" logo (chunky letters, `GOLD` top rows fading to
-  `ORANGE`, 1 px `INK` outline, `UI_EDGE` drop shadow); menu items without a big box:
-  cream outlined text, the focused item in a small panel with gold text and gold
-  pointer arrows on both sides; the backdrop dimmed.
+- Title screen (2.1): an evening in layers (`DUSK_*`, `HILL_*`): stars, a big moon with a
+  dragon that flies past it, clouds, two mountain ranges, two forests in mist, and in front
+  a hill where the hero and a wolf sit by the fire. The layers slide against each other
+  with the mouse. The first time the land rises and the logo comes down (1.6 s, once).
+  At the left edge, on a shade that fades out: the big logo (24 px letters, cream to `GOLD`
+  to `EMBER`, a dark red side, `INK` outline) and the items, cream outlined text without a
+  box; the focused one is gold, steps 4 px to the right on a fading dark strip and has the
+  pointer before it. The other screens: the small logo, the scene dimmed by 55 %. The pause
+  menu keeps its centred items with a small panel and pointers on both sides.
+- Program icon: the hero's head on an evening-sky tile, 32 px drawing (16 px: its own).
+  The same logo on `DUSK_0` shows while the program starts.
 - Font: the 5×7 font and its metrics stay.
 
 ## 10. Update 2 (requested 2026-12-22): polish, sound, the Frozen North, online co-op
@@ -505,6 +516,8 @@ must load with everything it had; old worlds get every feature except the new la
   files (running exe renamed to `.old`, new one takes its name), starts the new game and
   quits. The `.old` is deleted at the next start. Any failure leaves the old game working and
   says what happened. A folder that cannot be written: say so and open the download page.
+- "What's New" in the main menu shows what came with the running version and those before it,
+  from `data/whats_new.json`, so without internet too.
 - Worlds and settings live in `user://` and are never touched by an update.
 - Never runs in the editor or from the console binary. Only the configured repository, only
   HTTPS, only an exact digest match. When joining fails because versions differ, the message

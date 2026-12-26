@@ -263,9 +263,8 @@
 - `src/game/animals/mount_rig.gd` — `MountRig`: horse and rider inside a PlayerView (`ride`), seats from `horse_saddled.json`, jump on and off
 - `src/game/animals/eggs_view.gd` — `EggsView`: frames and shaking of the dragon eggs in the world
 - `src/game/fishing/fishing_view.gd` — `FishingView`: rod, line, bobber, bite and caught fish of every player
-- `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven tint, white day, rose dusk, blue-violet night `#5464b8`, lilac dawn (`color_at(tick)`); lights add on top (`LightLayer`)
-- `src/game/lighting/light_layer.gd` — `LightLayer`: one PointLight2D (Add, `LIGHT_BANDS` falloff) per `WorldState.light_sources()` entry plus an orange `Glow` (dithered `GLOW_BANDS` image from `make_glow_image`, reach `glow_tiles`, Mix + unshaded so overlaps cap at orange, grows outward with darkness, dithered rim) placed under the entities (`place_glows_under`; unplaced glows attach under a parent WorldView on entering the tree), seeded campfire/torch flicker; redraws one tile on structure_placed/removed
-- `src/game/lighting/glow.gdshader` — orange ground pool of a light (unshaded mix; `growth` 0..1 spreads it from the flame with a dithered front)
+- `src/game/lighting/night_tint.gd` — `NightTint` CanvasModulate: smooth clock-driven tint, white day, rose dusk, blue-violet night `#5464b8`, lilac dawn (`color_at(tick)`); lights blend on top (`LightLayer`)
+- `src/game/lighting/light_layer.gd` — `LightLayer`: soft light per `WorldState.light_sources()` entry: a PointLight2D (Mix, `falloff()` texture from `make_texture`) that takes the art from the night tint to `LOOKS` colour x energy, plus an unshaded `Glow` bloom (`make_glow_texture`, `glow_material()`) under the entities (`place_glows_under`); slow seeded flicker of fires; redraws one tile on structure_placed/removed
 - `src/game/feedback/feedback_rules.gd` — `FeedbackRules`: pure task 14 decisions: chip kinds per NodeDef tool/drops, depletion style, whole-pixel wobble/pop/squash/fell/crumble poses, crop ripple `stagger_delay`, hop, `magnet_offset`, `fly_point`, `gain_lines`, `inventory_fits`
 - `src/game/feedback/chip_particles.gd` — `ChipParticles`: fixed pool of code-drawn 1-2 px particles (no allocation), gravity, bounce, fade; unshaded option (embers)
 - `src/game/feedback/sprite_effects.gd` — `SpriteEffects`: pooled wobble/pop/squash on WorldView sprites by (target, tile), restored when done
@@ -285,7 +284,7 @@
 - `src/game/combat/enemy_marker.gd` / `crumble_fx.gd` — "!" pop on notice, sweat drop on flee / skeleton bone chips at dawn
 - `src/game/weapons/weapon_fx.gd` — `WeaponFx`: the hub of all effects of the new weapons, potions and skills (SPEC 11.7) for every player, from events and the state; `update()` every frame, `resync()`, `update_usec`
 - `src/game/weapons/fx_canvas.gd` — `FxCanvas`: one node with a fixed pool of effect records (strip, decal, ring, disc, streak, bolt, image, cracks); `bolt_shape.gd` = the jagged lightning
-- `src/game/weapons/fx_lights.gd` + `fx_glow.gdshader` — `FxLights`: 8 pooled lights of any colour at night (`flash()`, `hold()`)
+- `src/game/weapons/fx_lights.gd` — `FxLights`: 8 pooled lights of any colour at night (`flash()`, `hold()`)
 - `src/game/weapons/{ground_marks,meteors_view,blast_fx}.gd` — landing circles of bombs and meteors / falling rocks / every explosion (cannon, bomb, fireball, meteor) with broken nodes and shake
 - `src/game/weapons/thrown_look.gd` — `ThrownLook` on a `ProjectileView`: bomb arc and fuse, trails of fireball, shards, star, bolt, boomerang
 - `src/game/weapons/power_look.gd` + `.gdshader` — `PowerLook` on a `PlayerView`: giant 2x, outline when invisible, strong hands, fire-proof shimmer, sure crit, whirlwind, hook pull, weapon in the hand, combo stars
@@ -346,10 +345,10 @@
 - `src/game/dev/snow_preview.gd` + `snow_{day,cabin,cave,fight,creatures,night,crops,inventory,crafting,map}.tscn` — Frozen North screenshot scenes (seed 42)
 - `src/game/ui/item_slot.tscn`, `item_slot.gd` — `ItemSlot`: 18×18 slot (frame, icon, outlined count for 2+); `set_item(key, count)`, `clear()`, `selected`, `faded`, `framed`
 - `src/game/ui/text_wrap.gd` — `TextWrap`: word wrap at a pixel width for the 5×7 font
-- `src/game/menu/main_menu.tscn`, `main_menu.gd` — `MainMenu`: backdrop (dimmed) + PAT WORLD logo + screens (main / new world / load / settings), Continue, delete confirm, Esc back; sets GameServer.autostart = false
+- `src/game/menu/main_menu.tscn`, `main_menu.gd` — `MainMenu`: title scene + main screen at the left (big logo, items) or a centred screen under the small logo (new world / load / join / settings), Continue, delete confirm, Esc back; sets GameServer.autostart = false
 - `src/game/menu/game_scene_loader.gd` — `GameSceneLoader`: loads main.tscn in the background while the menu is open
-- `src/game/menu/main_menu_panel.gd` — `MainMenuPanel`: Continue (+ caption), New World, Load World, Settings, Quit as MenuItemButtons, no box; Join Game
-- `src/game/menu/menu_backdrop.gd` — `MenuBackdrop`: hand-built night camp scene (WorldView, characters, NightTint, lights, embers)
+- `src/game/menu/main_menu_panel.gd`, `title_item_button.gd` — `MainMenuPanel`: Continue (+ caption), New World, Load World, Join Game, What's New, Settings, Quit as `TitleItemButton`s (gold on a fading strip when focused)
+- `src/game/menu/menu_backdrop.gd` — `MenuBackdrop`: the title scene: layers of `assets/placeholder/title/` that slide with the mouse, stars, moon, flying dragon, mist, the camp with its fire light and embers, `rise_left()` of the entrance
 - `src/game/menu/menu_ui.gd` — `MenuUi`: label/button/box builders, whole-pixel placement, DIM_COLOR
 - `src/game/menu/new_world_panel.gd`, `new_world_model.gd` — name (unique default "World N", errors), seed (empty = rolled, number, text hash), difficulty
 - `src/game/menu/load_world_panel.gd`, `world_row.gd`, `world_list_model.gd` — saved worlds list (newest first, broken saves with error), Load/Delete/Back, Continue row
@@ -357,6 +356,7 @@
 - `src/game/menu/menu_item_button.gd` — `MenuItemButton`: title/pause menu item (cream outlined; focused = small panel, gold text, gold arrows; hover focuses it)
 - `src/game/menu/{update_menu,update_banner,update_dialog}.gd` — updates in the main menu: version in the corner, banner, window (notes / progress / failure / "Updated to X"), Update button on the join screen
 - `src/game/update/update_service.gd` — `UpdateService` (node in the main menu only): the whole update, states and signals; uses the files below. Exe only, never in the editor
+- `src/game/update/whats_new.gd`, `data/whats_new.json` — `WhatsNew`: notes of every version, newest first, for "What's New"; add an entry with every release
 - `src/game/update/{version_compare,release_info,release_notes,update_source,update_platform,update_store,update_texts}.gd` — pure rules: versions, checking the API answer, Markdown to text, allowed addresses, supported copies, `user://updates.json`, texts
 - `src/game/update/{update_checker,update_downloader,update_installer,update_files}.gd` — API request; download and SHA-256 on a thread; swap of the exe with undo and crash recovery; file operations (replaced in tests)
 - `src/game/menu/settings_panel.gd`, `settings_model.gd` — `SettingsPanel` (menu and pause): tabs, rows, changing keys, questions / `SettingsModel` (ConfigFile round trip, window sizes); `[coop]` name and address
@@ -511,3 +511,4 @@
 - `tools/art/dragon.gd` — dragon boss sheet (48×48, poses from parts; actions named after its attacks) and its flying shadow
 - `tools/art/fx_more.gd`, `fx_module.gd`, `fx_{fire,weather,weapons,status}.gd` — effects of 2.0; `fx/fx.json` lists cell, frames, anchor, loop, fps, radius and directions of each
 - `tools/art/ui_events.gd` — kill streak digits (`ui/streak`), blood moon (`ui/blood_moon`)
+- `tools/art/title.gd` — program icon (`ui/icon.png`, `ui/icon.ico`), big logo, start picture, layers of the title scene (`title/`)

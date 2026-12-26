@@ -1,12 +1,13 @@
 class_name MainMenu
 extends Node
-## Main menu (task 21, SPEC 4.12, 4.13; task 23d look, SPEC 9.3): the project's main
-## scene. The camp backdrop (MenuBackdrop) on the world canvas, and on a canvas layer
-## above it a dim (DIM_COLOR, the backdrop stays visible), the "PAT WORLD" logo
-## (ui/logo.png, centred LOGO_TOP px from the top) and one screen at a time, centred
-## under the logo:
+## Main menu (task 21, SPEC 4.12, 4.13; look: SPEC 9.3): the project's main scene. The title
+## scene (MenuBackdrop) on the world canvas, and on a canvas layer above it one screen at a
+## time. The main screen stands at the left edge, on a shade that fades out to the right:
+## the big "PAT WORLD" logo (ui/logo_big.png) and the items under it. The other screens are
+## centred under the small logo (ui/logo.png), on a dim over the whole scene:
 ## - main: MainMenuPanel (Continue = the newest loadable world, hidden with none; New
-##   World; Load World; Join Game; Settings; Quit) and a warning line for a failed Continue
+##   World; Load World; Join Game; What's New = the notes window of UpdateMenu; Settings;
+##   Quit) and a warning line for a failed Continue
 ##   or the end of a co-op connection (show_notice_next());
 ## - new_world: NewWorldPanel; Create -> GameServer.new_game(name, seed, difficulty) -> the game;
 ## - load: LoadWorldPanel over SaveStore.list_worlds() (WorldListModel rows); Load ->
@@ -37,19 +38,28 @@ const SCREEN_LOAD: StringName = &"load"
 const SCREEN_JOIN: StringName = &"join"
 const SCREEN_SETTINGS: StringName = &"settings"
 const LOGO: Texture2D = preload("res://assets/placeholder/ui/logo.png")
-## Top of the logo and of the screens below it.
+const BIG_LOGO: Texture2D = preload("res://assets/placeholder/ui/logo_big.png")
+## Where the big logo and the items of the main screen stand.
+const BIG_LOGO_AT: Vector2i = Vector2i(22, 20)
+const MAIN_AT: Vector2i = Vector2i(22, 78)
+## Top of the small logo and of the screens below it.
 const LOGO_TOP: int = 20
 const SCREEN_TOP: int = 56
 const UI_LAYER: int = 1
-## Dim over the backdrop, under the logo and the screens (UI_EDGE, 30 %).
-const DIM_COLOR: Color = Color(0.054901961, 0.039215686, 0.10980392, 0.3)
+## Dim over the backdrop under the screens beside the main one (UI_EDGE, 55 %), and the
+## shade at the left edge of the main one.
+const DIM_COLOR: Color = Color(0.054901961, 0.039215686, 0.10980392, 0.55)
+const SHADE_COLOR: Color = Color(0.054901961, 0.039215686, 0.10980392, 0.7)
+const SHADE_WIDTH: int = 260
 const STATUS_GAP: int = 3
 
 var backdrop: MenuBackdrop = null
 var ui: CanvasLayer = null
 var root: Control = null
 var dim: ColorRect = null
+var shade: TextureRect = null
 var logo: TextureRect = null
+var big_logo: TextureRect = null
 var main_panel: MainMenuPanel = null
 var new_world_panel: NewWorldPanel = null
 var load_panel: LoadWorldPanel = null
@@ -187,7 +197,10 @@ func show_screen(which: StringName) -> void:
 	load_panel.visible = which == SCREEN_LOAD
 	join_panel.visible = which == SCREEN_JOIN
 	settings_panel.visible = which == SCREEN_SETTINGS
-	logo.visible = which != SCREEN_SETTINGS
+	logo.visible = which != SCREEN_SETTINGS and which != SCREEN_MAIN
+	big_logo.visible = which == SCREEN_MAIN
+	shade.visible = which == SCREEN_MAIN
+	dim.visible = which != SCREEN_MAIN
 	match which:
 		SCREEN_NEW_WORLD:
 			new_world_panel.open(worlds, NewWorldModel.roll_seed())
@@ -248,11 +261,23 @@ func _layout() -> void:
 		logo.size = LOGO.get_size()
 		logo.position = Vector2(floori((screen_size.x - LOGO.get_width()) / 2.0), LOGO_TOP)
 	var panel: Control = current_panel()
+	if panel == main_panel:
+		_layout_main()
+		return
 	MenuUi.place(panel, screen_size, -1 if panel == settings_panel else SCREEN_TOP)
+
+
+## The main screen; the first time it opens the logo comes down and the items follow.
+func _layout_main() -> void:
+	var left: float = backdrop.rise_left()
+	var fade: float = clampf(1.0 - left, 0.0, 1.0)
+	big_logo.position = Vector2(BIG_LOGO_AT) - Vector2(0, roundi(left * 70.0))
+	MenuUi.fit(main_panel)
+	main_panel.position = Vector2(MAIN_AT) - Vector2(roundi(left * 60.0), 0)
+	main_panel.modulate.a = fade
 	if status.visible:
-		var fitted: Vector2i = MenuUi.fit(status)
-		status.position = Vector2(floori((screen_size.x - fitted.x) / 2.0),
-				int(panel.position.y + panel.size.y) + STATUS_GAP)
+		MenuUi.fit(status)
+		status.position = Vector2(MAIN_AT.x, int(main_panel.position.y + main_panel.size.y) + STATUS_GAP)
 
 
 func _build_logo() -> void:
@@ -262,11 +287,36 @@ func _build_logo() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
+	shade = TextureRect.new()
+	shade.name = "Shade"
+	shade.texture = _shade_texture()
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	shade.offset_right = SHADE_WIDTH
+	root.add_child(shade)
 	logo = TextureRect.new()
 	logo.name = "Logo"
 	logo.texture = LOGO
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(logo)
+	big_logo = TextureRect.new()
+	big_logo.name = "BigLogo"
+	big_logo.texture = BIG_LOGO
+	big_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(big_logo)
+
+
+static func _shade_texture() -> GradientTexture2D:
+	var gradient: Gradient = Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	gradient.colors = PackedColorArray([SHADE_COLOR, Color(SHADE_COLOR, SHADE_COLOR.a * 0.75), Color(SHADE_COLOR, 0.0)])
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = SHADE_WIDTH
+	texture.height = 1
+	return texture
 
 
 func _focus_target() -> Control:
@@ -300,6 +350,8 @@ func _on_main_action(action: StringName) -> void:
 			show_screen(SCREEN_LOAD)
 		MainMenuPanel.ACTION_JOIN:
 			show_screen(SCREEN_JOIN)
+		MainMenuPanel.ACTION_NEWS:
+			updates.show_whats_new()
 		MainMenuPanel.ACTION_SETTINGS:
 			show_screen(SCREEN_SETTINGS)
 		MainMenuPanel.ACTION_QUIT:

@@ -8,6 +8,8 @@ var path: String
 var image: Image
 ## Contents for text outputs.
 var text: String
+## Contents of any other kind of file (an icon); empty for images and texts.
+var bytes: PackedByteArray = PackedByteArray()
 ## Manifest entry (purpose, cell/frame info...). "size" is added for images on save.
 var meta: Dictionary
 ## Show this file on the contact sheet.

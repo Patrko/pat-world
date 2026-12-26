@@ -110,6 +110,13 @@ func show_notes(version: String, notes: String) -> void:
 	_open(update_button)
 
 
+## What came with the version that is running, and those before it.
+func show_about(version: String, notes: String) -> void:
+	_show_notes_page(UpdateTexts.whats_new_title(version), notes)
+	_set_buttons("", false, UpdateTexts.CLOSE, CLOSE)
+	_open(close_button)
+
+
 ## The first start after an update.
 func show_updated(version: String, notes: String) -> void:
 	_show_notes_page(UpdateTexts.updated(version), notes)

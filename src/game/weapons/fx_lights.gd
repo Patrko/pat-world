@@ -6,21 +6,19 @@ extends Node2D
 ## that moves and is called every frame (it goes out in the frame it is not). A full pool
 ## takes over the weakest. View only.
 
-const GLOW_SHADER: Shader = preload("res://src/game/weapons/fx_glow.gdshader")
 const COUNT: int = 8
 ## Radius of each size in pixels, and the look for all of them.
 const SMALL: int = 0
 const MIDDLE: int = 1
 const LARGE: int = 2
 const RADII: Array[int] = [28, 44, 72]
-const ENERGY: float = 0.6
+const ENERGY: float = 0.75
 const GLOW_ALPHA: float = 0.4
 ## Strength of a flash when the player wants less flashing.
 const CALM: float = 0.4
 
 static var _light_textures: Array[Texture2D] = []
 static var _glow_textures: Array[Texture2D] = []
-static var _glow_material: ShaderMaterial = null
 
 
 class Entry:
@@ -47,9 +45,7 @@ func _init() -> void:
 	if _light_textures.is_empty():
 		for radius: int in RADII:
 			_light_textures.append(LightLayer.make_texture(radius))
-			_glow_textures.append(ImageTexture.create_from_image(LightLayer.make_glow_image(radius)))
-		_glow_material = ShaderMaterial.new()
-		_glow_material.shader = GLOW_SHADER
+			_glow_textures.append(LightLayer.make_glow_texture(radius))
 	for i: int in COUNT:
 		var entry: Entry = Entry.new()
 		entry.light = PointLight2D.new()
@@ -59,8 +55,7 @@ func _init() -> void:
 		add_child(entry.light)
 		entry.glow = Sprite2D.new()
 		entry.glow.name = "Glow%d" % i
-		entry.glow.material = _glow_material
-		entry.glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		entry.glow.material = LightLayer.glow_material()
 		entry.glow.visible = false
 		glow_root.add_child(entry.glow)
 		_entries.append(entry)
@@ -117,8 +112,7 @@ func advance(delta: float, darkness: float) -> void:
 			continue
 		var part: float = clampf(entry.left / entry.seconds, 0.0, 1.0)
 		entry.light.energy = ENERGY * entry.strength * darkness * part
-		entry.glow.modulate.a = GLOW_ALPHA * entry.strength
-		entry.glow.set_instance_shader_parameter(LightLayer.GROWTH, darkness * minf(part * 1.6, 1.0))
+		entry.glow.modulate.a = GLOW_ALPHA * entry.strength * darkness * part
 
 
 func _light_up(entry: Entry, at: Vector2, size: int, color: Color, seconds: float, strength: float) -> void:

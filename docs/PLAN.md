@@ -275,6 +275,7 @@ fields and files side by side; nobody reformats or reorders shared files.
 - [x] **42. Sound, part 2** · game-animation · after 37.
 - [x] **43. Integration** · savvy-heavy · after all (no extra work for worlds from before 2.0: the user does not need them): co-op, soak, balance bot, performance.
 - [x] **44. The dragon comes back** · orchestrator · 5 days after it was beaten (`EnemyDef.returns_after_days`), wish of the user.
+- [x] **45. Version 2.1** · orchestrator · program icon, new title scene and main screen, "What's New" (`data/whats_new.json`), soft lights.
 
 ## Later
 

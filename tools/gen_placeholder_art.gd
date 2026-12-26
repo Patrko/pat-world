@@ -126,6 +126,19 @@ const PALETTE: Dictionary[String, Color] = {
 	"BRICK_LO": Color("8e3230"), # brick walls and floors
 	"BRICK": Color("c4543c"),
 	"BRICK_HI": Color("ec8a60"),
+	# The title scene (SPEC 9.3): its sky from the zenith to the horizon, and its hills in
+	# front of that, far to near.
+	"DUSK_0": Color("0b0820"),
+	"DUSK_1": Color("1c1240"),
+	"DUSK_2": Color("3a1d66"),
+	"DUSK_3": Color("6e2a80"),
+	"DUSK_4": Color("b43c7c"),
+	"DUSK_5": Color("f0685c"),
+	"DUSK_6": Color("ffb060"),
+	"HILL_0": Color("7a3a80"),
+	"HILL_1": Color("4c2a6c"),
+	"HILL_2": Color("2e1c50"),
+	"HILL_3": Color("1c1238"),
 	# UI.
 	"UI_EDGE": Color("0e0a1c"), # UI outer line, text outline
 	"UI_INK": Color("241a3a"), # UI panel fill
@@ -175,6 +188,7 @@ const MODULE_PATHS: Array[String] = [
 	"res://tools/art/dragon.gd",
 	"res://tools/art/fx_more.gd",
 	"res://tools/art/ui_events.gd",
+	"res://tools/art/title.gd",
 ]
 
 ## Contact sheet layout.
@@ -259,7 +273,10 @@ func _write(f: ArtFile) -> void:
 		if file == null:
 			err = FileAccess.get_open_error()
 		else:
-			file.store_string(f.text)
+			if f.bytes.is_empty():
+				file.store_string(f.text)
+			else:
+				file.store_buffer(f.bytes)
 			file.close()
 	if err != OK:
 		_fail("cannot save %s (%s)" % [full, error_string(err)])
@@ -268,7 +285,7 @@ func _write(f: ArtFile) -> void:
 	if f.image != null:
 		print("  [x] %-44s %4d x %-4d" % [f.path, f.image.get_width(), f.image.get_height()])
 	else:
-		print("  [x] %-44s %d bytes" % [f.path, f.text.to_utf8_buffer().size()])
+		print("  [x] %-44s %d bytes" % [f.path, maxi(f.text.to_utf8_buffer().size(), f.bytes.size())])
 
 
 ## Single source of truth for other agents: every file with size and frame info.

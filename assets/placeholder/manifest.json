@@ -5280,6 +5280,74 @@
         16
       ]
     },
+    "title/clouds.png": {
+      "purpose": "title scene: thin clouds, repeat sideways",
+      "size": [
+        512,
+        60
+      ]
+    },
+    "title/dragon.png": {
+      "cell": [
+        72,
+        56
+      ],
+      "frames": 8,
+      "purpose": "title scene: dragon in flight, facing left, one wing beat",
+      "size": [
+        576,
+        56
+      ]
+    },
+    "title/forest_far.png": {
+      "purpose": "title scene: forest, 24 px wider than the screen on each side",
+      "size": [
+        528,
+        84
+      ]
+    },
+    "title/forest_near.png": {
+      "purpose": "title scene: forest, 24 px wider than the screen on each side",
+      "size": [
+        528,
+        78
+      ]
+    },
+    "title/hill.png": {
+      "purpose": "title scene: the hill of the camp, daylight colours, 24 px wider than the screen on each side",
+      "size": [
+        528,
+        92
+      ]
+    },
+    "title/moon.png": {
+      "purpose": "title scene: the moon",
+      "size": [
+        72,
+        72
+      ]
+    },
+    "title/mountains_far.png": {
+      "purpose": "title scene: mountains, 24 px wider than the screen on each side",
+      "size": [
+        528,
+        150
+      ]
+    },
+    "title/mountains_near.png": {
+      "purpose": "title scene: mountains, 24 px wider than the screen on each side",
+      "size": [
+        528,
+        130
+      ]
+    },
+    "title/sky.png": {
+      "purpose": "title scene: evening sky, screen size",
+      "size": [
+        480,
+        270
+      ]
+    },
     "ui/badge.png": {
       "purpose": "HUD stat icon badge 11x11 (small panel: UI_EDGE line, UI_INK fill, UI_INK_HI top row)",
       "size": [
@@ -5552,6 +5620,16 @@
         9
       ]
     },
+    "ui/icon.ico": {
+      "purpose": "icon of the Windows program, sizes [16, 24, 32, 48, 64, 128, 256]"
+    },
+    "ui/icon.png": {
+      "purpose": "program icon (window, task bar): 32 px drawing at 8x",
+      "size": [
+        256,
+        256
+      ]
+    },
     "ui/icon_coin.png": {
       "purpose": "coin next to prices and the coin count (trade window)",
       "size": [
@@ -5627,6 +5705,13 @@
       "size": [
         204,
         29
+      ]
+    },
+    "ui/logo_big.png": {
+      "purpose": "the logo of the main screen: 24 px letters with a side, INK outline and shadow",
+      "size": [
+        305,
+        45
       ]
     },
     "ui/map_markers.json": {
@@ -5814,6 +5899,13 @@
         18
       ]
     },
+    "ui/splash.png": {
+      "purpose": "shown while the game starts (project setting boot_splash)",
+      "size": [
+        480,
+        270
+      ]
+    },
     "ui/streak.json": {
       "purpose": "cells of streak.png"
     },
@@ -5888,6 +5980,13 @@
     "DIRT": "#d08848",
     "DIRT_HI": "#eaa864",
     "DIRT_LO": "#9a5a30",
+    "DUSK_0": "#0b0820",
+    "DUSK_1": "#1c1240",
+    "DUSK_2": "#3a1d66",
+    "DUSK_3": "#6e2a80",
+    "DUSK_4": "#b43c7c",
+    "DUSK_5": "#f0685c",
+    "DUSK_6": "#ffb060",
     "EMBER": "#f0501e",
     "EMBER_DARK": "#741a1a",
     "EMBER_DEEP": "#3a1410",
@@ -5907,6 +6006,10 @@
     "GREEN": "#5de05a",
     "GREEN_HI": "#b8ff90",
     "GREEN_LO": "#2fa03a",
+    "HILL_0": "#7a3a80",
+    "HILL_1": "#4c2a6c",
+    "HILL_2": "#2e1c50",
+    "HILL_3": "#1c1238",
     "ICE": "#96c8ff",
     "INK": "#1a1230",
     "LEAF": "#4cc04a",

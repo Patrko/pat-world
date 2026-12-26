@@ -153,6 +153,11 @@ func _layout() -> void:
 		MenuUi.place(banner, screen, screen.y)
 
 
+## "What's New" of the main screen: the notes that came with this version.
+func show_whats_new() -> void:
+	_open_window(dialog.show_about.bind(WhatsNew.version(), WhatsNew.text()))
+
+
 func _on_notes() -> void:
 	if service.available != null:
 		_open_window(dialog.show_notes.bind(service.available.version, service.available.notes))

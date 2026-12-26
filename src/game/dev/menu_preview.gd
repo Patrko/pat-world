@@ -25,7 +25,7 @@ const BROKEN_SLUG: String = "old-world"
 const BROKEN_TEXT: String = "{\"version\": 99, \"world\": {}}"
 const PAUSE_WORLD: String = "Ashwood"
 
-@export_enum("main", "new_world", "load", "settings", "pause", "pause_settings") var shot: String = "main"
+@export_enum("main", "new_world", "load", "settings", "whats_new", "pause", "pause_settings") var shot: String = "main"
 
 var _root_dir: String = ""
 var _store_before: SaveStore = null
@@ -54,6 +54,8 @@ func _ready() -> void:
 			menu.load_panel.focus_target().grab_focus()
 		"settings":
 			menu.show_screen(MainMenu.SCREEN_SETTINGS)
+		"whats_new":
+			menu.main_panel.buttons[MainMenuPanel.ACTION_NEWS].pressed.emit()
 
 
 func _exit_tree() -> void:

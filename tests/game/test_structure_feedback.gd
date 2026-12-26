@@ -184,10 +184,15 @@ func test_a_teleporter_glows_in_its_colour() -> void:
 	var lights: LightLayer = LightLayer.new()
 	_nodes.append(lights)
 	lights.build(_state.world)
-	assert_eq(lights.light_at(AT).color, StructureFrames.LINK_COLORS[2])
+	lights.update_lights(1.0, 0.0)
+	assert_true(_shines_in(lights.light_at(AT), StructureFrames.LINK_COLORS[2]))
 	_state.world.structures[AT][WorldState.KEY_LINK] = 0
 	lights.refresh_tile(_state.world, AT)
-	assert_eq(lights.light_at(AT).color, StructureFrames.LINK_COLORS[0])
+	assert_true(_shines_in(lights.light_at(AT), StructureFrames.LINK_COLORS[0]))
+
+
+func _shines_in(light: PointLight2D, color: Color) -> bool:
+	return light.visible and absf(light.color.h - color.h) < 0.01 and absf(light.color.s - color.s) < 0.01
 
 
 # --- Prompts and containers --------------------------------------------------------

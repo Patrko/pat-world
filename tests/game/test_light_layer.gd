@@ -1,6 +1,7 @@
 extends TestCase
-## LightLayer (task 7b): one light per light source, redrawn per tile on structure
-## events, darkness -> energy curve, deterministic flicker within bounds. The layer is
+## LightLayer (task 7b, soft light in 2.1): one light per light source, redrawn per tile on
+## structure events, darkness -> strength curve, smooth falloff on every ground,
+## deterministic flicker within bounds. The layer is
 ## not added to the tree (no GameServer), so _ready() and _process() never run.
 
 const EPS: float = 0.0001
@@ -41,9 +42,10 @@ func test_build_makes_one_light_per_source() -> void:
 	assert_eq(campfire.texture.get_width(), 5 * 2 * 16, "campfire radius 5 tiles")
 	assert_eq(_layer.light_at(Vector2i(5, 3)).texture.get_width(), 4 * 2 * 16, "torch radius 4 tiles")
 	assert_eq(_layer.light_at(Vector2i(8, 8)).texture.get_width(), 2 * 2 * 16, "furnace radius 2 tiles")
-	assert_eq(campfire.blend_mode, Light2D.BLEND_MODE_ADD)
+	assert_eq(campfire.blend_mode, Light2D.BLEND_MODE_MIX, "overlapping lights never burn out")
 	var offset: Vector2 = LightLayer.look_for(&"campfire")["offset"]
 	assert_eq(campfire.position, Vector2(32, 32) + offset)
+	_layer.update_lights(1.0, 0.0)
 	var furnace: Color = _layer.light_at(Vector2i(8, 8)).color
 	assert_true(furnace.g < campfire.color.g and furnace.b < campfire.color.b, "furnace redder than campfire")
 
@@ -117,22 +119,45 @@ func test_darkness_smooth_through_dusk_and_dawn() -> void:
 		prev = d
 
 
-func test_energy_follows_darkness() -> void:
-	_put(Vector2i(2, 2), &"campfire")
+## The light the art is seen in at the flame.
+func _aim(tile: Vector2i) -> Color:
+	var light: PointLight2D = _layer.light_at(tile)
+	return Color(light.color * light.energy, 1.0)
+
+
+func _assert_color(actual: Color, expected: Color, message: String) -> void:
+	assert_true(absf(actual.r - expected.r) < 0.001 and absf(actual.g - expected.g) < 0.001
+			and absf(actual.b - expected.b) < 0.001, "%s: %s, not %s" % [message, actual, expected])
+
+
+func test_light_goes_from_the_tint_of_the_moment_to_its_own() -> void:
 	_put(Vector2i(8, 8), &"furnace")
 	_layer.build(_state.world)
-	var campfire: PointLight2D = _layer.light_at(Vector2i(2, 2))
 	var furnace: PointLight2D = _layer.light_at(Vector2i(8, 8))
-	_layer.update_lights(0.0, 1.0)
-	assert_false(campfire.visible, "hidden by day")
-	assert_almost_eq(campfire.energy, 0.0, EPS)
-	var full: float = LightLayer.look_for(&"furnace")["energy"]
-	for darkness: float in [0.25, 0.5, 1.0]:
-		_layer.update_lights(darkness, 1.0)
-		assert_true(furnace.visible)
-		assert_almost_eq(furnace.energy, full * darkness, EPS, "furnace energy at %f" % darkness)
-		var base: float = float(LightLayer.look_for(&"campfire")["energy"]) * darkness
-		assert_true(absf(campfire.energy - base) <= base * LightLayer.ENERGY_FLICKER + EPS, "campfire energy at %f" % darkness)
+	_layer.update_lights(0.0, 1.0, NightTint.DAY)
+	assert_false(furnace.visible, "hidden by day")
+	var look: Dictionary = LightLayer.look_for(&"furnace")
+	var full: Color = (look["color"] as Color) * float(look["energy"])
+	for ambient: Color in [NightTint.DUSK, NightTint.DAWN, NightTint.NIGHT]:
+		for darkness: float in [0.0001, 0.25, 0.5, 1.0]:
+			_layer.update_lights(darkness, 1.0, ambient)
+			assert_true(furnace.visible)
+			_assert_color(_aim(Vector2i(8, 8)), ambient.lerp(full, darkness), "at %f" % darkness)
+	_layer.update_lights(0.0001, 1.0, NightTint.DUSK)
+	_assert_color(_aim(Vector2i(8, 8)), NightTint.DUSK, "no jump when it comes on")
+
+
+func test_less_flashing_keeps_fires_steady() -> void:
+	_put(Vector2i(2, 2), &"campfire")
+	_layer.build(_state.world)
+	var was: bool = AccessOptions.reduce_flashing
+	AccessOptions.reduce_flashing = true
+	var seen: Dictionary[float, bool] = {}
+	for i: int in 30:
+		_layer.update_lights(1.0, i * 0.17)
+		seen[snappedf(_layer.light_at(Vector2i(2, 2)).energy, 0.0001)] = true
+	AccessOptions.reduce_flashing = was
+	assert_eq(seen.size(), 1)
 
 
 func test_flicker_bounds_and_determinism() -> void:
@@ -186,23 +211,18 @@ func test_lantern_reaches_farther_and_is_paler_than_the_torch() -> void:
 	assert_true((lantern["glow"] as Color).s < (torch["glow"] as Color).s, "paler glow")
 
 
-## On snow (SPEC 10.2) the core of every light is clearly warm and bright, and a light
-## never reaches past its glow: bright ground would show that as a pale disc.
+## On snow (SPEC 10.2) the core of every light is clearly warm and bright.
 func test_lights_on_snow() -> void:
 	var snow: Color = Color("e4f0ff")
-	var night: Color = Color(snow.r * NightTint.NIGHT.r, snow.g * NightTint.NIGHT.g, snow.b * NightTint.NIGHT.b)
+	var night: Color = _lit(snow, &"torch", 1.0)
 	assert_true(night.get_luminance() < 0.45 and night.b > night.r * 1.8, "unlit snow is dim and blue: %s" % night.to_html(false))
-	var last: float = LightLayer.LIGHT_BANDS[LightLayer.LIGHT_BANDS.size() - 1][0]
 	for id: StringName in [&"campfire", &"torch", &"furnace", &"lantern"]:
-		var core: Color = _lit(snow, id, LightLayer.GLOW_BANDS[0], 1.0)
-		assert_true(core.r > core.b * 1.4 and core.s > 0.35, "%s core is warm: %s" % [id, core.to_html(false)])
-		assert_true(core.get_luminance() > night.get_luminance() + 0.12, "%s core is clearly lit: %s" % [id, core.to_html(false)])
-		var def: StructureDef = ContentDB.structure(id)
-		assert_true(float(def.light_radius_tiles) * last <= float(LightLayer.look_for(id)["glow_tiles"]) + EPS,
-				"%s: the light ends inside its glow" % id)
+		var core: Color = _lit(snow, id, 0.0)
+		assert_true(core.r > core.b * 1.4 and core.s > 0.3, "%s core is warm: %s" % [id, core.to_html(false)])
+		assert_true(core.get_luminance() > night.get_luminance() + 0.25, "%s core is clearly lit: %s" % [id, core.to_html(false)])
 
 
-func test_each_light_has_an_unshaded_glow_mixed_toward_its_orange() -> void:
+func test_each_light_has_an_unshaded_bloom() -> void:
 	_put(Vector2i(2, 2), &"campfire")
 	_put(Vector2i(8, 8), &"furnace")
 	_layer.build(_state.world)
@@ -217,20 +237,17 @@ func test_each_light_has_an_unshaded_glow_mixed_toward_its_orange() -> void:
 		return
 	var radius: int = LightLayer.glow_radius_px(LightLayer.look_for(&"furnace"))
 	assert_eq(glow.texture.get_size(), Vector2(radius * 2, radius * 2), "own glow texture, glow_tiles reach")
-	assert_eq(glow.scale, Vector2.ONE, "never scaled (dither stays on whole pixels)")
-	var mat: ShaderMaterial = glow.material as ShaderMaterial
+	var mat: CanvasItemMaterial = glow.material as CanvasItemMaterial
 	if assert_not_null(mat):
-		assert_true(mat.shader.code.contains("render_mode unshaded;"), "neither tinted nor lit, mix (default blend)")
-		assert_false(mat.shader.code.contains("blend_"), "mix: capped at its orange")
+		assert_eq(mat.light_mode, CanvasItemMaterial.LIGHT_MODE_UNSHADED, "neither tinted nor lit")
+		assert_eq(mat.blend_mode, CanvasItemMaterial.BLEND_MODE_MIX, "capped at its orange")
 	_layer.update_lights(0.0, 1.0)
 	assert_false(glow.visible, "hidden by day")
 	for darkness: float in [0.25, 0.5, 1.0]:
 		_layer.update_lights(darkness, 1.0)
 		assert_true(glow.visible)
-		var growth: float = glow.get_instance_shader_parameter(LightLayer.GROWTH)
-		assert_almost_eq(growth, darkness, EPS, "the pool grows with the darkness")
-		assert_almost_eq(glow.modulate.a, float(LightLayer.look_for(&"furnace")["glow_alpha"]), EPS,
-				"never thin, also at dusk (furnace steady)")
+		assert_almost_eq(glow.modulate.a, float(LightLayer.look_for(&"furnace")["glow_alpha"]) * darkness, EPS,
+				"fades in with the darkness")
 	var look: Color = LightLayer.look_for(&"furnace")["glow"]
 	assert_almost_eq(glow.modulate.r, look.r, EPS)
 	_state.world.structures.erase(Vector2i(8, 8))
@@ -251,144 +268,78 @@ func test_glows_go_under_the_entities() -> void:
 	world.free()
 
 
-## Colour of `albedo` lit by `id`'s look in glow band `band` (a LightLayer.GLOW_BANDS
-## entry) and light band `light_band`, under `tint`: the tint plus the light (scaled by
-## the art's colour, as a 2D light does), clamped like the screen, then mixed toward the
-## band's orange (`layers` overlapping pools of this look).
-func _lit(albedo: Color, id: StringName, band: Array, light_band: float, layers: int = 1,
-		tint: Color = NightTint.NIGHT) -> Color:
+## Colour of `albedo` at night at `t` of the way from the flame to the rim of `id`'s light,
+## with `layers` such lights over each other: mixed towards the light, then the bloom.
+func _lit(albedo: Color, id: StringName, t: float, layers: int = 1) -> Color:
 	var look: Dictionary = LightLayer.look_for(id)
-	var light: Color = look["color"]
-	var glow: Color = look["glow"]
-	glow.g *= float(band[2])
-	var lift: float = float(look["energy"]) * light_band * float(layers)
-	var out: Color = Color(
-		minf(albedo.r * (tint.r + light.r * lift), 1.0),
-		minf(albedo.g * (tint.g + light.g * lift), 1.0),
-		minf(albedo.b * (tint.b + light.b * lift), 1.0))
+	var light: Color = (look["color"] as Color) * float(look["energy"])
+	var out: Color = albedo * NightTint.NIGHT
 	for i: int in layers:
-		out = out.lerp(glow, float(look["glow_alpha"]) * float(band[1]))
-	return out
+		out = out.lerp(albedo * light, LightLayer.falloff(t, LightLayer.LIGHT_FALLOFF)).clamp()
+	var bloom: float = LightLayer.falloff(minf(t * float(ContentDB.structure(id).light_radius_tiles) / float(look["glow_tiles"]), 1.0),
+			LightLayer.GLOW_FALLOFF)
+	for i: int in layers:
+		out = out.lerp(look["glow"], bloom * float(look["glow_alpha"]))
+	return Color(out, 1.0)
 
 
-## Every glow band, on every ground, with any light band under it: a warm orange pixel.
-## Hue 60 is yellow, 45-90 with low value is the olive of the thin edge before task 24b;
-## below 6 (over blue rocky ground) it turns red or mauve.
-func test_every_lit_pixel_is_orange_never_olive() -> void:
-	# Palette GRASS, GRASS_LO, FOREST, FOREST_LO, DIRT, SAND, ROCK (SPEC 9.1).
-	var grounds: Array[Color] = [Color("58b848"), Color("46a040"), Color("3d9a4a"), Color("28703a"),
-			Color("d08848"), Color("f7d98a"), Color("7d88a0")]
+## From the flame outwards every ground only gets darker, in steps too small to see, and it
+## ends at the night around it.
+func test_light_is_smooth_on_every_ground() -> void:
+	# Palette GRASS, FOREST, DIRT, SAND, ROCK, SNOW (SPEC 9.1).
+	for ground: Color in [Color("58b848"), Color("3d9a4a"), Color("d08848"), Color("f7d98a"), Color("7d88a0"), Color("e4f0ff")]:
+		for id: StringName in [&"campfire", &"torch", &"furnace", &"lantern"]:
+			var radius: int = ContentDB.structure(id).light_radius_tiles * LightLayer.TILE
+			var last: Color = _lit(ground, id, 0.0)
+			for px: int in range(1, radius + 1):
+				var now: Color = _lit(ground, id, float(px) / float(radius))
+				assert_true(now.get_luminance() <= last.get_luminance() + 0.002, "%s on %s at %d px: not brighter outwards" % [id, ground.to_html(false), px])
+				var step: float = maxf(absf(now.r - last.r), maxf(absf(now.g - last.g), absf(now.b - last.b)))
+				assert_true(step < 0.05, "%s on %s at %d px: step of %.3f" % [id, ground.to_html(false), px, step])
+				last = now
+			_assert_color(last, _lit(ground, id, 1.0), "ends")
+			_assert_color(last, Color(ground * NightTint.NIGHT, 1.0), "%s: nothing left at the rim" % id)
+
+
+## Lit ground is seen in its own colours, warmer: grass stays green or gold, never red or blue.
+func test_lit_ground_is_warm() -> void:
 	for id: StringName in [&"campfire", &"torch", &"furnace", &"lantern"]:
-		for band: Array in LightLayer.GLOW_BANDS:
-			for light_band: Array in LightLayer.LIGHT_BANDS:
-				for ground: Color in grounds:
-					var c: Color = _lit(ground, id, band, light_band[1])
-					var hue: float = c.h * 360.0
-					assert_true(hue <= 36.0 and hue >= 6.0, "%s band %s on %s: hue %.0f of %s is orange"
-							% [id, band, ground.to_html(false), hue, c.to_html(false)])
-					assert_true(c.s > 0.5, "%s band %s on %s: saturated (%s)" % [id, band, ground.to_html(false), c.to_html(false)])
-		# Dusk: the small pool is as orange over the bright rose-tinted grass.
-		var dusk: Color = _lit(Color("58b848"), id, LightLayer.GLOW_BANDS[0], 0.0, 1, NightTint.DUSK)
-		assert_true(dusk.h * 360.0 < 42.0, "%s at dusk on grass: %s" % [id, dusk.to_html(false)])
+		for ground: Color in [Color("58b848"), Color("3d9a4a"), Color("d08848"), Color("7d88a0")]:
+			var night: Color = Color(ground * NightTint.NIGHT, 1.0)
+			for t: float in [0.0, 0.25, 0.5]:
+				var c: Color = _lit(ground, id, t)
+				assert_true(c.r - c.b > night.r - night.b + 0.05, "%s on %s at %.2f is warmer than the night: %s"
+						% [id, ground.to_html(false), t, c.to_html(false)])
 
 
-func test_overlapping_pools_converge_on_orange_not_red() -> void:
+func test_many_lights_do_not_burn_out() -> void:
 	for id: StringName in [&"campfire", &"torch", &"furnace", &"lantern"]:
-		for band: Array in LightLayer.GLOW_BANDS:
-			var glow: Color = LightLayer.look_for(id)["glow"]
-			glow.g *= float(band[2])
-			assert_true(glow.h * 360.0 > 14.0, "%s: the cap itself is orange, not red: %s" % [id, glow])
-			for ground: Color in [Color("58b848"), Color("d08848"), Color("b8703a")]:
-				var one: Color = _lit(ground, id, band, 1.0, 1)
-				var three: Color = _lit(ground, id, band, 1.0, 3)
-				assert_true(three.r >= one.r - EPS, "%s: overlapping is brighter, not darker" % id)
-				# The pool tends to the glow orange: green keeps its share of red (no red cast).
-				assert_true(three.g / three.r > glow.g / glow.r * 0.85, "%s x3 on %s stays orange: %s" % [id, ground.to_html(false), three])
-				assert_true(three.r <= 1.0 and three.g <= maxf(glow.g, one.g) + 0.15, "%s x3 capped: %s" % [id, three])
+		var look: Dictionary = LightLayer.look_for(id)
+		var light: Color = (look["color"] as Color) * float(look["energy"])
+		for ground: Color in [Color("58b848"), Color("d08848"), Color("7d88a0")]:
+			var six: Color = _lit(ground, id, 0.2, 6)
+			var glow: Color = look["glow"]
+			assert_true(six.g <= maxf(ground.g * light.g, glow.g) + 0.01 and six.b <= maxf(ground.b * light.b, glow.b) + 0.01,
+					"%s x6 on %s: %s" % [id, ground.to_html(false), six.to_html(false)])
 
 
-func test_glow_bands_strong_to_the_rim_and_reach() -> void:
-	var prev: Array = []
-	for band: Array in LightLayer.GLOW_BANDS:
-		assert_true(float(band[1]) >= 0.7, "no thin band (olive on grass)")
-		if not prev.is_empty():
-			assert_true(float(band[1]) < float(prev[1]) and float(band[2]) < float(prev[2]), "dimmer and deeper orange outward")
-		prev = band
-	var campfire: int = LightLayer.glow_radius_px(LightLayer.look_for(&"campfire"))
-	var torch: int = LightLayer.glow_radius_px(LightLayer.look_for(&"torch"))
-	assert_true(campfire >= 3 * 16 and campfire <= 56, "campfire reach 3-3.5 tiles: %d px" % campfire)
-	assert_true(torch >= 2 * 16 and torch <= 40, "torch reach 2-2.5 tiles: %d px" % torch)
-	var core: float = float(LightLayer.GLOW_BANDS[1][0]) * float(campfire)
-	assert_true(core >= 1.5 * 16 and core <= 2.0 * 16, "campfire core 1.5-2 tiles: %f px" % core)
+func test_falloff_has_no_edge() -> void:
+	for steepness: float in [LightLayer.LIGHT_FALLOFF, LightLayer.GLOW_FALLOFF]:
+		assert_almost_eq(LightLayer.falloff(0.0, steepness), 1.0, EPS)
+		assert_almost_eq(LightLayer.falloff(1.0, steepness), 0.0, EPS)
+		assert_almost_eq(LightLayer.falloff(1.5, steepness), 0.0, EPS)
+		assert_true(LightLayer.falloff(0.97, steepness) < 0.015, "comes in softly at the rim")
+	assert_true(LightLayer.falloff(0.5, LightLayer.GLOW_FALLOFF) < LightLayer.falloff(0.5, LightLayer.LIGHT_FALLOFF))
 
 
-## Share of lit pixels of `image` (a glow of `radius` px) at `growth` in the ring of
-## distances from..to (fractions of the reach).
-func _coverage(image: Image, radius: int, growth: float, from: float, to: float) -> float:
-	var lit: int = 0
-	var total: int = 0
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var t: float = Vector2(float(x - radius) + 0.5, float(y - radius) + 0.5).length() / float(radius)
-			if t < from or t >= to:
-				continue
-			total += 1
-			var c: Color = image.get_pixel(x, y)
-			if c.a > 0.0 and c.r <= growth:
-				lit += 1
-	return float(lit) / float(maxi(total, 1))
-
-
-func test_glow_fades_by_dither_and_grows_from_the_flame() -> void:
-	var radius: int = LightLayer.glow_radius_px(LightLayer.look_for(&"campfire"))
-	var image: Image = LightLayer.make_glow_image(radius)
-	assert_eq(image.get_size(), Vector2i(radius, radius) * 2)
-	assert_almost_eq(image.get_pixel(0, 0).a, 0.0, 0.01, "nothing past the reach")
-	# Each lit pixel is exactly a band's strength (no blur, nothing thinner).
-	var seen: Dictionary[int, bool] = {}
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var a: float = image.get_pixel(x, y).a
-			if a == 0.0:
-				continue
-			var found: int = -1
-			for i: int in LightLayer.GLOW_BANDS.size():
-				if absf(a - float(LightLayer.GLOW_BANDS[i][1])) < 0.01:
-					found = i
-			if found < 0:
-				fail("pixel (%d, %d) alpha %f is no band value" % [x, y, a])
-				return
-			seen[found] = true
-	assert_eq(seen.size(), LightLayer.GLOW_BANDS.size(), "every band used")
-	# Full at night: solid up to the fade, then fewer and fewer pixels.
-	var start: float = 1.0 - LightLayer.RIM_FADE
-	assert_almost_eq(_coverage(image, radius, 1.0, 0.0, start - 0.02), 1.0, EPS, "solid inside")
-	var third: float = LightLayer.RIM_FADE / 3.0
-	var last: float = 1.0
-	for i: int in 3:
-		var share: float = _coverage(image, radius, 1.0, start + third * i, start + third * (i + 1))
-		assert_true(share < last - 0.15 and share > 0.02, "ring %d of the rim: %.2f lit after %.2f" % [i, share, last])
-		last = share
-	# Dusk and dawn: the same pool, smaller, never past its grown reach.
-	last = 0.0
-	for growth: float in [0.1, 0.3, 0.5, 0.75, 1.0]:
-		var share: float = _coverage(image, radius, growth, 0.0, 1.0)
-		assert_true(share > last or growth <= 0.1, "grows with the darkness: %.2f lit at %.2f" % [share, growth])
-		assert_almost_eq(_coverage(image, radius, growth, growth, 1.01), 0.0, EPS, "nothing past growth %.2f" % growth)
-		last = share
-
-
-func test_texture_is_banded_radial() -> void:
-	var texture: GradientTexture2D = LightLayer.make_texture(64)
-	assert_eq(texture.width, 128)
-	assert_eq(texture.height, 128)
-	assert_eq(texture.fill, GradientTexture2D.FILL_RADIAL)
-	assert_eq(texture.gradient.interpolation_mode, Gradient.GRADIENT_INTERPOLATE_CONSTANT)
-	var bands: int = texture.gradient.get_point_count() - 1
-	assert_true(bands >= 3 and bands <= 4, "3-4 lit bands: %d" % bands)
-	var prev: float = 2.0
-	for i: int in range(texture.gradient.get_point_count()):
-		var v: float = texture.gradient.get_color(i).r
-		assert_true(v < prev, "falls off outward")
-		prev = v
-	assert_almost_eq(prev, 0.0, EPS, "dark at the rim")
+func test_textures_are_smooth_and_round() -> void:
+	for texture: GradientTexture2D in [LightLayer.make_texture(64), LightLayer.make_glow_texture(64)]:
+		assert_eq(texture.get_size(), Vector2(128, 128))
+		assert_eq(texture.fill, GradientTexture2D.FILL_RADIAL)
+		assert_eq(texture.gradient.interpolation_mode, Gradient.GRADIENT_INTERPOLATE_LINEAR)
+		var last: float = 1.0
+		for i: int in 65:
+			var a: float = texture.gradient.sample(float(i) / 64.0).a
+			assert_true(a <= last + EPS and last - a < 0.05, "no step at %d: %f after %f" % [i, a, last])
+			last = a
+		assert_almost_eq(last, 0.0, EPS, "nothing at the rim")

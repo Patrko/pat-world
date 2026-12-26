@@ -2,8 +2,9 @@ class_name MainMenuPanel
 extends PanelContainer
 ## The main menu's item column (task 21, SPEC 4.13; task 23d look, SPEC 9.3): Continue
 ## (the most recent world, hidden when there is none; its name and day in a muted line
-## under it), New World, Load World, Join Game, Settings, Quit, as MenuItemButtons (cream outlined
-## text on the backdrop, no box; the focused one in a small panel with gold arrows).
+## under it), New World, Load World, Join Game, What's New, Settings, Quit, as
+## TitleItemButtons (cream outlined text at the left edge, no box; the focused one gold on a
+## fading strip).
 ## Reports presses with action_pressed(ACTION_*); the main menu acts on them. Purely
 ## visual.
 
@@ -13,22 +14,24 @@ const ACTION_CONTINUE: StringName = &"continue"
 const ACTION_NEW_WORLD: StringName = &"new_world"
 const ACTION_LOAD: StringName = &"load"
 const ACTION_JOIN: StringName = &"join"
+const ACTION_NEWS: StringName = &"news"
 const ACTION_SETTINGS: StringName = &"settings"
 const ACTION_QUIT: StringName = &"quit"
-const ACTIONS: Array[StringName] = [ACTION_CONTINUE, ACTION_NEW_WORLD, ACTION_LOAD, ACTION_JOIN, ACTION_SETTINGS, ACTION_QUIT]
+const ACTIONS: Array[StringName] = [ACTION_CONTINUE, ACTION_NEW_WORLD, ACTION_LOAD, ACTION_JOIN, ACTION_NEWS,
+		ACTION_SETTINGS, ACTION_QUIT]
 const LABELS: Dictionary[StringName, String] = {
 	ACTION_CONTINUE: "Continue",
 	ACTION_NEW_WORLD: "New World",
 	ACTION_LOAD: "Load World",
 	ACTION_JOIN: "Join Game",
+	ACTION_NEWS: "What's New",
 	ACTION_SETTINGS: "Settings",
 	ACTION_QUIT: "Quit",
 }
-## Every item this wide (the focused panel), centred in the column.
-const BUTTON_WIDTH: int = 80
-## The column (and the Continue caption) this wide: room for the arrows beside the
-## items and for long world names.
-const COLUMN_WIDTH: int = 128
+## Every item this wide (the strip of the focused one).
+const BUTTON_WIDTH: int = 116
+## The column (and the Continue caption) this wide: room for long world names.
+const COLUMN_WIDTH: int = 160
 const SEPARATION: int = 2
 
 var buttons: Dictionary[StringName, Button] = {}
@@ -45,16 +48,16 @@ func _init() -> void:
 	column.custom_minimum_size = Vector2(COLUMN_WIDTH, 0)
 	add_child(column)
 	for action: StringName in ACTIONS:
-		var button: MenuItemButton = MenuItemButton.new(LABELS[action], BUTTON_WIDTH)
+		var button: TitleItemButton = TitleItemButton.new(LABELS[action], BUTTON_WIDTH)
 		button.pressed.connect(_on_pressed.bind(action))
 		column.add_child(button)
 		buttons[action] = button
 		if action == ACTION_CONTINUE:
 			continue_caption = MenuUi.label("", &"LabelOutlinedMuted")
 			continue_caption.name = "ContinueCaption"
-			continue_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			continue_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
-			continue_caption.custom_minimum_size = Vector2(COLUMN_WIDTH, 0)
+			continue_caption.custom_minimum_size = Vector2(COLUMN_WIDTH - TitleItemButton.INDENT, 0)
+			continue_caption.size_flags_horizontal = SIZE_SHRINK_END
 			column.add_child(continue_caption)
 
 

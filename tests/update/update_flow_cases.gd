@@ -497,6 +497,30 @@ func case_menu_without_updates_shows_only_the_version() -> void:
 	assert_eq(_server.take_log(), [])
 
 
+func case_menu_whats_new_needs_no_internet() -> void:
+	var menu: MainMenu = MENU.instantiate() as MainMenu
+	_tree().root.add_child(menu)
+	_nodes.append(menu)
+	await _seconds(0.2)
+	var item: Button = menu.main_panel.buttons[MainMenuPanel.ACTION_NEWS]
+	item.grab_focus()
+	await _press(&"ui_accept")
+	var dialog: UpdateDialog = menu.updates.dialog
+	assert_true(dialog.visible and dialog.well.visible)
+	assert_eq(dialog.title_label.text, "What's new in " + str(ProjectSettings.get_setting("application/config/version")))
+	assert_eq(_focused(), dialog.close_button)
+	await _press(&"ui_page_down")
+	assert_true(dialog.scroll.scroll_vertical > 0, "the earlier versions are further down")
+	await _press(&"ui_cancel")
+	assert_false(dialog.visible)
+	assert_eq(_focused(), item, "back where it was")
+	item.pressed.emit()
+	assert_true(dialog.visible and dialog.scroll.scroll_vertical == 0, "opens at the top again")
+	await _press(&"ui_accept")
+	assert_false(dialog.visible, "Enter closes it")
+	assert_eq(_server.take_log(), [])
+
+
 func case_menu_banner_notes_and_later() -> void:
 	var menu: MainMenu = _menu()
 	var updates: UpdateMenu = menu.updates
