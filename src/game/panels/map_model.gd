@@ -3,11 +3,9 @@ extends RefCounted
 ## Pure helpers behind the world map panel (task 19a, SPEC 4.11, 4.14: M). Static and
 ## node-free: reads the generated WorldMap and the player's state, never changes it.
 ##
-## terrain_image(): the generated island at 1 px per tile in the art palette's terrain
-## colours (TERRAIN_COLORS), with tree nodes (gathered with an axe) and rock nodes
-## (pickaxe) as darker dots; dwellings and lairs are not drawn (they only appear as
-## markers). Rendered once per map: it follows the generated layer, not later changes. The
-## dragon's arena gets a natural outline (ArenaShore).
+## ground_image(): the terrain of the generated island, a texel per tile, and color_image(): the
+## art palette's colour of each terrain (TERRAIN_COLORS), both for map_ground.gdshader. Once per
+## map. The dragon's arena gets a natural outline (ArenaShore). Woods and hills: MapGlyphs.
 ##
 ## markers(), in draw order (the player on top):
 ## - each boss lair, once the player has reached it: a reach quest objective for it is
@@ -24,13 +22,15 @@ extends RefCounted
 ## - SPEC 11.10 (MapExtras): the teleporters below everything; the player's horses,
 ##   companion and treasures over the homes; the places players point at (`board`) right
 ##   below the player.
-## Marker tiles are map tiles (= map pixels); keys are UiAssets.map_marker() keys.
+## Marker tiles are map tiles; keys are UiAssets.map_marker() keys. The marker of something that
+## moves also has its exact place in tiles, `at`; so does a place players point at.
 ##
-## layout() (task 21) places the markers so none covers another: in reverse draw order
-## (the player first, at its exact place; then home, the dwelling NPCs, the trader, the
-## lairs), a marker that would overlap one already placed (less than 1 px apart) moves
-## one cell + 1 px aside, to the first free spot of NUDGES (right, left, down, up, then
-## the diagonals), kept inside the map; with no free spot it stays (drawn under).
+## layout() places the markers. Those with `at` are always exactly there, whatever they cover: a
+## marker that made room for them would hop around while they walk. The others stand still, so
+## they make room for each other once: in reverse draw order (home, the dwelling NPCs, the
+## lairs), one that would overlap one already placed (less than 1 px apart) moves one cell + 1 px
+## aside, to the first free spot of NUDGES (right, left, down, up, then the diagonals), kept
+## inside the map; with no free spot it stays (drawn under).
 
 const KIND_PLAYER: StringName = &"player"
 const KIND_FRIEND: StringName = &"friend"
@@ -66,11 +66,17 @@ const TERRAIN_COLORS: Dictionary[int, Color] = {
 	Terrain.BASALT: Color("4a4652"),
 	Terrain.LAVA: Color("f0501e"),
 }
-## Unknown terrain (UI_EDGE).
-const UNKNOWN_COLOR: Color = Color("0e0a1c")
-## Trees (PINE_LO) and rocks (STONE_LO).
-const TREE_COLOR: Color = Color("16684e")
-const ROCK_COLOR: Color = Color("5a6a96")
+## Terrain id -> colour of the lower edge of ground that lies higher than its neighbours.
+const EDGE_COLORS: Dictionary[int, Color] = {
+	Terrain.FOREST: Color("28703a"),
+	Terrain.ROCKY: Color("5e6a86"),
+	Terrain.SNOW: Color("b8d0f0"),
+	Terrain.BASALT: Color("2c2a33"),
+}
+## How much darker other ground gets where it ends at the water.
+const SHORE_SHADE: float = 0.22
+## Width of color_image(): terrain ids the map can show.
+const COLORS: int = 16
 ## Where layout() tries an overlapping marker, in cells (times cell + 1 px), in order.
 const NUDGES: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
@@ -78,48 +84,23 @@ const NUDGES: Array[Vector2i] = [
 ]
 
 
-## The map as an RGB8 image, width x height px (class comment).
-static func terrain_image(map: WorldMap) -> Image:
-	# Some 65 000 tiles: the ground first, by numbers, then only the tiles with something on them.
-	var bytes: PackedByteArray = PackedByteArray()
-	bytes.resize(map.width * map.height * 3)
-	var paint: PackedInt32Array = PackedInt32Array()
-	for terrain: int in 256:
-		paint.append((TERRAIN_COLORS.get(terrain, UNKNOWN_COLOR) as Color).to_rgba32())
-	var at: int = 0
-	for terrain: int in ArenaShore.terrain_of(map):
-		var rgba: int = paint[terrain]
-		bytes[at] = rgba >> 24
-		bytes[at + 1] = (rgba >> 16) & 255
-		bytes[at + 2] = (rgba >> 8) & 255
-		at += 3
-	var dots: Dictionary[StringName, Color] = node_colors()
-	for tile: Vector2i in map.nodes:
-		var node_id: StringName = map.nodes[tile]
-		if not dots.has(node_id) or not map.in_bounds(tile):
-			continue
-		var color: Color = dots[node_id]
-		at = (tile.y * map.width + tile.x) * 3
-		bytes[at] = color.r8
-		bytes[at + 1] = color.g8
-		bytes[at + 2] = color.b8
-	return Image.create_from_data(map.width, map.height, false, Image.FORMAT_RGB8, bytes)
+## The terrain of `map` as the map shows it, a texel per tile with its id in red.
+static func ground_image(map: WorldMap) -> Image:
+	return Image.create_from_data(map.width, map.height, false, Image.FORMAT_R8, ArenaShore.terrain_of(map))
 
 
-## Node id -> dot colour: nodes gathered with an axe are trees, with a pickaxe rocks;
-## other nodes are not drawn.
-static func node_colors() -> Dictionary[StringName, Color]:
-	var out: Dictionary[StringName, Color] = {}
-	for node_id: StringName in ContentDB.node_ids():
-		var def: NodeDef = ContentDB.node(node_id)
-		if def.tool_kind == &"axe":
-			out[node_id] = TREE_COLOR
-		elif def.tool_kind == &"pickaxe":
-			out[node_id] = ROCK_COLOR
+## A texel per terrain id: its colour above, below it the colour of its lower edge, transparent
+## when that is only for the shore.
+static func color_image() -> Image:
+	var out: Image = Image.create_empty(COLORS, 2, false, Image.FORMAT_RGBA8)
+	for terrain: int in TERRAIN_COLORS:
+		var color: Color = TERRAIN_COLORS[terrain]
+		out.set_pixel(terrain, 0, color)
+		out.set_pixel(terrain, 1, EDGE_COLORS.get(terrain, Color(color.darkened(SHORE_SHADE), 0.0)))
 	return out
 
 
-## [{kind: KIND_*, key: StringName (marker icon), tile: Vector2i, label: String}] for
+## [{kind: KIND_*, key: StringName (marker icon), tile: Vector2i, label: String, and `at`: Vector2 for what moves}] for
 ## `player_id`, in draw order (class comment); empty for an unknown player or no map.
 static func markers(state: GameState, player_id: int, board: PingBoard = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -143,7 +124,7 @@ static func markers(state: GameState, player_id: int, board: PingBoard = null) -
 			continue
 		var entity: EntityState = Npcs.entity_of(state, npc_id)
 		if entity != null:
-			out.append(_marker(KIND_NPC, npc_id, feet_tile(entity.position), def.display_name))
+			out.append(moving(KIND_NPC, npc_id, entity.position, def.display_name))
 	out.append_array(at_home)
 	out.append(_marker(KIND_HOME, &"home", feet_tile(player.spawn_point), home_label(state, player)))
 	out.append_array(MapExtras.belongings(state, player))
@@ -152,10 +133,10 @@ static func markers(state: GameState, player_id: int, board: PingBoard = null) -
 	ids.sort()
 	for id: int in ids:
 		if id != player_id:
-			out.append(_marker(KIND_FRIEND, PlayerLook.marker(colors[id]), feet_tile(state.players[id].position),
+			out.append(moving(KIND_FRIEND, PlayerLook.marker(colors[id]), state.players[id].position,
 					PlayerNames.shown(state.players[id].name)))
 	out.append_array(MapExtras.pings(state, board))
-	out.append(_marker(KIND_PLAYER, player_key(player.facing), feet_tile(player.position), LABEL_PLAYER))
+	out.append(moving(KIND_PLAYER, player_key(player.facing), player.position, LABEL_PLAYER))
 	return out
 
 
@@ -243,31 +224,42 @@ static func rect_tile(rect: Rect2i) -> Vector2i:
 	return rect.position + rect.size / 2
 
 
-## Top-left pixel of a `cell` px marker centred on `tile` on a map of `map_size` px,
-## kept inside the map.
-static func marker_position(tile: Vector2i, cell: int, map_size: Vector2i) -> Vector2i:
-	var half: int = cell / 2
-	return Vector2i(clampi(tile.x - half, 0, maxi(map_size.x - cell, 0)),
-			clampi(tile.y - half, 0, maxi(map_size.y - cell, 0)))
+## Where `marker` belongs, in tiles.
+static func place_of(marker: Dictionary) -> Vector2:
+	return marker["at"] if marker.has("at") else Vector2(marker["tile"] as Vector2i) + Vector2(0.5, 0.5)
 
 
-## Top-left pixel of each marker of `marker_list` (same order), `cell` px markers on a
-## map of `map_size` px, so that none covers another (class comment).
-static func layout(marker_list: Array[Dictionary], cell: int, map_size: Vector2i) -> Array[Vector2i]:
+## The marker of a body that stands at `position`.
+static func moving(kind: StringName, key: StringName, position: Vector2, label: String) -> Dictionary:
+	var out: Dictionary = _marker(kind, key, feet_tile(position), label)
+	out["at"] = Interaction.feet_center(position) / float(WorldMap.TILE_SIZE)
+	return out
+
+
+## Top-left pixel of a `cell` px marker centred on the map pixel `middle` of a map of `map_size`
+## px, kept inside the map.
+static func marker_position(middle: Vector2i, cell: int, map_size: Vector2i) -> Vector2i:
+	return _clamp_marker(middle - Vector2i.ONE * floori(cell / 2.0), cell, map_size)
+
+
+## Top-left map pixel of each marker of `marker_list` (same order), `cell` px markers on a map of
+## `map_size` px with `zoom` px per tile (class comment).
+static func layout(marker_list: Array[Dictionary], cell: int, zoom: int, map_size: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	out.resize(marker_list.size())
 	var placed: Array[Rect2i] = []
 	for i: int in range(marker_list.size() - 1, -1, -1):
-		var base: Vector2i = marker_position(marker_list[i]["tile"], cell, map_size)
-		var spot: Vector2i = base
+		var base: Vector2i = marker_position(Vector2i((place_of(marker_list[i]) * zoom).floor()), cell, map_size)
+		out[i] = base
+		if marker_list[i].has("at"):
+			continue
 		if _overlaps(Rect2i(base, Vector2i(cell, cell)), placed):
 			for nudge: Vector2i in NUDGES:
 				var moved: Vector2i = _clamp_marker(base + nudge * (cell + 1), cell, map_size)
 				if not _overlaps(Rect2i(moved, Vector2i(cell, cell)), placed):
-					spot = moved
+					out[i] = moved
 					break
-		placed.append(Rect2i(spot, Vector2i(cell, cell)))
-		out[i] = spot
+		placed.append(Rect2i(out[i], Vector2i(cell, cell)))
 	return out
 
 

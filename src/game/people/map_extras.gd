@@ -30,11 +30,10 @@ static func belongings(state: GameState, player: PlayerState) -> Array[Dictionar
 		var def: AnimalDef = Animals.def_of(animal)
 		if def == null or Animals.owner_of(animal) != player.id or not Animals.is_tamed(animal):
 			continue
-		var tile: Vector2i = MapModel.feet_tile(animal.position)
 		if def.companion:
-			pets.append(_marker(KIND_PET, &"pet", tile, OWN_FORMAT % def.display_name.to_lower()))
+			pets.append(MapModel.moving(KIND_PET, &"pet", animal.position, OWN_FORMAT % def.display_name.to_lower()))
 		elif def.rideable:
-			out.append(_marker(KIND_HORSE, &"horse", tile, OWN_FORMAT % def.display_name.to_lower()))
+			out.append(MapModel.moving(KIND_HORSE, &"horse", animal.position, OWN_FORMAT % def.display_name.to_lower()))
 	out.append_array(pets)
 	for tile: Vector2i in Treasure.marks(player):
 		out.append(_marker(KIND_TREASURE, &"treasure", tile, LABEL_TREASURE))
@@ -48,6 +47,7 @@ static func pings(state: GameState, board: PingBoard) -> Array[Dictionary]:
 		return out
 	for ping: Dictionary in board.pings:
 		var marker: Dictionary = _marker(KIND_PING, PingArt.KEY, ping["tile"], LABEL_PING)
+		marker["at"] = Vector2(ping["tile"] as Vector2i) + Vector2(0.5, 0.5)
 		marker["color"] = PlayerLook.color_index(state, ping["player_id"])
 		out.append(marker)
 	return out

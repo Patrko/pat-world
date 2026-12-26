@@ -5714,6 +5714,18 @@
         45
       ]
     },
+    "ui/map_glyphs.png": {
+      "cell": [
+        14,
+        10
+      ],
+      "columns": 5,
+      "purpose": "map screen pictures, 14x10 cells: oak, pine, snowy pine, bare tree, hill (MapGlyphs.Kind)",
+      "size": [
+        70,
+        10
+      ]
+    },
     "ui/map_markers.json": {
       "purpose": "map marker keys -> atlas coords"
     },

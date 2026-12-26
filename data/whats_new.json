@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.1.1",
+    "notes": [
+      "A new map (M): clear coasts, woods and hills instead of a mess of dots, on the whole screen.",
+      "Zoom with the mouse wheel, drag to look around.",
+      "Everything on the map is where it really is. Your bed no longer jumps into the lake.",
+      "The map shows what you built."
+    ]
+  },
+  {
     "version": "2.1.0",
     "notes": [
       "A new home page: mountains at night, a dragon in front of the moon, and you at the fire with a wolf.",

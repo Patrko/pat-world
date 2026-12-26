@@ -376,6 +376,12 @@ hunger `AMBER`/hi `#ffd27a`/lo `#c87010`; stamina `#5de05a`/hi `#b8ff90`/lo `#2f
   menu keeps its centred items with a small panel and pointers on both sides.
 - Program icon: the hero's head on an evening-sky tile, 32 px drawing (16 px: its own).
   The same logo on `DUSK_0` shows while the program starts.
+- Map (2.1.1): a screen of its own. The ground at 1, 2 (default) or 4 px per tile with round
+  coasts and borders, darker lower edges on high ground, a light rim along the shore; woods and
+  hills as small pictures on an even grid, never a dot per tree or rock; buildings as small
+  blocks. Whatever moves is marked exactly where it is; markers that stand still make room for
+  each other and point to their place with a line. It opens at the player and follows them; the
+  wheel zooms, dragging looks around, a right-click goes back.
 - Font: the 5×7 font and its metrics stay.
 
 ## 10. Update 2 (requested 2026-12-22): polish, sound, the Frozen North, online co-op

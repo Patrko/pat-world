@@ -1,9 +1,8 @@
 extends TestCase
-## World map (task 19a): MapModel's terrain image (1 px per tile, palette colours, tree
-## and rock dots) and its marker rules (player last with its facing, home Start/Bed,
-## found NPCs only, the trader only while present, the lair once reached), marker
-## placement and (task 21) the overlap layout, the legend, and that every marker key
-## has art.
+## World map (SPEC 9.3): the ground picture and its colours, woods and hills (MapGlyphs), the
+## marker rules (player last with its facing, home Start/Bed, found NPCs only, the trader only
+## while present, the lair once reached), where markers stand, the legend, that every marker key
+## has art, and the view: following, dragging, zooming.
 
 var _fx: NpcFixture
 
@@ -27,37 +26,72 @@ func _marker(marker_list: Array[Dictionary], key: StringName) -> Dictionary:
 	return {}
 
 
-func test_terrain_image_is_one_pixel_per_tile_in_terrain_colours() -> void:
+func test_the_ground_has_a_texel_per_tile_and_a_colour_per_terrain() -> void:
 	var map: WorldMap = _fx.state.world.map
 	map.terrain[map.index_of(Vector2i(2, 2))] = Terrain.WATER_DEEP
 	map.terrain[map.index_of(Vector2i(3, 2))] = Terrain.SAND
-	map.terrain[map.index_of(Vector2i(4, 2))] = Terrain.ROCKY
-	var image: Image = MapModel.terrain_image(map)
-	assert_eq(image.get_size(), Vector2i(map.width, map.height))
-	assert_eq(image.get_pixel(2, 2).to_html(false), MapModel.TERRAIN_COLORS[Terrain.WATER_DEEP].to_html(false))
-	assert_eq(image.get_pixel(3, 2).to_html(false), MapModel.TERRAIN_COLORS[Terrain.SAND].to_html(false))
-	assert_eq(image.get_pixel(4, 2).to_html(false), MapModel.TERRAIN_COLORS[Terrain.ROCKY].to_html(false))
-	assert_eq(image.get_pixel(20, 20).to_html(false), MapModel.TERRAIN_COLORS[Terrain.GRASS].to_html(false))
-	for terrain: int in [Terrain.WATER_DEEP, Terrain.WATER_SHALLOW, Terrain.SAND, Terrain.GRASS, Terrain.FOREST,
-			Terrain.DIRT, Terrain.ROCKY]:
+	map.terrain[map.index_of(Vector2i(4, 2))] = Terrain.LAVA
+	var ground: Image = MapModel.ground_image(map)
+	assert_eq(ground.get_size(), Vector2i(map.width, map.height))
+	assert_eq(ground.get_pixel(2, 2).r8, Terrain.WATER_DEEP)
+	assert_eq(ground.get_pixel(3, 2).r8, Terrain.SAND)
+	assert_eq(ground.get_pixel(4, 2).r8, Terrain.LAVA)
+	var colors: Image = MapModel.color_image()
+	assert_true(Terrain.ALL_COUNT <= MapModel.COLORS, "the shader knows 16 terrains")
+	for terrain: int in Terrain.ALL_COUNT:
 		assert_true(MapModel.TERRAIN_COLORS.has(terrain), "colour for terrain %d" % terrain)
+		assert_eq(colors.get_pixel(terrain, 0).to_html(false), MapModel.TERRAIN_COLORS[terrain].to_html(false))
+		assert_eq(colors.get_pixel(terrain, 1).a > 0.5, MapModel.EDGE_COLORS.has(terrain), "edge of terrain %d" % terrain)
 
 
-func test_trees_and_rocks_are_dots() -> void:
-	var tree: StringName = &""
-	var rock: StringName = &""
-	for node_id: StringName in ContentDB.node_ids():
-		var def: NodeDef = ContentDB.node(node_id)
-		if def.tool_kind == &"axe" and tree.is_empty():
-			tree = node_id
-		elif def.tool_kind == &"pickaxe" and rock.is_empty():
-			rock = node_id
+func _kinds_near(world: WorldState, zoom: int, tile: Vector2i, reach: int) -> Array[int]:
+	var out: Array[int] = []
+	for glyph: Vector3i in MapGlyphs.of(world, zoom):
+		if (Vector2(glyph.x, glyph.y) / zoom).distance_to(Vector2(tile)) < reach:
+			out.append(glyph.z)
+	return out
+
+
+func test_woods_are_a_few_trees_and_a_lone_tree_is_none() -> void:
 	var map: WorldMap = _fx.state.world.map
-	map.nodes[Vector2i(5, 5)] = tree
-	map.nodes[Vector2i(6, 5)] = rock
-	var image: Image = MapModel.terrain_image(map)
-	assert_eq(image.get_pixel(5, 5).to_html(false), MapModel.TREE_COLOR.to_html(false), "tree %s" % tree)
-	assert_eq(image.get_pixel(6, 5).to_html(false), MapModel.ROCK_COLOR.to_html(false), "rock %s" % rock)
+	map.nodes.clear()
+	map.nodes[Vector2i(40, 40)] = &"pine_tree"
+	assert_eq(_kinds_near(_fx.state.world, 1, Vector2i(40, 40), 12), [] as Array[int], "a lone tree")
+	for y: int in range(4, 20):
+		for x: int in range(4, 20):
+			map.nodes[Vector2i(x, y)] = &"oak_tree" if x < 12 else &"pine_tree"
+	for zoom: int in MapView.ZOOMS:
+		var kinds: Array[int] = _kinds_near(_fx.state.world, zoom, Vector2i(12, 12), 14)
+		assert_true(kinds.has(MapGlyphs.Kind.OAK) and kinds.has(MapGlyphs.Kind.PINE), "both kinds at zoom %d" % zoom)
+		assert_true(kinds.size() <= 9 * zoom * zoom, "a few at zoom %d, not one per tree: %d" % [zoom, kinds.size()])
+	assert_eq(MapGlyphs.of(_fx.state.world, 2), MapGlyphs.of(_fx.state.world, 2), "the same every time")
+	for y: int in range(4, 20):
+		for x: int in range(4, 20):
+			_fx.state.world.removed_nodes[Vector2i(x, y)] = true
+	assert_eq(_kinds_near(_fx.state.world, 2, Vector2i(12, 12), 14), [] as Array[int], "cleared for good")
+
+
+func test_the_kind_of_a_tree_follows_the_ground() -> void:
+	assert_eq(MapGlyphs.tree_kind(&"oak_tree", Terrain.GRASS), MapGlyphs.Kind.OAK)
+	assert_eq(MapGlyphs.tree_kind(&"pine_tree", Terrain.FOREST), MapGlyphs.Kind.PINE)
+	assert_eq(MapGlyphs.tree_kind(&"snowy_pine", Terrain.SNOW), MapGlyphs.Kind.SNOW_PINE)
+	assert_eq(MapGlyphs.tree_kind(&"charred_tree", Terrain.ASH), MapGlyphs.Kind.BARE)
+	assert_eq(MapGlyphs.tree_kind(&"rock", Terrain.ROCKY), -1, "no tree")
+	assert_eq(Vector2i(MapGlyphs.SHEET.get_size()), Vector2i(MapGlyphs.CELL.x * MapGlyphs.Kind.size(), MapGlyphs.CELL.y))
+
+
+func test_hills_stand_on_rocky_ground_only() -> void:
+	var map: WorldMap = WorldGen.generate(42)
+	var world: WorldState = WorldState.new()
+	world.map = map
+	for zoom: int in MapView.ZOOMS:
+		var hills: int = 0
+		for glyph: Vector3i in MapGlyphs.of(world, zoom):
+			if glyph.z == MapGlyphs.Kind.HILL:
+				hills += 1
+				var tile: Vector2i = Vector2i((Vector2(glyph.x, glyph.y - 4) / zoom).floor())
+				assert_eq(map.terrain_at(tile), Terrain.ROCKY, "hill at %s, zoom %d" % [tile, zoom])
+		assert_true(hills > 5, "%d hills at zoom %d" % [hills, zoom])
 
 
 func test_player_and_home_markers() -> void:
@@ -150,34 +184,35 @@ func test_marker_position_and_legend() -> void:
 	assert_eq(MapModel.player_key(Vector2i.RIGHT), &"player_right")
 
 
-func test_layout_moves_overlapping_markers_aside() -> void:
+func test_only_markers_that_stand_still_make_room_for_each_other() -> void:
 	var cell: int = UiAssets.MARKERS_CELL
-	var size: Vector2i = Vector2i(256, 256)
-	var at: Vector2i = Vector2i(100, 100)
+	var size: Vector2i = Vector2i(512, 512)
+	var home: Vector2i = Vector2i(100, 100)
 	var marker_list: Array[Dictionary] = [
-		{"kind": MapModel.KIND_NPC, "key": &"trader", "tile": at + Vector2i(1, 0), "label": "Wandering Trader"},
-		{"kind": MapModel.KIND_HOME, "key": &"home", "tile": at + Vector2i(0, 2), "label": "Bed"},
-		{"kind": MapModel.KIND_PLAYER, "key": &"player_down", "tile": at, "label": "You"},
-		{"kind": MapModel.KIND_NPC, "key": &"smith", "tile": Vector2i(30, 200), "label": "Smith"},
+		{"kind": MapModel.KIND_NPC, "key": &"smith", "tile": home + Vector2i(2, 0), "label": "Smith"},
+		{"kind": MapModel.KIND_HOME, "key": &"home", "tile": home, "label": "Bed"},
+		{"kind": MapModel.KIND_PLAYER, "key": &"player_down", "tile": home, "at": Vector2(100.5, 100.5), "label": "You"},
 	]
-	var pixels: Array[Vector2i] = MapModel.layout(marker_list, cell, size)
-	assert_eq(pixels.size(), marker_list.size())
-	assert_eq(pixels[2], MapModel.marker_position(at, cell, size), "the player keeps its exact place")
-	assert_eq(pixels[3], MapModel.marker_position(Vector2i(30, 200), cell, size), "a lone marker stays")
-	assert_eq(pixels[1], MapModel.marker_position(at + Vector2i(0, 2), cell, size) + Vector2i(cell + 1, 0),
-			"home moves one cell + 1 px to the right of the player")
-	for i: int in pixels.size():
-		for j: int in range(i + 1, pixels.size()):
-			var a: Rect2i = Rect2i(pixels[i], Vector2i(cell, cell))
-			var b: Rect2i = Rect2i(pixels[j], Vector2i(cell, cell))
-			assert_false(a.intersects(b), "markers %d and %d do not overlap" % [i, j])
-	# At the right edge the first nudge (right) is clamped back onto the others: the
-	# next free spot is used.
+	var pixels: Array[Vector2i] = MapModel.layout(marker_list, cell, 2, size)
+	assert_eq(pixels[2], MapModel.marker_position(Vector2i(201, 201), cell, size), "the player")
+	assert_eq(pixels[1], pixels[2], "home stays where it is, below the player")
+	assert_eq(pixels[0], MapModel.marker_position(Vector2i(205, 201), cell, size) + Vector2i(cell + 1, 0), "beside home")
+	# Walking around home moves nothing but the player.
+	for step: int in 40:
+		marker_list[2]["at"] = Vector2(94.0 + step * 0.3, 100.0 + sin(step))
+		var now: Array[Vector2i] = MapModel.layout(marker_list, cell, 2, size)
+		assert_eq([now[0], now[1]], [pixels[0], pixels[1]], "step %d" % step)
+	assert_eq(MapModel.layout(marker_list, cell, 4, size * 2)[0],
+			MapModel.marker_position(Vector2i(410, 402), cell, size * 2) + Vector2i(cell + 1, 0), "8 px apart is too near too")
+	marker_list[0]["tile"] = home + Vector2i(4, 0)
+	assert_eq(MapModel.layout(marker_list, cell, 4, size * 2)[0],
+			MapModel.marker_position(Vector2i(418, 402), cell, size * 2), "zoomed in there is room")
+	# At the right edge the first free spot is to the left.
 	var edge: Array[Dictionary] = [
+		{"kind": MapModel.KIND_NPC, "key": &"smith", "tile": Vector2i(255, 128), "label": "Smith"},
 		{"kind": MapModel.KIND_HOME, "key": &"home", "tile": Vector2i(255, 128), "label": "Bed"},
-		{"kind": MapModel.KIND_PLAYER, "key": &"player_down", "tile": Vector2i(255, 128), "label": "You"},
 	]
-	var edge_pixels: Array[Vector2i] = MapModel.layout(edge, cell, size)
+	var edge_pixels: Array[Vector2i] = MapModel.layout(edge, cell, 1, Vector2i(256, 256))
 	assert_eq(edge_pixels[1], Vector2i(256 - cell, 128 - cell / 2))
 	assert_eq(edge_pixels[0], edge_pixels[1] - Vector2i(cell + 1, 0), "moved left instead")
 
@@ -207,22 +242,68 @@ func test_every_marker_key_and_item_icon_has_art() -> void:
 	assert_true(UiAssets.has_item_icon(&"coin"), "the trade currency")
 
 
-func test_panel_renders_the_map_once_and_moves_markers() -> void:
+func test_the_panel_moves_the_markers() -> void:
 	_fx.player.found_npcs[&"hermit"] = true
 	var panel: MapPanel = MapPanel.new()
 	panel.bind(_fx.state)
-	var texture: Texture2D = panel.map_view.terrain
-	if not assert_not_null(texture):
-		panel.free()
-		return
-	assert_eq(Vector2i(texture.get_size()), Vector2i(48, 48), "1 px per tile")
 	assert_eq(panel.map_view.markers(), MapModel.markers(_fx.state, 1))
 	assert_eq(panel.legend().size(), 3, "You, Start, Hermit")
 	_fx.player.position += Vector2(32, 0)
 	panel.bind(_fx.state)
-	assert_eq(panel.map_view.terrain, texture, "rendered once per map")
 	assert_eq(_marker(panel.map_view.markers(), &"player_up")["tile"], NpcFixture.PLAYER_TILE + Vector2i(2, 0))
 	panel.free()
+
+
+func _view(world: WorldState, at: Vector2) -> MapView:
+	var view: MapView = MapView.new()
+	view.size = Vector2(120, 80)
+	view.show_world(world)
+	view.set_markers([{"kind": MapModel.KIND_PLAYER, "key": &"player_down", "tile": Vector2i(at), "at": at, "label": "You"}] as Array[Dictionary])
+	return view
+
+
+func test_the_view_follows_the_player_until_it_is_dragged() -> void:
+	var world: WorldState = WorldState.new()
+	world.map = WorldGen.generate(42)
+	var half: Vector2i = Vector2i.ONE * floori(UiAssets.MARKERS_CELL / 2.0)
+	var view: MapView = _view(world, Vector2(128.0, 128.0))
+	assert_eq(view.marker_pixel(0) + half, Vector2i(60, 40), "in the middle")
+	view.set_markers([{"kind": MapModel.KIND_PLAYER, "key": &"player_down", "tile": Vector2i(131, 128),
+			"at": Vector2(131.3, 128.7), "label": "You"}] as Array[Dictionary])
+	assert_eq(view.marker_pixel(0) + half, Vector2i(60, 40), "still, after some steps")
+	view.drag_by(Vector2(20, -10))
+	assert_false(view.following)
+	assert_eq(view.marker_pixel(0) + half, Vector2i(80, 30), "the map went along with the mouse")
+	view.follow_player()
+	assert_eq(view.marker_pixel(0) + half, Vector2i(60, 40), "back")
+	view.drag_by(Vector2(9000, 9000))
+	assert_eq(view.tile_at(Vector2.ZERO), Vector2.ZERO, "not past the edge")
+	view.drag_by(Vector2(-3, 0))
+	assert_eq(view.tile_at(Vector2.ZERO), Vector2(1.5, 0.0), "and at once back from there")
+	view.free()
+
+
+func test_zoom_keeps_the_place_under_the_pointer() -> void:
+	var world: WorldState = WorldState.new()
+	world.map = WorldGen.generate(42)
+	var view: MapView = _view(world, Vector2(128.0, 128.0))
+	view.zoom_by(1, Vector2(10, 10))
+	assert_eq(view.zoom, 4)
+	assert_eq(view.marker_pixel(0) + Vector2i(5, 5), Vector2i(60, 40), "following: the player stays in the middle")
+	view.zoom_by(1, Vector2.ZERO)
+	assert_eq(view.zoom, 4, "no further")
+	view.drag_by(Vector2(12, 8))
+	var pointer: Vector2 = Vector2(90, 20)
+	var held: Vector2 = view.tile_at(pointer)
+	view.zoom_by(-1, pointer)
+	assert_eq(view.zoom, 2)
+	assert_true(view.tile_at(pointer).distance_to(held) <= 0.75, "%s, was %s" % [view.tile_at(pointer), held])
+	view.zoom_by(-1, pointer)
+	assert_eq(view.zoom, 1)
+	view.size = Vector2(300, 80)
+	view.follow_player()
+	assert_eq(view.tile_at(Vector2.ZERO).x, -22.0, "wider than the island: in the middle")
+	view.free()
 
 
 func test_the_arena_is_drawn_with_a_shore() -> void:

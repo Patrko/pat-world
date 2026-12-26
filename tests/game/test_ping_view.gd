@@ -128,7 +128,7 @@ func test_marked_places_on_the_map() -> void:
 	assert_eq(markers[-1]["kind"], MapModel.KIND_PLAYER, "the player stays on top")
 	assert_eq(markers[-2]["kind"], MapExtras.KIND_PING)
 	assert_eq(MapView.icon_of(markers[-2]), PingArt.pin(PlayerLook.color_index(_fx.state, 2)))
-	assert_eq(MapModel.layout(markers, 11, Vector2i(256, 256)).size(), markers.size())
+	assert_eq(MapModel.layout(markers, 11, 1, Vector2i(256, 256)).size(), markers.size())
 	assert_true(MapModel.legend(markers).any(func(row: Dictionary) -> bool: return row["label"] == MapExtras.LABEL_PING))
 
 
@@ -141,7 +141,9 @@ func test_a_full_legend_fits_the_screen() -> void:
 	panel._rebuild_legend()
 	# Outside a running tree the box still has the default gap between its rows.
 	var row_height: float = (panel.legend_box.get_child(0) as Control).get_combined_minimum_size().y
-	var height: float = panel.get_combined_minimum_size().y - panel.legend_box.get_combined_minimum_size().y \
+	var body: Control = panel.get_node("Body")
+	var frame: float = panel.get_theme_stylebox(&"panel").get_minimum_size().y
+	var height: float = frame + body.get_combined_minimum_size().y - panel.legend_box.get_combined_minimum_size().y \
 			+ rows.size() * row_height
 	assert_true(rows.size() > MapPanel.ROWS_WITH_GAP and height <= 270.0, "%d px" % int(height))
 	panel.free()

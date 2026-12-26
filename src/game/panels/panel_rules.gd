@@ -137,7 +137,7 @@ static func panel_position(panel: StringName, screen: Vector2i, fitted: Vector2i
 		DIALOGUE:
 			return Vector2i(x, maxi(screen.y - DIALOGUE_BOTTOM - fitted.y, gap))
 		MAP:
-			return Vector2i(x, maxi(floori((screen.y - fitted.y) / 2.0), 0))
+			return Vector2i((Vector2(screen - fitted) / 2.0).floor()).maxi(0)
 	return Vector2i(x, maxi(floori((screen.y - bottom_reserve - fitted.y) / 2.0), gap))
 
 

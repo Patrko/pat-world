@@ -227,7 +227,7 @@
 - `src/game/panels/dialogue_model.gd` / `dialogue_box.gd` — `DialogueModel` (offered choices, keys 1-8, formatting, typewriter); `DialogueBox`: bottom box over the hotbar (portrait, typewriter, numbered choices)
 - `src/game/panels/shop_model.gd` / `shop_panel.gd` — `ShopModel` (rows, prices, button states and reasons, TradeCommand); `ShopPanel`: Buy/Sell columns, coin prices, x1/x5; Sell starts with what the player holds, in the order of the moment the window opens
 - `src/game/panels/quest_log_model.gd` / `quest_log_panel.gd` — `QuestLogModel` (sorting, objective texts, return marker, rewards, tracker quest, toast/ping lines); `QuestLogPanel` (J): list + details + Track
-- `src/game/panels/map_model.gd` / `map_view.gd` / `map_panel.gd` — `MapModel` (1 px/tile terrain image, marker rules: found NPCs, trader while present, lair once reached); `MapView`; `MapPanel` (M) with legend; friend markers and legend; `arena_shore.gd` = `ArenaShore`: the dragon's arena gets a natural outline on the map only
+- `src/game/panels/map_model.gd` / `map_view.gd` / `map_panel.gd` / `map_glyphs.gd` / `map_ground.gdshader` — `MapModel` (ground and colour textures, marker rules: found NPCs, trader while present, lair once reached; where markers stand); `MapView` (zoom, drag, follows the player; ground, pictures, buildings, markers); `MapPanel` (M, whole screen) with legend and hints; `MapGlyphs` (trees and hills); `arena_shore.gd` = `ArenaShore`: the dragon's arena gets a natural outline on the map only
 - `src/game/panels/panel_rules.gd` — `PanelRules`: panel ids (incl. CHARACTER/K), key→panel rules, chest close rule, toast text
 - `src/game/panels/slot_actions.gd` / `slot_ref.gd` — slot-to-command mapping (move/container move/split/drop/hotbar key, equip/unequip, click, right-click) and slot addresses (player/chest/equipment)
 - `src/game/panels/item_info.gd` — tooltip lines and placement
@@ -512,3 +512,4 @@
 - `tools/art/fx_more.gd`, `fx_module.gd`, `fx_{fire,weather,weapons,status}.gd` — effects of 2.0; `fx/fx.json` lists cell, frames, anchor, loop, fps, radius and directions of each
 - `tools/art/ui_events.gd` — kill streak digits (`ui/streak`), blood moon (`ui/blood_moon`)
 - `tools/art/title.gd` — program icon (`ui/icon.png`, `ui/icon.ico`), big logo, start picture, layers of the title scene (`title/`)
+- `tools/art/map_glyphs.gd` — `ui/map_glyphs.png`: trees and hills of the map screen (order = `MapGlyphs.Kind`)
